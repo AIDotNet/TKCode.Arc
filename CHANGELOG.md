@@ -10,7 +10,9 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.2-preview.7 - 2026-11-29
+
+A patch preview for [#211](https://github.com/AIDotNet/TKCode.Arc/issues/211), [#212](https://github.com/AIDotNet/TKCode.Arc/issues/212), [#214](https://github.com/AIDotNet/TKCode.Arc/issues/214) and [#218](https://github.com/AIDotNet/TKCode.Arc/issues/218): propagates `FontWeight` to dropdown menu options and menu width measurement across `Select`, `Combobox`, `MultiSelect`, `Cascader` and `TreeSelect`, adds the default localized Copy / Select all right-click menu to `SelectableTextBlock`, and caps select menus against `ArcViewport`. No existing public API changes. Install it with `--version 1.3.2-preview.7` (or `--prerelease`).
 
 ### Added
 
@@ -2749,6 +2751,7 @@ ArcTheme.Apply(t => t
 
 First preview release.
 
+[1.3.2-preview.7]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.6...v1.3.2-preview.7
 [1.3.2-preview.6]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.5...v1.3.2-preview.6
 [1.3.2-preview.5]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.4...v1.3.2-preview.5
 [1.3.2-preview.4]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.3...v1.3.2-preview.4
