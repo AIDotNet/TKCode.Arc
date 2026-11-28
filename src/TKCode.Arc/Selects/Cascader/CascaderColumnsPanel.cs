@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Data;
 using Avalonia.Media;
 using TKCode.Arc.Motion;
 
@@ -92,7 +93,7 @@ internal sealed class CascaderColumnsPanel : Control
     static CascaderColumnsPanel()
     {
         AffectsMeasure<CascaderColumnsPanel>(ColumnWidthProperty, ColumnGapProperty, MinColumnWidthProperty,
-            MaxColumnWidthProperty, MaxColumnHeightProperty, RowPaddingProperty);
+            MaxColumnWidthProperty, MaxColumnHeightProperty, RowPaddingProperty, TextElement.FontWeightProperty);
         AffectsRender<CascaderColumnsPanel>(DividerBrushProperty, ColumnGapProperty);
         ClipToBoundsProperty.OverrideDefaultValue<CascaderColumnsPanel>(true);
     }
@@ -158,13 +159,27 @@ internal sealed class CascaderColumnsPanel : Control
         options.Bind(SelectOptionView.CheckForegroundProperty, this.GetObservable(ForegroundProperty));
         options.Bind(SelectOptionView.MutedForegroundProperty, this.GetObservable(MutedForegroundProperty));
         options.Bind(SelectOptionView.DisabledOpacityProperty, this.GetObservable(DisabledOpacityProperty));
+        options.SetValue(SelectOptionView.LabelFontWeightProperty, TextElement.GetFontWeight(this), BindingPriority.Template);
         column.Scroll.Bind(MaxHeightProperty, this.GetObservable(MaxColumnHeightProperty));
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TextElement.FontWeightProperty)
+        {
+            var weight = TextElement.GetFontWeight(this);
+            foreach (var column in _columns)
+            {
+                column.Options.SetValue(SelectOptionView.LabelFontWeightProperty, weight, BindingPriority.Template);
+            }
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var fontSize = TextElement.GetFontSize(this);
-        var typeface = new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, FontWeight.Normal);
+        var typeface = new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, TextElement.GetFontWeight(this));
         var fixedWidth = ColumnWidth;
         var gap = ColumnGap;
         if (fontSize != _labelWidthsSize || typeface != _labelWidthsTypeface)

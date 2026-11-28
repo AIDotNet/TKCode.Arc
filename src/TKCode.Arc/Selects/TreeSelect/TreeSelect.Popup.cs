@@ -149,7 +149,7 @@ public partial class TreeSelect
     private double MeasureRowsWidth()
     {
         var p = Palette;
-        var typeface = new Typeface(p.FontFamily, FontStyle.Normal, FontWeight.Normal);
+        var typeface = new Typeface(p.FontFamily, FontStyle.Normal, p.FontWeight);
         var widest = 0.0;
         var count = 0;
         foreach (var node in _nodes.Values)

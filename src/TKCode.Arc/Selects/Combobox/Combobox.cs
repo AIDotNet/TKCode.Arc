@@ -302,6 +302,7 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
         if (_options is not null)
         {
             _options.Bind(SelectOptionView.ShowTrimmedToolTipProperty, this.GetObservable(ShowTrimmedOptionToolTipProperty));
+            _options.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
         }
         SyncInput();
         UpdateClear();
@@ -310,8 +311,13 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == MenuMinWidthProperty || change.Property == MenuMaxWidthProperty ||
-            change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
+        if (change.Property == FontWeightProperty)
+        {
+            _options?.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
+            UpdateSurfaceWidth();
+        }
+        else if (change.Property == MenuMinWidthProperty || change.Property == MenuMaxWidthProperty ||
+                 change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
         {
             UpdateSurfaceWidth();
         }
@@ -494,6 +500,7 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
         _popup.Child = _surface;
         _options.Host = this;
         _options.Bind(SelectOptionView.ShowTrimmedToolTipProperty, this.GetObservable(ShowTrimmedOptionToolTipProperty));
+        _options.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
     }
 
     private void OpenPopup()

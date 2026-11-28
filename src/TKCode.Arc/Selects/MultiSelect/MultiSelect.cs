@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -345,6 +346,7 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
         if (_options is not null)
         {
             _options.Bind(SelectOptionView.ShowTrimmedToolTipProperty, this.GetObservable(ShowTrimmedOptionToolTipProperty));
+            _options.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
         }
         _menuDock = null;
         _scroll?.MaxHeight = MaxDropDownHeight;
@@ -356,8 +358,13 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == MenuMinWidthProperty || change.Property == MenuMaxWidthProperty ||
-            change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
+        if (change.Property == FontWeightProperty)
+        {
+            _options?.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
+            UpdateSurfaceWidth();
+        }
+        else if (change.Property == MenuMinWidthProperty || change.Property == MenuMaxWidthProperty ||
+                 change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
         {
             UpdateSurfaceWidth();
         }
@@ -539,6 +546,7 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
         _popup.Child = _surface;
         _options.Host = this;
         _options.Bind(SelectOptionView.ShowTrimmedToolTipProperty, this.GetObservable(ShowTrimmedOptionToolTipProperty));
+        _options.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
     }
 
     /// <summary>The search box exists only for a searchable field, from its first open.</summary>

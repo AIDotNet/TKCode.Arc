@@ -399,7 +399,7 @@ public partial class TreeSelect : TemplatedControl, ISelectFieldAutomation
         RowForegroundProperty, MutedForegroundProperty, IconForegroundProperty, CheckOnBrushProperty, CheckGlyphBrushProperty,
         CheckBorderBrushProperty, CheckSurfaceBrushProperty, MatchBrushProperty, HighlightBrushProperty, RowHeightProperty, RowGapProperty,
         RowRadiusProperty, IndentWidthProperty, RowInlinePaddingProperty, ContentGapProperty, CheckboxSizeProperty, CheckboxRadiusProperty,
-        CheckStrokeThicknessProperty, IconSizeProperty, RowDisabledOpacityProperty, MatchRadiusProperty, FontFamilyProperty, FontSizeProperty
+        CheckStrokeThicknessProperty, IconSizeProperty, RowDisabledOpacityProperty, MatchRadiusProperty, FontFamilyProperty, FontSizeProperty, FontWeightProperty
     ];
 
     #endregion
@@ -784,6 +784,7 @@ public partial class TreeSelect : TemplatedControl, ISelectFieldAutomation
         p.Match = MatchBrush;
         p.FontFamily = FontFamily;
         p.FontSize = FontSize;
+        p.FontWeight = FontWeight;
         p.SlotHeight = RowHeight;
         p.RowGap = RowGap;
         p.Indent = IndentWidth;

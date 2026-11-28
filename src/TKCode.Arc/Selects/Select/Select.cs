@@ -354,6 +354,11 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
         {
             UpdateScrollMaxHeight();
         }
+        else if (change.Property == FontWeightProperty)
+        {
+            _options?.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
+            UpdateSurfaceWidth();
+        }
         else if (change.Property == MenuMinWidthProperty || change.Property == MenuMaxWidthProperty ||
                  change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
         {
@@ -462,6 +467,7 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
         {
             _options.Host = this;
             _options.Bind(SelectOptionView.ShowTrimmedToolTipProperty, this.GetObservable(ShowTrimmedOptionToolTipProperty));
+            _options.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
             _optionsDirty = true;
         }
         AttachScrollButtons();

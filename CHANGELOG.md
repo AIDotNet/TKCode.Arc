@@ -18,6 +18,7 @@ Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode
 
 ### Fixed
 
+- `Select`, `Combobox`, `MultiSelect`, `Cascader` and `TreeSelect` (`TKCode.Arc`): `FontWeight` set on the control or inherited from an ancestor now applies to dropdown menu options (and updates dynamically at run time) and is included when measuring menu and column widths; `MorphSelect` keeps its default `Medium` option weight ([#218](https://github.com/AIDotNet/TKCode.Arc/issues/218)).
 - `Select`, `Combobox`, `MultiSelect` and `TreeSelect` (`TKCode.Arc`): the menu's width cap is now the viewport (`ArcViewport`: an `ArcViewportHost` such as a phone preview, otherwise the window) less 16 px on each side, instead of always the window, so a menu inside a narrow host no longer grows past it. The new menu-width properties also show their real descriptions in the API docs ([#212](https://github.com/AIDotNet/TKCode.Arc/issues/212), [#214](https://github.com/AIDotNet/TKCode.Arc/issues/214)).
 
 ## 1.3.2-preview.6 - 2026-11-27

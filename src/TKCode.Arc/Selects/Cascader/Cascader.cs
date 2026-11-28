@@ -7,6 +7,7 @@ using TKCode.Arc.Primitives;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -550,6 +551,10 @@ public class Cascader : TemplatedControl, ISelectFieldAutomation, ICascaderColum
         {
             _panel.MaxColumnHeight = ColumnHeightLimit();
         }
+        else if (property == FontWeightProperty)
+        {
+            _panel?.SetValue(TextElement.FontWeightProperty, FontWeight, BindingPriority.Template);
+        }
         else if (property == IsEffectivelyEnabledProperty)
         {
             if (!IsEffectivelyEnabled)
@@ -868,6 +873,7 @@ public class Cascader : TemplatedControl, ISelectFieldAutomation, ICascaderColum
         {
             _panel.ColumnWidth = ColumnWidth;
             _panel.MaxColumnHeight = ColumnHeightLimit();
+            _panel.SetValue(TextElement.FontWeightProperty, FontWeight, BindingPriority.Template);
         }
     }
 

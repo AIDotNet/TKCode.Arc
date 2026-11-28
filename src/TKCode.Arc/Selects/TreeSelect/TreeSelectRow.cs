@@ -64,6 +64,7 @@ internal sealed class TreeSelectPalette
     public IBrush? Match { get; set; }
     public FontFamily FontFamily { get; set; } = FontFamily.Default;
     public double FontSize { get; set; } = 14;
+    public FontWeight FontWeight { get; set; } = FontWeight.Normal;
     public double SlotHeight { get; set; } = 36;
     public double RowGap { get; set; } = 2;
     public double Indent { get; set; } = 18;
@@ -269,7 +270,7 @@ internal sealed class TreeSelectRow : TablesTreeRow
                 return null;
             }
             var available = Bounds.Width - LabelX(p, node) - (p.InlinePadding + (IsSelected ? 16 + p.Gap : 0));
-            var typeface = new Typeface(p.FontFamily, FontStyle.Normal, FontWeight.Normal);
+            var typeface = new Typeface(p.FontFamily, FontStyle.Normal, p.FontWeight);
             using var full = new TextLayout(node.Label, typeface, p.FontSize, null, TextAlignment.Left, TextWrapping.NoWrap,
                 TextTrimming.None, null, FlowDirection.LeftToRight, double.PositiveInfinity, double.PositiveInfinity);
             return full.WidthIncludingTrailingWhitespace > available + 0.5 ? node.Label : null;
@@ -347,7 +348,7 @@ internal sealed class TreeSelectRow : TablesTreeRow
 
     private TextLayout CreateLayout(TreeSelectPalette p, string text, double maxWidth)
     {
-        var typeface = new Typeface(p.FontFamily, FontStyle.Normal, FontWeight.Normal);
+        var typeface = new Typeface(p.FontFamily, FontStyle.Normal, p.FontWeight);
         return new TextLayout(text, typeface, p.FontSize, _labelBrush, TextAlignment.Left, TextWrapping.NoWrap,
             TextTrimming.CharacterEllipsis, null, FlowDirection.LeftToRight, Math.Max(0, maxWidth), double.PositiveInfinity,
             p.FontSize * 1.45);

@@ -112,8 +112,8 @@ internal sealed class SelectOptionView : Control
     public static readonly StyledProperty<double> DisabledOpacityProperty =
         AvaloniaProperty.Register<SelectOptionView, double>(nameof(DisabledOpacity), 0.45);
 
-    public static readonly StyledProperty<FontWeight> LabelFontWeightProperty =
-        AvaloniaProperty.Register<SelectOptionView, FontWeight>(nameof(LabelFontWeight), FontWeight.Normal);
+    public static readonly StyledProperty<FontWeight?> LabelFontWeightProperty =
+        AvaloniaProperty.Register<SelectOptionView, FontWeight?>(nameof(LabelFontWeight));
 
     public static readonly StyledProperty<bool> ShowGroupsProperty =
         AvaloniaProperty.Register<SelectOptionView, bool>(nameof(ShowGroups));
@@ -150,7 +150,8 @@ internal sealed class SelectOptionView : Control
     /// <summary>Fill of the rows on the expanded path (<see cref="ISelectOptionBranchHost"/> hosts only).</summary>
     public IBrush? PathBrush { get => GetValue(PathBrushProperty); set => SetValue(PathBrushProperty, value); }
     public double DisabledOpacity { get => GetValue(DisabledOpacityProperty); set => SetValue(DisabledOpacityProperty, value); }
-    public FontWeight LabelFontWeight { get => GetValue(LabelFontWeightProperty); set => SetValue(LabelFontWeightProperty, value); }
+    public FontWeight? LabelFontWeight { get => GetValue(LabelFontWeightProperty); set => SetValue(LabelFontWeightProperty, value); }
+    internal FontWeight EffectiveLabelFontWeight => LabelFontWeight ?? TextElement.GetFontWeight(this);
     public bool ShowGroups { get => GetValue(ShowGroupsProperty); set => SetValue(ShowGroupsProperty, value); }
     public double GroupHeaderHeight { get => GetValue(GroupHeaderHeightProperty); set => SetValue(GroupHeaderHeightProperty, value); }
     public double GroupSpacing { get => GetValue(GroupSpacingProperty); set => SetValue(GroupSpacingProperty, value); }
@@ -401,7 +402,7 @@ internal sealed class SelectOptionView : Control
         else if (change.Property == ForegroundProperty || change.Property == EmphasisForegroundProperty ||
                  change.Property == MutedForegroundProperty || change.Property == LabelFontWeightProperty ||
                  change.Property == TextElement.FontFamilyProperty || change.Property == TextElement.FontSizeProperty ||
-                 change.Property == MetaFontSizeProperty)
+                 change.Property == TextElement.FontWeightProperty || change.Property == MetaFontSizeProperty)
         {
             _texts.Clear();
             _iconPen = null;
@@ -520,7 +521,7 @@ internal sealed class SelectOptionView : Control
         }
         var entry = host.Entries[entryIndex];
         var available = LabelWidthFor(entry, entryIndex, Bounds.Width, host.IsEntrySelected(entryIndex));
-        var full = MeasureText(entry.Text, TextElement.GetFontFamily(this), LabelFontWeight, TextElement.GetFontSize(this));
+        var full = MeasureText(entry.Text, TextElement.GetFontFamily(this), EffectiveLabelFontWeight, TextElement.GetFontSize(this));
         return full > available + 0.5 ? entry.Text : null;
     }
 
@@ -571,6 +572,7 @@ internal sealed class SelectOptionView : Control
         var source = this.IsAttachedToVisualTree() || fontSource is null ? this : fontSource;
         var family = TextElement.GetFontFamily(source);
         var size = TextElement.GetFontSize(source);
+        var weight = LabelFontWeight ?? TextElement.GetFontWeight(fontSource ?? source);
         var entries = host.Entries;
         var padding = RowPadding;
         var widest = 0.0;
@@ -579,7 +581,7 @@ internal sealed class SelectOptionView : Control
         for (var entryIndex = 0; entryIndex < count; entryIndex++)
         {
             var entry = entries[entryIndex];
-            var width = MeasureText(entry.Text, family, LabelFontWeight, size);
+            var width = MeasureText(entry.Text, family, weight, size);
             if (entry.Icon is not null)
             {
                 width += 28;
@@ -789,7 +791,7 @@ internal sealed class SelectOptionView : Control
             }
 
             var variant = ReferenceEquals(labelBrush, foreground) ? 0 : ReferenceEquals(labelBrush, emphasis) ? 1 : 3;
-            var label = GetText(entryIndex, variant, entry.Text, right - x, labelBrush, LabelFontWeight, fontSize);
+            var label = GetText(entryIndex, variant, entry.Text, right - x, labelBrush, EffectiveLabelFontWeight, fontSize);
             label.Draw(context, new Point(x, cy - label.Height / 2));
         }
     }
