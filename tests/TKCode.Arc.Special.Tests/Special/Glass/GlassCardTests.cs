@@ -50,6 +50,7 @@ public class GlassCardTests
     public void The_backdrop_shows_through_a_card_inside_the_source_container()
     {
         var (root, scene, card) = Scene();
+        GlassBackdrop.SetMode(root, GlassBackdropMode.Brush);
         var window = TestHelpers.Show(root);
         Pump();
         card.IsFrosted.ShouldBeTrue();
@@ -63,6 +64,7 @@ public class GlassCardTests
     public void Moving_the_card_against_the_source_takes_the_copy_again()
     {
         var (root, _, card) = Scene();
+        GlassBackdrop.SetMode(root, GlassBackdropMode.Brush);
         var window = TestHelpers.Show(root);
         Pump();
         var frost = card.Pane!.Frost;
@@ -80,6 +82,7 @@ public class GlassCardTests
     {
         var card = new GlassCard { Width = 200, Height = 100 };
         var root = new Panel { Children = { card } };
+        GlassBackdrop.SetMode(root, GlassBackdropMode.Brush);
         GlassBackdrop.SetSource(root, root);
         var window = TestHelpers.Show(root);
         Pump();
@@ -223,6 +226,7 @@ public class GlassCardTests
         var clock = new ManualFrameClock();
         using var _ = clock.Install();
         var (root, _, card) = Scene();
+        GlassBackdrop.SetMode(root, GlassBackdropMode.Brush);
         GlassBackdrop.SetIsLive(root, true);
         var window = TestHelpers.Show(root, ArcMotionLevel.Off);
         Pump();
