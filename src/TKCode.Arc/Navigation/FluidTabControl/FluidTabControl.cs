@@ -23,7 +23,13 @@ public enum FluidTabPlacement
     Left,
 
     /// <summary>The tab list is on the right and the sections on the left.</summary>
-    Right
+    Right,
+
+    /// <summary>The tab list is at the top and the sections below.</summary>
+    Top,
+
+    /// <summary>The tab list is at the bottom and the sections above.</summary>
+    Bottom
 }
 
 /// <summary>Which line of the scroll area decides the current section of a <see cref="FluidTabControl"/>.</summary>
@@ -54,7 +60,7 @@ public enum FluidTabSnapAlignment
 [TemplatePart(SelectionIndicatorPart, typeof(GlidingIndicator))]
 [TemplatePart(ContentViewportPart, typeof(ScrollViewer))]
 [TemplatePart(SectionsPanelPart, typeof(Panel))]
-[PseudoClasses(LeftPseudoClass, RightPseudoClass)]
+[PseudoClasses(LeftPseudoClass, RightPseudoClass, TopPseudoClass, BottomPseudoClass)]
 public class FluidTabControl : SelectingItemsControl
 {
     public const string TabListPart = "PART_TabList";
@@ -70,6 +76,12 @@ public class FluidTabControl : SelectingItemsControl
 
     /// <summary>Set while the tab list is on the right (<see cref="FluidTabPlacement.Right"/>).</summary>
     public const string RightPseudoClass = ":right";
+
+    /// <summary>Set while the tab list is at the top (<see cref="FluidTabPlacement.Top"/>).</summary>
+    public const string TopPseudoClass = ":top";
+
+    /// <summary>Set while the tab list is at the bottom (<see cref="FluidTabPlacement.Bottom"/>).</summary>
+    public const string BottomPseudoClass = ":bottom";
 
     #region Properties
 
@@ -475,11 +487,23 @@ public class FluidTabControl : SelectingItemsControl
         }
         else if (change.Property == TabPlacementProperty)
         {
-            var right = change.GetNewValue<FluidTabPlacement>() == FluidTabPlacement.Right;
-            PseudoClasses.Set(LeftPseudoClass, !right);
-            PseudoClasses.Set(RightPseudoClass, right);
-            // The indicator changes sides; the highlight keeps its place in the list.
+            var placement = change.GetNewValue<FluidTabPlacement>();
+            PseudoClasses.Set(LeftPseudoClass, placement == FluidTabPlacement.Left);
+            PseudoClasses.Set(RightPseudoClass, placement == FluidTabPlacement.Right);
+            if (placement == FluidTabPlacement.Bottom)
+            {
+                PseudoClasses.Set(BottomPseudoClass, true);
+                PseudoClasses.Set(TopPseudoClass, false);
+            }
+            else
+            {
+                PseudoClasses.Set(TopPseudoClass, placement == FluidTabPlacement.Top);
+                PseudoClasses.Set(BottomPseudoClass, false);
+            }
+            // The indicator changes sides or orientation; force a recalculation even if the tab rect stays identical.
+            _highlightTarget = default;
             UpdateIndicator(animate: true);
+            _listPanel?.InvalidateArrange();
         }
         else if (change.Property == SnapAlignmentProperty)
         {
@@ -542,10 +566,13 @@ public class FluidTabControl : SelectingItemsControl
             return;
         }
         var current = IndexFromContainer(tab);
+        var isHorizontal = IsHorizontalPlacement;
         var target = e.Key switch
         {
-            Key.Up => NextEnabled(current - 1, -1),
-            Key.Down => NextEnabled(current + 1, 1),
+            Key.Up when !isHorizontal => NextEnabled(current - 1, -1),
+            Key.Down when !isHorizontal => NextEnabled(current + 1, 1),
+            Key.Left when isHorizontal => NextEnabled(current - 1, -1),
+            Key.Right when isHorizontal => NextEnabled(current + 1, 1),
             Key.Home => NextEnabled(0, 1),
             Key.End => NextEnabled(ItemCount - 1, -1),
             _ => -2
@@ -851,6 +878,9 @@ public class FluidTabControl : SelectingItemsControl
 
     #region Tab list
 
+    private bool IsHorizontalPlacement
+        => TabPlacement is FluidTabPlacement.Top or FluidTabPlacement.Bottom;
+
     private void OnListArranged()
     {
         // Passive layout changes (fonts, resizes, items) snap the indicators; an equal target leaves a glide alone.
@@ -864,7 +894,7 @@ public class FluidTabControl : SelectingItemsControl
             return;
         }
         var index = SelectedIndex;
-        if (index < 0 || ContainerFromIndex(index) is not { IsVisible: true } container || container.Bounds.Height <= 0)
+        if (index < 0 || ContainerFromIndex(index) is not { IsVisible: true } container || container.Bounds.Height <= 0 || container.Bounds.Width <= 0)
         {
             _highlightTarget = default;
             _highlight.Hide(animate: false);
@@ -887,9 +917,18 @@ public class FluidTabControl : SelectingItemsControl
         if (_indicator is not null)
         {
             var thickness = Token(FluidTabControlTokenKind.IndicatorThickness, 3);
-            var inset = Math.Min(Token(FluidTabControlTokenKind.IndicatorInset, 9), target.Height / 2 - 2);
-            var x = TabPlacement == FluidTabPlacement.Right ? target.Right - thickness : target.X;
-            _indicator.MoveTo(new Rect(x, target.Y + inset, thickness, Math.Max(0, target.Height - inset * 2)), glide, ArcSpring.Morph);
+            if (IsHorizontalPlacement)
+            {
+                var inset = Math.Clamp(Token(FluidTabControlTokenKind.IndicatorInset, 9), 0, Math.Max(0, target.Width / 2 - 2));
+                var y = TabPlacement == FluidTabPlacement.Top ? target.Bottom - thickness : target.Y;
+                _indicator.MoveTo(new Rect(target.X + inset, y, Math.Max(0, target.Width - inset * 2), thickness), glide, ArcSpring.Morph);
+            }
+            else
+            {
+                var inset = Math.Min(Token(FluidTabControlTokenKind.IndicatorInset, 9), target.Height / 2 - 2);
+                var x = TabPlacement == FluidTabPlacement.Right ? target.Right - thickness : target.X;
+                _indicator.MoveTo(new Rect(x, target.Y + inset, thickness, Math.Max(0, target.Height - inset * 2)), glide, ArcSpring.Morph);
+            }
         }
     }
 
@@ -904,7 +943,13 @@ public class FluidTabControl : SelectingItemsControl
     /// <summary>Scrolls the tab list (not the page around it) so the tab at <paramref name="index"/> is fully visible.</summary>
     private void RevealTab(int index)
     {
-        if (_listViewport is null || index < 0 || ContainerFromIndex(index) is not { } container || container.Bounds.Height <= 0)
+        if (_listViewport is null || index < 0 || ContainerFromIndex(index) is not { } container)
+        {
+            return;
+        }
+        var horizontal = IsHorizontalPlacement;
+        var size = horizontal ? container.Bounds.Width : container.Bounds.Height;
+        if (size <= 0)
         {
             return;
         }
@@ -913,12 +958,13 @@ public class FluidTabControl : SelectingItemsControl
         {
             return;
         }
-        var height = _listViewport.Viewport.Height;
-        var max = Math.Max(0, _listViewport.Extent.Height - height);
-        var offset = _listViewport.Offset.Y;
-        var top = origin.Value.Y;
-        var bottom = top + container.Bounds.Height;
-        var delta = top < 0 ? top : bottom > height ? bottom - height : 0;
+        var viewportSize = horizontal ? _listViewport.Viewport.Width : _listViewport.Viewport.Height;
+        var extentSize = horizontal ? _listViewport.Extent.Width : _listViewport.Extent.Height;
+        var max = Math.Max(0, extentSize - viewportSize);
+        var offset = horizontal ? _listViewport.Offset.X : _listViewport.Offset.Y;
+        var start = horizontal ? origin.Value.X : origin.Value.Y;
+        var end = start + size;
+        var delta = start < 0 ? start : end > viewportSize ? end - viewportSize : 0;
         if (Math.Abs(delta) <= 0.5)
         {
             return;
@@ -929,7 +975,12 @@ public class FluidTabControl : SelectingItemsControl
             _listScroll = new MotionValue<double>(this, offset, MotionVectors.Double);
             _listScroll.Changed += value =>
             {
-                _listViewport?.Offset = new Vector(_listViewport.Offset.X, value);
+                if (_listViewport is not null)
+                {
+                    _listViewport.Offset = IsHorizontalPlacement
+                        ? new Vector(value, _listViewport.Offset.Y)
+                        : new Vector(_listViewport.Offset.X, value);
+                }
             };
         }
         if (!_listScroll.IsAnimating)

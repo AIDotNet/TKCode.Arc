@@ -311,6 +311,79 @@ public class FluidTabControlTests
         }
     }
 
+    [AvaloniaFact]
+    public void Top_And_Bottom_Placement_Move_The_List_And_Orient_The_Indicator()
+    {
+        var control = Inline("General", "Appearance", "Account");
+        control.TabPlacement = FluidTabPlacement.Top;
+        var window = Show(control);
+        try
+        {
+            control.Classes.Contains(":top").ShouldBeTrue();
+            control.Classes.Contains(":bottom").ShouldBeFalse();
+            control.Classes.Contains(":left").ShouldBeFalse();
+            control.Classes.Contains(":right").ShouldBeFalse();
+
+            var list = TestHelpers.Descendant<Border>(control, FluidTabControl.TabListPart);
+            var content = Content(control);
+            list.Bounds.Y.ShouldBeLessThan(content.Bounds.Y);
+            list.Bounds.Width.ShouldBe(control.Bounds.Width, 0.5);
+            list.BorderThickness.ShouldBe(new Thickness(0, 0, 0, 1));
+
+            var first = control.ContainerFromIndex(0)!;
+            var second = control.ContainerFromIndex(1)!;
+            second.Bounds.X.ShouldBeGreaterThan(first.Bounds.X);
+
+            var indicator = TestHelpers.Descendant<GlidingIndicator>(control, FluidTabControl.SelectionIndicatorPart);
+            var origin = first.TranslatePoint(default, indicator)!.Value;
+            indicator.CurrentRect.Width.ShouldBeGreaterThan(indicator.CurrentRect.Height);
+            indicator.CurrentRect.Bottom.ShouldBe(origin.Y + first.Bounds.Height, 0.5);
+
+            control.TabPlacement = FluidTabPlacement.Bottom;
+            Dispatcher.UIThread.RunJobs();
+
+            control.Classes.Contains(":bottom").ShouldBeTrue();
+            control.Classes.Contains(":top").ShouldBeFalse();
+            control.Classes.Contains(":left").ShouldBeFalse();
+            control.Classes.Contains(":right").ShouldBeFalse();
+
+            list.Bounds.Y.ShouldBeGreaterThan(content.Bounds.Y);
+            list.Bounds.Width.ShouldBe(control.Bounds.Width, 0.5);
+            list.BorderThickness.ShouldBe(new Thickness(0, 1, 0, 0));
+
+            origin = first.TranslatePoint(default, indicator)!.Value;
+            indicator.CurrentRect.Width.ShouldBeGreaterThan(indicator.CurrentRect.Height);
+            indicator.CurrentRect.Y.ShouldBe(origin.Y, 0.5);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_Placement_Uses_Left_And_Right_Arrow_Keys()
+    {
+        var control = Inline("One", "Two", "Three");
+        control.TabPlacement = FluidTabPlacement.Top;
+        var window = Show(control);
+        try
+        {
+            control.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+            window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedIndex.ShouldBe(1);
+
+            window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedIndex.ShouldBe(0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     public sealed record Section(string Title, string Body);
 
     [AvaloniaFact]
