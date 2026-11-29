@@ -38,21 +38,30 @@
                                 </arc:FieldIconButton>
                             </arc:FieldFrame.Suffix>
                             <!-- Prefix, number and suffix travel as one centered group; the editor overlays the number. -->
-                            <arc:NumberFieldValueGroup Name="PART_ValueGroup" Background="Transparent">
-                                <arc:NumberFieldAffixText Name="PART_PrefixText" />
-                                <arc:RollingDigits Name="PART_Digits" />
-                                <TextPresenter Name="PART_TextPresenter"
-                                               Text="{TemplateBinding Text, Mode=TwoWay}"
-                                               CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
-                                               CaretIndex="{TemplateBinding CaretIndex}"
-                                               SelectionStart="{TemplateBinding SelectionStart}"
-                                               SelectionEnd="{TemplateBinding SelectionEnd}"
-                                               TextAlignment="Left"
-                                               TextWrapping="NoWrap"
-                                               SelectionBrush="{TemplateBinding SelectionBrush}"
-                                               CaretBrush="{TemplateBinding CaretBrush}" />
-                                <arc:NumberFieldAffixText Name="PART_SuffixText" />
-                            </arc:NumberFieldValueGroup>
+                            <Panel>
+                                <arc:NumberFieldValueGroup Name="PART_ValueGroup" Background="Transparent">
+                                    <arc:NumberFieldAffixText Name="PART_PrefixText" />
+                                    <arc:RollingDigits Name="PART_Digits" />
+                                    <TextPresenter Name="PART_TextPresenter"
+                                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                                   CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                                   TextAlignment="Left"
+                                                   TextWrapping="NoWrap"
+                                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                                   CaretBrush="{TemplateBinding CaretBrush}" />
+                                    <arc:NumberFieldAffixText Name="PART_SuffixText" />
+                                </arc:NumberFieldValueGroup>
+                                <TextBlock Name="PART_Placeholder"
+                                           Text="{TemplateBinding Placeholder}"
+                                           IsHitTestVisible="False"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           IsVisible="False" />
+                            </Panel>
                         </arc:FieldFrame>
                         <arc:FieldMessage Name="PART_Description"
                                           HorizontalAlignment="Left"
@@ -230,6 +239,20 @@
         <Style Selector="^:editing /template/ arc|RollingDigits#PART_Digits">
             <Setter Property="IsVisible" Value="False" />
             <Setter Property="IsInstant" Value="True" />
+        </Style>
+        <Style Selector="^:empty /template/ arc|RollingDigits#PART_Digits">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="IsInstant" Value="True" />
+        </Style>
+        <Style Selector="^:empty:not(:editing) /template/ arc|NumberFieldAffixText">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Placeholder">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+            <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightRegular}" />
+        </Style>
+        <Style Selector="^:empty:not(:editing) /template/ TextBlock#PART_Placeholder">
+            <Setter Property="IsVisible" Value="True" />
         </Style>
         <Style Selector="^ /template/ arc|NumberFieldAffixText">
             <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />

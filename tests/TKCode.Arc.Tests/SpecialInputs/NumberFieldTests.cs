@@ -1,9 +1,11 @@
+using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -768,6 +770,245 @@ public class NumberFieldTests
             Dispatcher.UIThread.RunJobs();
             suffix.Text.ShouldBe(" seat");
             suffix.EntryCount.ShouldBe(5);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private sealed class NullableNumberVm : INotifyPropertyChanged
+    {
+        private decimal? _decimalValue;
+        private int? _intValue;
+        private long? _longValue;
+
+        public decimal? DecimalValue
+        {
+            get => _decimalValue;
+            set
+            {
+                if (_decimalValue != value)
+                {
+                    _decimalValue = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DecimalValue)));
+                }
+            }
+        }
+
+        public int? IntValue
+        {
+            get => _intValue;
+            set
+            {
+                if (_intValue != value)
+                {
+                    _intValue = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IntValue)));
+                }
+            }
+        }
+
+        public long? LongValue
+        {
+            get => _longValue;
+            set
+            {
+                if (_longValue != value)
+                {
+                    _longValue = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LongValue)));
+                }
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    [AvaloniaFact]
+    public void NullableValue_Null_Shows_Empty_State_And_Placeholder_Distinct_From_Zero()
+    {
+        var field = new NumberField
+        {
+            Label = "Timeout",
+            Placeholder = "System default",
+            NullableValue = null
+        };
+        var window = TestHelpers.Show(field);
+        try
+        {
+            field.NullableValue.ShouldBeNull();
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeTrue();
+            field.Text.ShouldBe(string.Empty);
+            field.ValueText.ShouldBe(string.Empty);
+            field.Classes.Contains(NumberField.AtMinPseudoClass).ShouldBeFalse();
+            field.Classes.Contains(NumberField.AtMaxPseudoClass).ShouldBeFalse();
+
+            var digits = TestHelpers.Descendant<RollingDigits>(field, NumberField.DigitsPart);
+            digits.IsVisible.ShouldBeFalse();
+
+            var placeholder = TestHelpers.Descendant<TextBlock>(field, NumberField.PlaceholderPart);
+            placeholder.IsVisible.ShouldBeTrue();
+            placeholder.Text.ShouldBe("System default");
+
+            // Explicit 0 is distinct from null.
+            field.NullableValue = 0m;
+            Dispatcher.UIThread.RunJobs();
+            field.NullableValue.ShouldBe(0m);
+            field.Value.ShouldBe(0m);
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeFalse();
+            field.Text.ShouldBe("0");
+            field.ValueText.ShouldBe("0");
+            digits.IsVisible.ShouldBeTrue();
+            placeholder.IsVisible.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NullableValue_TwoWay_Binding_Supports_Decimal_Int_And_Long_Nullables()
+    {
+        var vm = new NullableNumberVm();
+        var decField = new NumberField { DataContext = vm };
+        var intField = new NumberField { DataContext = vm };
+        var longField = new NumberField { DataContext = vm };
+
+        decField.Bind(NumberField.NullableValueProperty, new Binding(nameof(NullableNumberVm.DecimalValue)) { Mode = BindingMode.TwoWay });
+        intField.Bind(NumberField.NullableValueProperty, new Binding(nameof(NullableNumberVm.IntValue)) { Mode = BindingMode.TwoWay });
+        longField.Bind(NumberField.NullableValueProperty, new Binding(nameof(NullableNumberVm.LongValue)) { Mode = BindingMode.TwoWay });
+
+        var panel = new StackPanel { Children = { decField, intField, longField } };
+        var window = TestHelpers.Show(panel);
+        try
+        {
+            decField.NullableValue.ShouldBeNull();
+            decField.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeTrue();
+            intField.NullableValue.ShouldBeNull();
+            intField.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeTrue();
+            longField.NullableValue.ShouldBeNull();
+            longField.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeTrue();
+
+            vm.DecimalValue = 12.5m;
+            vm.IntValue = 42;
+            vm.LongValue = 100000L;
+            Dispatcher.UIThread.RunJobs();
+
+            decField.NullableValue.ShouldBe(12.5m);
+            decField.Value.ShouldBe(12.5m);
+            intField.NullableValue.ShouldBe(42m);
+            intField.Value.ShouldBe(42m);
+            longField.NullableValue.ShouldBe(100000m);
+            longField.Value.ShouldBe(100000m);
+
+            // Two-way back to VM
+            decField.NullableValue = null;
+            intField.NullableValue = 0m;
+            longField.NullableValue = null;
+            Dispatcher.UIThread.RunJobs();
+
+            vm.DecimalValue.ShouldBeNull();
+            vm.IntValue.ShouldBe(0);
+            vm.LongValue.ShouldBeNull();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NullableValue_StepUp_And_StepDown_From_Null()
+    {
+        var field = new NumberField
+        {
+            Minimum = 0,
+            Maximum = 10,
+            Step = 2,
+            NullableValue = null
+        };
+        var window = TestHelpers.Show(field);
+        try
+        {
+            field.StepUp();
+            Dispatcher.UIThread.RunJobs();
+            field.NullableValue.ShouldBe(2m);
+            field.Value.ShouldBe(2m);
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeFalse();
+
+            field.NullableValue = null;
+            Dispatcher.UIThread.RunJobs();
+            field.StepDown();
+            Dispatcher.UIThread.RunJobs();
+            field.NullableValue.ShouldBe(0m);
+            field.Value.ShouldBe(0m);
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NullableValue_Clearing_Input_Sets_Null_And_Raises_NullableValueChanged()
+    {
+        var field = new NumberField
+        {
+            Minimum = 0,
+            Maximum = 100,
+            NullableValue = 5m
+        };
+        NumberFieldNullableValueChangedEventArgs? lastArgs = null;
+        field.NullableValueChanged += (_, e) => lastArgs = e;
+
+        var window = TestHelpers.Show(field);
+        try
+        {
+            field.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            field.Text = string.Empty;
+            Dispatcher.UIThread.RunJobs();
+            Press(window, PhysicalKey.Enter);
+
+            field.NullableValue.ShouldBeNull();
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeTrue();
+            field.Text.ShouldBe(string.Empty);
+            lastArgs.ShouldNotBeNull();
+            lastArgs.OldValue.ShouldBe(5m);
+            lastArgs.NewValue.ShouldBeNull();
+            lastArgs.ChangeSource.ShouldBe(NumberFieldChangeSource.Type);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void NullableValue_Syncs_With_Value_Without_Breaking_Existing_Behavior()
+    {
+        var field = new NumberField { Value = 7m };
+        var window = TestHelpers.Show(field);
+        try
+        {
+            field.Value.ShouldBe(7m);
+            field.NullableValue.ShouldBe(7m);
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeFalse();
+
+            // Classic Value-only field: clearing text reverts to previous value (does not become null).
+            field.Focus();
+            Dispatcher.UIThread.RunJobs();
+            field.Text = string.Empty;
+            Dispatcher.UIThread.RunJobs();
+            Press(window, PhysicalKey.Enter);
+
+            field.Value.ShouldBe(7m);
+            field.NullableValue.ShouldBe(7m);
+            field.Classes.Contains(NumberField.EmptyPseudoClass).ShouldBeFalse();
         }
         finally
         {
