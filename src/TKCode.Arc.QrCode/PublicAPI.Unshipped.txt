@@ -1,0 +1,279 @@
+#nullable enable
+TKCode.Arc.ArcQrCodeBuilderExtensions
+TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.OverlayPadding = 9 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.OverlayScrim = 8 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.PaddingLG = 5 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.PaddingMD = 4 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.PaddingSM = 3 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.RefreshButtonFocusRingMargin = 13 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.RefreshButtonPadding = 12 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.ScannableBackground = 7 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.ScannableForeground = 6 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.SizeLG = 2 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.SizeMD = 1 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.SizeSM = 0 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.StatusGap = 10 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenKind.StatusIconSize = 11 -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenResourceExtension
+TKCode.Arc.DesignTokens.QrCodeTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.QrCodeTokenKind
+TKCode.Arc.DesignTokens.QrCodeTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.QrCodeTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.QrCodeTokenResourceExtension.QrCodeTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.QrCodeTokenResourceExtension.QrCodeTokenResourceExtension(TKCode.Arc.DesignTokens.QrCodeTokenKind kind) -> void
+TKCode.Arc.DesignTokens.QrCodeTokens
+TKCode.Arc.Localization.QrCodeLangResourceExtension
+TKCode.Arc.Localization.QrCodeLangResourceExtension.Kind.get -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceExtension.Kind.set -> void
+TKCode.Arc.Localization.QrCodeLangResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Localization.QrCodeLangResourceExtension.QrCodeLangResourceExtension() -> void
+TKCode.Arc.Localization.QrCodeLangResourceExtension.QrCodeLangResourceExtension(TKCode.Arc.Localization.QrCodeLangResourceKind kind) -> void
+TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.DefaultAccessibleName = 0 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.ErrorDataTooLong = 5 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.ErrorGeneric = 6 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.ExpiredText = 2 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.LoadingText = 1 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.RefreshAction = 3 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResourceKind.ScannedText = 4 -> TKCode.Arc.Localization.QrCodeLangResourceKind
+TKCode.Arc.Localization.QrCodeLangResources
+TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeError.DataTooLong = 2 -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeError.Empty = 1 -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeError.InvalidMaskPattern = 4 -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeError.InvalidVersionRange = 3 -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeError.None = 0 -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeOptions
+TKCode.Arc.Qr.QrEncodeOptions.<Clone>$() -> TKCode.Arc.Qr.QrEncodeOptions!
+TKCode.Arc.Qr.QrEncodeOptions.BoostErrorCorrection.get -> bool
+TKCode.Arc.Qr.QrEncodeOptions.BoostErrorCorrection.init -> void
+TKCode.Arc.Qr.QrEncodeOptions.Equals(TKCode.Arc.Qr.QrEncodeOptions? other) -> bool
+TKCode.Arc.Qr.QrEncodeOptions.IncludeUtf8Eci.get -> bool
+TKCode.Arc.Qr.QrEncodeOptions.IncludeUtf8Eci.init -> void
+TKCode.Arc.Qr.QrEncodeOptions.MaskPattern.get -> int?
+TKCode.Arc.Qr.QrEncodeOptions.MaskPattern.init -> void
+TKCode.Arc.Qr.QrEncodeOptions.MaxVersion.get -> int
+TKCode.Arc.Qr.QrEncodeOptions.MaxVersion.init -> void
+TKCode.Arc.Qr.QrEncodeOptions.MinVersion.get -> int
+TKCode.Arc.Qr.QrEncodeOptions.MinVersion.init -> void
+TKCode.Arc.Qr.QrEncodeOptions.QrEncodeOptions() -> void
+TKCode.Arc.Qr.QrEncodeResult
+TKCode.Arc.Qr.QrEncodeResult.Error.get -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.Qr.QrEncodeResult.IsSuccess.get -> bool
+TKCode.Arc.Qr.QrEncodeResult.Matrix.get -> TKCode.Arc.Qr.QrMatrix?
+TKCode.Arc.Qr.QrEncodeResult.QrEncodeResult() -> void
+TKCode.Arc.Qr.QrEncoder
+TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.Qr.QrErrorCorrectionLevel.High = 3 -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.Qr.QrErrorCorrectionLevel.Low = 0 -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.Qr.QrErrorCorrectionLevel.Medium = 1 -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.Qr.QrErrorCorrectionLevel.Quartile = 2 -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.Qr.QrFinderShape.Auto = 0 -> TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.Qr.QrFinderShape.Circle = 3 -> TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.Qr.QrFinderShape.Rounded = 2 -> TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.Qr.QrFinderShape.Square = 1 -> TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.Qr.QrMatrix
+TKCode.Arc.Qr.QrMatrix.ErrorCorrectionLevel.get -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.Qr.QrMatrix.GetModule(int x, int y) -> bool
+TKCode.Arc.Qr.QrMatrix.GetModuleRole(int x, int y) -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrMatrix.IsFinderPattern(int x, int y) -> bool
+TKCode.Arc.Qr.QrMatrix.IsFunctionModule(int x, int y) -> bool
+TKCode.Arc.Qr.QrMatrix.MaskPattern.get -> int
+TKCode.Arc.Qr.QrMatrix.Size.get -> int
+TKCode.Arc.Qr.QrMatrix.ToSvg(TKCode.Arc.Qr.QrSvgOptions? options = null) -> string!
+TKCode.Arc.Qr.QrMatrix.Version.get -> int
+TKCode.Arc.Qr.QrMatrix.this[int x, int y].get -> bool
+TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.Alignment = 3 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.Data = 0 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.FinderInner = 2 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.FinderOuter = 1 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.Format = 5 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.Timing = 4 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleRole.Version = 6 -> TKCode.Arc.Qr.QrModuleRole
+TKCode.Arc.Qr.QrModuleShape
+TKCode.Arc.Qr.QrModuleShape.Dots = 2 -> TKCode.Arc.Qr.QrModuleShape
+TKCode.Arc.Qr.QrModuleShape.Rounded = 1 -> TKCode.Arc.Qr.QrModuleShape
+TKCode.Arc.Qr.QrModuleShape.Square = 0 -> TKCode.Arc.Qr.QrModuleShape
+TKCode.Arc.Qr.QrPayload
+TKCode.Arc.Qr.QrSvgExporter
+TKCode.Arc.Qr.QrSvgOptions
+TKCode.Arc.Qr.QrSvgOptions.<Clone>$() -> TKCode.Arc.Qr.QrSvgOptions!
+TKCode.Arc.Qr.QrSvgOptions.BackgroundColor.get -> string?
+TKCode.Arc.Qr.QrSvgOptions.BackgroundColor.init -> void
+TKCode.Arc.Qr.QrSvgOptions.Equals(TKCode.Arc.Qr.QrSvgOptions? other) -> bool
+TKCode.Arc.Qr.QrSvgOptions.FinderColor.get -> string?
+TKCode.Arc.Qr.QrSvgOptions.FinderColor.init -> void
+TKCode.Arc.Qr.QrSvgOptions.FinderShape.get -> TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.Qr.QrSvgOptions.FinderShape.init -> void
+TKCode.Arc.Qr.QrSvgOptions.ForegroundColor.get -> string!
+TKCode.Arc.Qr.QrSvgOptions.ForegroundColor.init -> void
+TKCode.Arc.Qr.QrSvgOptions.ModuleShape.get -> TKCode.Arc.Qr.QrModuleShape
+TKCode.Arc.Qr.QrSvgOptions.ModuleShape.init -> void
+TKCode.Arc.Qr.QrSvgOptions.QrSvgOptions() -> void
+TKCode.Arc.Qr.QrSvgOptions.QuietZoneModules.get -> int
+TKCode.Arc.Qr.QrSvgOptions.QuietZoneModules.init -> void
+TKCode.Arc.Qr.QrWifiAuthentication
+TKCode.Arc.Qr.QrWifiAuthentication.None = 2 -> TKCode.Arc.Qr.QrWifiAuthentication
+TKCode.Arc.Qr.QrWifiAuthentication.Wep = 1 -> TKCode.Arc.Qr.QrWifiAuthentication
+TKCode.Arc.Qr.QrWifiAuthentication.Wpa = 0 -> TKCode.Arc.Qr.QrWifiAuthentication
+TKCode.Arc.QrCode
+TKCode.Arc.QrCode.AccessibleLabel.get -> string?
+TKCode.Arc.QrCode.AccessibleLabel.set -> void
+TKCode.Arc.QrCode.ActualErrorCorrectionLevel.get -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.QrCode.BoostErrorCorrection.get -> bool
+TKCode.Arc.QrCode.BoostErrorCorrection.set -> void
+TKCode.Arc.QrCode.CenterContent.get -> object?
+TKCode.Arc.QrCode.CenterContent.set -> void
+TKCode.Arc.QrCode.CenterContentTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.QrCode.CenterContentTemplate.set -> void
+TKCode.Arc.QrCode.ColorScheme.get -> TKCode.Arc.QrColorScheme
+TKCode.Arc.QrCode.ColorScheme.set -> void
+TKCode.Arc.QrCode.CopyValueAsync() -> System.Threading.Tasks.Task<bool>!
+TKCode.Arc.QrCode.EncodeError.get -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.QrCode.Encoded -> System.EventHandler<TKCode.Arc.QrCodeEncodedEventArgs!>?
+TKCode.Arc.QrCode.ErrorCorrectionLevel.get -> TKCode.Arc.Qr.QrErrorCorrectionLevel
+TKCode.Arc.QrCode.ErrorCorrectionLevel.set -> void
+TKCode.Arc.QrCode.FinderBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.QrCode.FinderBrush.set -> void
+TKCode.Arc.QrCode.FinderShape.get -> TKCode.Arc.Qr.QrFinderShape
+TKCode.Arc.QrCode.FinderShape.set -> void
+TKCode.Arc.QrCode.IconPadding.get -> double
+TKCode.Arc.QrCode.IconPadding.set -> void
+TKCode.Arc.QrCode.IconScale.get -> double
+TKCode.Arc.QrCode.IconScale.set -> void
+TKCode.Arc.QrCode.IconSource.get -> TKCode.Arc.ImageSource?
+TKCode.Arc.QrCode.IconSource.set -> void
+TKCode.Arc.QrCode.Matrix.get -> TKCode.Arc.Qr.QrMatrix?
+TKCode.Arc.QrCode.MaxVersion.get -> int
+TKCode.Arc.QrCode.MaxVersion.set -> void
+TKCode.Arc.QrCode.MinVersion.get -> int
+TKCode.Arc.QrCode.MinVersion.set -> void
+TKCode.Arc.QrCode.ModuleShape.get -> TKCode.Arc.Qr.QrModuleShape
+TKCode.Arc.QrCode.ModuleShape.set -> void
+TKCode.Arc.QrCode.QrCode() -> void
+TKCode.Arc.QrCode.QuietZoneModules.get -> int
+TKCode.Arc.QrCode.QuietZoneModules.set -> void
+TKCode.Arc.QrCode.RefreshCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.QrCode.RefreshCommand.set -> void
+TKCode.Arc.QrCode.RefreshCommandParameter.get -> object?
+TKCode.Arc.QrCode.RefreshCommandParameter.set -> void
+TKCode.Arc.QrCode.Refreshed -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.QrCode.RenderToBitmap(int pixelSize, double dpi = 96) -> Avalonia.Media.Imaging.RenderTargetBitmap!
+TKCode.Arc.QrCode.Size.get -> TKCode.Arc.ControlSize
+TKCode.Arc.QrCode.Size.set -> void
+TKCode.Arc.QrCode.Status.get -> TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCode.Status.set -> void
+TKCode.Arc.QrCode.StatusContent.get -> object?
+TKCode.Arc.QrCode.StatusContent.set -> void
+TKCode.Arc.QrCode.StatusContentTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.QrCode.StatusContentTemplate.set -> void
+TKCode.Arc.QrCode.ToSvg(TKCode.Arc.Qr.QrSvgOptions? options = null) -> string!
+TKCode.Arc.QrCode.Value.get -> string?
+TKCode.Arc.QrCode.Value.set -> void
+TKCode.Arc.QrCode.Variant.get -> TKCode.Arc.QrCodeVariant
+TKCode.Arc.QrCode.Variant.set -> void
+TKCode.Arc.QrCode.Version.get -> int
+TKCode.Arc.QrCodeEncodedEventArgs
+TKCode.Arc.QrCodeEncodedEventArgs.Error.get -> TKCode.Arc.Qr.QrEncodeError
+TKCode.Arc.QrCodeEncodedEventArgs.IsSuccess.get -> bool
+TKCode.Arc.QrCodeEncodedEventArgs.Matrix.get -> TKCode.Arc.Qr.QrMatrix?
+TKCode.Arc.QrCodeEncodedEventArgs.QrCodeEncodedEventArgs(TKCode.Arc.Qr.QrMatrix? matrix, TKCode.Arc.Qr.QrEncodeError error) -> void
+TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCodeStatus.Active = 0 -> TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCodeStatus.Error = 4 -> TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCodeStatus.Expired = 2 -> TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCodeStatus.Loading = 1 -> TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCodeStatus.Scanned = 3 -> TKCode.Arc.QrCodeStatus
+TKCode.Arc.QrCodeVariant
+TKCode.Arc.QrCodeVariant.Bordered = 0 -> TKCode.Arc.QrCodeVariant
+TKCode.Arc.QrCodeVariant.Borderless = 1 -> TKCode.Arc.QrCodeVariant
+TKCode.Arc.QrColorScheme
+TKCode.Arc.QrColorScheme.Adaptive = 1 -> TKCode.Arc.QrColorScheme
+TKCode.Arc.QrColorScheme.Scannable = 0 -> TKCode.Arc.QrColorScheme
+const TKCode.Arc.DesignTokens.QrCodeTokens.Identity = "QrCode" -> string!
+const TKCode.Arc.Qr.QrEncoder.MaxVersion = 40 -> int
+const TKCode.Arc.Qr.QrEncoder.MinVersion = 1 -> int
+const TKCode.Arc.QrCode.AdaptivePseudoClass = ":adaptive" -> string!
+const TKCode.Arc.QrCode.BorderlessPseudoClass = ":borderless" -> string!
+const TKCode.Arc.QrCode.CanvasPart = "PART_Canvas" -> string!
+const TKCode.Arc.QrCode.EmptyPseudoClass = ":empty" -> string!
+const TKCode.Arc.QrCode.ErrorPseudoClass = ":error" -> string!
+const TKCode.Arc.QrCode.ExpiredPseudoClass = ":expired" -> string!
+const TKCode.Arc.QrCode.HasIconPseudoClass = ":has-icon" -> string!
+const TKCode.Arc.QrCode.LargePseudoClass = ":large" -> string!
+const TKCode.Arc.QrCode.LoadingPseudoClass = ":loading" -> string!
+const TKCode.Arc.QrCode.OverlayHostPart = "PART_OverlayHost" -> string!
+const TKCode.Arc.QrCode.RefreshButtonPart = "PART_RefreshButton" -> string!
+const TKCode.Arc.QrCode.ScannedPseudoClass = ":scanned" -> string!
+const TKCode.Arc.QrCode.SmallPseudoClass = ":small" -> string!
+const TKCode.Arc.QrCode.SurfacePart = "PART_Surface" -> string!
+override TKCode.Arc.Qr.QrEncodeOptions.Equals(object? obj) -> bool
+override TKCode.Arc.Qr.QrEncodeOptions.GetHashCode() -> int
+override TKCode.Arc.Qr.QrEncodeOptions.ToString() -> string!
+override TKCode.Arc.Qr.QrSvgOptions.Equals(object? obj) -> bool
+override TKCode.Arc.Qr.QrSvgOptions.GetHashCode() -> int
+override TKCode.Arc.Qr.QrSvgOptions.ToString() -> string!
+override TKCode.Arc.QrCode.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.QrCode.BeginInit() -> void
+override TKCode.Arc.QrCode.EndInit() -> void
+override TKCode.Arc.QrCode.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.QrCode.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.QrCode.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.QrCode.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.QrCode.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+static TKCode.Arc.ArcQrCodeBuilderExtensions.UseArcQrCode(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.DesignTokens.QrCodeTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.QrCodeTokens.Key(TKCode.Arc.DesignTokens.QrCodeTokenKind kind) -> object!
+static TKCode.Arc.Localization.QrCodeLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
+static TKCode.Arc.Localization.QrCodeLangResources.Format(TKCode.Arc.Localization.QrCodeLangResourceKind kind, params object?[]! arguments) -> string!
+static TKCode.Arc.Localization.QrCodeLangResources.Get(TKCode.Arc.Localization.QrCodeLangResourceKind kind) -> string!
+static TKCode.Arc.Localization.QrCodeLangResources.Index(TKCode.Arc.Localization.QrCodeLangResourceKind kind) -> int
+static TKCode.Arc.Localization.QrCodeLangResources.Key(TKCode.Arc.Localization.QrCodeLangResourceKind kind) -> object!
+static TKCode.Arc.Qr.QrEncodeOptions.Default.get -> TKCode.Arc.Qr.QrEncodeOptions!
+static TKCode.Arc.Qr.QrEncodeOptions.operator !=(TKCode.Arc.Qr.QrEncodeOptions? left, TKCode.Arc.Qr.QrEncodeOptions? right) -> bool
+static TKCode.Arc.Qr.QrEncodeOptions.operator ==(TKCode.Arc.Qr.QrEncodeOptions? left, TKCode.Arc.Qr.QrEncodeOptions? right) -> bool
+static TKCode.Arc.Qr.QrEncoder.Encode(string! text, TKCode.Arc.Qr.QrErrorCorrectionLevel errorCorrectionLevel = TKCode.Arc.Qr.QrErrorCorrectionLevel.Medium, TKCode.Arc.Qr.QrEncodeOptions? options = null) -> TKCode.Arc.Qr.QrMatrix!
+static TKCode.Arc.Qr.QrEncoder.EncodeBytes(System.ReadOnlySpan<byte> data, TKCode.Arc.Qr.QrErrorCorrectionLevel errorCorrectionLevel = TKCode.Arc.Qr.QrErrorCorrectionLevel.Medium, TKCode.Arc.Qr.QrEncodeOptions? options = null) -> TKCode.Arc.Qr.QrMatrix!
+static TKCode.Arc.Qr.QrEncoder.TryEncode(string? text, TKCode.Arc.Qr.QrErrorCorrectionLevel errorCorrectionLevel = TKCode.Arc.Qr.QrErrorCorrectionLevel.Medium, TKCode.Arc.Qr.QrEncodeOptions? options = null) -> TKCode.Arc.Qr.QrEncodeResult
+static TKCode.Arc.Qr.QrEncoder.TryEncodeBytes(System.ReadOnlySpan<byte> data, TKCode.Arc.Qr.QrErrorCorrectionLevel errorCorrectionLevel = TKCode.Arc.Qr.QrErrorCorrectionLevel.Medium, TKCode.Arc.Qr.QrEncodeOptions? options = null) -> TKCode.Arc.Qr.QrEncodeResult
+static TKCode.Arc.Qr.QrPayload.Geo(double latitude, double longitude) -> string!
+static TKCode.Arc.Qr.QrPayload.MailTo(string! email, string? subject = null, string? body = null) -> string!
+static TKCode.Arc.Qr.QrPayload.Phone(string! phoneNumber) -> string!
+static TKCode.Arc.Qr.QrPayload.Sms(string! phoneNumber, string? message = null) -> string!
+static TKCode.Arc.Qr.QrPayload.Totp(string! issuer, string! accountName, string! base32Secret, int digits = 6, int periodSeconds = 30, string! algorithm = "SHA1") -> string!
+static TKCode.Arc.Qr.QrPayload.VCard(string! fullName, string? phone = null, string? email = null, string? organization = null, string? title = null, string? url = null) -> string!
+static TKCode.Arc.Qr.QrPayload.WiFi(string! ssid, string? password = null, TKCode.Arc.Qr.QrWifiAuthentication authentication = TKCode.Arc.Qr.QrWifiAuthentication.Wpa, bool isHidden = false) -> string!
+static TKCode.Arc.Qr.QrSvgExporter.ToSvg(TKCode.Arc.Qr.QrMatrix! matrix, TKCode.Arc.Qr.QrSvgOptions? options = null) -> string!
+static TKCode.Arc.Qr.QrSvgOptions.Default.get -> TKCode.Arc.Qr.QrSvgOptions!
+static TKCode.Arc.Qr.QrSvgOptions.operator !=(TKCode.Arc.Qr.QrSvgOptions? left, TKCode.Arc.Qr.QrSvgOptions? right) -> bool
+static TKCode.Arc.Qr.QrSvgOptions.operator ==(TKCode.Arc.Qr.QrSvgOptions? left, TKCode.Arc.Qr.QrSvgOptions? right) -> bool
+static readonly TKCode.Arc.QrCode.AccessibleLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.QrCode.ActualErrorCorrectionLevelProperty -> Avalonia.DirectProperty<TKCode.Arc.QrCode!, TKCode.Arc.Qr.QrErrorCorrectionLevel>!
+static readonly TKCode.Arc.QrCode.BoostErrorCorrectionProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.QrCode.CenterContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.QrCode.CenterContentTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.QrCode.ColorSchemeProperty -> Avalonia.StyledProperty<TKCode.Arc.QrColorScheme>!
+static readonly TKCode.Arc.QrCode.EncodeErrorProperty -> Avalonia.DirectProperty<TKCode.Arc.QrCode!, TKCode.Arc.Qr.QrEncodeError>!
+static readonly TKCode.Arc.QrCode.ErrorCorrectionLevelProperty -> Avalonia.StyledProperty<TKCode.Arc.Qr.QrErrorCorrectionLevel>!
+static readonly TKCode.Arc.QrCode.FinderBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.QrCode.FinderShapeProperty -> Avalonia.StyledProperty<TKCode.Arc.Qr.QrFinderShape>!
+static readonly TKCode.Arc.QrCode.IconPaddingProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.QrCode.IconScaleProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.QrCode.IconSourceProperty -> Avalonia.StyledProperty<TKCode.Arc.ImageSource?>!
+static readonly TKCode.Arc.QrCode.MatrixProperty -> Avalonia.DirectProperty<TKCode.Arc.QrCode!, TKCode.Arc.Qr.QrMatrix?>!
+static readonly TKCode.Arc.QrCode.MaxVersionProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.QrCode.MinVersionProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.QrCode.ModuleShapeProperty -> Avalonia.StyledProperty<TKCode.Arc.Qr.QrModuleShape>!
+static readonly TKCode.Arc.QrCode.QuietZoneModulesProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.QrCode.RefreshCommandParameterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.QrCode.RefreshCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.QrCode.RefreshedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.QrCode.SizeProperty -> Avalonia.StyledProperty<TKCode.Arc.ControlSize>!
+static readonly TKCode.Arc.QrCode.StatusContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.QrCode.StatusContentTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.QrCode.StatusProperty -> Avalonia.StyledProperty<TKCode.Arc.QrCodeStatus>!
+static readonly TKCode.Arc.QrCode.ValueProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.QrCode.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.QrCodeVariant>!
+static readonly TKCode.Arc.QrCode.VersionProperty -> Avalonia.DirectProperty<TKCode.Arc.QrCode!, int>!

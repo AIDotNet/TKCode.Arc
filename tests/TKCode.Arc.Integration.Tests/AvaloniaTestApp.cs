@@ -32,6 +32,7 @@ public static class TestAppBuilder
                                     .UseArcWorkflow()
                                     .UseArcDock()
                                     .UseArcRibbon()
+                                    .UseArcQrCode()
                                     .UseArcVideo()
                                     .UseArcPdf()
                                     .UseArcMobile()

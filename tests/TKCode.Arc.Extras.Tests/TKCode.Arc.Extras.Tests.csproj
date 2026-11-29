@@ -17,6 +17,7 @@
         <ProjectReference Include="../../src/TKCode.Arc.AdvancedCharts/TKCode.Arc.AdvancedCharts.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Dock/TKCode.Arc.Dock.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Ribbon/TKCode.Arc.Ribbon.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.QrCode/TKCode.Arc.QrCode.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Workflow/TKCode.Arc.Workflow.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Terminal/TKCode.Arc.Terminal.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Video/TKCode.Arc.Video.csproj" />

@@ -34,6 +34,7 @@ public class PackageReferenceTests
         ["TKCode.Arc.Special"] = ["TKCode.Arc"],
         ["TKCode.Arc.Dock"] = ["TKCode.Arc"],
         ["TKCode.Arc.Ribbon"] = ["TKCode.Arc"],
+        ["TKCode.Arc.QrCode"] = ["TKCode.Arc.Core"],
         ["TKCode.Arc.Workflow"] = ["TKCode.Arc"],
         ["TKCode.Arc.A2UI"] = ["TKCode.Arc", "TKCode.Arc.Highlighting", "TKCode.Arc.Icons.Lucide", "TKCode.Arc.Markdown"],
         ["TKCode.Arc.Terminal"] = ["Avalonia"],

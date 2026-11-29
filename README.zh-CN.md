@@ -58,7 +58,7 @@ public static AppBuilder BuildAvaloniaApp() =>
 ```
 
 其他包也在同一个 `UseArc(...)` 中注册：`UseArcBlocks()`、`UseArcSpecial()`、`UseArcAdvancedCharts()`、`UseArcMobile()`、
-`UseArcWorkflow()`、`UseArcDock()`、`UseArcRibbon()`、`UseArcPdf()`、`UseArcVideo()`、`UseArcPixelTheme()` 和 `UseArcCorners()`。运行时用
+`UseArcWorkflow()`、`UseArcDock()`、`UseArcRibbon()`、`UseArcQrCode()`、`UseArcPdf()`、`UseArcVideo()`、`UseArcPixelTheme()` 和 `UseArcCorners()`。运行时用
 `ArcTheme.Apply(t => t.Appearance(...).Accent(...))` 切换主题。
 
 ## 包含内容
@@ -85,6 +85,7 @@ public static AppBuilder BuildAvaloniaApp() =>
 | `TKCode.Arc.Workflow` | 用于展示、编辑和运行步骤图的画布，支持平移、缩放、自动排列和撤销。 |
 | `TKCode.Arc.Dock` | IDE 式标签组和可调整大小的分栏，支持键盘导航，布局可保存为 JSON。 |
 | `TKCode.Arc.Ribbon` | Office 式功能区：选项卡下是分组的命令，窗口变窄时逐级缩小并折叠为下拉，另有快速访问工具栏。 |
+| `TKCode.Arc.QrCode` | 零依赖 ISO/IEC 18004 二维码编码器（`TKCode.Arc.Qr`，支持 Version 1–40、常用 Payload 构造与 SVG 导出）与 `QrCode` 控件，支持模块/定位角样式、中心图标安全挖空与状态遮罩；仅依赖 `TKCode.Arc.Core`，桌面与移动端均可使用。 |
 | `TKCode.Arc.Terminal` | 基于 libghostty-vt 的 `TerminalView`，已内置原生库。 |
 | `TKCode.Arc.Pdf`、`.Pdf.Native`、`.Pdf.Browser` | `PdfViewer`，支持缩略图、大纲、搜索、文本选择和链接，桌面端使用 PDFium，WebAssembly 使用 pdf.js。 |
 | `TKCode.Arc.Audio`、`.Audio.Native`、`.Audio.Browser` | `IAudioPlayer` 抽象，桌面端使用 miniaudio，WebAssembly 使用 HTML audio。 |

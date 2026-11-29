@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="2.1" srcLang="en-US" trgLang="zh-TW" xmlns="urn:oasis:names:tc:xliff:document:2.0">
+  <file id="TKCode.Arc.Localization.QrCodeLangResourceKind">
+    <unit id="DefaultAccessibleName">
+      <segment>
+        <source>QR code</source>
+        <target state="translated">二維碼</target>
+      </segment>
+    </unit>
+    <unit id="LoadingText">
+      <segment>
+        <source>Generating…</source>
+        <target state="translated">產生中…</target>
+      </segment>
+    </unit>
+    <unit id="ExpiredText">
+      <segment>
+        <source>QR code expired</source>
+        <target state="translated">二維碼已過期</target>
+      </segment>
+    </unit>
+    <unit id="RefreshAction">
+      <segment>
+        <source>Refresh</source>
+        <target state="translated">點擊重新整理</target>
+      </segment>
+    </unit>
+    <unit id="ScannedText">
+      <segment>
+        <source>Scanned</source>
+        <target state="translated">已掃描</target>
+      </segment>
+    </unit>
+    <unit id="ErrorDataTooLong">
+      <segment>
+        <source>Content too long</source>
+        <target state="translated">內容超出容量</target>
+      </segment>
+    </unit>
+    <unit id="ErrorGeneric">
+      <segment>
+        <source>Unable to generate</source>
+        <target state="translated">產生失敗</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

@@ -14,6 +14,7 @@ public class PackageRegistrationTests
         packages.ShouldContain("TKCode.Arc.Fonts");
         packages.ShouldContain("TKCode.Arc.Themes.Corners");
         packages.ShouldContain("TKCode.Arc.Themes.Pixel");
+        packages.ShouldContain("TKCode.Arc.QrCode");
     }
 
     [AvaloniaFact]

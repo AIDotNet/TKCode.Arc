@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(ArcTargetFrameworks)</TargetFrameworks>
+        <AssemblyName>TKCode.Arc.QrCode</AssemblyName>
+        <RootNamespace>TKCode.Arc</RootNamespace>
+        <PackageId>TKCode.Arc.QrCode</PackageId>
+        <Description>QR code generator and control for TKCode.Arc: zero-dependency ISO/IEC 18004 encoder (versions 1–40, L/M/Q/H error correction, automatic mode optimization, payload builders and SVG export) and a themed, AOT-safe QrCode control with square/rounded/dot modules, finder styling, safe center icon excavation, status overlays and desktop/mobile support.</Description>
+        <PackageTags>avalonia;arc;ui;controls;qrcode;qr;barcode;aot</PackageTags>
+        <!-- Core contains generated types with identical names. -->
+        <NoWarn>$(NoWarn);CS0436</NoWarn>
+        <ArcFoundationGenerator>true</ArcFoundationGenerator>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../TKCode.Arc.Core/TKCode.Arc.Core.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="TKCode.Arc.Extras.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Integration.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Gallery.Tests" />
+    </ItemGroup>
+</Project>

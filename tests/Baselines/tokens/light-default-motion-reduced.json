@@ -6775,6 +6775,22 @@
       "UpdateMargin": "0,0,0,14",
       "UptimeColumnWidth": "60"
     },
+    "QrCode": {
+      "OverlayPadding": "12,12,12,12",
+      "OverlayScrim": "#DBFFFFFF",
+      "PaddingLG": "16,16,16,16",
+      "PaddingMD": "12,12,12,12",
+      "PaddingSM": "10,10,10,10",
+      "RefreshButtonFocusRingMargin": "-4,-4,-4,-4",
+      "RefreshButtonPadding": "12,6,12,6",
+      "ScannableBackground": "#FFFFFFFF",
+      "ScannableForeground": "#FF0B0B0B",
+      "SizeLG": "240",
+      "SizeMD": "180",
+      "SizeSM": "128",
+      "StatusGap": "8",
+      "StatusIconSize": "22"
+    },
     "QuickAccessToolBar": {
       "ItemSpacing": "2",
       "Padding": "2,2,2,2"

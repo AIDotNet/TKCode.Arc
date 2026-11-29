@@ -61,7 +61,7 @@ public static AppBuilder BuildAvaloniaApp() =>
 ```
 
 Each further package registers itself in the same `UseArc(...)` call: `UseArcBlocks()`, `UseArcSpecial()`,
-`UseArcAdvancedCharts()`, `UseArcMobile()`, `UseArcWorkflow()`, `UseArcDock()`, `UseArcRibbon()`, `UseArcPdf()`, `UseArcVideo()`,
+`UseArcAdvancedCharts()`, `UseArcMobile()`, `UseArcWorkflow()`, `UseArcDock()`, `UseArcRibbon()`, `UseArcQrCode()`, `UseArcPdf()`, `UseArcVideo()`,
 `UseArcPixelTheme()` and `UseArcCorners()`. Change the theme at run time with
 `ArcTheme.Apply(t => t.Appearance(...).Accent(...))`.
 
@@ -89,6 +89,7 @@ All 30 packages are released together on one version; keep them on the same one.
 | `TKCode.Arc.Workflow` | A canvas for showing, editing and running graphs of steps, with pan, zoom, auto-arrange and undo. |
 | `TKCode.Arc.Dock` | IDE-style tab groups and resizable splits, with keyboard navigation and layouts saved as JSON. |
 | `TKCode.Arc.Ribbon` | An Office-style ribbon: tabs over grouped commands that shrink and collapse into drop-downs as the window narrows, and a quick access toolbar. |
+| `TKCode.Arc.QrCode` | Zero-dependency ISO/IEC 18004 QR code encoder (`TKCode.Arc.Qr`, versions 1–40, payload helpers, SVG export) and `QrCode` control with styled modules, center logo excavation and status overlays. Depends only on `TKCode.Arc.Core` (desktop and mobile). |
 | `TKCode.Arc.Terminal` | `TerminalView` over libghostty-vt, with the native libraries bundled for Windows, macOS, Linux, Android and iOS. |
 | `TKCode.Arc.Pdf`, `.Pdf.Native`, `.Pdf.Browser` | `PdfViewer` with thumbnails, outline, search, text selection and links, using PDFium on desktop and pdf.js on WebAssembly. |
 | `TKCode.Arc.Audio`, `.Audio.Native`, `.Audio.Browser` | The `IAudioPlayer` abstraction, with miniaudio on desktop and HTML audio on WebAssembly. |

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="2.1" srcLang="en-US" xmlns="urn:oasis:names:tc:xliff:document:2.0">
+  <file id="TKCode.Arc.Localization.QrCodeLangResourceKind">
+    <unit id="DefaultAccessibleName">
+      <segment>
+        <source>QR code</source>
+      </segment>
+    </unit>
+    <unit id="LoadingText">
+      <segment>
+        <source>Generating…</source>
+      </segment>
+    </unit>
+    <unit id="ExpiredText">
+      <segment>
+        <source>QR code expired</source>
+      </segment>
+    </unit>
+    <unit id="RefreshAction">
+      <segment>
+        <source>Refresh</source>
+      </segment>
+    </unit>
+    <unit id="ScannedText">
+      <segment>
+        <source>Scanned</source>
+      </segment>
+    </unit>
+    <unit id="ErrorDataTooLong">
+      <segment>
+        <source>Content too long</source>
+      </segment>
+    </unit>
+    <unit id="ErrorGeneric">
+      <segment>
+        <source>Unable to generate</source>
+      </segment>
+    </unit>
+  </file>
+</xliff>
