@@ -62,6 +62,8 @@ internal sealed class MessagesPresenceFrame : Decorator
     private MotionValue<double>? _size;
     private MotionValue<double>? _fade;
     private RectangleGeometry? _clip;
+    private Size _measuredSize;
+    private double _measuredFraction = 1;
     private bool _initialized;
     private int _generation;
     private static readonly Easing s_standard = ArcEasings.Standard;
@@ -105,6 +107,7 @@ internal sealed class MessagesPresenceFrame : Decorator
             child.IsVisible = open;
         }
         InvalidateMeasure();
+        InvalidateArrange();
     }
 
     private void EnsureValues()
@@ -162,6 +165,7 @@ internal sealed class MessagesPresenceFrame : Decorator
                 : MotionSpec.Tween(ExitFade, s_standard));
         }
         InvalidateMeasure();
+        InvalidateArrange();
         Complete(generation, open, sizeTask, fadeTask);
     }
 
@@ -182,6 +186,7 @@ internal sealed class MessagesPresenceFrame : Decorator
                 }
             }
             InvalidateMeasure();
+            InvalidateArrange();
             Settled?.Invoke(this, open);
         });
     }
@@ -191,6 +196,9 @@ internal sealed class MessagesPresenceFrame : Decorator
         var child = Child;
         if (child is null)
         {
+            _measuredSize = default;
+            _measuredFraction = 0;
+            ClearClip();
             return default;
         }
         var vertical = Orientation == Orientation.Vertical;
@@ -198,8 +206,16 @@ internal sealed class MessagesPresenceFrame : Decorator
         var desired = child.IsVisible ? child.DesiredSize : default;
         var fraction = Math.Max(0, _size?.Value ?? (IsOpen ? 1 : 0));
         var result = vertical ? desired.WithHeight(desired.Height * fraction) : desired.WithWidth(desired.Width * fraction);
-        UpdateClip(result, fraction);
-        return new Size(Math.Min(result.Width, availableSize.Width), Math.Min(result.Height, availableSize.Height));
+        var measured = new Size(Math.Min(result.Width, availableSize.Width), Math.Min(result.Height, availableSize.Height));
+        _measuredSize = measured;
+        _measuredFraction = fraction;
+        // Clear the clip as soon as motion settles even if DesiredSize is unchanged and ArrangeOverride is skipped;
+        // while moving, ArrangeOverride updates the clip from finalSize so a stretched child is never clipped along the cross axis.
+        if (!IsMoving(fraction))
+        {
+            ClearClip();
+        }
+        return measured;
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -209,20 +225,35 @@ internal sealed class MessagesPresenceFrame : Decorator
         {
             return finalSize;
         }
+        var vertical = Orientation == Orientation.Vertical;
         var desired = child.DesiredSize;
-        var rect = Orientation == Orientation.Vertical
+        var rect = vertical
             ? new Rect(0, 0, finalSize.Width, Math.Max(desired.Height, finalSize.Height))
             : new Rect(0, 0, Math.Max(desired.Width, finalSize.Width), finalSize.Height);
         child.Arrange(rect);
+        var clipSize = vertical
+            ? new Size(finalSize.Width, _measuredSize.Height)
+            : new Size(_measuredSize.Width, finalSize.Height);
+        UpdateClip(clipSize, _measuredFraction);
         return finalSize;
+    }
+
+    private bool IsMoving(double fraction) => (_size?.IsAnimating ?? false) || fraction < 0.999;
+
+    private void ClearClip()
+    {
+        if (Clip is not null)
+        {
+            Clip = null;
+            InvalidateVisual();
+        }
     }
 
     private void UpdateClip(Size size, double fraction)
     {
-        var moving = (_size?.IsAnimating ?? false) || fraction < 0.999;
-        if (!moving)
+        if (!IsMoving(fraction))
         {
-            Clip = null;
+            ClearClip();
             return;
         }
         // Width collapses keep vertical overflow (focus rings) visible; height collapses keep horizontal overflow.

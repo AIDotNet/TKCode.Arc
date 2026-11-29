@@ -476,6 +476,12 @@ static TKCode.Arc.TextContextMenu.GetIsEnabled(Avalonia.AvaloniaObject! element)
 static TKCode.Arc.TextContextMenu.SetIsEnabled(Avalonia.AvaloniaObject! element, bool value) -> void
 static readonly TKCode.Arc.FieldTextBox.IsDefaultContextMenuEnabledProperty -> Avalonia.AttachedProperty<bool>!
 static readonly TKCode.Arc.TextContextMenu.IsEnabledProperty -> Avalonia.AttachedProperty<bool>!
+const TKCode.Arc.FluidTabControl.BottomPseudoClass = ":bottom" -> string!
+const TKCode.Arc.FluidTabControl.TopPseudoClass = ":top" -> string!
+TKCode.Arc.DesignTokens.FluidTabControlTokenKind.DividerBottomPlacement = 13 -> TKCode.Arc.DesignTokens.FluidTabControlTokenKind
+TKCode.Arc.DesignTokens.FluidTabControlTokenKind.DividerTopPlacement = 12 -> TKCode.Arc.DesignTokens.FluidTabControlTokenKind
+TKCode.Arc.FluidTabPlacement.Bottom = 3 -> TKCode.Arc.FluidTabPlacement
+TKCode.Arc.FluidTabPlacement.Top = 2 -> TKCode.Arc.FluidTabPlacement
 const TKCode.Arc.NumberField.EmptyPseudoClass = ":empty" -> string!
 const TKCode.Arc.NumberField.PlaceholderPart = "PART_Placeholder" -> string!
 static readonly TKCode.Arc.NumberField.NullableValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.NumberFieldNullableValueChangedEventArgs!>!
