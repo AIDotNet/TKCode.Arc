@@ -131,6 +131,88 @@ public class MessagesMotionTests
     }
 
     [AvaloniaFact]
+    public void Stretched_Alert_Does_Not_Clip_Right_Edge_While_Opening_Or_At_Rest()
+    {
+        var clock = new ManualFrameClock();
+        using var _ = clock.Install();
+        var alert = new Alert
+        {
+            Title = "Error",
+            Content = "Short message",
+            Tone = AlertTone.Danger,
+            IsOpen = false,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+        };
+        var host = new StackPanel
+        {
+            Width = 440,
+            Children = { alert },
+        };
+        var window = TestHelpers.Show(host, ArcMotionLevel.Full);
+        try
+        {
+            Run(window, clock, 0.1);
+            var presence = TestHelpers.Descendant<MessagesPresenceFrame>(alert, "PART_Presence");
+            var surface = TestHelpers.Descendant<Border>(alert, "PART_Surface");
+
+            alert.IsOpen = true;
+            Run(window, clock, 0.15);
+
+            // Mid-animation: the surface stretches to the host width (440), so the vertical-collapse
+            // clip must cover the full arranged width rather than child.DesiredSize.Width.
+            surface.Bounds.Width.ShouldBe(440, 0.5);
+            presence.Clip.ShouldNotBeNull();
+            var clipRect = ((Avalonia.Media.RectangleGeometry)presence.Clip!).Rect;
+            clipRect.Right.ShouldBeGreaterThanOrEqualTo(surface.Bounds.Width);
+
+            // At rest after settling: clip is cleared completely.
+            Run(window, clock, 1.2);
+            surface.Bounds.Width.ShouldBe(440, 0.5);
+            presence.Clip.ShouldBeNull();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_Presence_Frame_Does_Not_Clip_Stretched_Height_While_Opening()
+    {
+        var clock = new ManualFrameClock();
+        using var _ = clock.Install();
+        var child = new Border { MinWidth = 80, MinHeight = 24 };
+        var frame = new MessagesPresenceFrame
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            IsOpen = false,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+            Child = child,
+        };
+        var host = new Grid { Width = 300, Height = 120, Children = { frame } };
+        var window = TestHelpers.Show(host, ArcMotionLevel.Full);
+        try
+        {
+            Run(window, clock, 0.1);
+            frame.IsOpen = true;
+            Run(window, clock, 0.15);
+
+            child.Bounds.Height.ShouldBe(120, 0.5);
+            frame.Clip.ShouldNotBeNull();
+            var clipRect = ((Avalonia.Media.RectangleGeometry)frame.Clip!).Rect;
+            clipRect.Bottom.ShouldBeGreaterThanOrEqualTo(child.Bounds.Height);
+
+            Run(window, clock, 1.2);
+            frame.Clip.ShouldBeNull();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Toast_Rises_In_And_Sinks_Out()
     {
         var clock = new ManualFrameClock();
