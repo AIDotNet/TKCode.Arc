@@ -6,9 +6,19 @@ from 1.0.0 on, breaking API changes come only with a new major version. Earlier 
 NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TKCode.Arc.Foundation` (from 0.3.2),
 `TKCode.Arc.Markdown` and `TKCode.Arc.Highlighting` (from 1.1.1), `TKCode.Arc.Fonts`, `TKCode.Arc.Icons.Lucide`, `TKCode.Arc.Blocks`, `TKCode.Arc.AdvancedCharts`, `TKCode.Arc.Special`,
 `TKCode.Arc.Workflow`, `TKCode.Arc.Dock` (from 0.4.0-preview.2), `TKCode.Arc.Themes.Pixel`, `TKCode.Arc.Themes.Corners`, `TKCode.Arc.Mobile`, `TKCode.Arc.Terminal`, `TKCode.Arc.Audio`,
-`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1).
+`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8).
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
+
+## 1.3.2-preview.8 - 2026-11-29
+
+A patch preview introducing the standalone `TKCode.Arc.QrCode` package: zero-dependency, NativeAOT-safe ISO/IEC 18004 QR Code Model 2 encoding (`TKCode.Arc.Qr`) and the Arc-styled `QrCode` control (`UseArcQrCode()`) depending only on `TKCode.Arc.Core` so it works across both desktop and mobile apps. No existing public API changes. Install it with `--version 1.3.2-preview.8` (or `--prerelease`).
+
+### Added
+
+- `TKCode.Arc.QrCode` (new package, depends only on `TKCode.Arc.Core`; registered with `UseArcQrCode()`):
+  - Pure .NET encoding engine (`TKCode.Arc.Qr`): `QrEncoder` (ISO/IEC 18004 Model 2, versions 1–40, L/M/Q/H error correction, GF(256) log/exp table Reed-Solomon, optimal Numeric/Alphanumeric/UTF-8 Byte DP segmentation, automatic ECC boosting, 8-mask penalty evaluation), immutable `QrMatrix`, `QrEncodeOptions`, `QrEncodeResult`, structured `QrPayload` builders (`WiFi`, `Totp`, `MailTo`, `Phone`, `Sms`, `Geo`, `VCard`), and streaming `QrSvgExporter`.
+  - `QrCode` control and `QrCodeToken` (`TKCode.Arc`): `Small` / `Medium` / `Large` sizes (with `Compact` density support), `Bordered` / `Borderless` variants, device-pixel-snapped cached `StreamGeometry` rendering with `Square` / `Rounded` / `Dots` modules and independent `FinderShape` / `FinderBrush`, `Scannable` (default dark-on-light across themes) and `Adaptive` color schemes, safe center icon module excavation (`IconSource` / `CenterContent` with automatic `High` ECC floor), lazy localized `Status` overlays (`Active`, `Loading`, `Expired`, `Scanned`, `Error`) with keyboard-accessible refresh (`Refreshed`, `RefreshCommand`), privacy-preserving `AccessibleLabel` (never announces `Value` verbatim), `QrCodeLangResourceKind` (`en-US`, `zh-CN`, `zh-TW`), and `ToSvg()` / `RenderToBitmap()` / `CopyValueAsync()` export helpers.
 
 ## 1.3.2-preview.7 - 2026-11-29
 
@@ -2751,6 +2761,7 @@ ArcTheme.Apply(t => t
 
 First preview release.
 
+[1.3.2-preview.8]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.7...v1.3.2-preview.8
 [1.3.2-preview.7]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.6...v1.3.2-preview.7
 [1.3.2-preview.6]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.5...v1.3.2-preview.6
 [1.3.2-preview.5]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.4...v1.3.2-preview.5
