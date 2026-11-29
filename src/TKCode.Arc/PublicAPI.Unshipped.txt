@@ -476,3 +476,15 @@ static TKCode.Arc.TextContextMenu.GetIsEnabled(Avalonia.AvaloniaObject! element)
 static TKCode.Arc.TextContextMenu.SetIsEnabled(Avalonia.AvaloniaObject! element, bool value) -> void
 static readonly TKCode.Arc.FieldTextBox.IsDefaultContextMenuEnabledProperty -> Avalonia.AttachedProperty<bool>!
 static readonly TKCode.Arc.TextContextMenu.IsEnabledProperty -> Avalonia.AttachedProperty<bool>!
+const TKCode.Arc.NumberField.EmptyPseudoClass = ":empty" -> string!
+const TKCode.Arc.NumberField.PlaceholderPart = "PART_Placeholder" -> string!
+static readonly TKCode.Arc.NumberField.NullableValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.NumberFieldNullableValueChangedEventArgs!>!
+static readonly TKCode.Arc.NumberField.NullableValueProperty -> Avalonia.StyledProperty<decimal?>!
+TKCode.Arc.NumberField.NullableValue.get -> decimal?
+TKCode.Arc.NumberField.NullableValue.set -> void
+TKCode.Arc.NumberField.NullableValueChanged -> System.EventHandler<TKCode.Arc.NumberFieldNullableValueChangedEventArgs!>?
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.ChangeSource.get -> TKCode.Arc.NumberFieldChangeSource
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.NewValue.get -> decimal?
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.NumberFieldNullableValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, decimal? oldValue, decimal? newValue, TKCode.Arc.NumberFieldChangeSource source) -> void
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.OldValue.get -> decimal?

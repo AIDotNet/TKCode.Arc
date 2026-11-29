@@ -73,6 +73,28 @@ public sealed class NumberFieldValueChangedEventArgs : RoutedEventArgs
     public NumberFieldChangeSource ChangeSource { get; }
 }
 
+/// <summary>Arguments of <see cref="NumberField.NullableValueChanged"/>.</summary>
+public sealed class NumberFieldNullableValueChangedEventArgs : RoutedEventArgs
+{
+    /// <summary>Creates the arguments.</summary>
+    public NumberFieldNullableValueChangedEventArgs(RoutedEvent routedEvent, decimal? oldValue, decimal? newValue, NumberFieldChangeSource source)
+        : base(routedEvent)
+    {
+        OldValue = oldValue;
+        NewValue = newValue;
+        ChangeSource = source;
+    }
+
+    /// <summary>The nullable value before the change.</summary>
+    public decimal? OldValue { get; }
+
+    /// <summary>The nullable value after the change.</summary>
+    public decimal? NewValue { get; }
+
+    /// <summary>What changed it (named so it does not hide <see cref="RoutedEventArgs.Source"/>, the raising element).</summary>
+    public NumberFieldChangeSource ChangeSource { get; }
+}
+
 /// <summary>
 /// Arc number field: a bounded number with clear increment controls. The value rolls like an odometer, the steppers
 /// and ArrowUp / ArrowDown repeat and speed up while held, Shift, PageUp and PageDown take large steps, Home and End
@@ -96,8 +118,9 @@ public sealed class NumberFieldValueChangedEventArgs : RoutedEventArgs
 [TemplatePart(IncreaseButtonPart, typeof(FieldIconButton))]
 [TemplatePart(ValueGroupPart, typeof(NumberFieldValueGroup))]
 [TemplatePart(DigitsPart, typeof(RollingDigits))]
+[TemplatePart(PlaceholderPart, typeof(TextBlock))]
 [TemplatePart(LiveRegionPart, typeof(SpecialInputsLiveRegion))]
-[PseudoClasses(EditingPseudoClass, WarnPseudoClass, StrainPseudoClass, StrainMaxPseudoClass, StrainMinPseudoClass,
+[PseudoClasses(EditingPseudoClass, EmptyPseudoClass, WarnPseudoClass, StrainPseudoClass, StrainMaxPseudoClass, StrainMinPseudoClass,
     AtMaxPseudoClass, AtMinPseudoClass, DecreasePressedPseudoClass, IncreasePressedPseudoClass, ScrubPseudoClass,
     ScrubHoverPseudoClass, ScrubbingPseudoClass, SizedPseudoClass)]
 public class NumberField : FieldTextBox
@@ -109,10 +132,14 @@ public class NumberField : FieldTextBox
     public const string IncreaseButtonPart = "PART_IncreaseButton";
     public const string ValueGroupPart = "PART_ValueGroup";
     public const string DigitsPart = "PART_Digits";
+    public const string PlaceholderPart = "PART_Placeholder";
     public const string LiveRegionPart = "PART_LiveRegion";
 
     /// <summary>A draft is open (the typed text replaces the rolling digits).</summary>
     public const string EditingPseudoClass = ":editing";
+
+    /// <summary><see cref="NullableValue"/> is <see langword="null"/> (shows <see cref="FieldTextBox.Placeholder"/> instead of rolling digits).</summary>
+    public const string EmptyPseudoClass = ":empty";
 
     /// <summary>A typed value is past a limit (calm warning tint on the shell).</summary>
     public const string WarnPseudoClass = ":warn";
@@ -160,6 +187,13 @@ public class NumberField : FieldTextBox
     /// <summary>The value (two-way). Arc's <c>value</c> / <c>onValueChange</c>.</summary>
     public static readonly StyledProperty<decimal> ValueProperty =
         AvaloniaProperty.Register<NumberField, decimal>(nameof(Value), 0m, defaultBindingMode: BindingMode.TwoWay, enableDataValidation: true);
+
+    /// <summary>
+    /// Nullable value (two-way) for binding optional numeric properties (<c>decimal?</c>, <c>int?</c>, <c>long?</c>).
+    /// When set to <see langword="null"/>, the field enters its empty state and displays <see cref="FieldTextBox.Placeholder"/>.
+    /// </summary>
+    public static readonly StyledProperty<decimal?> NullableValueProperty =
+        AvaloniaProperty.Register<NumberField, decimal?>(nameof(NullableValue), 0m, defaultBindingMode: BindingMode.TwoWay, enableDataValidation: true);
 
     /// <summary>Lower limit and step-grid origin (default 0).</summary>
     public static readonly StyledProperty<decimal> MinimumProperty =
@@ -225,8 +259,15 @@ public class NumberField : FieldTextBox
     public static readonly RoutedEvent<NumberFieldValueChangedEventArgs> ValueChangedEvent =
         RoutedEvent.Register<NumberField, NumberFieldValueChangedEventArgs>(nameof(ValueChanged), RoutingStrategies.Bubble);
 
+    /// <summary>Raised after every real change of <see cref="NullableValue"/> (never during template application).</summary>
+    public static readonly RoutedEvent<NumberFieldNullableValueChangedEventArgs> NullableValueChangedEvent =
+        RoutedEvent.Register<NumberField, NumberFieldNullableValueChangedEventArgs>(nameof(NullableValueChanged), RoutingStrategies.Bubble);
+
     /// <summary>The value.</summary>
     public decimal Value { get => GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
+
+    /// <summary>The nullable value, or <see langword="null"/> when empty.</summary>
+    public decimal? NullableValue { get => GetValue(NullableValueProperty); set => SetValue(NullableValueProperty, value); }
 
     /// <summary>Lower limit and step-grid origin.</summary>
     public decimal Minimum { get => GetValue(MinimumProperty); set => SetValue(MinimumProperty, value); }
@@ -280,8 +321,15 @@ public class NumberField : FieldTextBox
         remove => RemoveHandler(ValueChangedEvent, value);
     }
 
+    /// <summary>Raised after every real change of <see cref="NullableValue"/>.</summary>
+    public event EventHandler<NumberFieldNullableValueChangedEventArgs>? NullableValueChanged
+    {
+        add => AddHandler(NullableValueChangedEvent, value);
+        remove => RemoveHandler(NullableValueChangedEvent, value);
+    }
+
     /// <summary>The value as read aloud: prefix, formatted number and suffix (Arc <c>aria-valuetext</c>).</summary>
-    public string ValueText => Spoken(Value);
+    public string ValueText => _isEmpty ? string.Empty : Spoken(Value);
 
     /// <summary>True while a typed draft is open.</summary>
     public bool IsEditing => _editing;
@@ -298,8 +346,14 @@ public class NumberField : FieldTextBox
 
     // Draft and value state.
     private bool _syncingText;
+    private bool _syncingNullable;
+    private bool _syncingValue;
+    private bool _isEmpty;
+    private bool _usesNullableValue;
+    private bool _syncedNullableFromValue;
     private bool _editing;
     private decimal _editStart;
+    private bool _editStartWasEmpty;
     private bool _underWarn;
     private int _pushed;
     private int _direction = 1;
@@ -555,6 +609,10 @@ public class NumberField : FieldTextBox
         {
             OnValueChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
         }
+        else if (property == NullableValueProperty)
+        {
+            OnNullableValueChanged(change.GetOldValue<decimal?>(), change.GetNewValue<decimal?>());
+        }
         else if (property == TextProperty)
         {
             if (!_syncingText)
@@ -597,9 +655,38 @@ public class NumberField : FieldTextBox
         }
     }
 
+    private bool CanBeEmpty => _usesNullableValue || (!_syncedNullableFromValue && IsSet(NullableValueProperty));
+
+    private void SetEmpty(bool empty)
+    {
+        if (_isEmpty == empty)
+        {
+            return;
+        }
+        _isEmpty = empty;
+        PseudoClasses.Set(EmptyPseudoClass, empty);
+    }
+
     private void OnValueChanged(decimal oldValue, decimal newValue)
     {
         var source = _pendingSource ?? NumberFieldChangeSource.Programmatic;
+        if (!_syncingValue)
+        {
+            SetEmpty(false);
+            if (!_syncingNullable)
+            {
+                _syncingNullable = true;
+                _syncedNullableFromValue = true;
+                try
+                {
+                    SetCurrentValue(NullableValueProperty, newValue);
+                }
+                finally
+                {
+                    _syncingNullable = false;
+                }
+            }
+        }
         if (!_editing)
         {
             SyncText();
@@ -608,13 +695,79 @@ public class NumberField : FieldTextBox
         RaiseEvent(new NumberFieldValueChangedEventArgs(ValueChangedEvent, oldValue, newValue, source));
     }
 
+    private void OnNullableValueChanged(decimal? oldValue, decimal? newValue)
+    {
+        var source = _pendingSource ?? NumberFieldChangeSource.Programmatic;
+        if (!_syncingNullable)
+        {
+            _usesNullableValue = true;
+            if (newValue is { } v)
+            {
+                SetEmpty(false);
+                if (Value != v)
+                {
+                    _syncingValue = true;
+                    try
+                    {
+                        SetCurrentValue(ValueProperty, v);
+                    }
+                    finally
+                    {
+                        _syncingValue = false;
+                    }
+                }
+            }
+            else
+            {
+                SetEmpty(true);
+            }
+        }
+        if (!_editing)
+        {
+            SyncText();
+        }
+        UpdateDisplay();
+        RaiseEvent(new NumberFieldNullableValueChangedEventArgs(NullableValueChangedEvent, oldValue, newValue, source));
+    }
+
     private void SetValueFrom(decimal value, NumberFieldChangeSource source)
     {
         var previous = _pendingSource;
         _pendingSource = source;
         try
         {
+            if (_isEmpty)
+            {
+                SetEmpty(false);
+            }
             SetCurrentValue(ValueProperty, value);
+            if (NullableValue != value)
+            {
+                _syncingNullable = true;
+                try
+                {
+                    SetCurrentValue(NullableValueProperty, value);
+                }
+                finally
+                {
+                    _syncingNullable = false;
+                }
+            }
+        }
+        finally
+        {
+            _pendingSource = previous;
+        }
+    }
+
+    private void SetNullFrom(NumberFieldChangeSource source)
+    {
+        var previous = _pendingSource;
+        _pendingSource = source;
+        try
+        {
+            SetEmpty(true);
+            SetCurrentValue(NullableValueProperty, null);
         }
         finally
         {
@@ -625,7 +778,7 @@ public class NumberField : FieldTextBox
     /// <summary>Writes the formatted value into the editor (no draft).</summary>
     private void SyncText()
     {
-        var text = FormatValue(Value);
+        var text = _isEmpty ? string.Empty : FormatValue(Value);
         if (string.Equals(Text, text, StringComparison.Ordinal))
         {
             return;
@@ -669,7 +822,7 @@ public class NumberField : FieldTextBox
         {
             Announce(Spoken(clamped));
         }
-        if (clamped == Value)
+        if (clamped == Value && !_isEmpty)
         {
             return false;
         }
@@ -678,7 +831,14 @@ public class NumberField : FieldTextBox
     }
 
     private bool Nudge(int toward, long steps, NumberFieldChangeSource source)
-        => CommitValue(StepFrom(Value, toward * steps), source);
+    {
+        if (_isEmpty)
+        {
+            var seed = Minimum > 0m ? Minimum : 0m;
+            return CommitValue(StepFrom(seed, toward * steps), source);
+        }
+        return CommitValue(StepFrom(Value, toward * steps), source);
+    }
 
     private void Announce(string message)
     {
@@ -824,6 +984,7 @@ public class NumberField : FieldTextBox
         if (!_editing)
         {
             _editStart = Value;
+            _editStartWasEmpty = _isEmpty;
         }
         _group?.CaptureShift();
         SetEditing(true);
@@ -870,12 +1031,17 @@ public class NumberField : FieldTextBox
             return;
         }
         _group?.CaptureShift();
-        var parsed = Parse(Text);
+        var text = Text;
+        var parsed = Parse(text);
         SetEditing(false);
         ClearUnder();
         if (parsed is { } value)
         {
             CommitValue(Snap(value), NumberFieldChangeSource.Type);
+        }
+        else if (string.IsNullOrWhiteSpace(text) && CanBeEmpty)
+        {
+            SetNullFrom(NumberFieldChangeSource.Type);
         }
         SyncText();
         UpdateDisplay();
@@ -886,7 +1052,14 @@ public class NumberField : FieldTextBox
         _group?.CaptureShift();
         SetEditing(false);
         ClearUnder();
-        CommitValue(_editStart, NumberFieldChangeSource.Type);
+        if (_editStartWasEmpty)
+        {
+            SetNullFrom(NumberFieldChangeSource.Type);
+        }
+        else
+        {
+            CommitValue(_editStart, NumberFieldChangeSource.Type);
+        }
         SyncText();
         CollapseCaretToEnd();
         UpdateDisplay();
@@ -1420,8 +1593,9 @@ public class NumberField : FieldTextBox
             _suffixText.Direction = _direction;
             _suffixText.Text = SuffixFor(shown);
         }
-        PseudoClasses.Set(AtMaxPseudoClass, shown >= Maximum);
-        PseudoClasses.Set(AtMinPseudoClass, shown <= Minimum);
+        var empty = _isEmpty && !_editing;
+        PseudoClasses.Set(AtMaxPseudoClass, !empty && shown >= Maximum);
+        PseudoClasses.Set(AtMinPseudoClass, !empty && shown <= Minimum);
         UpdateGlyphPress();
         UpdateNote();
     }
