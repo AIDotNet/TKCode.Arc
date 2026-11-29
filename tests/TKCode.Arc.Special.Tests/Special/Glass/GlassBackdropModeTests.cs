@@ -10,9 +10,9 @@ using ArcButton = TKCode.Arc.Button;
 namespace TKCode.Arc.Tests.Special.Glass;
 
 /// <summary>
-/// <see cref="GlassBackdrop.ModeProperty"/> (#188): the brush copy stays the default; the native mode puts a blur on the
-/// frost's <see cref="Visual.BackdropEffect"/> instead, needs no source, and picks the backdrop cache. The headless test
-/// platform draws nothing, so these tests check the wiring; the pixels were compared with Skia separately.
+/// <see cref="GlassBackdrop.ModeProperty"/> (#188): native mode is the default and puts a blur on the frost's
+/// <see cref="Visual.BackdropEffect"/> without needing a source; the brush copy remains available as an opt-in fallback.
+/// The headless test platform draws nothing, so these tests check the wiring; the pixels were compared with Skia separately.
 /// </summary>
 public class GlassBackdropModeTests
 {
@@ -41,30 +41,13 @@ public class GlassBackdropModeTests
     }
 
     [AvaloniaFact]
-    public void The_brush_copy_stays_the_default()
-    {
-        var (root, scene, card) = Scene();
-        var window = TestHelpers.Show(root);
-        Pump();
-        GlassBackdrop.GetMode(card).ShouldBe(GlassBackdropMode.Brush);
-        GlassBackdrop.GetCache(card).ShouldBeNull();
-        var frost = card.Pane!.Frost;
-        frost.Source.ShouldBe(scene);
-        frost.Effect.ShouldBeOfType<ImmutableBlurEffect>().Radius.ShouldBe(22);
-        frost.BackdropEffect.ShouldBeNull();
-        frost.Paints.ShouldBeGreaterThan(0);
-        // The copy covers the pane exactly; it reaches past the edges by drawing, not by its bounds.
-        frost.Bounds.ShouldBe(new Rect(card.Pane.Bounds.Size));
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void Native_mode_puts_the_blur_on_the_backdrop_and_drops_the_brush_copy()
+    public void Native_mode_is_the_default_and_puts_the_blur_on_the_backdrop()
     {
         var (root, _, card) = Scene();
-        GlassBackdrop.SetMode(root, GlassBackdropMode.Native);
         var window = TestHelpers.Show(root);
         Pump();
+        GlassBackdrop.GetMode(card).ShouldBe(GlassBackdropMode.Native);
+        GlassBackdrop.GetCache(card).ShouldBeNull();
         var frost = card.Pane!.Frost;
         card.IsFrosted.ShouldBeTrue();
         frost.IsVisible.ShouldBeTrue();
@@ -83,6 +66,25 @@ public class GlassBackdropModeTests
         Pump();
         Pump();
         frost.Paints.ShouldBe(0);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Brush_mode_paints_a_blurred_copy_of_the_source()
+    {
+        var (root, scene, card) = Scene();
+        GlassBackdrop.SetMode(root, GlassBackdropMode.Brush);
+        var window = TestHelpers.Show(root);
+        Pump();
+        GlassBackdrop.GetMode(card).ShouldBe(GlassBackdropMode.Brush);
+        GlassBackdrop.GetCache(card).ShouldBeNull();
+        var frost = card.Pane!.Frost;
+        frost.Source.ShouldBe(scene);
+        frost.Effect.ShouldBeOfType<ImmutableBlurEffect>().Radius.ShouldBe(22);
+        frost.BackdropEffect.ShouldBeNull();
+        frost.Paints.ShouldBeGreaterThan(0);
+        // The copy covers the pane exactly; it reaches past the edges by drawing, not by its bounds.
+        frost.Bounds.ShouldBe(new Rect(card.Pane.Bounds.Size));
         window.Close();
     }
 

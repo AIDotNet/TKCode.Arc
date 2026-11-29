@@ -4,29 +4,27 @@ using Avalonia.Media;
 namespace TKCode.Arc;
 
 /// <summary>
-/// Tells glass surfaces (<see cref="GlassCard"/>, <see cref="GlassMenu"/>, <see cref="GlassSegmented"/>,
-/// <see cref="GlassTabBar"/>) what lies behind them. Set <c>arc:GlassBackdrop.Source</c> once on a container and every
-/// glass surface inside it shows a blurred, tinted copy of that visual, lined up with the part it covers.
+/// Controls how glass surfaces (<see cref="GlassCard"/>, <see cref="GlassMenu"/>, <see cref="GlassSegmented"/>,
+/// <see cref="GlassTabBar"/>) blur what lies behind them.
 /// </summary>
 /// <remarks>
-/// <para>Avalonia applies effects to an element's own drawing only; it has no filter for whatever is behind an element.
-/// Glass therefore draws the backdrop again under itself (a <c>VisualBrush</c> of the source, aligned to the glass) and
-/// blurs that copy with a <c>BlurEffect</c> on its own layer, clipped to its corners. The source must be a layer behind the
-/// glass, not one of its ancestors: a page's background image, an illustration, a map or a list scrolled under a bar.
-/// </para>
-/// <para>The copy is drawn again when the glass moves or resizes relative to the source and when the theme changes. When
-/// the source animates or changes on its own (a video, a live chart), set <see cref="IsLiveProperty"/> so the copy is
-/// redrawn every frame while the glass is on screen. Without a source, or when the ArcDesign <c>ReduceTransparency</c>
-/// token is on, glass is a tinted or an opaque surface instead.</para>
-/// <para>With <see cref="ModeProperty"/> set to <see cref="GlassBackdropMode.Native"/> the glass uses the compositor's
-/// backdrop effect instead (Avalonia 12.2): it blurs whatever is already drawn behind the glass, needs no source and draws
-/// nothing twice. See <see cref="GlassBackdropMode"/> for where it cannot work.</para>
+/// <para>By default (<see cref="GlassBackdropMode.Native"/>), glass uses the compositor's backdrop effect (Avalonia 12.2):
+/// it blurs whatever is already drawn behind the glass, needs no <see cref="SourceProperty"/> and draws nothing twice.
+/// See <see cref="GlassBackdropMode"/> for where it cannot work.</para>
+/// <para>With <see cref="ModeProperty"/> set to <see cref="GlassBackdropMode.Brush"/>, set <c>arc:GlassBackdrop.Source</c>
+/// once on a container and every glass surface inside it paints a blurred, tinted copy of that visual (a <c>VisualBrush</c>
+/// aligned to the glass with a <c>BlurEffect</c>, clipped to its corners). The source must be a layer behind the glass, not
+/// one of its ancestors: a page's background image, an illustration, a map or a list scrolled under a bar. The copy is drawn
+/// again when the glass moves or resizes relative to the source and when the theme changes; set <see cref="IsLiveProperty"/>
+/// when the source animates or changes on its own (a video, a live chart). Without a source in brush mode, or when the
+/// ArcDesign <c>ReduceTransparency</c> token is on, glass is a tinted or an opaque surface instead.</para>
 /// </remarks>
 public sealed class GlassBackdrop
 {
     /// <summary>
-    /// The visual seen blurred through the glass surfaces inside this element (inherited). Null: the glass is a tinted
-    /// translucent surface without blur.
+    /// The visual seen blurred through the glass surfaces inside this element in <see cref="GlassBackdropMode.Brush"/> mode
+    /// (inherited). Null: in brush mode the glass is a tinted translucent surface without blur. Ignored in
+    /// <see cref="GlassBackdropMode.Native"/> mode.
     /// </summary>
     public static readonly AttachedProperty<Visual?> SourceProperty =
         AvaloniaProperty.RegisterAttached<GlassBackdrop, Visual, Visual?>("Source", inherits: true);
@@ -41,12 +39,12 @@ public sealed class GlassBackdrop
         AvaloniaProperty.RegisterAttached<GlassBackdrop, Visual, bool>("IsLive", inherits: true);
 
     /// <summary>
-    /// How the glass surfaces inside this element blur what is behind them (inherited): <see cref="GlassBackdropMode.Brush"/>
-    /// (the default) paints a blurred copy of <see cref="SourceProperty"/>; <see cref="GlassBackdropMode.Native"/> lets the
-    /// compositor blur what is drawn behind the glass, with or without a source.
+    /// How the glass surfaces inside this element blur what is behind them (inherited): <see cref="GlassBackdropMode.Native"/>
+    /// (the default) lets the compositor blur what is drawn behind the glass, with or without a source;
+    /// <see cref="GlassBackdropMode.Brush"/> paints a blurred copy of <see cref="SourceProperty"/>.
     /// </summary>
     public static readonly AttachedProperty<GlassBackdropMode> ModeProperty =
-        AvaloniaProperty.RegisterAttached<GlassBackdrop, Visual, GlassBackdropMode>("Mode", GlassBackdropMode.Brush, inherits: true);
+        AvaloniaProperty.RegisterAttached<GlassBackdrop, Visual, GlassBackdropMode>("Mode", GlassBackdropMode.Native, inherits: true);
 
     /// <summary>
     /// The backdrop cache of the native mode (inherited; null by default). <see cref="RetainedBackdropEffectCache"/> keeps a
