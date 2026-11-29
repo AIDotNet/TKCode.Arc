@@ -3714,8 +3714,10 @@
     },
     "FluidTabControl": {
       "ContentPadding": "24,24,24,24",
+      "DividerBottomPlacement": "0,1,0,0",
       "DividerLeftPlacement": "0,0,1,0",
       "DividerRightPlacement": "1,0,0,0",
+      "DividerTopPlacement": "0,0,0,1",
       "HighlightRadius": "12,12,12,12",
       "IndicatorInset": "9",
       "IndicatorRadius": "1.5,1.5,1.5,1.5",

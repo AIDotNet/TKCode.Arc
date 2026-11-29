@@ -18,11 +18,8 @@
             <ControlTemplate TargetType="arc:FluidTabControl">
                 <DockPanel Background="{TemplateBinding Background}">
                     <Border Name="PART_TabList"
-                            Width="{TemplateBinding TabListWidth}"
                             BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
                         <ScrollViewer Name="PART_TabListViewport"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalScrollBarVisibility="Auto"
                                       BringIntoViewOnFocusChange="False">
                             <arc:FluidTabListPanel Name="PART_TabListPanel" Margin="{arc:FluidTabControlTokenResource TabListPadding}">
                                 <arc:GlidingIndicator Name="PART_SelectionHighlight"
@@ -55,14 +52,40 @@
         <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
 
-        <!-- Placement-dependent values are style setters, not template attributes, so :right can replace them. -->
+        <!-- Placement-dependent values are style setters, not template attributes, so :right/:top/:bottom can replace them. -->
         <Style Selector="^ /template/ Border#PART_TabList">
             <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Width" Value="{TemplateBinding TabListWidth}" />
             <Setter Property="BorderThickness" Value="{arc:FluidTabControlTokenResource DividerLeftPlacement}" />
+        </Style>
+        <Style Selector="^ /template/ ScrollViewer#PART_TabListViewport">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         </Style>
         <Style Selector="^:right /template/ Border#PART_TabList">
             <Setter Property="DockPanel.Dock" Value="Right" />
             <Setter Property="BorderThickness" Value="{arc:FluidTabControlTokenResource DividerRightPlacement}" />
+        </Style>
+        <Style Selector="^:top, ^:bottom">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="{arc:FluidTabControlTokenResource ItemSpacing}" />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="^:top /template/ Border#PART_TabList">
+            <Setter Property="DockPanel.Dock" Value="Top" />
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="BorderThickness" Value="{arc:FluidTabControlTokenResource DividerTopPlacement}" />
+        </Style>
+        <Style Selector="^:bottom /template/ Border#PART_TabList">
+            <Setter Property="DockPanel.Dock" Value="Bottom" />
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="BorderThickness" Value="{arc:FluidTabControlTokenResource DividerBottomPlacement}" />
+        </Style>
+        <Style Selector="^:top /template/ ScrollViewer#PART_TabListViewport, ^:bottom /template/ ScrollViewer#PART_TabListViewport">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>

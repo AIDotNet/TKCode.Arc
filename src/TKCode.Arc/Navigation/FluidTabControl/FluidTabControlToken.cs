@@ -40,6 +40,12 @@ internal sealed class FluidTabControlToken : AbstractControlDesignToken
     /// <summary>Length of the smooth scroll to a section (Arc considered duration).</summary>
     public TimeSpan ScrollDuration { get; set; }
 
+    /// <summary>Divider between a top tab list and the sections (its bottom edge).</summary>
+    public Thickness DividerTopPlacement { get; set; }
+
+    /// <summary>Divider between a bottom tab list and the sections (its top edge).</summary>
+    public Thickness DividerBottomPlacement { get; set; }
+
     public override void CalculateTokenValues(bool isDarkMode)
     {
         base.CalculateTokenValues(isDarkMode);
@@ -50,6 +56,8 @@ internal sealed class FluidTabControlToken : AbstractControlDesignToken
         ContentPadding = new Thickness(24);
         DividerLeftPlacement = new Thickness(0, 0, 1, 0);
         DividerRightPlacement = new Thickness(1, 0, 0, 0);
+        DividerTopPlacement = new Thickness(0, 0, 0, 1);
+        DividerBottomPlacement = new Thickness(0, 1, 0, 0);
         HighlightRadius = new CornerRadius(12);
         IndicatorThickness = 3;
         IndicatorInset = 9;
