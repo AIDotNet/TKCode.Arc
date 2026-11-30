@@ -18,6 +18,9 @@ public sealed class RaTeXMathLayout : MathLayout
     private const int MaxCachedSizes = 4;
 
     private readonly List<(double FontSize, DrawOp[] Ops)> _plans = new(MaxCachedSizes);
+    private IBrush? _cachedPenBrush;
+    private double _cachedPenThickness;
+    private IPen? _cachedPen;
 
     public RaTeXMathLayout(DisplayList displayList)
     {
@@ -54,7 +57,7 @@ public sealed class RaTeXMathLayout : MathLayout
                         context.DrawRectangle(r.Brush ?? foreground, null, r.Rect);
                         break;
                     case GeometryOp p when p.StrokeThickness > 0:
-                        context.DrawGeometry(null, new Pen(p.Brush ?? foreground, p.StrokeThickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), p.Geometry);
+                        context.DrawGeometry(null, GetStrokePen(p.Brush ?? foreground, p.StrokeThickness), p.Geometry);
                         break;
                     case GeometryOp p:
                         context.DrawGeometry(p.Brush ?? foreground, null, p.Geometry);
@@ -62,6 +65,18 @@ public sealed class RaTeXMathLayout : MathLayout
                 }
             }
         }
+    }
+
+    private IPen GetStrokePen(IBrush brush, double thickness)
+    {
+        if (_cachedPen is not null && ReferenceEquals(_cachedPenBrush, brush) && _cachedPenThickness.Equals(thickness))
+        {
+            return _cachedPen;
+        }
+        _cachedPenBrush = brush;
+        _cachedPenThickness = thickness;
+        _cachedPen = new Pen(brush, thickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        return _cachedPen;
     }
 
     private DrawOp[] GetPlan(double fontSize)

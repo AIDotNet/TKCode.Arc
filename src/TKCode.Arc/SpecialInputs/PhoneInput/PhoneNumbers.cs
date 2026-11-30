@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text;
 
 namespace TKCode.Arc;
@@ -175,7 +176,7 @@ public static class PhoneNumbers
         C("NZ", "New Zealand", "64", new[] { "# ### ####", "## ### ####", "## #### ####" }, "211234567")
     };
 
-    private static readonly Dictionary<string, PhoneCountry> s_byIso = Countries.ToDictionary(c => c.Iso, StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenDictionary<string, PhoneCountry> s_byIso = Countries.ToFrozenDictionary(c => c.Iso, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The table entry for an ISO code (case-insensitive), or null.</summary>
     public static PhoneCountry? Find(string? iso) => iso is not null && s_byIso.TryGetValue(iso, out var country) ? country : null;

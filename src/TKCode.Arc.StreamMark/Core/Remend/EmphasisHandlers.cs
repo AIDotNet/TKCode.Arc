@@ -326,7 +326,7 @@ internal static class EmphasisHandlers
 
     // Shared by bold and italic: skip when there is no meaningful content, when a
     // list item's marker is followed by multiline content, or on a horizontal rule
-    private static bool ShouldSkipCompletion(string text, string contentAfterMarker, int markerIndex, char marker)
+    private static bool ShouldSkipCompletion(string text, ReadOnlySpan<char> contentAfterMarker, int markerIndex, char marker)
     {
         if (IsEmptyOrMarkers(contentAfterMarker))
         {
@@ -336,7 +336,7 @@ internal static class EmphasisHandlers
         // Check if this is in a list item with multiline content
         var lastNewlineBeforeMarker = markerIndex > 0 ? LastIndexOf(text, '\n', markerIndex - 1) : -1;
         var lineStart = lastNewlineBeforeMarker == -1 ? 0 : lastNewlineBeforeMarker + 1;
-        var lineBeforeMarker = Substring(text, lineStart, markerIndex);
+        var lineBeforeMarker = text.AsSpan(lineStart, Math.Max(0, markerIndex - lineStart));
 
         if (Patterns.ListItem().IsMatch(lineBeforeMarker) && contentAfterMarker.Contains('\n'))
         {
@@ -355,8 +355,8 @@ internal static class EmphasisHandlers
             return text;
         }
 
-        var contentAfterMarker = boldMatch.Groups[2].Value;
-        var markerIndex = LastIndexOf(text, boldMatch.Groups[1].Value);
+        var contentAfterMarker = boldMatch.Groups[2].ValueSpan;
+        var markerIndex = text.AsSpan().LastIndexOf(boldMatch.Groups[1].ValueSpan, StringComparison.Ordinal);
 
         // Check if the bold marker is within a code block (fenced or inline)
         if (IsInCode(text, markerIndex))
@@ -374,7 +374,7 @@ internal static class EmphasisHandlers
         {
             // Check for half-complete closing marker: **content* should become **content**
             // The trailing * is the first char of the closing ** being streamed
-            return EndsWith(contentAfterMarker, '*') ? text + "*" : text + "**";
+            return contentAfterMarker.Length > 0 && contentAfterMarker[^1] == '*' ? text + "*" : text + "**";
         }
 
         return text;
@@ -392,7 +392,7 @@ internal static class EmphasisHandlers
             var halfCompleteMatch = Patterns.MatchTrailing(text, Patterns.HalfCompleteUnderscore);
             if (halfCompleteMatch is not null)
             {
-                var halfMarkerIndex = LastIndexOf(text, halfCompleteMatch.Groups[1].Value);
+                var halfMarkerIndex = text.AsSpan().LastIndexOf(halfCompleteMatch.Groups[1].ValueSpan, StringComparison.Ordinal);
                 if (!IsInCode(text, halfMarkerIndex) && HasUnmatchedDoubleUnderscore(text))
                 {
                     return text + "_";
@@ -401,8 +401,8 @@ internal static class EmphasisHandlers
             return text;
         }
 
-        var contentAfterMarker = italicMatch.Groups[2].Value;
-        var markerIndex = LastIndexOf(text, italicMatch.Groups[1].Value);
+        var contentAfterMarker = italicMatch.Groups[2].ValueSpan;
+        var markerIndex = text.AsSpan().LastIndexOf(italicMatch.Groups[1].ValueSpan, StringComparison.Ordinal);
 
         // Check if the italic marker is within a code block (fenced or inline)
         if (IsInCode(text, markerIndex))
@@ -610,7 +610,7 @@ internal static class EmphasisHandlers
         CountDoubleAsterisks(text) % 2 == 0 && CountSingleAsterisks(text) % 2 == 0;
 
     // Helper to check if bold-italic should be skipped
-    private static bool ShouldSkipBoldItalicCompletion(string text, string contentAfterMarker, int markerIndex)
+    private static bool ShouldSkipBoldItalicCompletion(string text, ReadOnlySpan<char> contentAfterMarker, int markerIndex)
     {
         if (IsEmptyOrMarkers(contentAfterMarker))
         {
@@ -640,8 +640,8 @@ internal static class EmphasisHandlers
             return text;
         }
 
-        var contentAfterMarker = boldItalicMatch.Groups[2].Value;
-        var markerIndex = LastIndexOf(text, boldItalicMatch.Groups[1].Value);
+        var contentAfterMarker = boldItalicMatch.Groups[2].ValueSpan;
+        var markerIndex = text.AsSpan().LastIndexOf(boldItalicMatch.Groups[1].ValueSpan, StringComparison.Ordinal);
 
         if (ShouldSkipBoldItalicCompletion(text, contentAfterMarker, markerIndex))
         {

@@ -55,12 +55,15 @@ internal sealed class InvoiceStudioLineRow : Border
     public Control Remove { get; }
 
     /// <summary>The columns of a wide row (description, qty, price, tax, amount, remove); the header uses the same.</summary>
-    public const string WideColumns = "*,76,112,104,92,36";
+    public const string WideColumns = "*,100,132,92,88,36";
+
+    private const string NarrowColumns = "96,*,90,Auto,36";
 
     /// <summary>Wide: one row. Narrow: the description on its own row, the numbers under it.</summary>
     public void Arrange(bool narrow)
     {
-        _grid.ColumnDefinitions = new ColumnDefinitions(narrow ? "76,*,104,Auto,36" : WideColumns);
+        _grid.ColumnSpacing = narrow ? 6 : 8;
+        _grid.ColumnDefinitions = new ColumnDefinitions(narrow ? NarrowColumns : WideColumns);
         _grid.RowDefinitions = new RowDefinitions(narrow ? "Auto,Auto" : "Auto");
         if (narrow)
         {

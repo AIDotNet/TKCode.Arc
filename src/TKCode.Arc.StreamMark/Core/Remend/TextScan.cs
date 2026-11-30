@@ -102,8 +102,7 @@ internal sealed partial class TextScan
     /// <summary>对应 TS 的 <c>regions[i]</c>：越界时返回 <see cref="JsText.None"/>。</summary>
     public int RegionAt(int position) => (uint)position < (uint)Text.Length ? Regions[position] : JsText.None;
 
-    [GeneratedRegex(@"^(`{3,}|~{3,})([^\n\r\u2028\u2029]*)\z")]
-    private static partial Regex FenceRunPattern();
+    private static readonly SearchValues<char> FenceInfoDisallowed = SearchValues.Create("\n\r\u2028\u2029");
 
     #region Scanning
 
@@ -258,22 +257,30 @@ internal sealed partial class TextScan
         {
             return null;
         }
-        var opener = FenceRunPattern().Match(text.Substring(prefix.ContentStart, contentEnd - prefix.ContentStart));
-        if (!opener.Success)
+        var slice = text.AsSpan(prefix.ContentStart, contentEnd - prefix.ContentStart);
+        var ch = slice[0];
+        var runLength = 1;
+        while (runLength < slice.Length && slice[runLength] == ch)
+        {
+            runLength++;
+        }
+        if (runLength < 3)
         {
             return null;
         }
-        var run = opener.Groups[1];
-        var info = opener.Groups[2];
-        var ch = run.ValueSpan[0];
+        var info = slice[runLength..];
+        if (info.IndexOfAny(FenceInfoDisallowed) >= 0)
+        {
+            return null;
+        }
         // A backtick fence's info string cannot contain a backtick; such a line is
         // inline code instead
-        if (ch == '`' && info.ValueSpan.Contains('`'))
+        if (ch == '`' && info.Contains('`'))
         {
             return null;
         }
-        PaintFenceOpener(regions, text.Length, lineStart, lineEnd, prefix.ContentStart - lineStart, run.Length);
-        return new OpenFence(ch, run.Length, prefix.ListIndent, prefix.QuoteDepth);
+        PaintFenceOpener(regions, text.Length, lineStart, lineEnd, prefix.ContentStart - lineStart, runLength);
+        return new OpenFence(ch, runLength, prefix.ListIndent, prefix.QuoteDepth);
     }
 
     // Index where a body line's content starts inside its fence's containers, or

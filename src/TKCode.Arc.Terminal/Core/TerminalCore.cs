@@ -167,9 +167,9 @@ public sealed unsafe class TerminalCore : IDisposable
         }
         var bytes = target switch
         {
-            ClearTarget.Scrollback => "\x1b[3J"u8,
-            ClearTarget.Screen => "\x1b[H\x1b[2J"u8,
-            _ => "\x1b[H\x1b[2J\x1b[3J"u8,
+            ClearTarget.Scrollback => "\e[3J"u8,
+            ClearTarget.Screen => "\e[H\e[2J"u8,
+            _ => "\e[H\e[2J\e[3J"u8,
         };
         fixed (byte* p = bytes)
         {
@@ -215,7 +215,7 @@ public sealed unsafe class TerminalCore : IDisposable
     {
         EnsureNotInCallback();
         var kind = request.Target switch { ClipboardTarget.Selection => 's', ClipboardTarget.Primary => 'p', _ => 'c' };
-        var reply = $"\x1b]52;{kind};{Convert.ToBase64String(data)}{(request.BelTerminator ? "\a" : "\x1b\\")}";
+        var reply = $"\e]52;{kind};{Convert.ToBase64String(data)}{(request.BelTerminator ? "\a" : "\e\\")}";
         _effects.WriteToPty(Encoding.ASCII.GetBytes(reply));
     }
 

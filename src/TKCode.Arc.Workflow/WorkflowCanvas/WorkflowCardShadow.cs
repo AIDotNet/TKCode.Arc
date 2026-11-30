@@ -65,6 +65,9 @@ internal sealed class WorkflowCardShadow : Control
 
     // A sharp inset (no blur, no spread: Arc's dark top highlight) is a band of the frame's inside, drawn as geometry.
     private (Size Size, Geometry Band, IBrush Brush)[] _bands = [];
+    private BoxShadows _blurredShadows;
+    private BoxShadow[] _bandShadows = [];
+    private bool _shadowsSplit;
 
     public override void Render(DrawingContext context)
     {
@@ -73,22 +76,26 @@ internal sealed class WorkflowCardShadow : Control
         {
             return;
         }
-        var blurred = new List<BoxShadow>();
-        var bands = new List<BoxShadow>();
-        foreach (var shadow in Shadows)
+        if (!_shadowsSplit)
         {
-            (shadow.IsInset && shadow.Blur == 0 && shadow.Spread == 0 ? bands : blurred).Add(shadow);
+            SplitShadows();
         }
-        if (blurred.Count > 0)
+        if (_blurredShadows.Count > 0)
         {
-            var (bitmap, pad) = Picture(size, CornerRadius, BorderThickness, Of(blurred));
+            var (bitmap, pad) = Picture(size, CornerRadius, BorderThickness, _blurredShadows);
             context.DrawImage(bitmap, new Rect(-pad.Left, -pad.Top, size.Width + pad.Left + pad.Right, size.Height + pad.Top + pad.Bottom));
         }
-        if (bands.Count > 0)
+        if (_bandShadows.Length > 0)
         {
-            if (_bands.Length != bands.Count || _bands[0].Size != size)
+            if (_bands.Length != _bandShadows.Length || _bands[0].Size != size)
             {
-                _bands = bands.Select(b => (size, Band(size, b), (IBrush)new ImmutableSolidColorBrush(b.Color))).ToArray();
+                var built = new (Size Size, Geometry Band, IBrush Brush)[_bandShadows.Length];
+                for (var i = 0; i < _bandShadows.Length; i++)
+                {
+                    var b = _bandShadows[i];
+                    built[i] = (size, Band(size, b), new ImmutableSolidColorBrush(b.Color));
+                }
+                _bands = built;
             }
             foreach (var (_, band, brush) in _bands)
             {
@@ -97,10 +104,74 @@ internal sealed class WorkflowCardShadow : Control
         }
     }
 
+    private void SplitShadows()
+    {
+        var shadows = Shadows;
+        var count = shadows.Count;
+        var bandCount = 0;
+        var blurredCount = 0;
+        foreach (var shadow in shadows)
+        {
+            if (shadow.IsInset && shadow.Blur == 0 && shadow.Spread == 0)
+            {
+                bandCount++;
+            }
+            else
+            {
+                blurredCount++;
+            }
+        }
+        var bandArray = bandCount > 0 ? new BoxShadow[bandCount] : [];
+        var bi = 0;
+        if (blurredCount == 0)
+        {
+            _blurredShadows = default;
+            foreach (var shadow in shadows)
+            {
+                bandArray[bi++] = shadow;
+            }
+        }
+        else if (bandCount == 0)
+        {
+            _blurredShadows = shadows;
+        }
+        else
+        {
+            BoxShadow first = default;
+            var rest = blurredCount > 1 ? new BoxShadow[blurredCount - 1] : [];
+            var ri = 0;
+            var hasFirst = false;
+            foreach (var shadow in shadows)
+            {
+                if (shadow.IsInset && shadow.Blur == 0 && shadow.Spread == 0)
+                {
+                    bandArray[bi++] = shadow;
+                }
+                else if (!hasFirst)
+                {
+                    first = shadow;
+                    hasFirst = true;
+                }
+                else
+                {
+                    rest[ri++] = shadow;
+                }
+            }
+            _blurredShadows = rest.Length == 0 ? new BoxShadows(first) : new BoxShadows(first, rest);
+        }
+        _bandShadows = bandArray;
+        _shadowsSplit = true;
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ShadowsProperty || change.Property == CornerRadiusProperty || change.Property == BorderThicknessProperty)
+        if (change.Property == ShadowsProperty)
+        {
+            _shadowsSplit = false;
+            _bands = [];
+        }
+        else if (change.Property == CornerRadiusProperty || change.Property == BorderThicknessProperty)
         {
             _bands = [];
         }

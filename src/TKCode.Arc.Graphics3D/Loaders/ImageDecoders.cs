@@ -4,7 +4,11 @@ namespace TKCode.Arc.Graphics3D;
 /// (WebP, KTX2, or a faster platform codec) with <see cref="Register"/>.</summary>
 public static class ImageDecoders
 {
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_gate = new();
+#else
     private static readonly object s_gate = new();
+#endif
     private static Func<ReadOnlyMemory<byte>, TextureImage?>[] s_custom = [];
 
     /// <summary>Adds a decoder. Registered decoders are asked before the built-in ones, the latest first; a decoder

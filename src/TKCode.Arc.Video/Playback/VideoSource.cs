@@ -109,7 +109,11 @@ public sealed class SimulatedVideoSource : VideoSource
 public static class VideoSourceFiles
 {
     private static readonly string s_directory = Path.Combine(Path.GetTempPath(), "tkcode-arc-video", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_gate = new();
+#else
     private static readonly object s_gate = new();
+#endif
     private static bool s_cleanupHooked;
 
     /// <summary>Returns an http(s) or file URI for <paramref name="source"/>.</summary>

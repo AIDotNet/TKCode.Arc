@@ -14,7 +14,11 @@ internal sealed class PdfPageTextCache : IDisposable
 
     private readonly PdfDocument _document;
     private readonly CancellationTokenSource _lifetime = new();
+#if NET9_0_OR_GREATER
+    private readonly System.Threading.Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private readonly Dictionary<int, LinkedListNode<(int Page, Task<PdfPageText> Text)>> _pages = new();
     private readonly LinkedList<(int Page, Task<PdfPageText> Text)> _recent = new();
 

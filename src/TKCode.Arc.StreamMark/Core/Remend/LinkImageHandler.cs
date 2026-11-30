@@ -107,31 +107,6 @@ internal static class LinkImageHandler
         return text + LinkSuffix;
     }
 
-    // Helper function to handle incomplete link text (unclosed brackets)
-    private static string? HandleIncompleteText(string text, int i, LinkMode linkMode)
-    {
-        // Check if there's a ! before it
-        var isImage = i > 0 && text[i - 1] == '!';
-        var openIndex = isImage ? i - 1 : i;
-
-        // Check if we have a closing bracket after this
-        if (IndexOf(text, ']', i + 1) == -1)
-        {
-            // This is an incomplete link/image
-            return HealUnclosedBracket(text, i, isImage, openIndex, linkMode);
-        }
-
-        // If we found a closing bracket, we need to check if it's the matching one
-        // (accounting for nested brackets)
-        if (RemendUtils.FindMatchingClosingBracket(text, i) == -1)
-        {
-            // No matching closing bracket
-            return HealUnclosedBracket(text, i, isImage, openIndex, linkMode);
-        }
-
-        return null;
-    }
-
     // One healing step over the trailing incomplete link or image, if any
     private static string HealTrailingLinkOrImage(string text, LinkMode linkMode)
     {
@@ -150,17 +125,34 @@ internal static class LinkImageHandler
         }
 
         // Then check for incomplete link text: [partial-text without closing ]
-        // Search backwards for an opening bracket that doesn't have a matching closing bracket
-        for (var i = text.LastIndexOf('['); i != -1; i = i == 0 ? -1 : text.LastIndexOf('[', i - 1))
+        // Single-pass O(N) right-to-left suffix-balance scan: closeAvail counts
+        // unmatched ']' to the right of the cursor, so a '[' at idx has no matching
+        // ']' (FindMatchingClosingBracket(text, idx) == -1) iff closeAvail == 0.
+        var span = text.AsSpan();
+        var closeAvail = 0;
+        var pos = span.Length;
+        while (pos > 0)
         {
-            if (!RemendUtils.IsInsideCodeBlock(text, i))
+            var idx = span[..pos].LastIndexOfAny('[', ']');
+            if (idx < 0)
             {
-                var result = HandleIncompleteText(text, i, linkMode);
-                if (result is not null)
-                {
-                    return result;
-                }
+                break;
             }
+            if (span[idx] == ']')
+            {
+                closeAvail++;
+            }
+            else if (closeAvail > 0)
+            {
+                closeAvail--;
+            }
+            else if (!RemendUtils.IsInsideCodeBlock(text, idx))
+            {
+                var isImage = idx > 0 && text[idx - 1] == '!';
+                var openIndex = isImage ? idx - 1 : idx;
+                return HealUnclosedBracket(text, idx, isImage, openIndex, linkMode);
+            }
+            pos = idx;
         }
 
         return text;

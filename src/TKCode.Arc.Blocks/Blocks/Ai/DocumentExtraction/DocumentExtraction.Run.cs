@@ -407,7 +407,11 @@ public partial class DocumentExtraction
 
         public Exception? Error { get; private set; }
 
-        private readonly object _gate = new();
+    #if NET9_0_OR_GREATER
+    private readonly System.Threading.Lock _gate = new();
+#else
+    private readonly object _gate = new();
+#endif
 
         /// <summary>Queues an event; the UI thread applies everything queued in one turn.</summary>
         public void Post(ExtractionEvent item)

@@ -643,11 +643,17 @@ public partial class TreeSelect : TemplatedControl, ISelectFieldAutomation
         {
             Reload();
         }
+        else if (_rootsNotifier is null && ItemsSource is INotifyCollectionChanged)
+        {
+            Reload();
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _rootsNotifier?.CollectionChanged -= OnRootsChanged;
+        _rootsNotifier = null;
         SetCurrentValue(IsOpenProperty, false);
     }
 

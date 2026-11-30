@@ -45,7 +45,6 @@ public static class UnifiedDiff
 {
     public static DiffDocument Parse(string text)
     {
-        var lines = text.Split('\n');
         var files = ImmutableArray.CreateBuilder<DiffFile>();
         FileBuilder? file = null;
         HunkBuilder? hunk = null;
@@ -70,11 +69,19 @@ public static class UnifiedDiff
             file = null;
         }
 
-        for (var i = 0; i < lines.Length; i++)
+        var span = text.AsSpan();
+        var pos = 0;
+        var i = 0;
+        while (pos <= span.Length)
         {
-            var line = lines[i].TrimEnd('\r');
+            var nl = pos < span.Length ? span[pos..].IndexOf('\n') : -1;
+            var rawLine = nl < 0 ? span[pos..] : span.Slice(pos, nl);
+            var nextPos = nl < 0 ? span.Length + 1 : pos + nl + 1;
+            var isLast = nl < 0;
+
+            var line = rawLine.TrimEnd('\r');
             // 最后的空行（文本以换行结尾）不算内容
-            if (i == lines.Length - 1 && line.Length == 0)
+            if (isLast && line.Length == 0)
             {
                 break;
             }
@@ -83,50 +90,64 @@ public static class UnifiedDiff
                 FlushFile();
                 var (a, b) = GitPaths(line["diff --git ".Length..]);
                 file = new FileBuilder(a, b, i);
+                pos = nextPos;
+                i++;
                 continue;
             }
             // 区段之外（或区段已满）的文件头
             var inHunkBody = hunk is not null && !hunk.IsFull;
-            if (!inHunkBody && line.StartsWith("--- ", StringComparison.Ordinal) && i + 1 < lines.Length && lines[i + 1].StartsWith("+++ ", StringComparison.Ordinal))
+            if (!inHunkBody && line.StartsWith("--- ", StringComparison.Ordinal) && !isLast)
             {
-                FlushHunk();
-                var oldPath = HeaderPath(line[4..]);
-                var newPath = HeaderPath(lines[i + 1].TrimEnd('\r')[4..]);
-                if (file is null || file.Hunks.Count > 0)
+                var nextNl = nextPos < span.Length ? span[nextPos..].IndexOf('\n') : -1;
+                var nextRaw = nextNl < 0 ? span[nextPos..] : span.Slice(nextPos, nextNl);
+                if (nextRaw.StartsWith("+++ ", StringComparison.Ordinal))
                 {
-                    FlushFile();
-                    file = new FileBuilder(oldPath, newPath, i);
+                    FlushHunk();
+                    var oldPath = HeaderPath(line[4..]);
+                    var newPath = HeaderPath(nextRaw.TrimEnd('\r')[4..]);
+                    if (file is null || file.Hunks.Count > 0)
+                    {
+                        FlushFile();
+                        file = new FileBuilder(oldPath, newPath, i);
+                    }
+                    else
+                    {
+                        file.OldPath = oldPath ?? file.OldPath;
+                        file.NewPath = newPath ?? file.NewPath;
+                    }
+                    if (oldPath is null)
+                    {
+                        file.OldPath = null;
+                    }
+                    if (newPath is null)
+                    {
+                        file.NewPath = null;
+                    }
+                    pos = nextNl < 0 ? span.Length + 1 : nextPos + nextNl + 1;
+                    i += 2;
+                    continue;
                 }
-                else
-                {
-                    file.OldPath = oldPath ?? file.OldPath;
-                    file.NewPath = newPath ?? file.NewPath;
-                }
-                if (oldPath is null)
-                {
-                    file.OldPath = null;
-                }
-                if (newPath is null)
-                {
-                    file.NewPath = null;
-                }
-                i++;
-                continue;
             }
             if (line.StartsWith("@@", StringComparison.Ordinal) && TryParseHunkHeader(line, out var oldStart, out var oldCount, out var newStart, out var newCount, out var section))
             {
                 FlushHunk();
-                hunk = new HunkBuilder(line, oldStart, oldCount, newStart, newCount, section, i);
+                hunk = new HunkBuilder(line.ToString(), oldStart, oldCount, newStart, newCount, section, i);
+                pos = nextPos;
+                i++;
                 continue;
             }
             if (!inHunkBody && file is not null && hunk is null && IsGitMetadata(line))
             {
                 // index / mode / rename / similarity / Binary files 等元数据行
+                pos = nextPos;
+                i++;
                 continue;
             }
             if (line.Length > 0 && line[0] == '\\')
             {
-                hunk?.Add(DiffLineKind.NoNewline, line, i, 0);
+                hunk?.Add(DiffLineKind.NoNewline, line.ToString(), i, 0);
+                pos = nextPos;
+                i++;
                 continue;
             }
             // 没有区段头的片段（只有 +/- 行）：从第 1 行开始编号
@@ -140,28 +161,35 @@ public static class UnifiedDiff
             };
             if (kind is { } k)
             {
-                hunk.Add(k, line.Length == 0 ? "" : line[1..], i, line.Length == 0 ? 0 : 1);
+                hunk.Add(k, line.Length <= 1 ? string.Empty : line[1..].ToString(), i, line.Length == 0 ? 0 : 1);
             }
             else
             {
                 // 不是 diff 行（说明文字等）：当作上下文显示原文
-                hunk.Add(DiffLineKind.Context, line, i, 0);
+                hunk.Add(DiffLineKind.Context, line.ToString(), i, 0);
             }
+            pos = nextPos;
+            i++;
         }
         FlushFile();
         return new DiffDocument(files.ToImmutable());
     }
 
-    private static bool IsGitMetadata(string line) =>
-        line.StartsWith("index ", StringComparison.Ordinal) || line.StartsWith("new file mode", StringComparison.Ordinal)
-        || line.StartsWith("deleted file mode", StringComparison.Ordinal) || line.StartsWith("old mode", StringComparison.Ordinal)
-        || line.StartsWith("new mode", StringComparison.Ordinal) || line.StartsWith("similarity index", StringComparison.Ordinal)
-        || line.StartsWith("dissimilarity index", StringComparison.Ordinal) || line.StartsWith("rename from", StringComparison.Ordinal)
-        || line.StartsWith("rename to", StringComparison.Ordinal) || line.StartsWith("copy from", StringComparison.Ordinal)
-        || line.StartsWith("copy to", StringComparison.Ordinal) || line.StartsWith("Binary files", StringComparison.Ordinal);
+    private static bool IsGitMetadata(ReadOnlySpan<char> line) => line.Length > 0 && line[0] switch
+    {
+        'i' => line.StartsWith("index ", StringComparison.Ordinal),
+        'n' => line.StartsWith("new file mode", StringComparison.Ordinal) || line.StartsWith("new mode", StringComparison.Ordinal),
+        'd' => line.StartsWith("deleted file mode", StringComparison.Ordinal) || line.StartsWith("dissimilarity index", StringComparison.Ordinal),
+        'o' => line.StartsWith("old mode", StringComparison.Ordinal),
+        's' => line.StartsWith("similarity index", StringComparison.Ordinal),
+        'r' => line.StartsWith("rename from", StringComparison.Ordinal) || line.StartsWith("rename to", StringComparison.Ordinal),
+        'c' => line.StartsWith("copy from", StringComparison.Ordinal) || line.StartsWith("copy to", StringComparison.Ordinal),
+        'B' => line.StartsWith("Binary files", StringComparison.Ordinal),
+        _ => false,
+    };
 
     // "a/src/x.cs b/src/x.cs"（路径中有空格时按 " b/" 切分）
-    private static (string? A, string? B) GitPaths(string rest)
+    private static (string? A, string? B) GitPaths(ReadOnlySpan<char> rest)
     {
         var split = rest.IndexOf(" b/", StringComparison.Ordinal);
         if (split < 0)
@@ -170,11 +198,11 @@ public static class UnifiedDiff
         }
         var a = rest[..split];
         var b = rest[(split + 1)..];
-        return (StripPrefix(a), StripPrefix(b));
+        return (StripPrefix(a).ToString(), StripPrefix(b).ToString());
     }
 
     // "--- a/path\t时间戳" → "path"；/dev/null → null
-    private static string? HeaderPath(string value)
+    private static string? HeaderPath(ReadOnlySpan<char> value)
     {
         var tab = value.IndexOf('\t');
         if (tab >= 0)
@@ -186,33 +214,56 @@ public static class UnifiedDiff
         {
             value = value[1..^1];
         }
-        return value == "/dev/null" ? null : StripPrefix(value);
+        return value.SequenceEqual("/dev/null") ? null : StripPrefix(value).ToString();
     }
 
-    private static string StripPrefix(string path) =>
+    private static ReadOnlySpan<char> StripPrefix(ReadOnlySpan<char> path) =>
         path.Length > 2 && path[1] == '/' && path[0] is 'a' or 'b' or 'i' or 'w' or 'c' or 'o' ? path[2..] : path;
 
     /// <summary>解析 <c>@@ -旧起[,旧数] +新起[,新数] @@ 节标题</c>。</summary>
-    public static bool TryParseHunkHeader(string line, out int oldStart, out int oldCount, out int newStart, out int newCount, out string? section)
+    public static bool TryParseHunkHeader(string line, out int oldStart, out int oldCount, out int newStart, out int newCount, out string? section) =>
+        TryParseHunkHeader(line.AsSpan(), out oldStart, out oldCount, out newStart, out newCount, out section);
+
+    private static bool TryParseHunkHeader(ReadOnlySpan<char> line, out int oldStart, out int oldCount, out int newStart, out int newCount, out string? section)
     {
         oldStart = newStart = 1;
         oldCount = newCount = 1;
         section = null;
-        var end = line.IndexOf("@@", 2, StringComparison.Ordinal);
-        var body = (end < 0 ? line[2..] : line[2..end]).Trim();
-        if (end >= 0 && end + 2 < line.Length)
-        {
-            section = line[(end + 2)..].Trim() is { Length: > 0 } s ? s : null;
-        }
-        var parts = body.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 2 || parts[0][0] != '-' || parts[1][0] != '+')
+        if (line.Length < 2)
         {
             return false;
         }
-        return TryRange(parts[0][1..], out oldStart, out oldCount) && TryRange(parts[1][1..], out newStart, out newCount);
+        var rest = line[2..];
+        var endRel = rest.IndexOf("@@", StringComparison.Ordinal);
+        var body = (endRel < 0 ? rest : rest[..endRel]).Trim();
+        if (endRel >= 0 && endRel + 2 < rest.Length)
+        {
+            var tail = rest[(endRel + 2)..].Trim();
+            if (tail.Length > 0)
+            {
+                section = tail.ToString();
+            }
+        }
+        var space = body.IndexOf(' ');
+        if (space <= 0)
+        {
+            return false;
+        }
+        var first = body[..space];
+        var second = body[(space + 1)..].TrimStart(' ');
+        var nextSpace = second.IndexOf(' ');
+        if (nextSpace >= 0)
+        {
+            second = second[..nextSpace];
+        }
+        if (first.IsEmpty || second.IsEmpty || first[0] != '-' || second[0] != '+')
+        {
+            return false;
+        }
+        return TryRange(first[1..], out oldStart, out oldCount) && TryRange(second[1..], out newStart, out newCount);
     }
 
-    private static bool TryRange(string value, out int start, out int count)
+    private static bool TryRange(ReadOnlySpan<char> value, out int start, out int count)
     {
         count = 1;
         var comma = value.IndexOf(',');
@@ -283,8 +334,8 @@ public static class DiffLayout
     /// </summary>
     public static ImmutableArray<SplitRow> Split(DiffHunk hunk)
     {
-        var rows = ImmutableArray.CreateBuilder<SplitRow>(hunk.Lines.Length);
         var lines = hunk.Lines;
+        var rows = ImmutableArray.CreateBuilder<SplitRow>(lines.Length);
         var i = 0;
         while (i < lines.Length)
         {
@@ -300,27 +351,54 @@ public static class DiffLayout
                 i++;
                 continue;
             }
-            var deleted = new List<DiffLine>();
-            var added = new List<DiffLine>();
+            var delStart = i;
+            var delCount = 0;
             while (i < lines.Length && lines[i].Kind is DiffLineKind.Deleted or DiffLineKind.NoNewline)
             {
                 if (lines[i].Kind == DiffLineKind.Deleted)
                 {
-                    deleted.Add(lines[i]);
+                    delCount++;
                 }
                 i++;
             }
+            var delEnd = i;
+            var addStart = i;
+            var addCount = 0;
             while (i < lines.Length && lines[i].Kind is DiffLineKind.Added or DiffLineKind.NoNewline)
             {
                 if (lines[i].Kind == DiffLineKind.Added)
                 {
-                    added.Add(lines[i]);
+                    addCount++;
                 }
                 i++;
             }
-            for (var k = 0; k < Math.Max(deleted.Count, added.Count); k++)
+            var addEnd = i;
+            var pairCount = Math.Max(delCount, addCount);
+            var d = delStart;
+            var a = addStart;
+            for (var k = 0; k < pairCount; k++)
             {
-                rows.Add(new SplitRow(k < deleted.Count ? deleted[k] : null, k < added.Count ? added[k] : null));
+                DiffLine? left = null;
+                while (d < delEnd)
+                {
+                    if (lines[d].Kind == DiffLineKind.Deleted)
+                    {
+                        left = lines[d++];
+                        break;
+                    }
+                    d++;
+                }
+                DiffLine? right = null;
+                while (a < addEnd)
+                {
+                    if (lines[a].Kind == DiffLineKind.Added)
+                    {
+                        right = lines[a++];
+                        break;
+                    }
+                    a++;
+                }
+                rows.Add(new SplitRow(left, right));
             }
         }
         return rows.ToImmutable();
@@ -331,23 +409,21 @@ public static class DiffLayout
     /// </summary>
     public static ((int Start, int Length) Old, (int Start, int Length) New)? ChangedRanges(string oldText, string newText)
     {
-        var prefix = 0;
-        var max = Math.Min(oldText.Length, newText.Length);
-        while (prefix < max && oldText[prefix] == newText[prefix])
-        {
-            prefix++;
-        }
+        var oldSpan = oldText.AsSpan();
+        var newSpan = newText.AsSpan();
+        var prefix = oldSpan.CommonPrefixLength(newSpan);
+        var max = Math.Min(oldSpan.Length, newSpan.Length) - prefix;
         var suffix = 0;
-        while (suffix < max - prefix && oldText[oldText.Length - 1 - suffix] == newText[newText.Length - 1 - suffix])
+        while (suffix < max && oldSpan[oldSpan.Length - 1 - suffix] == newSpan[newSpan.Length - 1 - suffix])
         {
             suffix++;
         }
         var common = prefix + suffix;
         // 公共部分太少：说明是整行改写，行内高亮没有意义
-        if (common == 0 || common < Math.Max(oldText.Length, newText.Length) * 0.3)
+        if (common == 0 || common < Math.Max(oldSpan.Length, newSpan.Length) * 0.3)
         {
             return null;
         }
-        return ((prefix, oldText.Length - common), (prefix, newText.Length - common));
+        return ((prefix, oldSpan.Length - common), (prefix, newSpan.Length - common));
     }
 }

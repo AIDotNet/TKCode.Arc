@@ -117,16 +117,15 @@ public sealed class StreamingDocument
         Schedule();
     }
 
+    private const int SourceShrinkThreshold = 64 * 1024;
+    private const int SourceShrinkTarget = 4096;
+
     /// <summary>清空文档（例如重新生成回答），可选地以新文本开始。</summary>
     public void Reset(string? text = null)
     {
         lock (_sourceLock)
         {
-            _source.Clear();
-            if (text is not null)
-            {
-                _source.Append(text);
-            }
+            ReplaceSourceLocked(text);
             _completeRequested = false;
             _sourceGeneration++;
             _version++;
@@ -142,8 +141,7 @@ public sealed class StreamingDocument
     {
         lock (_sourceLock)
         {
-            _source.Clear();
-            _source.Append(markdown);
+            ReplaceSourceLocked(markdown);
             _completeRequested = true;
             _sourceGeneration++;
             _version++;
@@ -170,8 +168,7 @@ public sealed class StreamingDocument
         {
             lock (_sourceLock)
             {
-                _source.Clear();
-                _source.Append(markdown);
+                ReplaceSourceLocked(markdown);
                 _completeRequested = true;
                 _sourceGeneration++;
                 _version++;
@@ -188,6 +185,21 @@ public sealed class StreamingDocument
             {
                 ThreadPool.UnsafeQueueUserWorkItem(static self => self.Run(), this, preferLocal: false);
             }
+        }
+    }
+
+    private void ReplaceSourceLocked(string? text)
+    {
+        _source.Clear();
+        var nextLength = text?.Length ?? 0;
+        // 大文档替换为小文档时释放高水位 StringBuilder 缓冲，避免长期占用数 MB 内存
+        if (_source.Capacity > SourceShrinkThreshold && nextLength <= _source.Capacity / 4)
+        {
+            _source.Capacity = Math.Max(SourceShrinkTarget, nextLength);
+        }
+        if (nextLength > 0)
+        {
+            _source.Append(text);
         }
     }
 

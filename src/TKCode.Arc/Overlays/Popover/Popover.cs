@@ -610,6 +610,19 @@ public class Popover : ContentControl
         }
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        StopHoverTimers();
+        _overTrigger = false;
+        _overSurface = false;
+        if (IsOpen)
+        {
+            Close();
+            _presence?.Hide(immediate: true);
+        }
+    }
+
     private void OpenCore()
     {
         var anchor = Anchor ?? this;

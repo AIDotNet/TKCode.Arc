@@ -493,4 +493,19 @@ public sealed class TextMateHighlighterTests
         Assert.NotEqual(0u, ColorOf(lines, sh, "\"hello"));
         Assert.NotEqual(ColorOf(lines, sh, "# comment"), ColorOf(lines, sh, "\"hello"));
     }
+
+    [Fact]
+    public void UnknownLanguages_DoNotGrowScopeCacheUnboundedly()
+    {
+        var highlighter = new TextMateSyntaxHighlighter();
+        for (var i = 0; i < 2000; i++)
+        {
+            Assert.False(highlighter.SupportsLanguage($"bogus_lang_{i}"));
+        }
+        var cache = (System.Collections.IDictionary)typeof(TextMateSyntaxHighlighter)
+            .GetField("_scopeCache", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(highlighter)!;
+        Assert.True(cache.Count <= 1024, $"Expected bounded scope cache, got {cache.Count}");
+        Assert.True(highlighter.SupportsLanguage("csharp"));
+    }
 }

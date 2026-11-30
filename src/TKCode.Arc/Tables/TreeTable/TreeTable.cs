@@ -284,6 +284,7 @@ public class TreeTable : TemplatedControl
     private bool _inRebuild;
     private bool _templated;
     private bool _everyOpen;
+    private bool _detached;
 
     internal TreeTablePalette Palette { get; } = new();
 
@@ -415,6 +416,32 @@ public class TreeTable : TemplatedControl
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_detached)
+        {
+            _detached = false;
+            if (_templated)
+            {
+                Rebuild(animate: false);
+            }
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _detached = true;
+        _refreshPosted = false;
+        _nextWatched = null;
+        foreach (var watched in _watched)
+        {
+            watched.CollectionChanged -= OnSourceChanged;
+        }
+        _watched.Clear();
+    }
+
     private void SyncWatchers()
     {
         var next = _nextWatched ?? new HashSet<INotifyCollectionChanged>();
@@ -423,11 +450,14 @@ public class TreeTable : TemplatedControl
             stale.CollectionChanged -= OnSourceChanged;
             _watched.Remove(stale);
         }
-        foreach (var fresh in next)
+        if (!_detached)
         {
-            if (_watched.Add(fresh))
+            foreach (var fresh in next)
             {
-                fresh.CollectionChanged += OnSourceChanged;
+                if (_watched.Add(fresh))
+                {
+                    fresh.CollectionChanged += OnSourceChanged;
+                }
             }
         }
         _nextWatched = null;
@@ -435,7 +465,7 @@ public class TreeTable : TemplatedControl
 
     private void OnSourceChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (_refreshPosted)
+        if (_refreshPosted || _detached)
         {
             return;
         }
@@ -443,7 +473,10 @@ public class TreeTable : TemplatedControl
         Dispatcher.UIThread.Post(() =>
         {
             _refreshPosted = false;
-            Rebuild(animate: true);
+            if (!_detached)
+            {
+                Rebuild(animate: true);
+            }
         }, DispatcherPriority.Background);
     }
 

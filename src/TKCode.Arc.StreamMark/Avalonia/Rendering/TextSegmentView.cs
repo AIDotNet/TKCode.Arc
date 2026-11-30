@@ -42,14 +42,14 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     // 内容变化后需要重新排版的起点（int.MaxValue 表示排版有效）
     private int _dirtyFrom = int.MaxValue;
     private readonly List<SegmentLineVisual> _lines = [];
-    private readonly TailFade _fade;
-    private bool _isDocumentTail;
+    private TailFade? _fade;
     private bool _attached;
     private StreamingState? _subscribedStreaming;
 #pragma warning disable CS0618 // TextRunCache 是 Avalonia 12 的预览 API（[Unstable]），只在这里使用
-    // 已整形文本段的缓存：流式追加时只为变化处之后的文本重新整形
-    private readonly TextRunCache _runCache = new();
+    // 已整形文本段的缓存：按需延迟分配，仅流式尾部、增量更新或重排时启用，避免静态片段常驻重复整形缓存
+    private TextRunCache? _runCache;
 #pragma warning restore CS0618
+    private bool _hasIncrementalUpdate;
 
     /// <summary>是否使用整形缓存（测试与基准对比用）。</summary>
     internal static bool UseRunCache { get; set; } = true;
@@ -59,7 +59,6 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     public TextSegmentView()
     {
         ClipToBounds = false;
-        _fade = new TailFade(this);
     }
 
     /// <summary>片段身份（选区坐标）。</summary>
@@ -68,20 +67,28 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     /// <summary>是否是文档最后一个片段（流式时绘制渐显和光标）。</summary>
     public bool IsDocumentTail
     {
-        get => _isDocumentTail;
+        get => field;
         set
         {
-            if (_isDocumentTail == value)
+            if (field == value)
             {
                 return;
             }
-            _isDocumentTail = value;
+            field = value;
             SyncStreamingSubscription();
             InvalidateVisual();
-            // 不再是末尾时，正在渐显的文字继续渐显完（到时由定时器结束）
+            // 不再是末尾时，正在渐显的文字继续渐显完（到时由定时器结束），同时释放仅流式期间需要的整形缓存
             if (value)
             {
                 RefreshFade();
+            }
+            else if (_runCache is not null)
+            {
+#pragma warning disable CS0618
+                _runCache.Invalidate();
+#pragma warning restore CS0618
+                _runCache = null;
+                _hasIncrementalUpdate = false;
             }
         }
     }
@@ -208,16 +215,20 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 #pragma warning disable CS0618
         if (from <= 0)
         {
-            _runCache.Invalidate();
-            _uncoveredRuns.Clear();
+            _runCache?.Invalidate();
+            _uncoveredRuns?.Clear();
             _fullRebuild = true;
         }
         else
         {
+            _hasIncrementalUpdate = true;
             // 缓存以"段落"（换行符分隔）为单位、按段落起点存放整段的整形结果；InvalidateFrom 只丢弃起点不早于给定位置的条目。
             // 所以必须从差异点所在段落的起点失效，否则旧段落（连同它的段落结束）被复用，追加的文字另起一段，变成硬换行
-            var paragraphStart = from > 0 ? content.Text.AsSpan(0, Math.Min(from, content.Text.Length)).LastIndexOfAny('\n', '\r', '\u2029') + 1 : 0;
-            _runCache.InvalidateFrom(paragraphStart);
+            if (_runCache is not null)
+            {
+                var paragraphStart = content.Text.AsSpan(0, Math.Min(from, content.Text.Length)).LastIndexOfAny('\n', '\r', '\u2029') + 1;
+                _runCache.InvalidateFrom(paragraphStart);
+            }
             TrimUncoveredRuns(from);
         }
 #pragma warning restore CS0618
@@ -236,10 +247,14 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
     // 缓存主字体缺字区间（例如 CJK 段落）的首字码点，避免逐行增量排版时每次向回扫描到段首（O(N) → O(1)）
     private readonly record struct UncoveredRun(int Begin, int RunStart, int RunEnd, int HeadCodepoint);
-    private readonly List<UncoveredRun> _uncoveredRuns = [];
+    private List<UncoveredRun>? _uncoveredRuns;
 
     private void TrimUncoveredRuns(int from)
     {
+        if (_uncoveredRuns is null)
+        {
+            return;
+        }
         for (var i = _uncoveredRuns.Count - 1; i >= 0; i--)
         {
             var run = _uncoveredRuns[i];
@@ -261,11 +276,11 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
     private bool TryGetUncoveredHead(int begin, int start, out int headCodepoint, out int index)
     {
-        var count = _uncoveredRuns.Count;
-        if (count > 0)
+        if (_uncoveredRuns is { Count: > 0 } runs)
         {
+            var count = runs.Count;
             // 流式追加几乎总是命中最后一个区间
-            var last = _uncoveredRuns[count - 1];
+            var last = runs[count - 1];
             if (start >= last.RunStart)
             {
                 if (last.Begin == begin && start <= last.RunEnd)
@@ -282,7 +297,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             while (lo <= hi)
             {
                 var mid = (lo + hi) >>> 1;
-                if (_uncoveredRuns[mid].RunStart <= start)
+                if (runs[mid].RunStart <= start)
                 {
                     found = mid;
                     lo = mid + 1;
@@ -294,7 +309,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             }
             if (found >= 0)
             {
-                var entry = _uncoveredRuns[found];
+                var entry = runs[found];
                 if (entry.Begin == begin && start <= entry.RunEnd)
                 {
                     headCodepoint = entry.HeadCodepoint;
@@ -310,27 +325,29 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
     private void ExtendUncoveredRun(int index, int runEnd)
     {
-        var entry = _uncoveredRuns[index];
+        var runs = _uncoveredRuns!;
+        var entry = runs[index];
         if (runEnd > entry.RunEnd)
         {
-            _uncoveredRuns[index] = entry with { RunEnd = runEnd };
+            runs[index] = entry with { RunEnd = runEnd };
         }
     }
 
     private void RecordUncoveredRun(int begin, int runStart, int runEnd, int headCodepoint)
     {
-        var count = _uncoveredRuns.Count;
-        if (count == 0 || _uncoveredRuns[count - 1].RunStart < runStart)
+        var runs = _uncoveredRuns ??= [];
+        var count = runs.Count;
+        if (count == 0 || runs[count - 1].RunStart < runStart)
         {
-            _uncoveredRuns.Add(new UncoveredRun(begin, runStart, runEnd, headCodepoint));
+            runs.Add(new UncoveredRun(begin, runStart, runEnd, headCodepoint));
             return;
         }
-        if (_uncoveredRuns[count - 1].RunStart == runStart)
+        if (runs[count - 1].RunStart == runStart)
         {
-            var last = _uncoveredRuns[count - 1];
+            var last = runs[count - 1];
             if (last.Begin == begin)
             {
-                _uncoveredRuns[count - 1] = last with { RunEnd = Math.Max(last.RunEnd, runEnd), HeadCodepoint = headCodepoint };
+                runs[count - 1] = last with { RunEnd = Math.Max(last.RunEnd, runEnd), HeadCodepoint = headCodepoint };
             }
             return;
         }
@@ -338,12 +355,12 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         while (lo <= hi)
         {
             var mid = (lo + hi) >>> 1;
-            var cmp = _uncoveredRuns[mid].RunStart.CompareTo(runStart);
+            var cmp = runs[mid].RunStart.CompareTo(runStart);
             if (cmp == 0)
             {
-                if (_uncoveredRuns[mid].Begin == begin)
+                if (runs[mid].Begin == begin)
                 {
-                    _uncoveredRuns[mid] = _uncoveredRuns[mid] with { RunEnd = Math.Max(_uncoveredRuns[mid].RunEnd, runEnd), HeadCodepoint = headCodepoint };
+                    runs[mid] = runs[mid] with { RunEnd = Math.Max(runs[mid].RunEnd, runEnd), HeadCodepoint = headCodepoint };
                 }
                 return;
             }
@@ -356,7 +373,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
                 hi = mid - 1;
             }
         }
-        _uncoveredRuns.Insert(lo, new UncoveredRun(begin, runStart, runEnd, headCodepoint));
+        runs.Insert(lo, new UncoveredRun(begin, runStart, runEnd, headCodepoint));
     }
 
     // 新旧内容第一个不同的位置：文本公共前缀，且该位置之前的样式区间、对象完全相同（按序双指针 O(S) 零分配）
@@ -492,10 +509,10 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         SyncStreamingSubscription();
         _cardTimer?.Stop();
         CloseCard();
-        _fade.Detach();
+        _fade?.Detach();
         _textSource?.ClearGlyphMaps();
         // 归还图片句柄；重新挂载时排版会重新取得（通常命中内存缓存）
-        if (_images.Count > 0)
+        if (_images is { Count: > 0 })
         {
             foreach (var slot in _images.Values)
             {
@@ -522,9 +539,11 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             _lines.Clear();
         }
 #pragma warning disable CS0618
-        _runCache.Invalidate();
+        _runCache?.Invalidate();
+        _runCache = null;
 #pragma warning restore CS0618
-        _uncoveredRuns.Clear();
+        _hasIncrementalUpdate = false;
+        _uncoveredRuns?.Clear();
         _fullRebuild = true;
         _runCacheWidth = double.NaN;
         _dirtyFrom = 0;
@@ -533,7 +552,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
     private void SyncStreamingSubscription()
     {
-        var target = _attached && _isDocumentTail ? _context?.Streaming : null;
+        var target = _attached && IsDocumentTail ? _context?.Streaming : null;
         if (ReferenceEquals(target, _subscribedStreaming))
         {
             return;
@@ -560,7 +579,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
     private void InvalidateCaretVisual()
     {
-        if (_attached && _isDocumentTail)
+        if (_attached && IsDocumentTail)
         {
             InvalidateVisual();
         }
@@ -631,22 +650,37 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         }
         var maxWidth = _wrapping == TextWrapping.Wrap && double.IsFinite(width) ? Math.Max(width, 1) : double.PositiveInfinity;
         var widthChanged = _layout is null || !_layout.MaxWidth.Equals(maxWidth);
-        if (_layout is not null && _dirtyFrom == int.MaxValue && (!widthChanged || _wrapping == TextWrapping.NoWrap))
+        if (_layout is not null && _dirtyFrom == int.MaxValue)
         {
-            return _layout;
+            if (!widthChanged || _wrapping == TextWrapping.NoWrap)
+            {
+                return _layout;
+            }
+            // 单行左对齐且无依赖宽度的内嵌对象时，若内容宽度已小于等于新可用宽度，换行结果必然完全相同
+            // （常见于表格单元格先按 Infinity 测自然宽度、再按列宽测高度，避免重复整形）
+            if (_alignment == TextAlignment.Left
+                && FlowDirection == FlowDirection.LeftToRight
+                && _layout.LineCount == 1
+                && !_layout.IsEmptyLine(0)
+                && _layout.LineAt(0).NewLineLength == 0
+                && !HasWidthDependentObjects()
+                && _layout.WidthIncludingTrailingWhitespace <= maxWidth)
+            {
+                return _layout;
+            }
         }
         // 图片按可用宽度缩放：宽度变化时缓存的图片 run 失效
         if (widthChanged && !_runCacheWidth.Equals(maxWidth) && HasWidthDependentObjects())
         {
 #pragma warning disable CS0618
-            _runCache.Invalidate();
+            _runCache?.Invalidate();
 #pragma warning restore CS0618
             _fullRebuild = true;
         }
         var from = widthChanged && _wrapping == TextWrapping.Wrap ? 0 : _dirtyFrom == int.MaxValue ? 0 : _dirtyFrom;
         if (from == 0)
         {
-            _usedImages.Clear();
+            _usedImages?.Clear();
         }
         var foreground = _foreground ?? _context.Style.Foreground;
         var source = _textSource ??= new InlineTextSource(this);
@@ -665,13 +699,22 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             _fixedHeightProps = new GenericTextParagraphProperties(source.DefaultProperties, _alignment, _wrapping, lineHeight: lineHeight);
             _naturalProps = new GenericTextParagraphProperties(source.DefaultProperties, _alignment, _wrapping);
         }
+        var hadLayout = _layout is not null;
         _layout ??= new SegmentLayout();
 #pragma warning disable CS0618
-        var changed = _layout.Format(source, _content.Text.Length, maxWidth, _fixedHeightProps, _naturalProps, from, UseRunCache ? _runCache : null);
+        TextRunCache? cache = null;
+        if (UseRunCache)
+        {
+            if (_runCache is not null || IsDocumentTail || _hasIncrementalUpdate || (hadLayout && widthChanged))
+            {
+                cache = _runCache ??= new TextRunCache();
+            }
+        }
+        var changed = _layout.Format(source, _content.Text.Length, maxWidth, _fixedHeightProps, _naturalProps, from, cache);
 #pragma warning restore CS0618
         _dirtyFrom = int.MaxValue;
         // 只有所有 run 都重新生成时，"本次用到的图片"才完整；部分复用缓存时不释放
-        if (from == 0 && (_fullRebuild || !UseRunCache))
+        if (from == 0 && (_fullRebuild || cache is null))
         {
             ReleaseUnusedImages();
         }
@@ -759,8 +802,16 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     }
 
     /// <summary>重新计算末尾渐显（排版、末尾状态变化或渐显结束时）。</summary>
-    internal void RefreshFade() =>
-        _fade.Update(_layout, _lines, IsDocumentTail ? _context?.Streaming : null, _content.Text.Length, _fontSize, Bounds.Size);
+    internal void RefreshFade()
+    {
+        var streaming = IsDocumentTail ? _context?.Streaming : null;
+        if (streaming is null)
+        {
+            _fade?.Clear();
+            return;
+        }
+        (_fade ??= new TailFade(this)).Update(_layout, _lines, streaming, _content.Text.Length, _fontSize, Bounds.Size);
+    }
 
     // 已整形 run 缓存是否整体失效（下一次排版会对每个 run 调用 GetTextRun）
     private bool _fullRebuild = true;
@@ -784,36 +835,37 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     internal void OnResourceLoaded()
     {
 #pragma warning disable CS0618
-        _runCache.Invalidate();
+        _runCache?.Invalidate();
 #pragma warning restore CS0618
         _fullRebuild = true;
         InvalidateLayout();
     }
 
-    // 本片段中图片的加载状态与缓存句柄（按解析后的地址）
-    private readonly Dictionary<string, ImageSlot> _images = [];
+    // 本片段中图片的加载状态与缓存句柄（按解析后的地址），仅包含图片时延迟分配
+    private Dictionary<string, ImageSlot>? _images;
 
     /// <summary>已加载完成的图片数（测试与诊断用）。</summary>
-    internal int LoadedImageCount => _images.Values.Count(s => s.Image is not null);
+    internal int LoadedImageCount => _images is null ? 0 : _images.Values.Count(s => s.Image is not null);
 
     /// <summary>加载失败或被策略拒绝的图片数（测试与诊断用）。</summary>
-    internal int FailedImageCount => _images.Values.Count(s => s.Status is Images.ImageLoadStatus.Failed or Images.ImageLoadStatus.Blocked);
+    internal int FailedImageCount => _images is null ? 0 : _images.Values.Count(s => s.Status is Images.ImageLoadStatus.Failed or Images.ImageLoadStatus.Blocked);
 
-    internal IReadOnlyCollection<ImageSlot> ImageSlots => _images.Values;
+    internal IReadOnlyCollection<ImageSlot> ImageSlots => (IReadOnlyCollection<ImageSlot>?)_images?.Values ?? [];
 
-    internal IEnumerable<string> DescribeImages() => _images.Select(p => $"{p.Key} {p.Value.Status} {p.Value.Reason}");
+    internal IEnumerable<string> DescribeImages() => _images is null ? [] : _images.Select(p => $"{p.Key} {p.Value.Status} {p.Value.Reason}");
 
-    private readonly HashSet<string> _usedImages = [];
+    private HashSet<string>? _usedImages;
 
     internal ImageSlot SlotFor(RenderContext context, string url, Size? declared, double maxWidth)
     {
         var resolved = Extensions.MarkdownServices.ResolveImageUrl(url, context.ImageBaseUri);
-        if (!_images.TryGetValue(resolved, out var slot))
+        var images = _images ??= [];
+        if (!images.TryGetValue(resolved, out var slot))
         {
             slot = new ImageSlot(OnResourceLoaded);
-            _images[resolved] = slot;
+            images[resolved] = slot;
         }
-        _usedImages.Add(resolved);
+        (_usedImages ??= []).Add(resolved);
         // 解码宽度：显示宽度 × 渲染缩放（Retina 为 2 倍），避免把大图原尺寸常驻内存；宿主可用解码密度上限进一步压缩
         var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         if (context.Services.Images.DecodeDensity is { } density)
@@ -882,17 +934,32 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
     private void ReleaseUnusedImages()
     {
-        foreach (var url in _images.Keys.Where(u => !_usedImages.Contains(u)).ToList())
+        if (_images is null || _images.Count == 0)
         {
-            _images[url].Dispose();
-            _images.Remove(url);
+            return;
+        }
+        List<string>? stale = null;
+        foreach (var url in _images.Keys)
+        {
+            if (_usedImages is null || !_usedImages.Contains(url))
+            {
+                (stale ??= []).Add(url);
+            }
+        }
+        if (stale is not null)
+        {
+            foreach (var url in stale)
+            {
+                _images[url].Dispose();
+                _images.Remove(url);
+            }
         }
     }
 
     private ImageSlot? ImageAt(Point point, out InlineObject? image)
     {
         image = null;
-        if (_layout is null || _context is null)
+        if (_layout is null || _context is null || _images is null || _images.Count == 0)
         {
             return null;
         }
@@ -1307,7 +1374,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         private FontWeight _weight;
         private IBrush _foreground = null!;
         private double _maxWidth;
-        private readonly Dictionary<(InlineStyle, int, int), TextRunProperties> _properties = [];
+        private Dictionary<(InlineStyle, int, int), TextRunProperties>? _properties;
         private bool _hasCustomTableEntries;
         private int _objectCursor;
         private int _spanCursor;
@@ -1322,17 +1389,17 @@ public sealed class TextSegmentView : Control, ISelectableSegment
                 || !Equals(_foreground, foreground);
             if (styleChanged)
             {
-                _properties.Clear();
-                _fallbacks.Clear();
-                _maps.Clear();
+                _properties?.Clear();
+                _fallbacks?.Clear();
+                ClearGlyphMaps();
                 _hasCustomTableEntries = false;
             }
             else if (_hasCustomTableEntries
                 && (!TablePrefixEqual(_content.Components, content.Components) || !TablePrefixEqual(_content.TextStyles, content.TextStyles)))
             {
-                _properties.Clear();
-                _fallbacks.Clear();
-                _maps.Clear();
+                _properties?.Clear();
+                _fallbacks?.Clear();
+                ClearGlyphMaps();
                 _hasCustomTableEntries = false;
             }
             _context = context;
@@ -1343,7 +1410,23 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             _maxWidth = maxWidth;
             _objectCursor = 0;
             _spanCursor = 0;
-            DefaultProperties = PropertiesFor(InlineStyle.None);
+            if (styleChanged || DefaultProperties is null)
+            {
+                DefaultProperties = CreateDefaultProperties();
+            }
+        }
+
+        private TextRunProperties CreateDefaultProperties()
+        {
+            var s = _context.Style;
+            var fontStyle = _context.Inherited?.Italic == true ? FontStyle.Italic : FontStyle.Normal;
+            return new GenericTextRunProperties(
+                new Typeface(s.FontFamily, fontStyle, _weight),
+                _fontSize,
+                null,
+                _foreground,
+                null,
+                BaselineAlignment.Baseline);
         }
 
         public TextRun? GetTextRun(int textSourceIndex)
@@ -1596,26 +1679,47 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             map is null || Rune.IsWhiteSpace(rune) || rune.Value < 0x20 || rune.Value == InlineObject.Placeholder || map.Value.ContainsGlyph(rune.Value);
 
         // CharacterToGlyphMap 底层持有 FontManager 的非托管字体内存，不能跨控件/进程做静态缓存，
-        // 随复用的 InlineTextSource 实例缓存（控件卸载或样式变化时清空）即可在流式每帧 O(1) 命中且生命周期安全
-        private readonly Dictionary<TextRunProperties, CharacterToGlyphMap?> _maps = [];
-        private readonly Dictionary<(InlineStyle, int, int, string), TextRunProperties> _fallbacks = [];
+        // 先用单槽内联缓存命中绝大多数单样式段落，多样式时再延迟分配字典（控件卸载或样式变化时清空）
+        private TextRunProperties? _lastMapProps;
+        private CharacterToGlyphMap? _lastMap;
+        private Dictionary<TextRunProperties, CharacterToGlyphMap?>? _maps;
+        private Dictionary<(InlineStyle, int, int, string), TextRunProperties>? _fallbacks;
 
-        public void ClearGlyphMaps() => _maps.Clear();
+        public void ClearGlyphMaps()
+        {
+            _lastMapProps = null;
+            _lastMap = null;
+            _maps?.Clear();
+        }
 
         private CharacterToGlyphMap? GlyphMap(TextRunProperties properties)
         {
-            if (!_maps.TryGetValue(properties, out var map))
+            if (ReferenceEquals(properties, _lastMapProps))
             {
-                try
-                {
-                    map = properties.Typeface.GlyphTypeface.CharacterToGlyphMap;
-                }
-                catch (Exception)
-                {
-                    map = null;
-                }
+                return _lastMap;
+            }
+            if (_maps is not null && _maps.TryGetValue(properties, out var map))
+            {
+                _lastMapProps = properties;
+                _lastMap = map;
+                return map;
+            }
+            try
+            {
+                map = properties.Typeface.GlyphTypeface.CharacterToGlyphMap;
+            }
+            catch (Exception)
+            {
+                map = null;
+            }
+            if (_lastMapProps is not null)
+            {
+                _maps ??= new Dictionary<TextRunProperties, CharacterToGlyphMap?>(4);
+                _maps[_lastMapProps] = _lastMap;
                 _maps[properties] = map;
             }
+            _lastMapProps = properties;
+            _lastMap = map;
             return map;
         }
 
@@ -1691,15 +1795,16 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         private TextRunProperties FallbackProperties(TextRunProperties properties, InlineStyle style, int component, int textStyle, Typeface fallback)
         {
             var key = (style, component, textStyle, fallback.FontFamily.Name);
-            if (!_fallbacks.TryGetValue(key, out var result))
+            if (_fallbacks is not null && _fallbacks.TryGetValue(key, out var result))
             {
-                result = new GenericTextRunProperties(RealFace(fallback.FontFamily, properties.Typeface),
-                    properties.FontRenderingEmSize, properties.TextDecorations, properties.ForegroundBrush, properties.BackgroundBrush, properties.BaselineAlignment);
-                _fallbacks[key] = result;
-                if (component >= 0 || textStyle >= 0)
-                {
-                    _hasCustomTableEntries = true;
-                }
+                return result;
+            }
+            result = new GenericTextRunProperties(RealFace(fallback.FontFamily, properties.Typeface),
+                properties.FontRenderingEmSize, properties.TextDecorations, properties.ForegroundBrush, properties.BackgroundBrush, properties.BaselineAlignment);
+            (_fallbacks ??= [])[key] = result;
+            if (component >= 0 || textStyle >= 0)
+            {
+                _hasCustomTableEntries = true;
             }
             return result;
         }
@@ -1752,7 +1857,11 @@ public sealed class TextSegmentView : Control, ISelectableSegment
 
         private TextRunProperties PropertiesFor(InlineStyle style, int component = -1, int textStyle = -1)
         {
-            if (_properties.TryGetValue((style, component, textStyle), out var cached))
+            if (style == InlineStyle.None && component < 0 && textStyle < 0)
+            {
+                return DefaultProperties;
+            }
+            if (_properties is not null && _properties.TryGetValue((style, component, textStyle), out var cached))
             {
                 return cached;
             }
@@ -1838,7 +1947,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
                 foreground,
                 background,
                 baseline);
-            _properties[(style, component, textStyle)] = properties;
+            (_properties ??= [])[(style, component, textStyle)] = properties;
             if (component >= 0 || textStyle >= 0)
             {
                 _hasCustomTableEntries = true;

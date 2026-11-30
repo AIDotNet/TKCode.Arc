@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace StreamMark.Avalonia.Extensions;
 
 /// <summary>代码块的显示选项（<see cref="MarkdownServices.CodeBlocks"/>）。</summary>
@@ -45,7 +47,7 @@ public sealed record CodeSaveRequest(string SuggestedFileName, string Code, stri
 /// <summary>代码语言到文件扩展名的映射（下载时的建议文件名）。</summary>
 public static class CodeFileNames
 {
-    private static readonly Dictionary<string, string> Extensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, string> Extensions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["cs"] = "cs", ["csharp"] = "cs", ["c#"] = "cs", ["fs"] = "fs", ["fsharp"] = "fs", ["vb"] = "vb",
         ["js"] = "js", ["javascript"] = "js", ["jsx"] = "jsx", ["ts"] = "ts", ["typescript"] = "ts", ["tsx"] = "tsx",
@@ -58,7 +60,7 @@ public static class CodeFileNames
         ["sql"] = "sql", ["md"] = "md", ["markdown"] = "md", ["diff"] = "diff", ["patch"] = "patch", ["dockerfile"] = "Dockerfile",
         ["makefile"] = "mk", ["graphql"] = "graphql", ["proto"] = "proto", ["vue"] = "vue", ["svelte"] = "svelte", ["tex"] = "tex",
         ["latex"] = "tex", ["mermaid"] = "mmd", ["csv"] = "csv", ["txt"] = "txt", ["text"] = "txt",
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>建议文件名：围栏信息中的路径取文件名，否则为 <c>snippet.扩展名</c>。</summary>
     public static string Suggest(string? language, string? path)

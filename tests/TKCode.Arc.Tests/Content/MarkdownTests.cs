@@ -297,14 +297,8 @@ public class MarkdownTests
     public void A_Markdown_Is_Collected_While_Its_Stream_Lives_On()
     {
         var stream = new MarkdownStream(smooth: false);
-        stream.Push("Hello");
-        // StreamMark's MarkdownView (alpha.25) stays subscribed to the stream's document after it is detached, which
-        // keeps its templated parent alive on its own: a template without it isolates the control's own subscriptions.
-        var weak = TestHelpers.ShowAndClose(() => new Markdown
-        {
-            Stream = stream,
-            Template = new Avalonia.Controls.Templates.FuncControlTemplate<Markdown>((_, _) => new Border())
-        });
+        stream.Push("Hello **world**");
+        var weak = TestHelpers.ShowAndClose(() => new Markdown { Stream = stream });
         TestHelpers.Collect(weak);
         weak.IsAlive.ShouldBeFalse();
         stream.Push(" world");

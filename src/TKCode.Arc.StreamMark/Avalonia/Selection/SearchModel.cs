@@ -38,8 +38,13 @@ public sealed class SearchModel
         if (!string.IsNullOrEmpty(query))
         {
             var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            var transcript = _host as Transcript.TranscriptPanel;
             for (var entry = 0; entry < _host.EntryCount; entry++)
             {
+                if (transcript is not null && !transcript.MightContainForSearch(entry, query, comparison))
+                {
+                    continue;
+                }
                 if (_host.GetSnapshot(entry) is not { } snapshot)
                 {
                     continue;
@@ -103,4 +108,131 @@ public sealed class SearchModel
         }
         Changed?.Invoke();
     }
+
+    /// <summary>
+    /// 零分配保守判断一段原始 Markdown 是否在渲染后可能包含 <paramref name="query"/>（零假阴性）。
+    /// 跳过内联格式定界符与简单标签、允许空白折叠；若原文含 HTML 实体或查询含非 ASCII 且原文含冒号（潜在 emoji 短码），保守返回 true。
+    /// </summary>
+    internal static bool RawMarkdownMightContain(ReadOnlySpan<char> raw, ReadOnlySpan<char> query, StringComparison comparison)
+    {
+        if (query.IsEmpty)
+        {
+            return true;
+        }
+        if (raw.IsEmpty)
+        {
+            return false;
+        }
+        if (raw.IndexOf(query, comparison) >= 0)
+        {
+            return true;
+        }
+        // HTML 实体（&amp; / &#x..;）或 emoji 短码（:rocket:）可能生成原文中不存在的字符，保守回退解析
+        if (raw.IndexOf('&') >= 0)
+        {
+            return true;
+        }
+        var hasNonAscii = false;
+        for (var i = 0; i < query.Length; i++)
+        {
+            if (query[i] > 0x7F)
+            {
+                hasNonAscii = true;
+                break;
+            }
+        }
+        if (hasNonAscii && raw.IndexOf(':') >= 0)
+        {
+            return true;
+        }
+
+        // 若查询首字符是空白，回退解析（结构空白较难保守跳过）
+        var first = query[0];
+        if (char.IsWhiteSpace(first))
+        {
+            return true;
+        }
+        var ignoreCase = comparison == StringComparison.OrdinalIgnoreCase;
+        var firstLower = ignoreCase ? char.ToLowerInvariant(first) : first;
+        var firstUpper = ignoreCase ? char.ToUpperInvariant(first) : first;
+
+        var pos = 0;
+        while (pos < raw.Length)
+        {
+            var found = ignoreCase && firstLower != firstUpper
+                ? raw[pos..].IndexOfAny(firstLower, firstUpper)
+                : raw[pos..].IndexOf(first);
+            if (found < 0)
+            {
+                return false;
+            }
+            var start = pos + found;
+            if (MatchesSkippingMarkup(raw, start, query, ignoreCase))
+            {
+                return true;
+            }
+            pos = start + 1;
+        }
+        return false;
+    }
+
+    private static bool MatchesSkippingMarkup(ReadOnlySpan<char> raw, int rawPos, ReadOnlySpan<char> query, bool ignoreCase)
+    {
+        var r = rawPos;
+        var q = 0;
+        while (q < query.Length)
+        {
+            if (r >= raw.Length)
+            {
+                return false;
+            }
+            var qc = query[q];
+            var rc = raw[r];
+            if (CharsMatch(rc, qc, ignoreCase))
+            {
+                r++;
+                q++;
+                continue;
+            }
+            if (char.IsWhiteSpace(qc) && char.IsWhiteSpace(rc))
+            {
+                while (r < raw.Length && char.IsWhiteSpace(raw[r]))
+                {
+                    r++;
+                }
+                q++;
+                continue;
+            }
+            // 允许跨过常见行内 Markdown 标记、转义符及简单行内 HTML 标签
+            if (rc is '*' or '_' or '~' or '`' or '\\' or '[' or ']' or '$')
+            {
+                r++;
+                continue;
+            }
+            if (rc == '<')
+            {
+                var close = raw[r..].IndexOf('>');
+                if (close > 0 && close <= 128)
+                {
+                    r += close + 1;
+                    continue;
+                }
+            }
+            // 链接目标 ](url) 后面紧跟下一段文字的情况
+            if (rc == '(' && r > 0 && raw[r - 1] == ']')
+            {
+                var close = raw[r..].IndexOf(')');
+                if (close > 0 && close <= 512)
+                {
+                    r += close + 1;
+                    continue;
+                }
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static bool CharsMatch(char a, char b, bool ignoreCase) =>
+        a == b || (ignoreCase && char.ToUpperInvariant(a) == char.ToUpperInvariant(b));
 }

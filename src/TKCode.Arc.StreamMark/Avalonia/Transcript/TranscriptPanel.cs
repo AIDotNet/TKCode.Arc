@@ -257,15 +257,13 @@ public sealed class TranscriptPanel : Panel, ILogicalScrollable, ISelectionHost
     /// <summary>内容列的最大宽度：内容在面板内水平居中，滚动条仍在面板边缘。</summary>
     public double MaxContentWidth
     {
-        get => _maxContentWidth;
+        get => field;
         set
         {
-            _maxContentWidth = value;
+            field = value;
             InvalidateMeasure();
         }
-    }
-
-    private double _maxContentWidth = double.PositiveInfinity;
+    } = double.PositiveInfinity;
 
     /// <summary>消息之间的间距。</summary>
     public double EntrySpacing { get; set; } = 24;
@@ -342,6 +340,7 @@ public sealed class TranscriptPanel : Panel, ILogicalScrollable, ISelectionHost
             {
                 _layer.Children.Remove(removed.ContentView);
             }
+            removed.State.Clear();
         }
         _entries.Clear();
         _entries.AddRange(next);
@@ -1321,6 +1320,19 @@ public sealed class TranscriptPanel : Panel, ILogicalScrollable, ISelectionHost
             return markdown.Document.Latest;
         }
         return state.Applied;
+    }
+
+    /// <summary>
+    /// 按需条目的搜索预过滤：对尚未解析的消息在原文上做零分配保守检测，确定不可能命中时跳过解析，
+    /// 避免在数千条历史消息上搜索时把全部延迟消息同步解析到内存。
+    /// </summary>
+    internal bool MightContainForSearch(int entry, string query, StringComparison comparison)
+    {
+        if (entry < 0 || entry >= _entries.Count || _entries[entry].Entry is not MarkdownEntry { IsParsed: false, DeferredText: { } raw })
+        {
+            return true;
+        }
+        return SearchModel.RawMarkdownMightContain(raw.AsSpan(), query.AsSpan(), comparison);
     }
 
     string ISelectionHost.GetSource(int entry, int start, int length) =>

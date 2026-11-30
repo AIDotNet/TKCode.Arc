@@ -297,4 +297,19 @@ public sealed class ImageCacheTests : IDisposable
         Assert.True(ImageDecoder.TryReadSize(data, format, out var size));
         Assert.Equal(new PixelSize(37, 19), size);
     }
+
+    [Fact]
+    public void Memory_cache_bounds_failure_entries_and_sweeps_expired()
+    {
+        using var cache = new ImageMemoryCache(negativeCacheDuration: TimeSpan.FromMinutes(1), timeProvider: _clock);
+        for (var i = 0; i < 4500; i++)
+        {
+            cache.AddFailure($"https://example.com/fail_{i}.png", "404");
+        }
+        var failures = (System.Collections.IDictionary)typeof(ImageMemoryCache)
+            .GetField("_failures", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(cache)!;
+        Assert.True(failures.Count <= 4096, $"Expected bounded failure cache, got {failures.Count}");
+        Assert.True(cache.TryGetFailure("https://example.com/fail_4499.png", out _));
+    }
 }

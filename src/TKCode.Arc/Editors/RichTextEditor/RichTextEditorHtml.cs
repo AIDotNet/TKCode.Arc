@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
@@ -47,41 +48,39 @@ internal static class RichTextEditorHtml
 {
     private const char NewlineMark = '\u0001';
 
-    private static readonly HashSet<string> s_void = new(StringComparer.Ordinal)
-    {
-        "br", "hr", "img", "input", "meta", "link", "area", "base", "col", "embed", "source", "track", "wbr", "param"
-    };
+    private static readonly FrozenSet<string> s_void = FrozenSet.ToFrozenSet(
+        ["br", "hr", "img", "input", "meta", "link", "area", "base", "col", "embed", "source", "track", "wbr", "param"],
+        StringComparer.Ordinal);
 
-    private static readonly HashSet<string> s_rawText = new(StringComparer.Ordinal) { "script", "style", "textarea", "title", "xmp" };
+    private static readonly FrozenSet<string> s_rawText = FrozenSet.ToFrozenSet(
+        ["script", "style", "textarea", "title", "xmp"],
+        StringComparer.Ordinal);
 
-    private static readonly HashSet<string> s_closesParagraph = new(StringComparer.Ordinal)
-    {
-        "address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3",
-        "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "ul"
-    };
+    private static readonly FrozenSet<string> s_closesParagraph = FrozenSet.ToFrozenSet(
+        ["address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3",
+        "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "ul"],
+        StringComparer.Ordinal);
 
     // Arc's DROP set, plus noscript.
-    private static readonly HashSet<string> s_drop = new(StringComparer.Ordinal)
-    {
-        "script", "style", "meta", "link", "title", "template", "iframe", "object", "embed", "svg", "canvas", "img", "video",
-        "audio", "input", "button", "select", "textarea", "head", "noscript"
-    };
+    private static readonly FrozenSet<string> s_drop = FrozenSet.ToFrozenSet(
+        ["script", "style", "meta", "link", "title", "template", "iframe", "object", "embed", "svg", "canvas", "img", "video",
+        "audio", "input", "button", "select", "textarea", "head", "noscript"],
+        StringComparer.Ordinal);
 
     // Containers Arc unwraps; here they also end the inline run so pasted lines do not run together.
-    private static readonly HashSet<string> s_boundary = new(StringComparer.Ordinal)
-    {
-        "div", "section", "article", "header", "footer", "main", "aside", "nav", "figure", "figcaption", "address", "center",
-        "details", "summary", "dl", "dt", "dd", "table", "thead", "tbody", "tfoot", "tr", "caption", "form", "fieldset"
-    };
+    private static readonly FrozenSet<string> s_boundary = FrozenSet.ToFrozenSet(
+        ["div", "section", "article", "header", "footer", "main", "aside", "nav", "figure", "figcaption", "address", "center",
+        "details", "summary", "dl", "dt", "dd", "table", "thead", "tbody", "tfoot", "tr", "caption", "form", "fieldset"],
+        StringComparer.Ordinal);
 
-    private static readonly Dictionary<string, string> s_entities = new(StringComparer.Ordinal)
+    private static readonly FrozenDictionary<string, string> s_entities = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["amp"] = "&", ["lt"] = "<", ["gt"] = ">", ["quot"] = "\"", ["apos"] = "'", ["nbsp"] = " ", ["copy"] = "©",
         ["reg"] = "®", ["trade"] = "™", ["hellip"] = "…", ["mdash"] = "—", ["ndash"] = "–", ["lsquo"] = "‘", ["rsquo"] = "’",
         ["ldquo"] = "“", ["rdquo"] = "”", ["bull"] = "•", ["middot"] = "·", ["times"] = "×", ["laquo"] = "«", ["raquo"] = "»",
         ["euro"] = "€", ["pound"] = "£", ["yen"] = "¥", ["cent"] = "¢", ["sect"] = "§", ["deg"] = "°", ["plusmn"] = "±",
         ["zwsp"] = "​", ["shy"] = "­"
-    };
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /* ----------------------------------------------------------------------------------------------------------
      * Parsing

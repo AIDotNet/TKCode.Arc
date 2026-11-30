@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -149,6 +150,60 @@ public class InvoiceStudioTests
             Pump();
             form.IsVisible.ShouldBeFalse();
             studio.Paper.IsEffectivelyVisible.ShouldBeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(520, true, true)]
+    [InlineData(720, true, false)]
+    [InlineData(920, false, true)]
+    [InlineData(1100, false, false)]
+    public void Line_Row_Fields_Do_Not_Overlap_At_Any_Width(double width, bool expectedCompact, bool expectedNarrow)
+    {
+        var (studio, window) = Show(width);
+        try
+        {
+            studio.IsCompact.ShouldBe(expectedCompact);
+            studio.Classes.Contains(InvoiceStudio.NarrowPseudoClass).ShouldBe(expectedNarrow);
+
+            var rows = studio.GetVisualDescendants().OfType<InvoiceStudioLineRow>().ToList();
+            rows.Count.ShouldBe(3);
+            ((NumberField)rows[2].Price).ValueText.ShouldBe("$42.5");
+
+            var row = rows[0];
+            var quantityFrame = TestHelpers.Descendant<FieldFrame>(row.Quantity);
+            var priceFrame = TestHelpers.Descendant<FieldFrame>(row.Price);
+            var taxTrigger = TestHelpers.Descendant<Border>(row.Tax, "PART_Trigger");
+            Control[] rowCells = expectedNarrow
+                ? [quantityFrame, priceFrame, taxTrigger, row.AmountText, row.Remove]
+                : [row.Description, quantityFrame, priceFrame, taxTrigger, row.AmountText, row.Remove];
+
+            Rect BoundsInRow(Control control)
+            {
+                var origin = control.TranslatePoint(default, row)!.Value;
+                return new Rect(origin, control.Bounds.Size);
+            }
+
+            if (expectedNarrow)
+            {
+                var descriptionRect = BoundsInRow(row.Description);
+                descriptionRect.Left.ShouldBeGreaterThanOrEqualTo(-0.5);
+                descriptionRect.Right.ShouldBeLessThanOrEqualTo(row.Bounds.Width + 0.5);
+            }
+
+            double previousRight = -0.5;
+            foreach (var cell in rowCells)
+            {
+                var rect = BoundsInRow(cell);
+                rect.Width.ShouldBeGreaterThan(0);
+                rect.Left.ShouldBeGreaterThanOrEqualTo(previousRight - 0.5);
+                rect.Right.ShouldBeLessThanOrEqualTo(row.Bounds.Width + 0.5);
+                previousRight = rect.Right;
+            }
         }
         finally
         {

@@ -44,7 +44,7 @@ public class InvoiceStudio : TemplatedControl
     /// <summary>The block is narrower than its compact threshold: the form and the preview take turns.</summary>
     public const string CompactPseudoClass = ":compact";
 
-    /// <summary>The block is narrower than 560 px: each line puts its numbers under its description.</summary>
+    /// <summary>The form column is narrower than 620 px: each line puts its numbers under its description.</summary>
     public const string NarrowPseudoClass = ":narrow";
 
     /// <summary>The send handler is running.</summary>
@@ -53,7 +53,7 @@ public class InvoiceStudio : TemplatedControl
     /// <summary>The invoice was sent and has not been edited since.</summary>
     public const string SentPseudoClass = ":sent";
 
-    private const double NarrowWidth = 560;
+    private const double NarrowFormWidth = 620;
 
     #region Properties
 
@@ -525,7 +525,18 @@ public class InvoiceStudio : TemplatedControl
     {
         var width = Bounds.Width;
         var compact = width > 0 ? width < CompactThreshold : _isCompact;
-        var narrow = width > 0 ? width < NarrowWidth : _isNarrow;
+        var previewColumn = _paper?.Parent as Control;
+        if (force || compact != _isCompact)
+        {
+            PseudoClasses.Set(CompactPseudoClass, compact);
+        }
+        var formWidth = width - Padding.Left - Padding.Right - BorderThickness.Left - BorderThickness.Right;
+        if (!compact && previewColumn is not null)
+        {
+            var previewWidth = !double.IsNaN(previewColumn.Width) ? previewColumn.Width : previewColumn.Bounds.Width;
+            formWidth -= previewWidth + previewColumn.Margin.Left + previewColumn.Margin.Right;
+        }
+        var narrow = width > 0 ? formWidth < NarrowFormWidth : _isNarrow;
         if (!force && compact == _isCompact && narrow == _isNarrow)
         {
             return;
@@ -549,7 +560,7 @@ public class InvoiceStudio : TemplatedControl
             _viewSwitch.SelectedValue = IsPreviewShown ? "preview" : "edit";
             _syncing = false;
         }
-        if (_form is not null && _paper?.Parent is Control previewColumn)
+        if (_form is not null && previewColumn is not null)
         {
             _form.IsVisible = !compact || !IsPreviewShown;
             previewColumn.IsVisible = !compact || IsPreviewShown;
@@ -752,14 +763,26 @@ public class InvoiceStudio : TemplatedControl
         for (var i = 0; i < Lines.Count; i++)
         {
             var line = Lines[i];
-            var description = new Input { Placeholder = labels.DescriptionPlaceholder, IsLabelVisible = false };
+            var description = new Input { Size = ControlSize.Small, Placeholder = labels.DescriptionPlaceholder, IsLabelVisible = false };
             AutomationProperties.SetName(description, labels.Description);
-            var quantity = new NumberField { Minimum = 0, Maximum = 100_000, Step = 1, IsLabelVisible = false };
+            var quantity = new NumberField { Size = ControlSize.Small, Minimum = 0, Maximum = 100_000, Step = 1, IsLabelVisible = false };
             AutomationProperties.SetName(quantity, labels.Quantity);
-            var price = new NumberField { Minimum = 0, Maximum = 1_000_000_000m, Step = 10, IsLabelVisible = false, Prefix = CurrencySymbol };
+            var price = new NumberField
+            {
+                Size = ControlSize.Small,
+                Minimum = 0,
+                Maximum = 1_000_000_000m,
+                Step = 10,
+                MinimumFractionDigits = 0,
+                MaximumFractionDigits = 2,
+                IsLabelVisible = false,
+                Prefix = CurrencySymbol
+            };
             AutomationProperties.SetName(price, labels.Price);
             var tax = new Select
             {
+                Size = ControlSize.Small,
+                MinWidth = 0,
                 ItemsSource = TaxRates.Cast<object>().ToList(),
                 TextSelector = o => o is decimal rate ? labels.TaxOption(rate) : null
             };
@@ -774,6 +797,8 @@ public class InvoiceStudio : TemplatedControl
             {
                 Variant = ButtonVariant.Ghost,
                 Size = ControlSize.Small,
+                Width = 36,
+                Padding = default,
                 Content = new ArcGlyph { Data = ArcIcons.X, Size = 16 },
                 VerticalAlignment = VerticalAlignment.Center
             };

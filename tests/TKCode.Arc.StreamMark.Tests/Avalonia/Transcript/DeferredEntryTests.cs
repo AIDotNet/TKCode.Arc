@@ -89,4 +89,44 @@ public sealed class DeferredEntryTests
             window.Close();
         });
     }
+
+    [Fact]
+    public async Task Search_Prefilters_DeferredEntries_And_Finds_Formatted_Matches()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var view = new TranscriptView();
+            var window = new Window { Width = 800, Height = 600, Content = view };
+            window.Show();
+            var entries = new List<MarkdownEntry>();
+            for (var i = 0; i < 100; i++)
+            {
+                var body = i switch
+                {
+                    10 => "Special **needle** phrase inside bold.",
+                    20 => "Split <span>nee</span>dle across inline html.",
+                    30 => "Plain needle match.",
+                    _ => Message(i),
+                };
+                entries.Add(MarkdownEntry.FromTextDeferred(body));
+                view.Entries.Add(entries[^1]);
+            }
+            await HeadlessApp.Settle();
+            Assert.False(entries[10].IsParsed);
+            Assert.False(entries[50].IsParsed);
+
+            var hits = view.Search.Find("needle phrase");
+            Assert.Equal(1, hits);
+            Assert.True(entries[10].IsParsed);
+            // 未命中搜索词的延迟条目保持未解析
+            Assert.False(entries[50].IsParsed);
+
+            var allNeedle = view.Search.Find("needle");
+            Assert.Equal(3, allNeedle);
+            Assert.True(entries[20].IsParsed);
+            Assert.True(entries[30].IsParsed);
+            Assert.False(entries[50].IsParsed);
+            window.Close();
+        });
+    }
 }

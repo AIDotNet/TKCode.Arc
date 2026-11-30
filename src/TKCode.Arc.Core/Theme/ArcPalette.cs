@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Avalonia.Media;
 
 namespace TKCode.Arc;
@@ -86,11 +87,11 @@ public static class ArcPalette
     private static readonly Color DarkDerivedForeground = Color.Parse("#141414");
 
     /// <summary>Preset by the RGB of its seed; the default seed maps to Arc's default (neutral).</summary>
-    private static readonly Dictionary<uint, Preset> s_seeds = BuildSeedLookup();
+    private static readonly FrozenDictionary<uint, Preset> s_seeds = BuildSeedLookup();
 
-    private static readonly Lazy<Dictionary<uint, Preset>> s_darkDerived = new(BuildDarkDerivedLookup);
+    private static readonly Lazy<FrozenDictionary<uint, Preset>> s_darkDerived = new(BuildDarkDerivedLookup);
 
-    private static Dictionary<uint, Preset> BuildSeedLookup()
+    private static FrozenDictionary<uint, Preset> BuildSeedLookup()
     {
         var map = new Dictionary<uint, Preset>(s_presets.Length + 1);
         foreach (var preset in s_presets)
@@ -98,7 +99,7 @@ public static class ArcPalette
             map.TryAdd(Key(preset.Seed), preset);
         }
         map.TryAdd(Key(AtomUIDefaultPrimary), s_presets[0]);
-        return map;
+        return map.ToFrozenDictionary();
     }
 
     /// <summary>Seed color of a preset (equal to its light accent).</summary>
@@ -125,7 +126,7 @@ public static class ArcPalette
         return s_darkDerived.Value.TryGetValue(key, out var derived) ? derived : null;
     }
 
-    private static Dictionary<uint, Preset> BuildDarkDerivedLookup()
+    private static FrozenDictionary<uint, Preset> BuildDarkDerivedLookup()
     {
         var map = new Dictionary<uint, Preset>();
         foreach (var preset in s_presets)
@@ -135,7 +136,7 @@ public static class ArcPalette
         }
         var defaultDerived = ArcPaletteGenerator.Generate(AtomUIDefaultPrimary, isDark: true)[5];
         map.TryAdd(Key(defaultDerived), s_presets[0]);
-        return map;
+        return map.ToFrozenDictionary();
     }
 
     private static uint Key(Color c) => (uint)((c.R << 16) | (c.G << 8) | c.B);

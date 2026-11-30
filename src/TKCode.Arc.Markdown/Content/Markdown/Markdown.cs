@@ -148,26 +148,20 @@ public class Markdown : TemplatedControl
     public bool OpensLinks { get => GetValue(OpensLinksProperty); set => SetValue(OpensLinksProperty, value); }
     internal double Leading { get => GetValue(LeadingProperty); set => SetValue(LeadingProperty, value); }
 
-    private bool _isStreaming;
-    private bool _isDocumentReady;
-    private int _matchCount;
-    private int _currentMatchIndex = -1;
-    private bool _hasSelection;
-
     /// <summary>Whether a stream is attached and has not completed yet.</summary>
-    public bool IsStreaming { get => _isStreaming; private set => SetAndRaise(IsStreamingProperty, ref _isStreaming, value); }
+    public bool IsStreaming { get => field; private set => SetAndRaise(IsStreamingProperty, ref field, value); }
 
     /// <inheritdoc cref="IsDocumentReadyProperty"/>
-    public bool IsDocumentReady { get => _isDocumentReady; private set => SetAndRaise(IsDocumentReadyProperty, ref _isDocumentReady, value); }
+    public bool IsDocumentReady { get => field; private set => SetAndRaise(IsDocumentReadyProperty, ref field, value); }
 
     /// <inheritdoc cref="MatchCountProperty"/>
-    public int MatchCount { get => _matchCount; private set => SetAndRaise(MatchCountProperty, ref _matchCount, value); }
+    public int MatchCount { get => field; private set => SetAndRaise(MatchCountProperty, ref field, value); }
 
     /// <inheritdoc cref="CurrentMatchIndexProperty"/>
-    public int CurrentMatchIndex { get => _currentMatchIndex; private set => SetAndRaise(CurrentMatchIndexProperty, ref _currentMatchIndex, value); }
+    public int CurrentMatchIndex { get => field; private set => SetAndRaise(CurrentMatchIndexProperty, ref field, value); } = -1;
 
     /// <inheritdoc cref="HasSelectionProperty"/>
-    public bool HasSelection { get => _hasSelection; private set => SetAndRaise(HasSelectionProperty, ref _hasSelection, value); }
+    public bool HasSelection { get => field; private set => SetAndRaise(HasSelectionProperty, ref field, value); }
 
     /// <summary>A link was clicked. Mark it handled to stop <see cref="OpensLinks"/> from opening it.</summary>
     public event EventHandler<LinkClickedEventArgs>? LinkClicked

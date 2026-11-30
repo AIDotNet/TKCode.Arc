@@ -18,7 +18,11 @@ internal static class InstallSnippetHighlighter
     private static readonly ISyntaxHighlighter s_highlighter = CodeTokenHighlighter.Shared;
     private static readonly Dictionary<string, IReadOnlyList<ImmutableArray<HighlightToken>>?> s_done = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Task<IReadOnlyList<ImmutableArray<HighlightToken>>?>> s_running = new(StringComparer.Ordinal);
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_gate = new();
+#else
     private static readonly object s_gate = new();
+#endif
 
     /// <summary>Whether the language has a grammar.</summary>
     public static bool Supports(string language) => language.Length > 0 && s_highlighter.SupportsLanguage(language);

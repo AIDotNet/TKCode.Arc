@@ -1015,4 +1015,24 @@ public class NumberFieldTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Clamps_Shell_To_Narrower_Container_Without_Explicit_Width()
+    {
+        var constrained = new NumberField { Label = "Qty", Size = ControlSize.Small, Value = 1 };
+        var host = new Border { Width = 100, Child = constrained };
+        var window = TestHelpers.Show(host);
+        try
+        {
+            TestHelpers.Descendant<FieldFrame>(constrained).Bounds.Width.ShouldBe(100);
+            TestHelpers.Descendant<Grid>(constrained, NumberField.HeadPart).Bounds.Width.ShouldBe(100);
+            host.Width = 240;
+            window.UpdateLayout();
+            TestHelpers.Descendant<FieldFrame>(constrained).Bounds.Width.ShouldBe(164);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

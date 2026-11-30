@@ -9,7 +9,11 @@ internal sealed class MiniaudioAudioPlayer : AudioPlayerBase
     private static readonly TimeSpan s_tick = TimeSpan.FromMilliseconds(250);
     private static readonly Lazy<HttpClient> s_http = new(() => new HttpClient());
     private readonly nint _engine;
+#if NET9_0_OR_GREATER
+    private readonly System.Threading.Lock _gate = new();
+#else
     private readonly object _gate = new();
+#endif
     private readonly Timer _timer;
     private nint _sound;
     private uint _sampleRate;

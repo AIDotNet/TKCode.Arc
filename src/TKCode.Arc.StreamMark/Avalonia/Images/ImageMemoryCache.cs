@@ -59,6 +59,7 @@ public sealed class ImageMemoryCache : IDisposable
     public const long DefaultByteBudget = 96L * 1024 * 1024;
 
     private const int MaxRememberedSizes = 8192;
+    private const int MaxRememberedFailures = 4096;
 
     private readonly SyncLock _gate = new();
     private readonly Dictionary<string, List<Entry>> _byUrl = new(StringComparer.Ordinal);
@@ -229,7 +230,35 @@ public sealed class ImageMemoryCache : IDisposable
     {
         lock (_gate)
         {
-            _failures[url] = (reason, _time.GetUtcNow() + NegativeCacheDuration);
+            var now = _time.GetUtcNow();
+            if (_failures.Count >= MaxRememberedFailures && !_failures.ContainsKey(url))
+            {
+                SweepExpiredFailuresLocked(now);
+                if (_failures.Count >= MaxRememberedFailures)
+                {
+                    _failures.Clear();
+                }
+            }
+            _failures[url] = (reason, now + NegativeCacheDuration);
+        }
+    }
+
+    private void SweepExpiredFailuresLocked(DateTimeOffset now)
+    {
+        List<string>? expired = null;
+        foreach (var (key, entry) in _failures)
+        {
+            if (now >= entry.Until)
+            {
+                (expired ??= []).Add(key);
+            }
+        }
+        if (expired is not null)
+        {
+            foreach (var key in expired)
+            {
+                _failures.Remove(key);
+            }
         }
     }
 

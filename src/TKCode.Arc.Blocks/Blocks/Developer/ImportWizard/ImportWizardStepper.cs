@@ -57,6 +57,13 @@ internal sealed class ImportWizardStepButton : AvaloniaButton
     private double _checkValue;
     private double _hoverValue;
     private readonly Dictionary<uint, IImmutableSolidColorBrush> _brushes = new();
+    private IPen? _edgePen;
+    private uint _edgeColor;
+    private IPen? _checkPen;
+    private uint _checkColor;
+    private IPen? _ringPen;
+    private uint _ringColor;
+    private Cursor? _handCursor;
 
     static ImportWizardStepButton()
     {
@@ -107,7 +114,7 @@ internal sealed class ImportWizardStepButton : AvaloniaButton
     {
         var changed = state != _state;
         _state = state;
-        Cursor = state == ImportStepState.Done && IsEnabled ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        Cursor = state == ImportStepState.Done && IsEnabled ? (_handCursor ??= new Cursor(StandardCursorType.Hand)) : Cursor.Default;
         var current = state == ImportStepState.Current ? 1.0 : 0.0;
         var done = state == ImportStepState.Done ? 1.0 : 0.0;
         if (!changed && !animate)
@@ -238,8 +245,14 @@ internal sealed class ImportWizardStepButton : AvaloniaButton
             context.DrawEllipse(Brush(Oklch.WithAlpha(accent, _currentValue)), null, center, MarkSize / 2, MarkSize / 2);
         }
         // The 1px edge (inside the 24px box).
-        var edge = new Pen(Brush(Mix(strong, accent, accented)), 1);
-        context.DrawEllipse(null, edge, center, MarkSize / 2 - 0.5, MarkSize / 2 - 0.5);
+        var edgeColor = Mix(strong, accent, accented);
+        var edgeKey = edgeColor.ToUInt32();
+        if (_edgePen is null || _edgeColor != edgeKey)
+        {
+            _edgeColor = edgeKey;
+            _edgePen = new ImmutablePen(Brush(edgeColor), 1);
+        }
+        context.DrawEllipse(null, _edgePen, center, MarkSize / 2 - 0.5, MarkSize / 2 - 0.5);
 
         // The number.
         if (_numberValue > 0.001)
@@ -259,8 +272,13 @@ internal sealed class ImportWizardStepButton : AvaloniaButton
             using (context.PushOpacity(Math.Clamp(_checkValue, 0, 1)))
             using (context.PushTransform(matrix))
             {
-                var pen = new Pen(Brush(accent), 2.4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-                context.DrawGeometry(null, pen, ArcIcons.Check);
+                var accentKey = accent.ToUInt32();
+                if (_checkPen is null || _checkColor != accentKey)
+                {
+                    _checkColor = accentKey;
+                    _checkPen = new ImmutablePen(Brush(accent), 2.4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+                }
+                context.DrawGeometry(null, _checkPen, ArcIcons.Check);
             }
         }
 
@@ -280,13 +298,19 @@ internal sealed class ImportWizardStepButton : AvaloniaButton
 
         if (Classes.Contains(":focus-visible"))
         {
-            var ring = new Pen(Brush(ArcTokens.GetColor(this, ArcDesignTokenKind.FocusRing)), 2);
+            var ringColor = ArcTokens.GetColor(this, ArcDesignTokenKind.FocusRing);
+            var ringKey = ringColor.ToUInt32();
+            if (_ringPen is null || _ringColor != ringKey)
+            {
+                _ringColor = ringKey;
+                _ringPen = new ImmutablePen(Brush(ringColor), 2);
+            }
             var ringRect = (bounds.Width > MarkSize + 1 ? bounds.Deflate(new Thickness(0, 2)) : mark).Inflate(3);
-            context.DrawRectangle(null, ring, ringRect, ringRect.Height / 2, ringRect.Height / 2);
+            context.DrawRectangle(null, _ringPen, ringRect, ringRect.Height / 2, ringRect.Height / 2);
         }
     }
 
-    private IBrush Brush(Color color)
+    private IImmutableSolidColorBrush Brush(Color color)
     {
         var key = color.ToUInt32();
         if (!_brushes.TryGetValue(key, out var brush))

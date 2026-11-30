@@ -50,7 +50,7 @@ public sealed class TableBlockView : BlockView
     private double[] _naturalScratch = [];
     private double[] _columnWidths = [];
     private int _columnCount;
-    private double[] _rowHeights = [];
+    private readonly List<double> _rowHeights = [];
     private double _totalRowHeight;
     private double _offsetX;
     // 外层 HTML 居中 / 右对齐且表格窄于可用宽度时整体右移
@@ -288,9 +288,9 @@ public sealed class TableBlockView : BlockView
             _contentWidth += _columnWidths[c];
         }
 
-        if (_rowHeights.Length != _rows.Count)
+        if (_rowHeights.Count > _rows.Count)
         {
-            _rowHeights = new double[_rows.Count];
+            _rowHeights.RemoveRange(_rows.Count, _rowHeights.Count - _rows.Count);
         }
         var totalHeight = 0.0;
         for (var r = 0; r < _rows.Count; r++)
@@ -312,8 +312,16 @@ public sealed class TableBlockView : BlockView
                     height = cell.View.DesiredSize.Height;
                 }
             }
-            _rowHeights[r] = height + CellPaddingY * 2;
-            totalHeight += _rowHeights[r];
+            var rowHeight = height + CellPaddingY * 2;
+            if (r < _rowHeights.Count)
+            {
+                _rowHeights[r] = rowHeight;
+            }
+            else
+            {
+                _rowHeights.Add(rowHeight);
+            }
+            totalHeight += rowHeight;
         }
         _totalRowHeight = totalHeight;
         _copy.Measure(Size.Infinity);
@@ -366,7 +374,7 @@ public sealed class TableBlockView : BlockView
 
     public override void Render(DrawingContext context)
     {
-        if (Context is null || _rowHeights.Length == 0)
+        if (Context is null || _rowHeights.Count == 0)
         {
             return;
         }
@@ -388,7 +396,7 @@ public sealed class TableBlockView : BlockView
             }
             var y = 0.5;
             context.DrawLine(pen, new Point(0, y), new Point(width, y));
-            for (var r = 0; r < _rowHeights.Length; r++)
+            for (var r = 0; r < _rowHeights.Count; r++)
             {
                 y += _rowHeights[r];
                 context.DrawLine(pen, new Point(0, Math.Round(y) - 0.5), new Point(width, Math.Round(y) - 0.5));
@@ -408,7 +416,7 @@ public sealed class TableBlockView : BlockView
         base.OnPointerEntered(e);
         _copy.IsVisible = true;
         // 表格放不下（需要横向滚动）或较大时才提供全屏
-        _fullscreen.IsVisible = !IsInOverlay && (_contentWidth > Bounds.Width + 1 || _rowHeights.Length > 8);
+        _fullscreen.IsVisible = !IsInOverlay && (_contentWidth > Bounds.Width + 1 || _rowHeights.Count > 8);
         _actions.SetVisible(true);
         InvalidateArrange();
     }
@@ -437,7 +445,17 @@ public sealed class TableBlockView : BlockView
 
     public override TextSegmentView? LastSegment() => _rows.Count > 0 && _rows[^1].Cells.Count > 0 ? _rows[^1].Cells[^1].View : null;
 
-    public override IEnumerable<ISelectableSegment> Segments() => _rows.SelectMany(r => r.Cells.Select(c => c.View));
+    public override IEnumerable<ISelectableSegment> Segments()
+    {
+        for (var r = 0; r < _rows.Count; r++)
+        {
+            var cells = _rows[r].Cells;
+            for (var c = 0; c < cells.Count; c++)
+            {
+                yield return cells[c].View;
+            }
+        }
+    }
 
     // 全屏覆盖层中的副本不再提供全屏按钮
     internal bool IsInOverlay { get; init; }

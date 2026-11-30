@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -107,10 +109,23 @@ public sealed class MotionValue<T> : IMotionDriver, IDisposable where T : struct
     // A strong reference: the owner keeps its motion values in fields and their Changed handlers capture it anyway, so a
     // weak handle per value only cost GC time. The scheduler drops a value on the first frame after its owner detaches.
     private readonly Visual _owner;
-    // One buffer: position and target always; velocity, segment start, segment velocity and scratch are appended the
-    // first time the value animates (most values in a template only ever jump).
+    // Fixed 8-double inline buffer (C# 12 InlineArray):
+    // - 1D values (double, the common case) store all 6 slots (position, target, velocity, segment start, segment
+    //   velocity, scratch) inline with zero heap array allocations for their entire lifetime.
+    // - 2D..4D values (Point, Size, Rect, Thickness, CornerRadius, Color) store position and target inline and only
+    //   allocate _overflow once if they ever animate.
+    // - Custom vectors with > 4 dimensions use _overflow directly.
+    private const int InlineCapacity = 8;
+
+    [InlineArray(InlineCapacity)]
+    private struct InlineState
+    {
+        private double _e0;
+    }
+
     private readonly int _n;
-    private double[] _state;
+    private InlineState _inline;
+    private double[]? _overflow;
     private MotionSpec _spec = MotionSpec.Instant;
     private double _elapsed;
     private double _delayRemaining;
@@ -123,41 +138,46 @@ public sealed class MotionValue<T> : IMotionDriver, IDisposable where T : struct
         _owner = owner;
         _vector = vector;
         _n = vector.Dimensions;
-        _state = new double[2 * _n];
+        if (2 * _n > InlineCapacity)
+        {
+            _overflow = new double[2 * _n];
+        }
         vector.Write(initial, PositionBuffer);
         vector.Write(initial, TargetBuffer);
     }
 
-    private Span<double> PositionBuffer => _state.AsSpan(0, _n);
+    private Span<double> StateSpan => _overflow is { } arr ? arr : MemoryMarshal.CreateSpan(ref _inline[0], InlineCapacity);
 
-    private Span<double> TargetBuffer => _state.AsSpan(_n, _n);
+    private Span<double> PositionBuffer => StateSpan.Slice(0, _n);
 
-    private bool HasMotionState => _state.Length > 2 * _n;
+    private Span<double> TargetBuffer => StateSpan.Slice(_n, _n);
 
-    private Span<double> VelocityBuffer => EnsureMotionState().AsSpan(2 * _n, _n);
+    private bool HasMotionState => (_overflow?.Length ?? InlineCapacity) >= 6 * _n;
 
-    private Span<double> SegmentStartBuffer => EnsureMotionState().AsSpan(3 * _n, _n);
+    private Span<double> VelocityBuffer => EnsureMotionState().Slice(2 * _n, _n);
 
-    private Span<double> SegmentVelocityBuffer => EnsureMotionState().AsSpan(4 * _n, _n);
+    private Span<double> SegmentStartBuffer => EnsureMotionState().Slice(3 * _n, _n);
 
-    private Span<double> ScratchBuffer => EnsureMotionState().AsSpan(5 * _n, _n);
+    private Span<double> SegmentVelocityBuffer => EnsureMotionState().Slice(4 * _n, _n);
 
-    private double[] EnsureMotionState()
+    private Span<double> ScratchBuffer => EnsureMotionState().Slice(5 * _n, _n);
+
+    private Span<double> EnsureMotionState()
     {
         if (!HasMotionState)
         {
             var grown = new double[6 * _n];
-            _state.AsSpan().CopyTo(grown);
-            _state = grown;
+            StateSpan.Slice(0, 2 * _n).CopyTo(grown);
+            _overflow = grown;
         }
-        return _state;
+        return StateSpan;
     }
 
     private void ClearVelocity()
     {
         if (HasMotionState)
         {
-            _state.AsSpan(2 * _n, _n).Clear();
+            StateSpan.Slice(2 * _n, _n).Clear();
         }
     }
 
@@ -166,7 +186,18 @@ public sealed class MotionValue<T> : IMotionDriver, IDisposable where T : struct
 
     public T Value => _vector.Read(PositionBuffer);
 
-    public T Velocity => _vector.Read(VelocityBuffer);
+    public T Velocity
+    {
+        get
+        {
+            if (HasMotionState)
+            {
+                return _vector.Read(StateSpan.Slice(2 * _n, _n));
+            }
+            Span<double> zero = _n <= 16 ? stackalloc double[_n] : new double[_n];
+            return _vector.Read(zero);
+        }
+    }
 
     public T Target => _vector.Read(TargetBuffer);
 
@@ -272,15 +303,15 @@ public sealed class MotionValue<T> : IMotionDriver, IDisposable where T : struct
         var atRest = true;
         var state = EnsureMotionState();
         var n = _n;
-        var position = state.AsSpan(0, n);
-        var target = state.AsSpan(n, n);
-        var velocity = state.AsSpan(2 * n, n);
-        var segmentStart = state.AsSpan(3 * n, n);
+        var position = state.Slice(0, n);
+        var target = state.Slice(n, n);
+        var velocity = state.Slice(2 * n, n);
+        var segmentStart = state.Slice(3 * n, n);
         switch (_spec)
         {
             case MotionSpec.SpringMotion spring:
             {
-                var segmentVelocity = state.AsSpan(4 * n, n);
+                var segmentVelocity = state.Slice(4 * n, n);
                 for (var i = 0; i < n; i++)
                 {
                     var x0 = segmentStart[i] - target[i];
@@ -396,10 +427,15 @@ public static class MotionScheduler
         private readonly WeakReference<TopLevel> _topLevel;
         private readonly HashSet<IMotionDriver> _drivers = new();
         private readonly List<IMotionDriver> _snapshot = new();
+        private readonly Action<TimeSpan> _onFrame;
         private bool _requested;
         private TimeSpan? _last;
 
-        public Batch(TopLevel topLevel) => _topLevel = new WeakReference<TopLevel>(topLevel);
+        public Batch(TopLevel topLevel)
+        {
+            _topLevel = new WeakReference<TopLevel>(topLevel);
+            _onFrame = OnFrame;
+        }
 
         public int Count => _drivers.Count;
 
@@ -419,11 +455,11 @@ public static class MotionScheduler
             var clock = ClockOverride;
             if (clock is not null)
             {
-                clock.RequestFrame(OnFrame);
+                clock.RequestFrame(_onFrame);
             }
             else
             {
-                topLevel.RequestAnimationFrame(OnFrame);
+                topLevel.RequestAnimationFrame(_onFrame);
             }
         }
 
@@ -437,7 +473,10 @@ public static class MotionScheduler
                 dt = 1.0 / 60.0;
             }
             _snapshot.Clear();
-            _snapshot.AddRange(_drivers);
+            foreach (var driver in _drivers)
+            {
+                _snapshot.Add(driver);
+            }
             foreach (var driver in _snapshot)
             {
                 var owner = driver.Owner;

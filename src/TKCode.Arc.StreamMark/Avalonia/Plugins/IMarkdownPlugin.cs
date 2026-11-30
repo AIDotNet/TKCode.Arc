@@ -226,31 +226,56 @@ public sealed record CodeFenceInfo(string? Language, string? Path, int? StartLin
         {
             return new CodeFenceInfo(null, null, null, null);
         }
-        var parts = info.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-        var language = parts.Length > 0 ? parts[0] : null;
+        var span = info.AsSpan();
+        string? language = null;
         string? path = null;
         int? start = null, end = null;
-        for (var i = 1; i < parts.Length; i++)
+        var index = 0;
+        while (!span.IsEmpty)
         {
-            var part = parts[i];
-            if (part.Contains('=') || part.StartsWith('{'))
+            var lead = span.IndexOfAnyExcept(' ', '\t');
+            if (lead < 0)
+            {
+                break;
+            }
+            span = span[lead..];
+            var sep = span.IndexOfAny(' ', '\t');
+            var part = sep < 0 ? span : span[..sep];
+            span = sep < 0 ? ReadOnlySpan<char>.Empty : span[(sep + 1)..];
+            if (index++ == 0)
+            {
+                language = part.ToString();
+                continue;
+            }
+            if (part.Contains('=') || part[0] == '{')
             {
                 continue;
             }
             var hash = part.IndexOf("#L", StringComparison.Ordinal);
             if (hash >= 0)
             {
-                var range = part[(hash + 2)..].Split('-', 'L');
-                if (int.TryParse(range[0], out var s))
+                var rangeSpan = part[(hash + 2)..];
+                var firstEnd = rangeSpan.IndexOfAny('-', 'L');
+                var firstToken = firstEnd < 0 ? rangeSpan : rangeSpan[..firstEnd];
+                if (int.TryParse(firstToken, out var s))
                 {
                     start = s;
-                    end = range.Length > 1 && int.TryParse(range[^1], out var e) ? e : s;
+                    if (firstEnd >= 0)
+                    {
+                        var lastSep = rangeSpan.LastIndexOfAny('-', 'L');
+                        var lastToken = rangeSpan[(lastSep + 1)..];
+                        end = int.TryParse(lastToken, out var e) ? e : s;
+                    }
+                    else
+                    {
+                        end = s;
+                    }
                 }
                 part = part[..hash];
             }
-            if ((part.Contains('/') || part.Contains('.')) && path is null)
+            if (path is null && (part.Contains('/') || part.Contains('.')))
             {
-                path = part;
+                path = part.ToString();
             }
         }
         return new CodeFenceInfo(language, path, start, end);

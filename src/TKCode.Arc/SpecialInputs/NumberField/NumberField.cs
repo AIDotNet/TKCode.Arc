@@ -1501,6 +1501,17 @@ public class NumberField : FieldTextBox
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        var cap = double.IsNaN(Width) && double.IsFinite(availableSize.Width)
+            ? availableSize.Width
+            : double.PositiveInfinity;
+        if (Frame is not null)
+        {
+            Frame.MaxWidth = cap;
+        }
+        if (_head is not null)
+        {
+            _head.MaxWidth = cap;
+        }
         FitMessage(_description);
         FitMessage(_error);
         return base.MeasureOverride(availableSize);
@@ -1517,7 +1528,9 @@ public class NumberField : FieldTextBox
         {
             return;
         }
-        var shell = Frame?.Width ?? double.NaN;
+        var shell = Frame is { } frame && !double.IsNaN(frame.Width)
+            ? Math.Min(frame.Width, frame.MaxWidth)
+            : double.NaN;
         if (double.IsNaN(shell))
         {
             message.MaxWidth = double.PositiveInfinity;

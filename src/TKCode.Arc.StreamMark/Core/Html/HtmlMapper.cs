@@ -135,15 +135,28 @@ public static class HtmlMapper
 
     private static string? LanguageOf(string? classes)
     {
-        foreach (var name in (classes ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        if (string.IsNullOrEmpty(classes))
         {
+            return null;
+        }
+        var span = classes.AsSpan();
+        while (!span.IsEmpty)
+        {
+            span = span.TrimStart(' ');
+            if (span.IsEmpty)
+            {
+                break;
+            }
+            var space = span.IndexOf(' ');
+            var name = space < 0 ? span : span[..space];
+            span = space < 0 ? ReadOnlySpan<char>.Empty : span[(space + 1)..];
             if (name.StartsWith("language-", StringComparison.OrdinalIgnoreCase))
             {
-                return name[9..];
+                return name[9..].ToString();
             }
             if (name.StartsWith("lang-", StringComparison.OrdinalIgnoreCase))
             {
-                return name[5..];
+                return name[5..].ToString();
             }
         }
         return null;

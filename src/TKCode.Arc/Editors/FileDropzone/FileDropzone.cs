@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Avalonia;
@@ -1097,7 +1098,7 @@ internal sealed class FileDropzoneProgress(Action<double> report) : IProgress<do
 /// <summary>Accept matching like an HTML file input (extensions and MIME patterns) and the picker filter built from it.</summary>
 internal static class FileDropzoneTypes
 {
-    private static readonly Dictionary<string, string> s_mime = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, string> s_mime = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["png"] = "image/png", ["jpg"] = "image/jpeg", ["jpeg"] = "image/jpeg", ["gif"] = "image/gif", ["webp"] = "image/webp",
         ["svg"] = "image/svg+xml", ["avif"] = "image/avif", ["heic"] = "image/heic", ["bmp"] = "image/bmp", ["ico"] = "image/x-icon",
@@ -1112,12 +1113,17 @@ internal static class FileDropzoneTypes
         ["docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ["xls"] = "application/vnd.ms-excel",
         ["xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ["ppt"] = "application/vnd.ms-powerpoint",
         ["pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static string? MimeOf(string name)
     {
+#if NET9_0_OR_GREATER
+        var extension = Path.GetExtension(name.AsSpan()).TrimStart('.');
+        return s_mime.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(extension, out var mime) ? mime : null;
+#else
         var extension = Path.GetExtension(name).TrimStart('.');
         return s_mime.TryGetValue(extension, out var mime) ? mime : null;
+#endif
     }
 
     public static bool IsImage(string name) => MimeOf(name) is { } mime && mime.StartsWith("image/", StringComparison.Ordinal) && mime != "image/svg+xml";

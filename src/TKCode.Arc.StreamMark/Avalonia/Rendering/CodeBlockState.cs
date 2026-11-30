@@ -9,7 +9,7 @@ namespace StreamMark.Avalonia.Rendering;
 /// 一个代码块的共享状态：代码、行起点索引、增量高亮会话与结果。保存在文档的块状态存储中，
 /// 同一代码块的所有视图（含长代码分段后的各段、回收后重建的视图）共用，避免重复切行和重复着色。只在界面线程访问。
 /// </summary>
-internal sealed class CodeBlockState
+internal sealed class CodeBlockState : IDisposable
 {
     private static readonly TimeSpan HighlightThrottle = TimeSpan.FromMilliseconds(40);
 

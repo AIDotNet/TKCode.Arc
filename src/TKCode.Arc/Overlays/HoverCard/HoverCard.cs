@@ -517,6 +517,24 @@ public class HoverCard : ContentControl
         }
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        StopTimers();
+        _insideTrigger = false;
+        _insideCard = false;
+        _focusInside = false;
+        if (IsOpen || ReferenceEquals(s_open, this))
+        {
+            Hide();
+            _presence?.Hide(immediate: true);
+            if (ReferenceEquals(s_open, this))
+            {
+                s_open = null;
+            }
+        }
+    }
+
     private void StopTimers()
     {
         _openTimer?.Stop();

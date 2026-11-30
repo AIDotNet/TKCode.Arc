@@ -16,6 +16,8 @@ namespace StreamMark.Highlighting.TextMate;
 /// </remarks>
 public sealed class TextMateSyntaxHighlighter : ISyntaxHighlighter
 {
+    private const int MaxScopeCacheEntries = 1024;
+
     private static readonly Lazy<RegistryOptions> SharedOptions =
         new(() => new RegistryOptions(ThemeName.DarkPlus), LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -118,7 +120,11 @@ public sealed class TextMateSyntaxHighlighter : ISyntaxHighlighter
         }
 
         string? scope = ResolveScopeCore(name);
-        _scopeCache.TryAdd(name, scope);
+        // 合法语言始终缓存；未知语言名受容量上限约束，防止流式畸形/随机围栏名造成字典无限增长
+        if (scope is not null || _scopeCache.Count < MaxScopeCacheEntries)
+        {
+            _scopeCache.TryAdd(name, scope);
+        }
         return scope;
     }
 

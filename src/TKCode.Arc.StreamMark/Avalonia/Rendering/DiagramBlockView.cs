@@ -47,6 +47,8 @@ public sealed class DiagramBlockView : BlockView
     private TextLayout? _status;
     private string? _statusText;
     private bool _statusIsError;
+    private IPen? _framePen;
+    private IBrush? _framePenBrush;
 
     public DiagramBlockView()
     {
@@ -82,11 +84,12 @@ public sealed class DiagramBlockView : BlockView
         _code.Set(context, segmentKey, shared, 0, int.MaxValue);
         _showCode = context.State.Get(topKey, StateKey(ShowCodeState, segmentKey.Segment), false);
         _toggle.Icon = _showCode ? MarkdownIcons.Diagram : MarkdownIcons.Code;
-        foreach (var button in new[] { _toggle, _copy, _fullscreen })
-        {
-            button.Foreground = style.SecondaryForeground;
-            button.HoverBackground = style.HoverBackground;
-        }
+        _toggle.Foreground = style.SecondaryForeground;
+        _toggle.HoverBackground = style.HoverBackground;
+        _copy.Foreground = style.SecondaryForeground;
+        _copy.HoverBackground = style.HoverBackground;
+        _fullscreen.Foreground = style.SecondaryForeground;
+        _fullscreen.HoverBackground = style.HoverBackground;
         _titleText = code.Language ?? "diagram";
         _title?.Dispose();
         _title = new TextLayout(_titleText, new Typeface(style.MonospaceFontFamily), style.CodeFontSize * 0.92, style.SecondaryForeground);
@@ -338,18 +341,27 @@ public sealed class DiagramBlockView : BlockView
     protected override Size ArrangeOverride(Size finalSize)
     {
         var x = finalSize.Width - 6;
-        foreach (var button in new[] { _copy, _toggle, _fullscreen }.Concat(_actions.Buttons))
+        ArrangeHeaderButton(_copy, ref x);
+        ArrangeHeaderButton(_toggle, ref x);
+        ArrangeHeaderButton(_fullscreen, ref x);
+        var extraButtons = _actions.Buttons;
+        for (var i = 0; i < extraButtons.Count; i++)
         {
-            if (!button.IsVisible)
-            {
-                continue;
-            }
-            x -= button.DesiredSize.Width;
-            button.Arrange(new Rect(x, (HeaderHeight - button.DesiredSize.Height) / 2, button.DesiredSize.Width, button.DesiredSize.Height));
-            x -= 2;
+            ArrangeHeaderButton(extraButtons[i], ref x);
         }
         _code.Arrange(new Rect(Padding, HeaderHeight + StatusHeight, Math.Max(0, finalSize.Width - Padding * 2), _code.DesiredSize.Height));
         return finalSize;
+    }
+
+    private static void ArrangeHeaderButton(IconButton button, ref double x)
+    {
+        if (!button.IsVisible)
+        {
+            return;
+        }
+        x -= button.DesiredSize.Width;
+        button.Arrange(new Rect(x, (HeaderHeight - button.DesiredSize.Height) / 2, button.DesiredSize.Width, button.DesiredSize.Height));
+        x -= 2;
     }
 
     public override void Render(DrawingContext context)
@@ -360,7 +372,12 @@ public sealed class DiagramBlockView : BlockView
         }
         var style = Context.Style;
         var radius = style.CornerRadius.TopLeft;
-        context.DrawRectangle(style.CodeBackground, new Pen(style.CodeBorderBrush, 1), new Rect(Bounds.Size).Deflate(0.5), radius, radius);
+        if (_framePen is null || !ReferenceEquals(_framePenBrush, style.CodeBorderBrush))
+        {
+            _framePenBrush = style.CodeBorderBrush;
+            _framePen = new Pen(style.CodeBorderBrush, 1);
+        }
+        context.DrawRectangle(style.CodeBackground, _framePen, new Rect(Bounds.Size).Deflate(0.5), radius, radius);
         if (_title is null && _titleText is not null)
         {
             _title = new TextLayout(_titleText, new Typeface(style.MonospaceFontFamily), style.CodeFontSize * 0.92, style.SecondaryForeground);

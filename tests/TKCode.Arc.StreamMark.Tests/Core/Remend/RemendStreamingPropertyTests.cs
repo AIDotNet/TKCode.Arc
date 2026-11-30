@@ -354,4 +354,20 @@ public sealed class RemendStreamingPropertyTests
         var doc = builder.ToString();
         AssertAll(Enumerable.Range(0, 40).Select(_ => CheckStreamingSafe(doc[..random.Next(doc.Length + 1)])).ToList());
     }
+
+    [Fact]
+    public void DeeplyNestedBrackets_CompleteAccuratelyWithoutQuadraticScan()
+    {
+        var balanced = new string('[', 5000) + "text" + new string(']', 5000);
+        Assert.Equal(balanced, RemendApi.Complete(balanced));
+
+        var unclosed = new string('[', 5000) + "text" + new string(']', 4999);
+        Assert.Equal(unclosed + "](" + RemendApi.IncompleteLinkUrl + ")", RemendApi.Complete(unclosed));
+
+        // Brackets inside inline code do not trigger healing, while an outer unclosed '[' still heals
+        var inCode = "hello `[` world";
+        Assert.Equal(inCode, RemendApi.Complete(inCode));
+        var outerUnclosed = "[ `[`";
+        Assert.Equal(outerUnclosed + "](" + RemendApi.IncompleteLinkUrl + ")", RemendApi.Complete(outerUnclosed));
+    }
 }

@@ -18,14 +18,21 @@
                                FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
                                Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                TextWrapping="Wrap" />
-                    <Border Name="PART_Card"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            ClipToBounds="True">
-                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
-                    </Border>
+                    <Panel>
+                        <Border Name="PART_Card"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                ClipToBounds="True">
+                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </Border>
+                        <!-- The outline is drawn over the clipped rows so their backgrounds never cover its rounded corners. -->
+                        <Border Name="PART_Outline"
+                                IsHitTestVisible="False"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}" />
+                    </Panel>
                     <TextBlock Name="PART_Footer"
                                Text="{TemplateBinding Footer}"
                                IsVisible="{TemplateBinding Footer, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

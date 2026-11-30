@@ -10,6 +10,17 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.2 - 2026-11-30
+
+Stable release of 1.3.2, consolidating `1.3.2-preview.1` through `1.3.2-preview.8` along with additional stability, performance, and memory-management fixes across `TKCode.Arc`, `TKCode.Arc.Core`, `TKCode.Arc.StreamMark`, `TKCode.Arc.Blocks`, `TKCode.Arc.Mobile`, `TKCode.Arc.Workflow`, `TKCode.Arc.Pdf`, `TKCode.Arc.Video`, and `TKCode.Arc.Audio.Native`.
+
+### Highlights
+
+- **New packages**: `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls`, `TKCode.Arc.Editor.Lsp`, and `TKCode.Arc.QrCode`.
+- **Mobile**: 12 new touch controls, `TabbarItem` badges, Android back coordination, soft-keyboard avoidance, and cross-platform `Haptics`.
+- **Controls & Foundation**: `TextContextMenu` default right-click menu on text inputs and `SelectableTextBlock`, `FontWeight` propagation and `ArcViewport` width capping on select menus, JSON language file support, and `WorkflowNode.PortLayout`.
+- **Stability & Performance**: Visual-tree detachment cleanup, StreamMark cache/lifetime fixes, `MotionValue` allocation reductions, and `WorkflowCardShadow` performance improvements.
+
 ## 1.3.2-preview.8 - 2026-11-29
 
 A patch preview introducing the standalone `TKCode.Arc.QrCode` package: zero-dependency, NativeAOT-safe ISO/IEC 18004 QR Code Model 2 encoding (`TKCode.Arc.Qr`) and the Arc-styled `QrCode` control (`UseArcQrCode()`) depending only on `TKCode.Arc.Core` so it works across both desktop and mobile apps. No existing public API changes. Install it with `--version 1.3.2-preview.8` (or `--prerelease`).

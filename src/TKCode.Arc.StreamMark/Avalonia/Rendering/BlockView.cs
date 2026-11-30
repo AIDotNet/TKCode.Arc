@@ -270,7 +270,16 @@ public abstract class StackBlockView : BlockView
         return null;
     }
 
-    public override IEnumerable<ISelectableSegment> Segments() => _children.SelectMany(c => c.Segments());
+    public override IEnumerable<ISelectableSegment> Segments()
+    {
+        for (var i = 0; i < _children.Count; i++)
+        {
+            foreach (var segment in _children[i].Segments())
+            {
+                yield return segment;
+            }
+        }
+    }
 }
 
 /// <summary>段落、标题、HTML 块：一个文本片段。</summary>

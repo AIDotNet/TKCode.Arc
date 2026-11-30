@@ -540,6 +540,14 @@ public class MenuSurface : HeaderedItemsControl
         return Math.Max(0, room - WindowEdgeMargin) / ArcZoom.GetScale(target);
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        StopGrace();
+        StopHover();
+        _zoneTimer?.Stop();
+    }
+
     private void HidePopup()
     {
         StopGrace();

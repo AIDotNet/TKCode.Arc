@@ -50,7 +50,7 @@ public sealed class ImageDiskCacheEntry
 /// <summary>磁盘缓存命中：元数据与原始字节。</summary>
 public sealed record ImageDiskCacheHit(ImageDiskCacheEntry Entry, byte[] Data);
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false)]
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false)]
 [JsonSerializable(typeof(ImageDiskCacheEntry))]
 internal sealed partial class ImageCacheJsonContext : JsonSerializerContext;
 

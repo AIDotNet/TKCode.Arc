@@ -7,7 +7,11 @@ namespace TKCode.Arc;
 /// <summary>Turns on the desktop audio backend (miniaudio).</summary>
 public static class ArcAudioNative
 {
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_gate = new();
+#else
     private static readonly object s_gate = new();
+#endif
     private static bool s_resolverSet;
     private static MiniaudioAudioBackend? s_backend;
 

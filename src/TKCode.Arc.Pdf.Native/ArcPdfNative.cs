@@ -13,7 +13,11 @@ public static class ArcPdfNative
         "FPDF_InitLibraryWithConfig", "FPDF_LoadMemDocument64", "FPDF_GetPageSizeByIndexF", "FPDFText_GetLooseCharBox", "FPDFDest_GetView"
     ];
 
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_gate = new();
+#else
     private static readonly object s_gate = new();
+#endif
     private static bool s_resolverSet;
     private static PdfiumBackend? s_backend;
     private static Task<bool>? s_initialized;

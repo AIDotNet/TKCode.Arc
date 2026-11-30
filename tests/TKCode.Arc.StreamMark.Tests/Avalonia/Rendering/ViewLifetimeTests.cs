@@ -161,4 +161,31 @@ public sealed class ViewLifetimeTests
         await HeadlessApp.Settle(1);
         return new WeakReference(panel);
     }
+
+    [Fact]
+    public void BlockStateStore_Clear_And_Remap_Dispose_Removed_Disposables()
+    {
+        var store = new StreamMark.Avalonia.Plugins.BlockStateStore();
+        var kept = new CountingDisposable();
+        var dropped = new CountingDisposable();
+        store.Set(10, "s", kept);
+        store.Set(20, "s", dropped);
+
+        store.Remap(key => key == 10 ? 15 : null);
+        Assert.False(kept.Disposed);
+        Assert.True(dropped.Disposed);
+        Assert.Same(kept, store.Get<CountingDisposable?>(15, "s", null));
+
+        store.Clear();
+        Assert.True(kept.Disposed);
+
+        // CodeBlockState 必须实现 IDisposable，确保 BlockStateStore.Clear 释放高亮会话
+        Assert.True(typeof(IDisposable).IsAssignableFrom(typeof(CodeBlockState)));
+    }
+
+    private sealed class CountingDisposable : IDisposable
+    {
+        public bool Disposed { get; private set; }
+        public void Dispose() => Disposed = true;
+    }
 }

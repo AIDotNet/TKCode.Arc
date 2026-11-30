@@ -498,3 +498,6 @@ static readonly TKCode.Arc.WorkflowPort.DataTypeProperty -> Avalonia.StyledPrope
 static readonly TKCode.Arc.WorkflowPort.LabelProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.WorkflowPort.MaxConnectionsProperty -> Avalonia.StyledProperty<int>!
 static readonly TKCode.Arc.WorkflowZoomControls.TargetProperty -> Avalonia.StyledProperty<TKCode.Arc.WorkflowCanvas?>!
+static readonly TKCode.Arc.WorkflowNode.PortLayoutProperty -> Avalonia.StyledProperty<TKCode.Arc.WorkflowLayoutDirection?>!
+TKCode.Arc.WorkflowNode.PortLayout.get -> TKCode.Arc.WorkflowLayoutDirection?
+TKCode.Arc.WorkflowNode.PortLayout.set -> void

@@ -14,20 +14,38 @@ public sealed class BlockStateStore
 
     public void Set<T>(int blockKey, string name, T value) where T : notnull => _values[(blockKey, name)] = value;
 
-    public void Clear() => _values.Clear();
+    public void Clear()
+    {
+        foreach (var value in _values.Values)
+        {
+            if (value is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
+        _values.Clear();
+    }
 
     /// <summary>
     /// 文档被编辑、块的 key（源码偏移）变了时搬运状态：<paramref name="map"/> 返回旧 key 对应的新 key，
-    /// 返回 null 表示那个块已经不存在，它的状态被丢弃。
+    /// 返回 null 表示那个块已经不存在，它的状态被丢弃并释放（若实现 <see cref="IDisposable"/>）。
     /// </summary>
     public void Remap(Func<int, int?> map)
     {
+        if (_values.Count == 0)
+        {
+            return;
+        }
         var moved = new Dictionary<(int Key, string Name), object>(_values.Count);
         foreach (var ((key, name), value) in _values)
         {
             if (map(key) is { } newKey)
             {
                 moved[(newKey, name)] = value;
+            }
+            else if (value is IDisposable disposable)
+            {
+                disposable.Dispose();
             }
         }
         _values.Clear();

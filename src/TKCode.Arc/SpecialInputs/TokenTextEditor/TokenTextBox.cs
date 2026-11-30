@@ -648,7 +648,11 @@ internal class TokenTextMirror : Control
         }
     }
 
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_metricsLock = new();
+#else
     private static readonly object s_metricsLock = new();
+#endif
     private static Typeface? s_metricsTypeface;
     private static double s_metricsSize;
     private static (double Ascent, double Descent) s_metrics;

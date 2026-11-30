@@ -11,7 +11,11 @@ namespace TKCode.Arc;
 /// </summary>
 public static class ArcVideoNative
 {
+#if NET9_0_OR_GREATER
+    private static readonly System.Threading.Lock s_gate = new();
+#else
     private static readonly object s_gate = new();
+#endif
     private static bool s_resolverSet;
     private static NativeVideoBackend? s_backend;
 

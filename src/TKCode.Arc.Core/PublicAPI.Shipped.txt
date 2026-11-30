@@ -2013,3 +2013,6 @@ virtual TKCode.Arc.Primitives.ArcPopup.OnPlacementResolved(Avalonia.Controls.Pri
 ~static TKCode.Arc.ArcIcons.Zap.get -> Avalonia.Media.Geometry
 ~static TKCode.Arc.ArcIcons.ZoomIn.get -> Avalonia.Media.Geometry
 ~static TKCode.Arc.ArcIcons.ZoomOut.get -> Avalonia.Media.Geometry
+override TKCode.Arc.ArcGlyph.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ArcGlyph.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ArcGlyph.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void

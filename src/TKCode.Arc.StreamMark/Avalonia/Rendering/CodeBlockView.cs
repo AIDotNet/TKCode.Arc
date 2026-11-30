@@ -582,6 +582,7 @@ public sealed class CodeTextView : Control, ISelectableSegment
     private double _offsetX;
     private double _contentWidth;
     private bool _hover;
+    private bool _attached;
     private bool _allStripsDirty = true;
     private int _dirtyLineStart = int.MaxValue;
     private int _dirtyLineEnd = -1;
@@ -641,7 +642,7 @@ public sealed class CodeTextView : Control, ISelectableSegment
         {
             _context.Selection.Changed -= InvalidateVisual;
         }
-        if (contextChanged && VisualRoot is not null)
+        if (contextChanged && _attached)
         {
             context.Selection.Changed += InvalidateVisual;
         }
@@ -660,7 +661,7 @@ public sealed class CodeTextView : Control, ISelectableSegment
                 _state.HighlightUpdated -= OnHighlightUpdated;
             }
             _state = state;
-            if (VisualRoot is not null)
+            if (_attached)
             {
                 state.HighlightUpdated += OnHighlightUpdated;
             }
@@ -1206,6 +1207,7 @@ public sealed class CodeTextView : Control, ISelectableSegment
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _attached = true;
         if (_context is not null)
         {
             _context.Selection.Changed += InvalidateVisual;
@@ -1225,6 +1227,7 @@ public sealed class CodeTextView : Control, ISelectableSegment
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _attached = false;
         if (_context is not null)
         {
             _context.Selection.Changed -= InvalidateVisual;

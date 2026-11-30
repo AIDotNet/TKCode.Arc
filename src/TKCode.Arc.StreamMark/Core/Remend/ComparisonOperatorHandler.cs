@@ -1,5 +1,6 @@
 // Ported from vercel/streamdown packages/remend (src/comparison-operator-handler.ts), Copyright 2023 Vercel, Inc., Apache-2.0; modified.
 
+using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -12,6 +13,7 @@ namespace StreamMark.Core.Remend;
 internal static partial class ComparisonOperatorHandler
 {
     private const string Ws = JsText.WhitespaceClass;
+    private static readonly SearchValues<char> LineTerminators = SearchValues.Create("\n\r\u2028\u2029");
 
     // Match list items where > appears as a comparison operator followed by a digit
     // Pattern: list marker (-, *, +, or 1.) followed by > then optional = and a digit
@@ -22,9 +24,6 @@ internal static partial class ComparisonOperatorHandler
     // with \G) only at line starts, the way a global JS replace would reach them.
     [GeneratedRegex("\\G([" + Ws + "]*(?:[-*+]|[0-9]+[.)]) +)>(=?[" + Ws + "]*[$]?[0-9])")]
     private static partial Regex ListComparisonPattern();
-
-    // A JS line terminator: with the m flag, ^ matches right after one
-    private static bool IsLineTerminator(char c) => c is '\n' or '\r' or '\u2028' or '\u2029';
 
     // Cheap pre-check for the pattern: after leading whitespace a list marker
     // must follow, so most lines skip the regex entirely
@@ -51,6 +50,7 @@ internal static partial class ComparisonOperatorHandler
         // Like String.prototype.replace with /g: matches never overlap, and the
         // search resumes at the end of the previous match
         var searchFrom = 0;
+        var span = text.AsSpan();
         for (var lineStart = 0; lineStart < text.Length;)
         {
             if (lineStart >= searchFrom && MayStartListItem(text, lineStart))
@@ -70,13 +70,13 @@ internal static partial class ComparisonOperatorHandler
                 }
             }
 
-            // Advance to the next position after a line terminator
-            var next = lineStart;
-            while (next < text.Length && !IsLineTerminator(text[next]))
+            // Advance to the next position after a line terminator (SIMD)
+            var rel = span[lineStart..].IndexOfAny(LineTerminators);
+            if (rel < 0)
             {
-                next++;
+                break;
             }
-            lineStart = next + 1;
+            lineStart += rel + 1;
         }
 
         if (builder is null)

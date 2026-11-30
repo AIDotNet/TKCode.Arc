@@ -410,6 +410,35 @@ public class MobileControlTests
     }
 
     [AvaloniaFact]
+    public void ListGroup_Draws_Rounded_Outline_Over_Clipped_Card()
+    {
+        var group = new ListGroup
+        {
+            Items = { new SwipeableRow { Content = new ListItem { Content = "Design review" } } },
+        };
+        var window = Show(new Page { Content = group });
+        try
+        {
+            var card = group.GetVisualDescendants().OfType<Avalonia.Controls.Border>().Single(b => b.Name == "PART_Card");
+            var outline = group.GetVisualDescendants().OfType<Avalonia.Controls.Border>().Single(b => b.Name == "PART_Outline");
+            card.ClipToBounds.ShouldBeTrue();
+            card.BorderThickness.ShouldBe(default(Thickness));
+            card.Padding.ShouldBe(group.BorderThickness);
+            card.CornerRadius.ShouldBe(group.CornerRadius);
+            outline.IsHitTestVisible.ShouldBeFalse();
+            outline.BorderThickness.ShouldBe(group.BorderThickness);
+            outline.CornerRadius.ShouldBe(group.CornerRadius);
+            outline.BorderBrush.ShouldBe(group.BorderBrush);
+            var siblings = card.GetVisualParent()!.GetVisualChildren().ToList();
+            siblings.IndexOf(outline).ShouldBeGreaterThan(siblings.IndexOf(card));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void ListItem_Press_Shades_The_Row_And_Click_Runs_Its_Command()
     {
         var ran = false;

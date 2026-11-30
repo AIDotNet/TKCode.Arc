@@ -50,4 +50,18 @@ public sealed class StreamingDocumentTests
         var ops = SnapshotDiff.Compute(first, second);
         Assert.Contains(ops, o => o.Kind == DiffKind.Remove);
     }
+
+    [Fact]
+    public void LoadNow_ShrinksHighWaterSourceBuffer()
+    {
+        var document = new StreamingDocument();
+        document.LoadNow(new string('a', 512 * 1024));
+        document.LoadNow("hi");
+        Assert.Equal(2, document.Length);
+        Assert.Equal("hi", document.GetText(0, 10));
+        var sb = (System.Text.StringBuilder)typeof(StreamingDocument)
+            .GetField("_source", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(document)!;
+        Assert.True(sb.Capacity <= 8192, $"Expected shrunk capacity, got {sb.Capacity}");
+    }
 }

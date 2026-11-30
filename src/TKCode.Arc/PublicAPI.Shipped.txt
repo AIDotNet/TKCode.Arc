@@ -15721,3 +15721,503 @@ virtual TKCode.Arc.PasswordField.ToggleName.get -> string!
 ~override TKCode.Arc.TokenInlineSize.ToString() -> string
 ~override TKCode.Arc.TokenRenderContext.Equals(object obj) -> bool
 ~override TKCode.Arc.TokenRenderContext.ToString() -> string
+override TKCode.Arc.TimePicker.OnTextInput(Avalonia.Input.TextInputEventArgs! e) -> void
+static readonly TKCode.Arc.TimePicker.DropDownLayoutProperty -> Avalonia.StyledProperty<TKCode.Arc.TimePickerDropDownLayout>!
+static readonly TKCode.Arc.TimePicker.PrecisionProperty -> Avalonia.StyledProperty<TKCode.Arc.TimePickerPrecision>!
+static readonly TKCode.Arc.TimePicker.PrefixProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.TimePicker.SecondStepProperty -> Avalonia.StyledProperty<int>!
+TKCode.Arc.DesignTokens.TimePickerTokenKind.ColumnGap = 9 -> TKCode.Arc.DesignTokens.TimePickerTokenKind
+TKCode.Arc.DesignTokens.TimePickerTokenKind.ColumnMinWidth = 8 -> TKCode.Arc.DesignTokens.TimePickerTokenKind
+TKCode.Arc.DesignTokens.TimePickerTokenKind.ColumnOptionInset = 10 -> TKCode.Arc.DesignTokens.TimePickerTokenKind
+TKCode.Arc.TimePicker.DropDownLayout.get -> TKCode.Arc.TimePickerDropDownLayout
+TKCode.Arc.TimePicker.DropDownLayout.set -> void
+TKCode.Arc.TimePicker.Precision.get -> TKCode.Arc.TimePickerPrecision
+TKCode.Arc.TimePicker.Precision.set -> void
+TKCode.Arc.TimePicker.Prefix.get -> object?
+TKCode.Arc.TimePicker.Prefix.set -> void
+TKCode.Arc.TimePicker.SecondStep.get -> int
+TKCode.Arc.TimePicker.SecondStep.set -> void
+TKCode.Arc.TimePickerDropDownLayout
+TKCode.Arc.TimePickerDropDownLayout.Auto = 0 -> TKCode.Arc.TimePickerDropDownLayout
+TKCode.Arc.TimePickerDropDownLayout.Columns = 2 -> TKCode.Arc.TimePickerDropDownLayout
+TKCode.Arc.TimePickerDropDownLayout.List = 1 -> TKCode.Arc.TimePickerDropDownLayout
+TKCode.Arc.TimePickerPrecision
+TKCode.Arc.TimePickerPrecision.Minute = 0 -> TKCode.Arc.TimePickerPrecision
+TKCode.Arc.TimePickerPrecision.Second = 1 -> TKCode.Arc.TimePickerPrecision
+const TKCode.Arc.TabItem.CardPseudoClass = ":card" -> string!
+const TKCode.Arc.TabItem.ClosablePseudoClass = ":closable" -> string!
+const TKCode.Arc.TabItem.CloseButtonPart = "PART_CloseButton" -> string!
+const TKCode.Arc.TabItem.ItemsPart = "PART_Items" -> string!
+const TKCode.Arc.Tabs.AddButtonPart = "PART_AddButton" -> string!
+const TKCode.Arc.Tabs.CardPseudoClass = ":card" -> string!
+const TKCode.Arc.Tabs.ListRowPart = "PART_ListRow" -> string!
+static readonly TKCode.Arc.TabItem.IsClosableProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Tabs.AddTabCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.Tabs.AddTabLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Tabs.AreTabsClosableProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Tabs.CloseTabCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.Tabs.CloseTabLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Tabs.IsAddButtonVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Tabs.TabAddRequestedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.Tabs.TabCloseRequestedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.TabCloseRequestedEventArgs!>!
+static readonly TKCode.Arc.Tabs.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.TabsVariant>!
+TKCode.Arc.DesignTokens.TabItemTokenKind.CardFocusRingMargin = 16 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CardFocusRingRadius = 17 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CardHoverBackground = 15 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CardMargin = 14 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CardRadius = 13 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.ClosableInlinePadding = 6 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CloseButtonRadius = 10 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CloseButtonSize = 8 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CloseGap = 7 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CloseGlyphSize = 9 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.CloseHoverBackground = 11 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabItemTokenKind.ClosePressedBackground = 12 -> TKCode.Arc.DesignTokens.TabItemTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.AddButtonMargin = 15 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.AddButtonRadius = 16 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.AddButtonSize = 14 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.AddFocusRingMargin = 21 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.AddFocusRingRadius = 22 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.AddGlyphSize = 20 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardAddButtonMargin = 18 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardAddButtonRadius = 19 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardAddButtonSize = 17 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardBaselineThickness = 11 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardIndicatorRadius = 12 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardListPadding = 9 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardScrollButtonMargin = 13 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.DesignTokens.TabsTokenKind.CardShellRadius = 10 -> TKCode.Arc.DesignTokens.TabsTokenKind
+TKCode.Arc.TabCloseRequestedEventArgs
+TKCode.Arc.TabCloseRequestedEventArgs.Container.get -> TKCode.Arc.TabItem!
+TKCode.Arc.TabCloseRequestedEventArgs.Index.get -> int
+TKCode.Arc.TabCloseRequestedEventArgs.Item.get -> object?
+TKCode.Arc.TabCloseRequestedEventArgs.TabCloseRequestedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object? item, int index, TKCode.Arc.TabItem! container) -> void
+TKCode.Arc.TabItem.IsClosable.get -> bool
+TKCode.Arc.TabItem.IsClosable.set -> void
+TKCode.Arc.Tabs.AddTabCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.Tabs.AddTabCommand.set -> void
+TKCode.Arc.Tabs.AddTabLabel.get -> string!
+TKCode.Arc.Tabs.AddTabLabel.set -> void
+TKCode.Arc.Tabs.AreTabsClosable.get -> bool
+TKCode.Arc.Tabs.AreTabsClosable.set -> void
+TKCode.Arc.Tabs.CloseTabCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.Tabs.CloseTabCommand.set -> void
+TKCode.Arc.Tabs.CloseTabLabel.get -> string!
+TKCode.Arc.Tabs.CloseTabLabel.set -> void
+TKCode.Arc.Tabs.IsAddButtonVisible.get -> bool
+TKCode.Arc.Tabs.IsAddButtonVisible.set -> void
+TKCode.Arc.Tabs.TabAddRequested -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.Tabs.TabCloseRequested -> System.EventHandler<TKCode.Arc.TabCloseRequestedEventArgs!>?
+TKCode.Arc.Tabs.Variant.get -> TKCode.Arc.TabsVariant
+TKCode.Arc.Tabs.Variant.set -> void
+TKCode.Arc.TabsVariant
+TKCode.Arc.TabsVariant.Card = 1 -> TKCode.Arc.TabsVariant
+TKCode.Arc.TabsVariant.Pill = 0 -> TKCode.Arc.TabsVariant
+const TKCode.Arc.ArcWindow.ContentOverlayHostPart = "PART_ContentOverlayHost" -> string!
+const TKCode.Arc.ArcWindow.FrameEdgePseudoClass = ":frame-edge" -> string!
+static readonly TKCode.Arc.ArcWindow.OverlayCoversTitleBarProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.UsageMeter.LabelsProperty -> Avalonia.StyledProperty<TKCode.Arc.UsageMeterLabels?>!
+static TKCode.Arc.Localization.UsageMeterLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
+static TKCode.Arc.Localization.UsageMeterLangResources.Format(TKCode.Arc.Localization.UsageMeterLangResourceKind kind, params object?[]! arguments) -> string!
+static TKCode.Arc.Localization.UsageMeterLangResources.Get(TKCode.Arc.Localization.UsageMeterLangResourceKind kind) -> string!
+static TKCode.Arc.Localization.UsageMeterLangResources.Index(TKCode.Arc.Localization.UsageMeterLangResourceKind kind) -> int
+static TKCode.Arc.Localization.UsageMeterLangResources.Key(TKCode.Arc.Localization.UsageMeterLangResourceKind kind) -> object!
+TKCode.Arc.ArcWindow.OverlayCoversTitleBar.get -> bool
+TKCode.Arc.ArcWindow.OverlayCoversTitleBar.set -> void
+TKCode.Arc.Localization.UsageMeterLangResourceExtension
+TKCode.Arc.Localization.UsageMeterLangResourceExtension.Kind.get -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceExtension.Kind.set -> void
+TKCode.Arc.Localization.UsageMeterLangResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Localization.UsageMeterLangResourceExtension.UsageMeterLangResourceExtension() -> void
+TKCode.Arc.Localization.UsageMeterLangResourceExtension.UsageMeterLangResourceExtension(TKCode.Arc.Localization.UsageMeterLangResourceKind kind) -> void
+TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.BarFreeTail = 0 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.BarNearTail = 1 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.BarOverTail = 2 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.BarSummary = 3 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.FreeBadge = 4 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.FreeCaption = 5 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.FreeLabel = 6 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.NearBadge = 7 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.OverBadge = 8 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.OverCaption = 9 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.OverLabel = 10 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.SegmentCaption = 11 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.StatusNear = 12 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.StatusOk = 13 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.StatusOver = 14 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResourceKind.TotalCaption = 15 -> TKCode.Arc.Localization.UsageMeterLangResourceKind
+TKCode.Arc.Localization.UsageMeterLangResources
+TKCode.Arc.UsageMeter.Labels.get -> TKCode.Arc.UsageMeterLabels?
+TKCode.Arc.UsageMeter.Labels.set -> void
+TKCode.Arc.UsageMeterLabels
+TKCode.Arc.UsageMeterLabels.BarFreeTailFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.BarFreeTailFormat.init -> void
+TKCode.Arc.UsageMeterLabels.BarNearTailFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.BarNearTailFormat.init -> void
+TKCode.Arc.UsageMeterLabels.BarOverTailFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.BarOverTailFormat.init -> void
+TKCode.Arc.UsageMeterLabels.BarSummaryFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.BarSummaryFormat.init -> void
+TKCode.Arc.UsageMeterLabels.FreeBadgeFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.FreeBadgeFormat.init -> void
+TKCode.Arc.UsageMeterLabels.FreeCaptionFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.FreeCaptionFormat.init -> void
+TKCode.Arc.UsageMeterLabels.FreeLabel.get -> string?
+TKCode.Arc.UsageMeterLabels.FreeLabel.init -> void
+TKCode.Arc.UsageMeterLabels.NearBadgeText.get -> string?
+TKCode.Arc.UsageMeterLabels.NearBadgeText.init -> void
+TKCode.Arc.UsageMeterLabels.OverBadgeFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.OverBadgeFormat.init -> void
+TKCode.Arc.UsageMeterLabels.OverCaptionFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.OverCaptionFormat.init -> void
+TKCode.Arc.UsageMeterLabels.OverLabel.get -> string?
+TKCode.Arc.UsageMeterLabels.OverLabel.init -> void
+TKCode.Arc.UsageMeterLabels.SegmentCaptionFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.SegmentCaptionFormat.init -> void
+TKCode.Arc.UsageMeterLabels.StatusNearFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.StatusNearFormat.init -> void
+TKCode.Arc.UsageMeterLabels.StatusOkFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.StatusOkFormat.init -> void
+TKCode.Arc.UsageMeterLabels.StatusOverFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.StatusOverFormat.init -> void
+TKCode.Arc.UsageMeterLabels.TotalCaptionFormat.get -> string?
+TKCode.Arc.UsageMeterLabels.TotalCaptionFormat.init -> void
+TKCode.Arc.UsageMeterLabels.UsageMeterLabels() -> void
+TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.CheckSizeLG = 11 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.CheckSizeMD = 10 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.CheckSizeSM = 9 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.DiameterLG = 2 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.DiameterMD = 1 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.DiameterSM = 0 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.LabelLineHeight = 13 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.LabelMargin = 12 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.StrokeThicknessLG = 5 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.StrokeThicknessMD = 4 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.StrokeThicknessSM = 3 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.ValueFontSizeLG = 8 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.ValueFontSizeMD = 7 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenKind.ValueFontSizeSM = 6 -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenResourceExtension
+TKCode.Arc.DesignTokens.ProgressRingTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.ProgressRingTokenKind
+TKCode.Arc.DesignTokens.ProgressRingTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.ProgressRingTokenResourceExtension.ProgressRingTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.ProgressRingTokenResourceExtension.ProgressRingTokenResourceExtension(TKCode.Arc.DesignTokens.ProgressRingTokenKind kind) -> void
+TKCode.Arc.DesignTokens.ProgressRingTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.ProgressRingTokens
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.BorderlessFocusRingMargin = 21 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.BorderlessFocusRingRadius = 22 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.BorderlessHorizontalGap = 18 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.BorderlessMarkGap = 20 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.BorderlessRowGap = 17 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.BorderlessRowInset = 19 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.DesignTokens.RadioGroupTokenKind.HorizontalGap = 16 -> TKCode.Arc.DesignTokens.RadioGroupTokenKind
+TKCode.Arc.ProgressRing
+TKCode.Arc.ProgressRing.Content.get -> object?
+TKCode.Arc.ProgressRing.Content.set -> void
+TKCode.Arc.ProgressRing.ContentTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.ProgressRing.ContentTemplate.set -> void
+TKCode.Arc.ProgressRing.IsComplete.get -> bool
+TKCode.Arc.ProgressRing.IsIndeterminate.get -> bool
+TKCode.Arc.ProgressRing.IsIndeterminate.set -> void
+TKCode.Arc.ProgressRing.IsValueVisible.get -> bool
+TKCode.Arc.ProgressRing.IsValueVisible.set -> void
+TKCode.Arc.ProgressRing.Label.get -> string?
+TKCode.Arc.ProgressRing.Label.set -> void
+TKCode.Arc.ProgressRing.Percentage.get -> int
+TKCode.Arc.ProgressRing.ProgressRing() -> void
+TKCode.Arc.ProgressRing.Size.get -> TKCode.Arc.ControlSize
+TKCode.Arc.ProgressRing.Size.set -> void
+TKCode.Arc.ProgressRing.Thickness.get -> double
+TKCode.Arc.ProgressRing.Thickness.set -> void
+TKCode.Arc.RadioGroup.Orientation.get -> Avalonia.Layout.Orientation
+TKCode.Arc.RadioGroup.Orientation.set -> void
+TKCode.Arc.RadioGroup.Variant.get -> TKCode.Arc.RadioGroupVariant
+TKCode.Arc.RadioGroup.Variant.set -> void
+TKCode.Arc.RadioGroupVariant
+TKCode.Arc.RadioGroupVariant.Borderless = 1 -> TKCode.Arc.RadioGroupVariant
+TKCode.Arc.RadioGroupVariant.Default = 0 -> TKCode.Arc.RadioGroupVariant
+const TKCode.Arc.DesignTokens.ProgressRingTokens.Identity = "ProgressRing" -> string!
+const TKCode.Arc.ProgressRing.CompletePseudoClass = ":complete" -> string!
+const TKCode.Arc.ProgressRing.IndeterminatePseudoClass = ":indeterminate" -> string!
+const TKCode.Arc.ProgressRing.LargePseudoClass = ":large" -> string!
+const TKCode.Arc.ProgressRing.ReadoutPart = "PART_Readout" -> string!
+const TKCode.Arc.ProgressRing.SmallPseudoClass = ":small" -> string!
+const TKCode.Arc.ProgressRing.TrackPart = "PART_Track" -> string!
+const TKCode.Arc.RadioGroup.BorderlessPseudoClass = ":borderless" -> string!
+const TKCode.Arc.RadioGroup.HorizontalPseudoClass = ":horizontal" -> string!
+const TKCode.Arc.RadioGroupItem.BorderlessPseudoClass = ":borderless" -> string!
+override TKCode.Arc.ProgressRing.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.ProgressRing.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.RadioGroup.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+static TKCode.Arc.DesignTokens.ProgressRingTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.ProgressRingTokens.Key(TKCode.Arc.DesignTokens.ProgressRingTokenKind kind) -> object!
+static TKCode.Arc.ProgressRing.ComputePercentage(double value, double minimum, double maximum) -> int
+static readonly TKCode.Arc.ProgressRing.ContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.ProgressRing.ContentTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.ProgressRing.IsCompleteProperty -> Avalonia.DirectProperty<TKCode.Arc.ProgressRing!, bool>!
+static readonly TKCode.Arc.ProgressRing.IsIndeterminateProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ProgressRing.IsValueVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ProgressRing.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ProgressRing.PercentageProperty -> Avalonia.DirectProperty<TKCode.Arc.ProgressRing!, int>!
+static readonly TKCode.Arc.ProgressRing.SizeProperty -> Avalonia.StyledProperty<TKCode.Arc.ControlSize>!
+static readonly TKCode.Arc.ProgressRing.ThicknessProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.RadioGroup.OrientationProperty -> Avalonia.StyledProperty<Avalonia.Layout.Orientation>!
+static readonly TKCode.Arc.RadioGroup.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.RadioGroupVariant>!
+static readonly TKCode.Arc.Combobox.MenuMaxWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Combobox.MenuMinWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Combobox.ShowTrimmedOptionToolTipProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.MultiSelect.MenuMaxWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.MultiSelect.MenuMinWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.MultiSelect.ShowTrimmedOptionToolTipProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Select.MenuMaxWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Select.MenuMinWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Select.ShowTrimmedOptionToolTipProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.TreeSelect.MenuMaxWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.TreeSelect.MenuMinWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.TreeSelect.ShowTrimmedOptionToolTipProperty -> Avalonia.StyledProperty<bool>!
+TKCode.Arc.Combobox.MenuMaxWidth.get -> double
+TKCode.Arc.Combobox.MenuMaxWidth.set -> void
+TKCode.Arc.Combobox.MenuMinWidth.get -> double
+TKCode.Arc.Combobox.MenuMinWidth.set -> void
+TKCode.Arc.Combobox.ShowTrimmedOptionToolTip.get -> bool
+TKCode.Arc.Combobox.ShowTrimmedOptionToolTip.set -> void
+TKCode.Arc.MultiSelect.MenuMaxWidth.get -> double
+TKCode.Arc.MultiSelect.MenuMaxWidth.set -> void
+TKCode.Arc.MultiSelect.MenuMinWidth.get -> double
+TKCode.Arc.MultiSelect.MenuMinWidth.set -> void
+TKCode.Arc.MultiSelect.ShowTrimmedOptionToolTip.get -> bool
+TKCode.Arc.MultiSelect.ShowTrimmedOptionToolTip.set -> void
+TKCode.Arc.Select.MenuMaxWidth.get -> double
+TKCode.Arc.Select.MenuMaxWidth.set -> void
+TKCode.Arc.Select.MenuMinWidth.get -> double
+TKCode.Arc.Select.MenuMinWidth.set -> void
+TKCode.Arc.Select.ShowTrimmedOptionToolTip.get -> bool
+TKCode.Arc.Select.ShowTrimmedOptionToolTip.set -> void
+TKCode.Arc.TreeSelect.MenuMaxWidth.get -> double
+TKCode.Arc.TreeSelect.MenuMaxWidth.set -> void
+TKCode.Arc.TreeSelect.MenuMinWidth.get -> double
+TKCode.Arc.TreeSelect.MenuMinWidth.set -> void
+TKCode.Arc.TreeSelect.ShowTrimmedOptionToolTip.get -> bool
+TKCode.Arc.TreeSelect.ShowTrimmedOptionToolTip.set -> void
+static TKCode.Arc.Localization.RichTextEditorLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.Kind.set -> void
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.RichTextEditorLangResourceExtension() -> void
+TKCode.Arc.Localization.RichTextEditorLangResources
+static TKCode.Arc.Localization.RichTextEditorLangResources.Format(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind, params object?[]! arguments) -> string!
+static TKCode.Arc.Localization.RichTextEditorLangResources.Get(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> string!
+static TKCode.Arc.Localization.RichTextEditorLangResources.Index(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> int
+static TKCode.Arc.Localization.RichTextEditorLangResources.Key(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> object!
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.Kind.get -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.RichTextEditorLangResourceExtension(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> void
+TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AddBlock = 0 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AddBlockBelow = 1 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AddBlockTip = 2 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockAdded = 3 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockDeleted = 4 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockDuplicated = 5 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockMoved = 6 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCellColorChanged = 7 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCellsMerged = 9 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCellSplit = 8 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceChecked = 10 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCollapsed = 11 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnAdded = 12 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnDeleted = 13 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnMoved = 14 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnsDistributed = 16 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnSelected = 15 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceExpanded = 17 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceFormatted = 18 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderColumnOff = 19 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderColumnOn = 20 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderRowOff = 21 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderRowOn = 22 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceImageAdded = 23 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceLinkAdded = 24 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceLinkRemoved = 25 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRedone = 26 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceReplaced = 27 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceReplacedOne = 28 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceReplacedOther = 29 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowAdded = 30 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowDeleted = 31 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowMoved = 32 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowSelected = 33 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceTableAdded = 34 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceTableDeleted = 35 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceUnchecked = 36 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceUndone = 37 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockActions = 38 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockActionsTip = 39 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockBulletedList = 40 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockCallout = 41 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockCodeBlock = 42 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockDivider = 43 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading1 = 44 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading2 = 45 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading3 = 46 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading4 = 47 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading5 = 48 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading6 = 49 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHintDefault = 50 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockImage = 51 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockNumberedList = 52 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockQuote = 53 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlocksName = 58 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockTable = 54 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockText = 55 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockTodoList = 56 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockToggleList = 57 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CodeLanguage = 59 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorBlue = 60 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorGray = 61 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorGreen = 62 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorNamed = 63 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorNone = 64 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorOrange = 65 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorPurple = 66 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorRed = 67 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorYellow = 68 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CustomLanguageItem = 69 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CustomLanguageName = 70 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CustomLanguagePlaceholder = 71 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.Delete = 72 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DeleteColumn = 73 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DeleteRow = 74 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DeleteTable = 75 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DistributeColumns = 76 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.Duplicate = 77 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.EditorName = 78 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindAndReplace = 79 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindClose = 80 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindCloseName = 81 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindPlaceholder = 82 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FormattingName = 83 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.HeaderColumn = 84 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.HeaderRow = 85 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.HighlightNamed = 86 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.IconNamed = 87 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ImageLoading = 88 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ImageUnavailable = 89 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertColumnLeft = 90 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertColumnRight = 91 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertImageTitle = 92 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertRowAbove = 93 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertRowBelow = 94 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsBulletedList = 95 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsCallout = 96 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsCodeBlock = 97 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsDivider = 98 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading1 = 99 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading2 = 100 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading3 = 101 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading4 = 102 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading5 = 103 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading6 = 104 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsImage = 105 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsNumberedList = 106 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsQuote = 107 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsTable = 108 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsText = 109 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsTodoList = 110 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsToggleList = 111 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.LineSpacingNamed = 112 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.LinkAddress = 113 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.LinkPlaceholder = 114 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MatchCase = 115 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MatchPosition = 116 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MergeCells = 117 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveColumnLeft = 118 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveColumnRight = 119 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveRowDown = 120 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveRowUp = 121 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.NextMatch = 122 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.NoResults = 123 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.PlaceholderDefault = 124 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.PlainText = 125 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.PreviousMatch = 126 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplaceAll = 127 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplaceMatch = 128 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplaceName = 129 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplacePlaceholder = 130 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeDefault = 131 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeExtraLarge = 132 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeLarge = 133 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeSmall = 134 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingCompact = 135 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingDefault = 136 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingLoose = 137 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingRelaxed = 138 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SplitCell = 139 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.TextColorNamed = 140 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.TextSizeNamed = 141 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolApplyLink = 142 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolBack = 143 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolBold = 144 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolEditLink = 145 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolInlineCode = 146 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolItalic = 147 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolLink = 148 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolRemoveLink = 149 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolStrikethrough = 150 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolSubscript = 151 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolSuperscript = 152 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolTextColor = 153 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolTextSize = 154 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.TooltipShortcut = 156 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolUnderline = 155 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.FieldTextBox.IsDefaultContextMenuEnabled.get -> bool
+TKCode.Arc.FieldTextBox.IsDefaultContextMenuEnabled.set -> void
+TKCode.Arc.Localization.TextContextMenuLangResourceExtension
+TKCode.Arc.Localization.TextContextMenuLangResourceExtension.Kind.get -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceExtension.Kind.set -> void
+TKCode.Arc.Localization.TextContextMenuLangResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Localization.TextContextMenuLangResourceExtension.TextContextMenuLangResourceExtension() -> void
+TKCode.Arc.Localization.TextContextMenuLangResourceExtension.TextContextMenuLangResourceExtension(TKCode.Arc.Localization.TextContextMenuLangResourceKind kind) -> void
+TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.Copy = 1 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.Cut = 0 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.Paste = 2 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.Redo = 5 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.SelectAll = 3 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.TextMenu = 6 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResourceKind.Undo = 4 -> TKCode.Arc.Localization.TextContextMenuLangResourceKind
+TKCode.Arc.Localization.TextContextMenuLangResources
+TKCode.Arc.TextContextMenu
+static TKCode.Arc.Localization.TextContextMenuLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
+static TKCode.Arc.Localization.TextContextMenuLangResources.Format(TKCode.Arc.Localization.TextContextMenuLangResourceKind kind, params object?[]! arguments) -> string!
+static TKCode.Arc.Localization.TextContextMenuLangResources.Get(TKCode.Arc.Localization.TextContextMenuLangResourceKind kind) -> string!
+static TKCode.Arc.Localization.TextContextMenuLangResources.Index(TKCode.Arc.Localization.TextContextMenuLangResourceKind kind) -> int
+static TKCode.Arc.Localization.TextContextMenuLangResources.Key(TKCode.Arc.Localization.TextContextMenuLangResourceKind kind) -> object!
+static TKCode.Arc.TextContextMenu.GetIsEnabled(Avalonia.AvaloniaObject! element) -> bool
+static TKCode.Arc.TextContextMenu.SetIsEnabled(Avalonia.AvaloniaObject! element, bool value) -> void
+static readonly TKCode.Arc.FieldTextBox.IsDefaultContextMenuEnabledProperty -> Avalonia.AttachedProperty<bool>!
+static readonly TKCode.Arc.TextContextMenu.IsEnabledProperty -> Avalonia.AttachedProperty<bool>!
+override TKCode.Arc.HoverCard.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.MenuSurface.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Popover.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.TreeTable.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.TreeTable.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+const TKCode.Arc.FluidTabControl.BottomPseudoClass = ":bottom" -> string!
+const TKCode.Arc.FluidTabControl.TopPseudoClass = ":top" -> string!
+TKCode.Arc.DesignTokens.FluidTabControlTokenKind.DividerBottomPlacement = 13 -> TKCode.Arc.DesignTokens.FluidTabControlTokenKind
+TKCode.Arc.DesignTokens.FluidTabControlTokenKind.DividerTopPlacement = 12 -> TKCode.Arc.DesignTokens.FluidTabControlTokenKind
+TKCode.Arc.FluidTabPlacement.Bottom = 3 -> TKCode.Arc.FluidTabPlacement
+TKCode.Arc.FluidTabPlacement.Top = 2 -> TKCode.Arc.FluidTabPlacement
+const TKCode.Arc.NumberField.EmptyPseudoClass = ":empty" -> string!
+const TKCode.Arc.NumberField.PlaceholderPart = "PART_Placeholder" -> string!
+static readonly TKCode.Arc.NumberField.NullableValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.NumberFieldNullableValueChangedEventArgs!>!
+static readonly TKCode.Arc.NumberField.NullableValueProperty -> Avalonia.StyledProperty<decimal?>!
+TKCode.Arc.NumberField.NullableValue.get -> decimal?
+TKCode.Arc.NumberField.NullableValue.set -> void
+TKCode.Arc.NumberField.NullableValueChanged -> System.EventHandler<TKCode.Arc.NumberFieldNullableValueChangedEventArgs!>?
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.ChangeSource.get -> TKCode.Arc.NumberFieldChangeSource
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.NewValue.get -> decimal?
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.NumberFieldNullableValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, decimal? oldValue, decimal? newValue, TKCode.Arc.NumberFieldChangeSource source) -> void
+TKCode.Arc.NumberFieldNullableValueChangedEventArgs.OldValue.get -> decimal?

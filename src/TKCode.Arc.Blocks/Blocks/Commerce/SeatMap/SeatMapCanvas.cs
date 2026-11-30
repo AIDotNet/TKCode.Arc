@@ -47,12 +47,14 @@ internal sealed class SeatMapCanvas : Control
     private Func<SeatMapSeat, string>? _describe;
     private FormattedText? _stageLabel;
     private readonly Dictionary<SeatMapSection, FormattedText> _sectionLabels = new();
+    private (SeatMapSection Section, double CenterX, double TopY)[] _sectionHeaders = [];
     private (int Index, FormattedText Text)? _readout;
     private ImmutablePen? _takenPen;
     private ImmutablePen? _hoverPen;
     private ImmutablePen? _focusPen;
     private ImmutablePen? _checkPen;
     private ImmutablePen? _readoutPen;
+    private Cursor? _handCursor;
 
     static SeatMapCanvas()
     {
@@ -105,8 +107,41 @@ internal sealed class SeatMapCanvas : Control
         _readout = null;
         _stageLabel = null;
         _sectionLabels.Clear();
+        _sectionHeaders = ComputeSectionHeaders(seats);
         InvalidateMeasure();
         InvalidateVisual();
+    }
+
+    private static (SeatMapSection Section, double CenterX, double TopY)[] ComputeSectionHeaders(IReadOnlyList<SeatMapSeat> seats)
+    {
+        if (seats.Count == 0)
+        {
+            return [];
+        }
+        var order = new List<SeatMapSection>();
+        var bounds = new Dictionary<SeatMapSection, (double MinX, double MaxX, double TopY)>();
+        for (var i = 0; i < seats.Count; i++)
+        {
+            var seat = seats[i];
+            var p = seat.Position;
+            if (bounds.TryGetValue(seat.Section, out var b))
+            {
+                bounds[seat.Section] = (Math.Min(b.MinX, p.X), Math.Max(b.MaxX, p.X), Math.Min(b.TopY, p.Y));
+            }
+            else
+            {
+                order.Add(seat.Section);
+                bounds[seat.Section] = (p.X, p.X, p.Y);
+            }
+        }
+        var headers = new (SeatMapSection, double, double)[order.Count];
+        for (var i = 0; i < order.Count; i++)
+        {
+            var section = order[i];
+            var b = bounds[section];
+            headers[i] = (section, (b.MinX + b.MaxX) * 0.5, b.TopY);
+        }
+        return headers;
     }
 
     /// <summary>Updates the taken and chosen flags.</summary>
@@ -160,8 +195,10 @@ internal sealed class SeatMapCanvas : Control
     private Point ToScreen(Point world)
     {
         UpdateTransform();
-        return new Point(world.X * _scale + _offset.X, world.Y * _scale + _offset.Y);
+        return Project(world);
     }
+
+    private Point Project(Point world) => new(world.X * _scale + _offset.X, world.Y * _scale + _offset.Y);
 
     private int HitTest(Point point)
     {
@@ -192,7 +229,7 @@ internal sealed class SeatMapCanvas : Control
         {
             _hover = hit;
             _readout = null;
-            Cursor = hit >= 0 && !_taken[hit] ? new Cursor(StandardCursorType.Hand) : null;
+            Cursor = hit >= 0 && !_taken[hit] ? (_handCursor ??= new Cursor(StandardCursorType.Hand)) : null;
             InvalidateVisual();
         }
     }
@@ -311,17 +348,15 @@ internal sealed class SeatMapCanvas : Control
         context.DrawText(_stageLabel, new Point(stage.Center.X - _stageLabel.Width / 2, stage.Center.Y - _stageLabel.Height / 2));
 
         // Section names over each section.
-        foreach (var group in _seats.GroupBy(s => s.Section))
+        for (var i = 0; i < _sectionHeaders.Length; i++)
         {
-            if (!_sectionLabels.TryGetValue(group.Key, out var label))
+            var (section, centerX, topY) = _sectionHeaders[i];
+            if (!_sectionLabels.TryGetValue(section, out var label))
             {
-                label = new FormattedText(group.Key.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, LabelFontSize, MutedBrush);
-                _sectionLabels[group.Key] = label;
+                label = new FormattedText(section.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, LabelFontSize, MutedBrush);
+                _sectionLabels[section] = label;
             }
-            var minX = group.Min(s => s.Position.X);
-            var maxX = group.Max(s => s.Position.X);
-            var top = group.Min(s => s.Position.Y);
-            var center = ToScreen(new Point((minX + maxX) / 2, top));
+            var center = Project(new Point(centerX, topY));
             context.DrawText(label, new Point(center.X - label.Width / 2, center.Y - _scale * 0.5 - label.Height - 2));
         }
 
@@ -332,7 +367,7 @@ internal sealed class SeatMapCanvas : Control
         _checkPen ??= new ImmutablePen((ChosenForeground ?? Brushes.White).ToImmutable(), 1.6, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         for (var i = 0; i < _seats.Count; i++)
         {
-            var c = ToScreen(_seats[i].Position);
+            var c = Project(_seats[i].Position);
             if (_taken[i])
             {
                 context.DrawEllipse(null, _takenPen, c, r - 0.6, r - 0.6);
@@ -357,7 +392,7 @@ internal sealed class SeatMapCanvas : Control
         var focusVisible = IsFocused && Classes.Contains(":focus-visible");
         if (focusVisible && _cursor >= 0)
         {
-            var c = ToScreen(_seats[_cursor].Position);
+            var c = Project(_seats[_cursor].Position);
             context.DrawEllipse(null, _focusPen, c, r + 4, r + 4);
         }
 
@@ -371,7 +406,7 @@ internal sealed class SeatMapCanvas : Control
                     LabelFontSize, TextBrush));
             }
             var text = _readout.Value.Text;
-            var c = ToScreen(_seats[shown].Position);
+            var c = Project(_seats[shown].Position);
             var box = new Rect(0, 0, text.Width + 16, text.Height + 10);
             var x = Math.Clamp(c.X - box.Width / 2, 0, Math.Max(0, size.Width - box.Width));
             var y = c.Y - r - 8 - box.Height;
