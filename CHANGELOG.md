@@ -10,6 +10,25 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.1 - 2026-11-30
+
+A patch preview focused on performance, memory, visual-tree lifecycle cleanup, and C# 13 / 14 / 15 syntax modernization across `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls`, and `TKCode.Arc.Editor.Lsp`, with no public API changes. Install it with `--version 1.3.3-preview.1` (or `--prerelease`).
+
+### Changed
+
+- `TKCode.Arc.Editor`:
+  - **PieceTree**: inlined `Piece` as a `readonly struct` inside red-black tree nodes, switched `StringBuffer.LineStarts` to geometric capacity growth, rewrote `GetValueInRange2`, `GetLinesRawContent`, and `TextSnapshot.GetText` with `string.Create` directly over buffer spans, and updated whitespace column scans to `GetLineContentSpan` (keeping immediate `CodeEditor.Text` two-way sync intact; 40K-line keystroke latency `-67.2%` from `10.56 ms` to `3.46 ms` and allocation `-52.4%`).
+  - **Monarch tokenization & built-in languages**: pre-computed `ResolvedToken` on compiled actions, switched keyword lookups to `FrozenSet<string>` + `GetAlternateLookup<ReadOnlySpan<char>>()` on .NET 9+, added `Regex.EnumerateMatches(ReadOnlySpan<char>)` / `GetStatePartSpan` / `SpanTokenResolver` / stack-allocated `GroupUsesSpan` fast paths, pooled `MonarchModernTokensCollector` via a 2-slot `[ThreadStatic]` pool with inline `Merge` offsets, reused unchanged nested `lineState`, and shared immutable `CompiledLexer` instances across editors (`-98.2%` allocation and `-26.3%` time on 2K-line C#, `-97.6%` allocation on TypeScript, `-86.5%` allocation on embedded HTML/CSS/JS).
+  - **Diff engine**: replaced heap `SnakePath` nodes in `MyersDiffAlgorithm` with an `ArrayPool<SnakeNode>` arena, pooled row-major tables and hoisted inner checks in `DynamicProgrammingDiffing`, added zero-allocation `LineSequence.HasAtMostNonWhitespaceChars` and `int[128]` ASCII histograms in `LineRangeFragment`, and reused mapping lists in `ComputeMovedLines` (`5.4×–7.0×` faster and `-79%` to `-80%` allocation on 2K–10K-line diffs).
+  - **BracketPairs AST, WordWrap, ViewModel, Guides, Folding, StickyScroll & Minimap**: added SIMD `SearchValues<char>` + ASCII lookup fast paths, immutable short-text `TextTokenCache` flyweights, and pooled `Parser` child lists (`-37.6%` time and `-64.9%` allocation on 5K-line build; `-5.46 MB` steady-state heap on 74K lines); exposed `DecorationsTrees.HasInjectedText`/`IsEmpty` short-circuits, zero-allocation `RepeatedReadOnlyList<T>` inline decorations, `ReadOnlySpan<char>` line-break and indent scanning across `MonospaceLineBreaksComputer`, `GuidesTextModelPart`, `IndentRangeProvider`, and `StickyFoldingRanges`, and empty-decoration/zero-dirty-line short-circuits in `Minimap` (`-46.2%` time and `-83.6%` allocation on 20K-line WordWrap build; `-93.5%` allocation on viewport indent guides).
+  - **C# 13 / 14 / 15**: adopted C# 15 `closed` hierarchies on internal AST/event/expression/markdown types (with an `IsClosedTypeAttribute` polyfill for `net8.0`/`net10.0`), `[with(capacity: ...)]` collection expressions, and `SyncLock` in `Suggest` / `CodeActionService`.
+- `TKCode.Arc.Editor.Controls`: eliminated redundant per-frame `GetViewportViewLineRenderingData` queries in `CodeEditorView`, removed LINQ/concat overhead in decoration palette and Z-index paths, added scratch reuse and zero-allocation `ComputeGutterWidth()`, dropped the redundant `_glyphs` array and vectorized ASCII detection in `CodeEditorShapedLine`, cached line-number strings and minimap decoration brushes (`-39.7%` hot-scroll frame allocation; `-17%` to `-19%` per-instance heap across 10 editors).
+- `TKCode.Arc.Editor.Lsp`: switched `MessageReader` to `ValueTask` with a synchronous buffered header fast path and `Utf8Parser`, and `MessageWriter` to stack-allocated `Utf8Formatter` framing (`-43.4%` time and `-58.0%` allocation on 200-message framing round-trips).
+
+### Fixed
+
+- `CodeEditorMinimap` & `CodeEditorView` (`TKCode.Arc.Editor.Controls`): detach from the visual tree now releases the minimap `WriteableBitmap` and clears transient render caches immediately instead of keeping them alive across tab switches until disposal.
+
 ## 1.3.2 - 2026-11-30
 
 Stable release of 1.3.2, consolidating `1.3.2-preview.1` through `1.3.2-preview.8` along with additional stability, performance, and memory-management fixes across `TKCode.Arc`, `TKCode.Arc.Core`, `TKCode.Arc.StreamMark`, `TKCode.Arc.Blocks`, `TKCode.Arc.Mobile`, `TKCode.Arc.Workflow`, `TKCode.Arc.Pdf`, `TKCode.Arc.Video`, and `TKCode.Arc.Audio.Native`.
