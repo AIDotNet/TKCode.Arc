@@ -14,7 +14,7 @@ using TKCode.Arc.Editor.Model;
 namespace TKCode.Arc.Editor.Contrib.Hover;
 
 /// <summary>A block of a Markdown document.</summary>
-internal abstract record MarkdownBlock;
+internal closed record MarkdownBlock;
 
 /// <summary>A paragraph.</summary>
 internal sealed record MarkdownParagraph(IReadOnlyList<MarkdownRun> Runs) : MarkdownBlock;

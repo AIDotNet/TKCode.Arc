@@ -80,7 +80,7 @@ internal enum RawContentChangedType
 }
 
 /// <summary>A line-based change, as the view model consumes it.</summary>
-internal abstract class ModelRawChange
+internal closed class ModelRawChange
 {
     public abstract RawContentChangedType ChangeType { get; }
 }

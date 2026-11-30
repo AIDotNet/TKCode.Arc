@@ -20,7 +20,7 @@ internal enum AstNodeKind
 }
 
 /// <summary>The base implementation for all AST nodes.</summary>
-internal abstract class AstNode
+internal closed class AstNode
 {
     protected AstNode(Length length)
     {
@@ -222,7 +222,9 @@ internal abstract class ListAstNode : AstNode
             : new ArrayListAstNode(length, items[0].ListHeight + 1, [.. items], unopenedBrackets);
     }
 
-    public static ListAstNode GetEmpty() => new ImmutableArrayListAstNode(Length.Zero, 0, [], SmallImmutableSet<int>.GetEmpty());
+    private static readonly ImmutableArrayListAstNode s_empty = new(Length.Zero, 0, [], SmallImmutableSet<int>.GetEmpty());
+
+    public static ListAstNode GetEmpty() => s_empty;
 
     /// <summary>Use <see cref="Create"/>.</summary>
     protected ListAstNode(Length length, int listHeight, SmallImmutableSet<int> missingOpeningBracketIds)

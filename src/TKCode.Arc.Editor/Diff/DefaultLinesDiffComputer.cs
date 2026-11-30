@@ -55,10 +55,25 @@ internal sealed class DefaultLinesDiffComputer : ILinesDiffComputer
             : new DateTimeout(options.MaxComputationTimeMs, options.CancellationToken);
         var considerWhitespaceChanges = !options.IgnoreTrimWhitespace;
 
-        var perfectHashes = new Dictionary<string, int>(StringComparer.Ordinal);
+        var perfectHashes = new Dictionary<string, int>(Math.Max(16, originalLines.Count), StringComparer.Ordinal);
+#if NET9_0_OR_GREATER
+        var lookup = perfectHashes.GetAlternateLookup<ReadOnlySpan<char>>();
 
-        int GetOrCreateHash(string text)
+        int GetOrCreateHash(string line)
         {
+            var trimmed = DiffUtils.JsTrimSpan(line.AsSpan());
+            if (!lookup.TryGetValue(trimmed, out var hash))
+            {
+                hash = perfectHashes.Count;
+                perfectHashes[trimmed.Length == line.Length ? line : trimmed.ToString()] = hash;
+            }
+
+            return hash;
+        }
+#else
+        int GetOrCreateHash(string line)
+        {
+            var text = DiffUtils.JsTrim(line);
             if (!perfectHashes.TryGetValue(text, out var hash))
             {
                 hash = perfectHashes.Count;
@@ -67,17 +82,18 @@ internal sealed class DefaultLinesDiffComputer : ILinesDiffComputer
 
             return hash;
         }
+#endif
 
         var originalLinesHashes = new int[originalLines.Count];
         for (var i = 0; i < originalLinesHashes.Length; i++)
         {
-            originalLinesHashes[i] = GetOrCreateHash(DiffUtils.JsTrim(originalLines[i]));
+            originalLinesHashes[i] = GetOrCreateHash(originalLines[i]);
         }
 
         var modifiedLinesHashes = new int[modifiedLines.Count];
         for (var i = 0; i < modifiedLinesHashes.Length; i++)
         {
-            modifiedLinesHashes[i] = GetOrCreateHash(DiffUtils.JsTrim(modifiedLines[i]));
+            modifiedLinesHashes[i] = GetOrCreateHash(modifiedLines[i]);
         }
 
         var sequence1 = new LineSequence(originalLinesHashes, originalLines);

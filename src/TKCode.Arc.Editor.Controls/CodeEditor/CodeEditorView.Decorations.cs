@@ -286,7 +286,10 @@ internal sealed partial class CodeEditorView
         double CornerRadius = 0);
 
     /// <summary>The rectangles of the decorations on the visible view lines <paramref name="startLine"/> to <paramref name="endLine"/>.</summary>
-    internal List<DecorationRect> GetDecorationRects(int startLine, int endLine)
+    internal List<DecorationRect> GetDecorationRects(int startLine, int endLine) =>
+        GetDecorationRects(startLine, endLine, includeInlineBackgrounds: true);
+
+    private List<DecorationRect> GetDecorationRects(int startLine, int endLine, bool includeInlineBackgrounds)
     {
         var result = new List<DecorationRect>();
         if (_viewModel is not { } viewModel || _editor is not { } editor || endLine < startLine)
@@ -296,22 +299,91 @@ internal sealed partial class CodeEditorView
 
         var styles = editor.DecorationStyles;
         var visibleRange = new TextRange(startLine, 1, endLine, viewModel.GetLineMaxColumn(endLine));
-        var decorations = viewModel.GetDecorationsInViewport(visibleRange)
-            .Select((d, i) => (Decoration: d, Index: i))
-            .OrderBy(static d => d.Decoration.Options.ZIndex)
-            .ThenBy(static d => d.Index)
-            .Select(static d => d.Decoration);
+        var rawDecorations = viewModel.GetDecorationsInViewport(visibleRange);
+        if (rawDecorations.Count == 0)
+        {
+            return result;
+        }
+
+        IReadOnlyList<ViewModelDecoration> decorations = rawDecorations;
+        if (rawDecorations.Count > 1)
+        {
+            var firstZ = rawDecorations[0].Options.ZIndex;
+            var needsSort = false;
+            for (var i = 1; i < rawDecorations.Count; i++)
+            {
+                if (rawDecorations[i].Options.ZIndex != firstZ)
+                {
+                    needsSort = true;
+                    break;
+                }
+            }
+
+            if (needsSort)
+            {
+                var indexed = new (ViewModelDecoration Decoration, int Index)[rawDecorations.Count];
+                for (var i = 0; i < rawDecorations.Count; i++)
+                {
+                    indexed[i] = (rawDecorations[i], i);
+                }
+
+                Array.Sort(indexed, static (a, b) =>
+                {
+                    var cmp = a.Decoration.Options.ZIndex.CompareTo(b.Decoration.Options.ZIndex);
+                    return cmp != 0 ? cmp : a.Index.CompareTo(b.Index);
+                });
+
+                var sorted = new ViewModelDecoration[indexed.Length];
+                for (var i = 0; i < indexed.Length; i++)
+                {
+                    sorted[i] = indexed[i].Decoration;
+                }
+
+                decorations = sorted;
+            }
+        }
+
         var textLeft = GutterWidth;
         var textRight = TextAreaRight;
-        foreach (var decoration in decorations)
+        var hasInlineBackground = false;
+        for (var i = 0; i < decorations.Count; i++)
         {
+            var decoration = decorations[i];
             var options = decoration.Options;
             AddRects(result, styles, options.ClassName, decoration, startLine, endLine, textLeft, textRight, fromInline: false);
             AddRects(result, styles, options.InlineClassName, decoration, startLine, endLine, textLeft, textRight, fromInline: true);
+
+            if (includeInlineBackgrounds && !hasInlineBackground)
+            {
+                if (HasStyleInlineBackground(styles, options.InlineClassName)
+                    || HasStyleInlineBackground(styles, options.Before?.InlineClassName)
+                    || HasStyleInlineBackground(styles, options.After?.InlineClassName))
+                {
+                    hasInlineBackground = true;
+                }
+            }
         }
 
-        AddInlineBackgroundRects(result, styles, visibleRange, startLine, endLine);
+        if (includeInlineBackgrounds && hasInlineBackground)
+        {
+            AddInlineBackgroundRects(result, styles, visibleRange, startLine, endLine);
+        }
+
         return result;
+
+        static bool HasStyleInlineBackground(CodeEditorDecorationStyles all, string? className)
+        {
+            var list = all.GetAll(className);
+            for (var j = 0; j < list.Count; j++)
+            {
+                if (!list[j].InlineBackground.IsEmpty)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     // InlineBackground of the inline decorations of each line (injected text included), adjacent parts merged
@@ -320,8 +392,16 @@ internal sealed partial class CodeEditorView
         for (var line = startLine; line <= endLine; line++)
         {
             var data = _viewModel!.GetViewportViewLineRenderingData(visibleRange, line);
+            if (data.InlineDecorations.Count == 0)
+            {
+                continue;
+            }
+
             DecorationRect? pending = null;
-            foreach (var decoration in data.InlineDecorations.OrderBy(static d => d.Range.StartColumn))
+            IEnumerable<InlineDecoration> ordered = data.InlineDecorations.Count > 1
+                ? data.InlineDecorations.OrderBy(static d => d.Range.StartColumn)
+                : data.InlineDecorations;
+            foreach (var decoration in ordered)
             {
                 foreach (var style in styles.GetAll(decoration.InlineClassName))
                 {
@@ -497,7 +577,7 @@ internal sealed partial class CodeEditorView
         var (startLine, endLine) = GetVisibleLines();
         using (context.PushClip(TextArea(GutterWidth)))
         {
-            foreach (var rect in GetDecorationRects(startLine, endLine))
+            foreach (var rect in GetDecorationRects(startLine, endLine, includeInlineBackgrounds: false))
             {
                 if (rect.Kind == DecorationDrawKind.Underline && rect.Stroke is { } brush)
                 {
@@ -572,13 +652,27 @@ internal sealed partial class CodeEditorView
         }
 
         var changed = false;
-        foreach (var decoration in viewModel.GetDecorationsInViewport(visibleRange))
+        var styles = editor.DecorationStyles;
+        var decorations = viewModel.GetDecorationsInViewport(visibleRange);
+        for (var i = 0; i < decorations.Count; i++)
         {
-            var o = decoration.Options;
-            foreach (var style in editor.DecorationStyles.GetAll(o.InlineClassName)
-                .Concat(editor.DecorationStyles.GetAll(o.Before?.InlineClassName))
-                .Concat(editor.DecorationStyles.GetAll(o.After?.InlineClassName)))
+            var o = decorations[i].Options;
+            CheckClassName(o.InlineClassName);
+            CheckClassName(o.Before?.InlineClassName);
+            CheckClassName(o.After?.InlineClassName);
+        }
+
+        if (changed)
+        {
+            UpdatePalette();
+        }
+
+        void CheckClassName(string? className)
+        {
+            var list = styles.GetAll(className);
+            for (var j = 0; j < list.Count; j++)
             {
+                var style = list[j];
                 if (Resolve(style.Foreground) is { } brush && !_decorationBrushes.Contains(brush))
                 {
                     _decorationBrushes.Add(brush);
@@ -591,11 +685,6 @@ internal sealed partial class CodeEditorView
                     changed = true;
                 }
             }
-        }
-
-        if (changed)
-        {
-            UpdatePalette();
         }
     }
 
@@ -623,6 +712,22 @@ internal sealed partial class CodeEditorView
     private List<ColorOverride>? GetInlineOverrides(int viewLineNumber, ViewLineRenderingData data, List<ColorOverride>? bracketColors)
     {
         if (_editor is not { } editor || data.InlineDecorations.Count == 0 || _decorationColorBase < 0)
+        {
+            return bracketColors;
+        }
+
+        var decorationStyles = editor.DecorationStyles;
+        var hasStyledDecoration = false;
+        for (var i = 0; i < data.InlineDecorations.Count; i++)
+        {
+            if (decorationStyles.GetAll(data.InlineDecorations[i].InlineClassName).Count > 0)
+            {
+                hasStyledDecoration = true;
+                break;
+            }
+        }
+
+        if (!hasStyledDecoration)
         {
             return bracketColors;
         }

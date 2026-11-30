@@ -420,6 +420,8 @@ internal interface ILineBreaksComputerContext
 {
     string GetLineContent(int lineNumber);
 
+    ReadOnlySpan<char> GetLineContentSpan(int lineNumber) => GetLineContent(lineNumber).AsSpan();
+
     IReadOnlyList<LineInjectedText>? GetLineInjectedText(int lineNumber);
 }
 

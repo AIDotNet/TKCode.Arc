@@ -376,12 +376,13 @@ internal static class HeuristicSequenceOptimizations
 
                 bool ShouldJoinDiffs(SequenceDiff before, SequenceDiff after)
                 {
-                    var unchangedRange = new OffsetRange(lastResult.Seq1Range.EndExclusive, cur.Seq1Range.Start);
+                    if (before.Seq1Range.Length + before.Seq2Range.Length <= 5 && after.Seq1Range.Length + after.Seq2Range.Length <= 5)
+                    {
+                        return false;
+                    }
 
-                    var unchangedText = sequence1.GetText(unchangedRange);
-                    var unchangedTextWithoutWsLength = unchangedText.Count(c => !DiffUtils.IsJsWhitespace(c));
-                    return unchangedTextWithoutWsLength <= 4
-                           && (before.Seq1Range.Length + before.Seq2Range.Length > 5 || after.Seq1Range.Length + after.Seq2Range.Length > 5);
+                    var unchangedRange = new OffsetRange(lastResult.Seq1Range.EndExclusive, cur.Seq1Range.Start);
+                    return sequence1.HasAtMostNonWhitespaceChars(unchangedRange, 4);
                 }
 
                 if (ShouldJoinDiffs(lastResult, cur))
@@ -483,20 +484,31 @@ internal static class HeuristicSequenceOptimizations
 
             var newDiff = cur;
 
-            bool ShouldMarkAsChanged(string text) =>
-                text.Length > 0 && DiffUtils.JsTrim(text).Length <= 3 && cur.Seq1Range.Length + cur.Seq2Range.Length > 100;
-
-            var fullRange1 = sequence1.ExtendToFullLines(cur.Seq1Range);
-            var prefix = sequence1.GetText(new OffsetRange(fullRange1.Start, cur.Seq1Range.Start));
-            if (ShouldMarkAsChanged(prefix))
+            if (cur.Seq1Range.Length + cur.Seq2Range.Length > 100)
             {
-                newDiff = newDiff.DeltaStart(-prefix.Length);
-            }
+                static bool ShouldMarkAsChanged(string text) =>
+                    text.Length > 0 && DiffUtils.JsTrimSpan(text.AsSpan()).Length <= 3;
 
-            var suffix = sequence1.GetText(new OffsetRange(cur.Seq1Range.EndExclusive, fullRange1.EndExclusive));
-            if (ShouldMarkAsChanged(suffix))
-            {
-                newDiff = newDiff.DeltaEnd(suffix.Length);
+                var fullRange1 = sequence1.ExtendToFullLines(cur.Seq1Range);
+                var prefixLen = cur.Seq1Range.Start - fullRange1.Start;
+                if (prefixLen > 0)
+                {
+                    var prefix = sequence1.GetText(new OffsetRange(fullRange1.Start, cur.Seq1Range.Start));
+                    if (ShouldMarkAsChanged(prefix))
+                    {
+                        newDiff = newDiff.DeltaStart(-prefix.Length);
+                    }
+                }
+
+                var suffixLen = fullRange1.EndExclusive - cur.Seq1Range.EndExclusive;
+                if (suffixLen > 0)
+                {
+                    var suffix = sequence1.GetText(new OffsetRange(cur.Seq1Range.EndExclusive, fullRange1.EndExclusive));
+                    if (ShouldMarkAsChanged(suffix))
+                    {
+                        newDiff = newDiff.DeltaEnd(suffix.Length);
+                    }
+                }
             }
 
             var availableSpace = SequenceDiff.FromOffsetPairs(

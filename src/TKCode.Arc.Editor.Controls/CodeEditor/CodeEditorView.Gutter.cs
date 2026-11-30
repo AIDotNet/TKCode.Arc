@@ -26,6 +26,39 @@ internal sealed partial class CodeEditorView
     /// </summary>
     internal sealed record GutterLayout(double Width, double LineNumbersLeft, double LineNumbersRight, IReadOnlyList<GutterColumnLayout> Columns);
 
+    /// <summary>The gutter's width without allocating a layout record or column list.</summary>
+    internal double ComputeGutterWidth()
+    {
+        if (_editor is not { } editor)
+        {
+            return 0;
+        }
+
+        var x = 0.0;
+        var columns = editor.Gutter.Columns;
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var w = columns[i].EffectiveWidth;
+            if (w > 0)
+            {
+                x += w;
+            }
+        }
+
+        if (editor.ShowLineNumbers)
+        {
+            var digits = Math.Max(2, CountDigits(editor.Model.GetLineCount()));
+            x += GutterLeadingPadding + (digits * _charWidth);
+        }
+
+        if (x > 0)
+        {
+            x += GutterPadding;
+        }
+
+        return x;
+    }
+
     /// <summary>The gutter's layout now.</summary>
     internal GutterLayout GetGutterLayout()
     {

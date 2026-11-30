@@ -28,6 +28,7 @@ internal sealed partial class CodeEditorView
 
     private int _bracketColorBase = -1;
     private int _bracketColorCount;
+    private readonly List<ColorOverride> _bracketColorsScratch = [];
 
     private void AttachTokenTheme()
     {
@@ -107,24 +108,27 @@ internal sealed partial class CodeEditorView
     /// The token colors of a view line, with its colorized brackets and inline decorations (CodeEditorView.Decorations.cs);
     /// null when it is one token in the default color.
     /// </summary>
-    internal CodeEditorLineColors? GetLineColors(int viewLineNumber, TextRange visibleRange)
+    internal CodeEditorLineColors? GetLineColors(int viewLineNumber, TextRange visibleRange) =>
+        GetLineColors(viewLineNumber, _viewModel!.GetViewportViewLineRenderingData(visibleRange, viewLineNumber));
+
+    internal CodeEditorLineColors? GetLineColors(int viewLineNumber, ViewLineRenderingData data)
     {
-        var data = _viewModel!.GetViewportViewLineRenderingData(visibleRange, viewLineNumber);
         var overrides = GetInlineOverrides(viewLineNumber, data, GetBracketColors(viewLineNumber, data));
-        return CodeEditorLineColors.From(_viewModel.GetViewLineData(viewLineNumber).Tokens, overrides);
+        return CodeEditorLineColors.From(data.Tokens, overrides);
     }
 
     private List<ColorOverride>? GetBracketColors(int viewLineNumber, ViewLineRenderingData data)
     {
-        if (_bracketColorBase < 0)
+        if (_bracketColorBase < 0 || data.InlineDecorations.Count == 0)
         {
             return null;
         }
 
-        List<ColorOverride>? result = null;
+        _bracketColorsScratch.Clear();
         var maxColumn = data.MaxColumn;
-        foreach (var decoration in data.InlineDecorations)
+        for (var i = 0; i < data.InlineDecorations.Count; i++)
         {
+            var decoration = data.InlineDecorations[i];
             var className = decoration.InlineClassName;
             int color;
             if (className == ColorProvider.UnexpectedClosingBracketClassName)
@@ -150,11 +154,20 @@ internal sealed partial class CodeEditorView
                 continue;
             }
 
-            (result ??= []).Add(new ColorOverride(startColumn - 1, endColumn - 1, color));
+            _bracketColorsScratch.Add(new ColorOverride(startColumn - 1, endColumn - 1, color));
         }
 
-        result?.Sort((a, b) => a.Start.CompareTo(b.Start));
-        return result;
+        if (_bracketColorsScratch.Count == 0)
+        {
+            return null;
+        }
+
+        if (_bracketColorsScratch.Count > 1)
+        {
+            _bracketColorsScratch.Sort(static (a, b) => a.Start.CompareTo(b.Start));
+        }
+
+        return _bracketColorsScratch;
     }
 
     // After a frame shows other lines, the model tokenizes them now (heuristically, from a nearby state) instead of

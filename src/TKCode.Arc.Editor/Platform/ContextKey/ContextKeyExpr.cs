@@ -61,7 +61,7 @@ internal interface IContextKeyExprMapper
 /// A normalized context key (<c>when</c>) expression: evaluates against an <see cref="IContext"/>, serializes back to
 /// text, and can be negated, compared and mapped.
 /// </summary>
-internal abstract class ContextKeyExpression
+internal closed class ContextKeyExpression
 {
     public abstract ContextKeyExprType Type { get; }
 

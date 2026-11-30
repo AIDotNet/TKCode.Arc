@@ -8,7 +8,13 @@ internal static class TextModelUtils
     /// Returns -1 when the line consists of whitespace; otherwise the indent level (the visible column of the first
     /// character that is not a space or a tab).
     /// </summary>
-    public static int ComputeIndentLevel(string line, int tabSize)
+    public static int ComputeIndentLevel(string line, int tabSize) => ComputeIndentLevel(line.AsSpan(), tabSize);
+
+    /// <summary>
+    /// Returns -1 when the line consists of whitespace; otherwise the indent level (the visible column of the first
+    /// character that is not a space or a tab), without allocating.
+    /// </summary>
+    public static int ComputeIndentLevel(ReadOnlySpan<char> line, int tabSize)
     {
         var indent = 0;
         var i = 0;

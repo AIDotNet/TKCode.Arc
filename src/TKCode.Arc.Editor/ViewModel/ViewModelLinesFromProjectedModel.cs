@@ -86,15 +86,13 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     private void ConstructLines(bool resetHiddenAreas, IReadOnlyList<ModelLineProjectionData?>? previousLineBreaks)
     {
-        _modelLineProjections = new List<IModelLineProjection>();
-
         if (resetHiddenAreas)
         {
             _hiddenAreasDecorationIds = _model.DeltaDecorations(_hiddenAreasDecorationIds, []);
         }
 
-        var linesContent = _model.GetLinesContent();
-        var lineCount = linesContent.Length;
+        var lineCount = _model.GetLineCount();
+        _modelLineProjections = [with(capacity: lineCount)];
         var lineBreaksComputer = CreateLineBreaksComputer();
 
         for (var i = 0; i < lineCount; i++)
@@ -148,7 +146,7 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
         return result;
     }
 
-    public IReadOnlyList<TextRange> GetHiddenAreas() => GetHiddenAreaRanges();
+    public IReadOnlyList<TextRange> GetHiddenAreas() => _hiddenAreasDecorationIds.Length == 0 ? [] : GetHiddenAreaRanges();
 
     public bool SetHiddenAreas(IReadOnlyList<TextRange> ranges)
     {
@@ -973,7 +971,9 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
         public string GetLineContent(int lineNumber) => _model.GetLineContent(lineNumber);
 
-        public IReadOnlyList<LineInjectedText>? GetLineInjectedText(int lineNumber) => _model.GetLineInjectedText(lineNumber, _editorId);
+        public ReadOnlySpan<char> GetLineContentSpan(int lineNumber) => _model.GetLineContentSpan(lineNumber);
+
+        public IReadOnlyList<LineInjectedText>? GetLineInjectedText(int lineNumber) => _model.HasInjectedText ? _model.GetLineInjectedText(lineNumber, _editorId) : null;
     }
 
     /// <summary>Represents a view line. Can be used to efficiently query more information about it.</summary>

@@ -116,8 +116,8 @@ internal sealed class IndentRangeProvider : IRangeProvider
 
         for (var line = model.GetLineCount(); line > 0; line--)
         {
-            var lineContent = model.GetLineContent(line);
-            var indent = TextModelUtils.ComputeIndentLevel(lineContent, tabSize);
+            var lineSpan = model.GetLineContentSpan(line);
+            var indent = TextModelUtils.ComputeIndentLevel(lineSpan, tabSize);
             var previous = previousRegions[^1];
             if (indent == -1)
             {
@@ -136,23 +136,26 @@ internal sealed class IndentRangeProvider : IRangeProvider
             var isEndMatch = false;
             if (pattern is not null)
             {
-                var m = pattern.Match(lineContent);
-                if (m.Success)
+                if (pattern.IsMatch(lineSpan))
                 {
-                    isStartMatch = m.Groups[1].Success && m.Groups[1].Length > 0;
-                    isEndMatch = !isStartMatch;
+                    var m = pattern.Match(model.GetLineContent(line));
+                    if (m.Success)
+                    {
+                        isStartMatch = m.Groups[1].Success && m.Groups[1].Length > 0;
+                        isEndMatch = !isStartMatch;
+                    }
                 }
             }
             else
             {
                 if (startPattern is not null)
                 {
-                    isStartMatch = startPattern.IsMatch(lineContent);
+                    isStartMatch = startPattern.IsMatch(lineSpan);
                 }
 
                 if (!isStartMatch && endPattern is not null)
                 {
-                    isEndMatch = endPattern.IsMatch(lineContent);
+                    isEndMatch = endPattern.IsMatch(lineSpan);
                 }
             }
 
@@ -305,8 +308,7 @@ internal sealed class RangesCollector
             for (int i = length - 1, k = 0; i >= 0; i--)
             {
                 var startIndex = _startIndexes[i];
-                var lineContent = model.GetLineContent(startIndex);
-                var indent = TextModelUtils.ComputeIndentLevel(lineContent, tabSize);
+                var indent = TextModelUtils.ComputeIndentLevel(model.GetLineContentSpan(startIndex), tabSize);
                 if (indent < maxIndent || (indent == maxIndent && entries++ < limit))
                 {
                     startIndexes[k] = (uint)startIndex;

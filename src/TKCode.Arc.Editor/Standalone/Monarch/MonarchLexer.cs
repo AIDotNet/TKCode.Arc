@@ -191,8 +191,10 @@ internal sealed class MonarchStackFactories
 {
     private const int CacheStackDepth = 5;
 
-    private readonly ConcurrentDictionary<string, MonarchStackElement> _stackEntries = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, MonarchLineState> _lineStateEntries = new(StringComparer.Ordinal);
+    private readonly record struct StackKey(MonarchStackElement? Parent, string State);
+
+    private readonly ConcurrentDictionary<StackKey, MonarchStackElement> _stackEntries = new();
+    private readonly ConcurrentDictionary<MonarchStackElement, MonarchLineState> _lineStateEntries = new();
 
     public MonarchStackElement CreateStackElement(MonarchStackElement? parent, string state)
     {
@@ -202,14 +204,10 @@ internal sealed class MonarchStackFactories
             return new MonarchStackElement(this, parent, state);
         }
 
-        var stackElementId = MonarchStackElement.GetStackElementId(parent);
-        if (stackElementId.Length > 0)
-        {
-            stackElementId += "|";
-        }
-
-        stackElementId += state;
-        return _stackEntries.GetOrAdd(stackElementId, _ => new MonarchStackElement(this, parent, state));
+        return _stackEntries.GetOrAdd(
+            new StackKey(parent, state),
+            static (key, self) => new MonarchStackElement(self, key.Parent, key.State),
+            this);
     }
 
     public MonarchLineState CreateLineState(MonarchStackElement stack, EmbeddedLanguageData? embeddedLanguageData)
@@ -226,8 +224,10 @@ internal sealed class MonarchStackFactories
             return new MonarchLineState(this, stack, embeddedLanguageData);
         }
 
-        var stackElementId = MonarchStackElement.GetStackElementId(stack);
-        return _lineStateEntries.GetOrAdd(stackElementId, _ => new MonarchLineState(this, stack, null));
+        return _lineStateEntries.GetOrAdd(
+            stack,
+            static (s, self) => new MonarchLineState(self, s, null),
+            this);
     }
 }
 
@@ -290,22 +290,74 @@ internal sealed class MonarchClassicTokensCollector(TokenizationRegistry<ITokeni
     public TokenizationResult Finalize(MonarchLineState endState) => new(_tokens, endState);
 }
 
-internal sealed class MonarchModernTokensCollector(
-    IMonarchLanguageService languageService,
-    TokenizationRegistry<ITokenizationSupport> registry,
-    TokenTheme theme) : IMonarchTokensCollector
+internal sealed class MonarchModernTokensCollector : IMonarchTokensCollector
 {
+    private IMonarchLanguageService _languageService;
+    private TokenizationRegistry<ITokenizationSupport> _registry;
+    private TokenTheme _theme;
     private uint[]? _prependTokens;
-    private List<uint> _tokens = new();
+    private readonly List<uint> _tokens = new(64);
     private LanguageId _currentLanguageId = LanguageId.Null;
     private uint _lastTokenMetadata;
+    private string? _lastMatchedType;
+    private LanguageId _lastMatchedLanguageId = LanguageId.Null;
+    private uint _lastMatchedMetadata;
+
+    public MonarchModernTokensCollector(
+        IMonarchLanguageService languageService,
+        TokenizationRegistry<ITokenizationSupport> registry,
+        TokenTheme theme)
+    {
+        _languageService = languageService;
+        _registry = registry;
+        _theme = theme;
+    }
+
+    public void Reset(
+        IMonarchLanguageService languageService,
+        TokenizationRegistry<ITokenizationSupport> registry,
+        TokenTheme theme)
+    {
+        _languageService = languageService;
+        _registry = registry;
+        _theme = theme;
+        _prependTokens = null;
+        _tokens.Clear();
+        _currentLanguageId = LanguageId.Null;
+        _lastTokenMetadata = 0;
+        _lastMatchedType = null;
+        _lastMatchedLanguageId = LanguageId.Null;
+        _lastMatchedMetadata = 0;
+    }
+
+    public void Release()
+    {
+        _languageService = null!;
+        _registry = null!;
+        _theme = null!;
+        _prependTokens = null;
+        _tokens.Clear();
+        _lastMatchedType = null;
+    }
 
     public void EnterLanguage(string languageId) =>
-        _currentLanguageId = languageService.LanguageIdCodec.EncodeLanguageId(languageId);
+        _currentLanguageId = _languageService.LanguageIdCodec.EncodeLanguageId(languageId);
 
     public void Emit(int startOffset, string type)
     {
-        var metadata = theme.Match(_currentLanguageId, type) | MetadataConsts.BalancedBracketsMask;
+        uint metadata;
+        if (ReferenceEquals(type, _lastMatchedType) && _currentLanguageId == _lastMatchedLanguageId)
+        {
+            metadata = _lastMatchedMetadata;
+        }
+        else
+        {
+            metadata = _theme.Match(_currentLanguageId, type) | MetadataConsts.BalancedBracketsMask;
+            _lastMatchedType = type;
+            _lastMatchedLanguageId = _currentLanguageId;
+            _lastMatchedMetadata = metadata;
+        }
+
         if (_lastTokenMetadata == metadata)
         {
             return;
@@ -316,7 +368,7 @@ internal sealed class MonarchModernTokensCollector(
         _tokens.Add(metadata);
     }
 
-    private static uint[] Merge(uint[]? a, List<uint> b, uint[]? c)
+    private static uint[] Merge(uint[]? a, List<uint> b, uint[]? c, int cOffsetDelta = 0)
     {
         var aLen = a?.Length ?? 0;
         var bLen = b.Count;
@@ -327,7 +379,7 @@ internal sealed class MonarchModernTokensCollector(
             return [];
         }
 
-        if (aLen == 0 && bLen == 0)
+        if (aLen == 0 && bLen == 0 && cOffsetDelta == 0)
         {
             return c!;
         }
@@ -340,7 +392,20 @@ internal sealed class MonarchModernTokensCollector(
         var result = new uint[aLen + bLen + cLen];
         a?.CopyTo(result, 0);
         b.CopyTo(result, aLen);
-        c?.CopyTo(result, aLen + bLen);
+        if (cLen > 0)
+        {
+            var cStart = aLen + bLen;
+            c!.CopyTo(result, cStart);
+            if (cOffsetDelta != 0)
+            {
+                var delta = (uint)cOffsetDelta;
+                for (var i = cStart; i < result.Length; i += 2)
+                {
+                    result[i] += delta;
+                }
+            }
+        }
+
         return result;
     }
 
@@ -349,7 +414,7 @@ internal sealed class MonarchModernTokensCollector(
         var nestedLanguageId = embeddedLanguageData.LanguageId;
         var embeddedModeState = embeddedLanguageData.State;
 
-        var nestedLanguageTokenizationSupport = registry.Get(nestedLanguageId);
+        var nestedLanguageTokenizationSupport = _registry.Get(nestedLanguageId);
         if (nestedLanguageTokenizationSupport is null)
         {
             EnterLanguage(nestedLanguageId);
@@ -358,18 +423,8 @@ internal sealed class MonarchModernTokensCollector(
         }
 
         var nestedResult = nestedLanguageTokenizationSupport.TokenizeEncoded(embeddedLanguageLine, hasEOL, embeddedModeState);
-        var nestedTokens = nestedResult.Tokens;
-        if (offsetDelta != 0)
-        {
-            nestedTokens = (uint[])nestedTokens.Clone();
-            for (var i = 0; i < nestedTokens.Length; i += 2)
-            {
-                nestedTokens[i] += (uint)offsetDelta;
-            }
-        }
-
-        _prependTokens = Merge(_prependTokens, _tokens, nestedTokens);
-        _tokens = new List<uint>();
+        _prependTokens = Merge(_prependTokens, _tokens, nestedResult.Tokens, offsetDelta);
+        _tokens.Clear();
         _currentLanguageId = LanguageId.Null;
         _lastTokenMetadata = 0;
         return nestedResult.EndState;
@@ -466,6 +521,12 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
         return tokensCollector.Finalize(endLineState);
     }
 
+    [ThreadStatic]
+    private static MonarchModernTokensCollector? t_modernCollector;
+
+    [ThreadStatic]
+    private static MonarchModernTokensCollector? t_modernCollectorNested;
+
     public EncodedTokenizationResult TokenizeEncoded(string line, bool hasEOL, IState lineState)
     {
         if (line.Length >= _maxTokenizationLineLength)
@@ -473,9 +534,41 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             return NullTokenize.TokenizeEncoded(_languageService.LanguageIdCodec.EncodeLanguageId(_languageId), lineState);
         }
 
-        var tokensCollector = new MonarchModernTokensCollector(_languageService, _registry, _standaloneThemeService.GetColorTheme().TokenTheme);
-        var endLineState = TokenizeCore(line, hasEOL, (MonarchLineState)lineState, tokensCollector);
-        return tokensCollector.Finalize(endLineState);
+        var theme = _standaloneThemeService.GetColorTheme().TokenTheme;
+        var tokensCollector = t_modernCollector;
+        if (tokensCollector is not null)
+        {
+            t_modernCollector = null;
+            tokensCollector.Reset(_languageService, _registry, theme);
+        }
+        else if (t_modernCollectorNested is not null)
+        {
+            tokensCollector = t_modernCollectorNested;
+            t_modernCollectorNested = null;
+            tokensCollector.Reset(_languageService, _registry, theme);
+        }
+        else
+        {
+            tokensCollector = new MonarchModernTokensCollector(_languageService, _registry, theme);
+        }
+
+        try
+        {
+            var endLineState = TokenizeCore(line, hasEOL, (MonarchLineState)lineState, tokensCollector);
+            return tokensCollector.Finalize(endLineState);
+        }
+        finally
+        {
+            tokensCollector.Release();
+            if (t_modernCollector is null)
+            {
+                t_modernCollector = tokensCollector;
+            }
+            else if (t_modernCollectorNested is null)
+            {
+                t_modernCollectorNested = tokensCollector;
+            }
+        }
     }
 
     private MonarchLineState TokenizeCore(string line, bool hasEOL, MonarchLineState lineState, IMonarchTokensCollector collector) =>
@@ -503,8 +596,13 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
 
             hasEmbeddedPopRule = true;
 
-            var match = rule.ResolveSearchRegex(state.Stack.State).Match(line);
-            var result = match.Success ? match.Index : -1;
+            var result = -1;
+            foreach (var match in rule.ResolveSearchRegex(state.Stack.State).EnumerateMatches(line.AsSpan()))
+            {
+                result = match.Index;
+                break;
+            }
+
             if (result == -1 || (result != 0 && rule.MatchOnlyAtLineStart))
             {
                 continue;
@@ -532,6 +630,11 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
         {
             // tokenization will not leave nested language
             var nestedEndState = tokensCollector.NestedLanguageTokenize(line, hasEOL, lineState.EmbeddedLanguageData!, offsetDelta);
+            if (ReferenceEquals(nestedEndState, lineState.EmbeddedLanguageData!.State))
+            {
+                return lineState;
+            }
+
             return _factories.CreateLineState(lineState.Stack, new EmbeddedLanguageData(lineState.EmbeddedLanguageData!.LanguageId, nestedEndState));
         }
 
@@ -547,6 +650,17 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
     }
 
     private static string SafeRuleName(CompiledRule? rule) => rule?.Name ?? "(unknown)";
+
+    /// <summary>Zero-allocation match length at <paramref name="pos"/> for rules that need no capture groups.</summary>
+    private static int MatchLengthAt(System.Text.RegularExpressions.Regex regex, string line, int pos)
+    {
+        foreach (var match in regex.EnumerateMatches(line.AsSpan(pos)))
+        {
+            return match.Index == 0 ? match.Length : -1;
+        }
+
+        return -1;
+    }
 
     /// <summary>A rule's match at <paramref name="pos"/> as upstream's matches array (unmatched groups empty).</summary>
     private static string[]? MatchAt(System.Text.RegularExpressions.Regex regex, string line, int pos)
@@ -591,31 +705,61 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
         // regular expression group matching
         // these never need cloning or equality since they are only used within a line match
         GroupMatching? groupMatching = null;
+        IReadOnlyList<CompiledAction>? spanGroupActions = null;
+        CompiledRule? spanGroupRule = null;
+        Span<int> spanGroupLengthsInline = stackalloc int[16];
+        int[]? spanGroupLengthsOverflow = null;
+        var spanGroupIndex = 0;
+        var spanGroupCount = 0;
 
         // See https://github.com/microsoft/monaco-editor/issues/1235
         // Evaluate rules at least once for an empty line
         var forceEvaluation = true;
 
+        // Cache the resolved rule list for the current state to avoid a dictionary lookup per token.
+        string? cachedState = null;
+        IReadOnlyList<CompiledRule>? cachedRules = null;
+
         while (forceEvaluation || pos < lineLength)
         {
             var pos0 = pos;
             var stackLen0 = stack.Depth;
-            var groupLen0 = groupMatching?.Groups.Count ?? 0;
+            var groupLen0 = (spanGroupCount - spanGroupIndex) + (groupMatching?.Groups.Count ?? 0);
             var state = stack.State;
 
             string[]? matches = null;
+            System.Text.RegularExpressions.Match? regexMatch = null;
             string? matched = null;
+            var matchedLength = -1;
             CompiledAction? action = null;
             CompiledRule? rule = null;
 
             string? enteringEmbeddedLanguage = null;
 
             // check if we need to process group matches first
-            if (groupMatching is not null)
+            if (spanGroupIndex < spanGroupCount)
+            {
+                matchedLength = spanGroupLengthsOverflow is not null
+                    ? spanGroupLengthsOverflow[spanGroupIndex]
+                    : spanGroupLengthsInline[spanGroupIndex];
+                action = spanGroupActions![spanGroupIndex];
+                rule = spanGroupRule;
+                spanGroupIndex++;
+                if (spanGroupIndex == spanGroupCount)
+                {
+                    spanGroupActions = null;
+                    spanGroupRule = null;
+                    spanGroupLengthsOverflow = null;
+                    spanGroupIndex = 0;
+                    spanGroupCount = 0;
+                }
+            }
+            else if (groupMatching is not null)
             {
                 matches = groupMatching.Matches;
                 var groupEntry = groupMatching.Groups.Dequeue();
                 matched = groupEntry.Matched;
+                matchedLength = matched.Length;
                 action = groupEntry.Action;
                 rule = groupMatching.Rule;
 
@@ -638,66 +782,99 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
                 forceEvaluation = false;
 
                 // get the rules for this state
-                if (!_lexer.Tokenizer.TryGetValue(state, out var rules))
+                if (!ReferenceEquals(state, cachedState))
                 {
-                    rules = MonarchCommon.FindRules(_lexer, state) // do parent matching
-                        ?? throw MonarchCommon.CreateError(_lexer, "tokenizer state is not defined: " + state);
+                    if (!_lexer.Tokenizer.TryGetValue(state, out cachedRules))
+                    {
+                        cachedRules = MonarchCommon.FindRules(_lexer, state) // do parent matching
+                            ?? throw MonarchCommon.CreateError(_lexer, "tokenizer state is not defined: " + state);
+                    }
+
+                    cachedState = state;
                 }
 
+                var rules = cachedRules!;
+
                 // try each rule until we match
-                foreach (var candidate in rules)
+                for (var r = 0; r < rules.Count; r++)
                 {
+                    var candidate = rules[r];
                     if (pos == 0 || !candidate.MatchOnlyAtLineStart)
                     {
-                        matches = MatchAt(candidate.ResolveRegex(state), line, pos);
-                        if (matches is not null)
+                        if (!candidate.Action.NeedsMatches)
                         {
-                            matched = matches[0];
-                            action = candidate.Action;
-                            rule = candidate;
-                            break;
+                            var len = MatchLengthAt(candidate.ResolveRegex(state), line, pos);
+                            if (len >= 0)
+                            {
+                                matchedLength = len;
+                                action = candidate.Action;
+                                rule = candidate;
+                                break;
+                            }
+                        }
+                        else if (candidate.Action.GroupUsesSpan)
+                        {
+                            var m = candidate.ResolveRegex(state).Match(line, pos, line.Length - pos);
+                            if (m.Success)
+                            {
+                                regexMatch = m;
+                                matchedLength = m.Length;
+                                action = candidate.Action;
+                                rule = candidate;
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            matches = MatchAt(candidate.ResolveRegex(state), line, pos);
+                            if (matches is not null)
+                            {
+                                matched = matches[0];
+                                matchedLength = matched.Length;
+                                action = candidate.Action;
+                                rule = candidate;
+                                break;
+                            }
                         }
                     }
                 }
             }
 
-            // We matched 'rule' with 'matches' and 'action'
-            if (matches is null)
-            {
-                matches = [string.Empty];
-                matched = string.Empty;
-            }
-
+            // We matched 'rule' with 'matches' (or span slice [pos0, pos0 + matchedLength)) and 'action'
             if (action is null)
             {
                 // bad: we didn't match anything, and there is no action to take
                 // we need to advance the stream or we get progress trouble
-                if (pos < lineLength)
-                {
-                    matches = [line[pos].ToString()];
-                    matched = matches[0];
-                }
-
+                matchedLength = pos < lineLength ? 1 : 0;
                 action = CompiledAction.FromString(_lexer.DefaultToken);
             }
 
-            if (matched is null)
-            {
-                // should never happen, needed for strict null checking
-                break;
-            }
-
             // advance stream
-            pos += matched.Length;
+            pos += matchedLength;
 
             // maybe call action function (used for 'cases')
-            while (!action.IsString && action.Test is { } test)
+            while (!action.IsString && (action.SpanTest is not null || action.Test is not null))
             {
-                action = test(matched, matches, state, pos == lineLength);
+                if (action.SpanTest is { } spanTest)
+                {
+                    var span = matched is not null ? matched.AsSpan() : line.AsSpan(pos0, matchedLength);
+                    action = spanTest(span, state, pos == lineLength);
+                }
+                else
+                {
+                    if (matched is null)
+                    {
+                        matched = matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty;
+                    }
+
+                    matches ??= [matched];
+                    action = action.Test!(matched, matches, state, pos == lineLength);
+                }
             }
 
             // set the result: either a string or an array of actions
             string? resultString = null;
+            string? resolvedToken = action.ResolvedToken;
             IReadOnlyList<CompiledAction>? resultGroup = null;
             if (action.IsString)
             {
@@ -710,9 +887,26 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             else if (action.Token is not null)
             {
                 // do $n replacements?
-                resultString = action.TokenSubst
-                    ? MonarchCommon.SubstituteMatches(_lexer, action.Token, matched, matches, state)
-                    : action.Token;
+                if (action.SpanTokenResolver is { } spanTokenResolver)
+                {
+                    var span = matched is not null ? matched.AsSpan() : line.AsSpan(pos0, matchedLength);
+                    resolvedToken = spanTokenResolver(span);
+                    resultString = resolvedToken;
+                }
+                else if (action.TokenSubst)
+                {
+                    if (matched is null)
+                    {
+                        matched = matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty;
+                    }
+
+                    matches ??= [matched];
+                    resultString = MonarchCommon.SubstituteMatches(_lexer, action.Token, matched, matches, state);
+                }
+                else
+                {
+                    resultString = action.Token;
+                }
 
                 // enter embedded language?
                 if (!string.IsNullOrEmpty(action.NextEmbedded))
@@ -730,9 +924,19 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
                     {
                         throw MonarchCommon.CreateError(_lexer, "cannot enter embedded language from within an embedded language");
                     }
+                    else if (action.NextEmbedded.IndexOf('$') >= 0)
+                    {
+                        if (matched is null)
+                        {
+                            matched = matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty;
+                        }
+
+                        matches ??= [matched];
+                        enteringEmbeddedLanguage = MonarchCommon.SubstituteMatches(_lexer, action.NextEmbedded, matched, matches, state);
+                    }
                     else
                     {
-                        enteringEmbeddedLanguage = MonarchCommon.SubstituteMatches(_lexer, action.NextEmbedded, matched, matches, state);
+                        enteringEmbeddedLanguage = action.NextEmbedded;
                     }
                 }
 
@@ -745,7 +949,9 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
 
                 if (!string.IsNullOrEmpty(action.SwitchTo))
                 {
-                    var nextState = MonarchCommon.SubstituteMatches(_lexer, action.SwitchTo, matched, matches, state); // switch state without a push...
+                    var nextState = action.SwitchTo.IndexOf('$') >= 0
+                        ? MonarchCommon.SubstituteMatches(_lexer, action.SwitchTo, matched ?? (matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty), matches ?? [matched ?? (matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty)], state)
+                        : action.SwitchTo; // switch state without a push...
                     if (nextState.Length > 0 && nextState[0] == '@')
                     {
                         nextState = nextState[1..]; // peel off starting '@'
@@ -784,7 +990,9 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
                     }
                     else
                     {
-                        var nextState = MonarchCommon.SubstituteMatches(_lexer, action.Next, matched, matches, state);
+                        var nextState = action.Next.IndexOf('$') >= 0
+                            ? MonarchCommon.SubstituteMatches(_lexer, action.Next, matched ?? (matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty), matches ?? [matched ?? (matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty)], state)
+                            : action.Next;
                         if (nextState.Length > 0 && nextState[0] == '@')
                         {
                             nextState = nextState[1..]; // peel off starting '@'
@@ -801,6 +1009,12 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
 
                 if (!string.IsNullOrEmpty(action.Log))
                 {
+                    if (matched is null)
+                    {
+                        matched = matchedLength > 0 ? line.Substring(pos0, matchedLength) : string.Empty;
+                    }
+
+                    matches ??= [matched];
                     MonarchCommon.Log(_lexer, _lexer.LanguageId + ": " + MonarchCommon.SubstituteMatches(_lexer, action.Log, matched, matches, state));
                 }
             }
@@ -834,23 +1048,59 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             // is the result a group match?
             if (resultGroup is not null)
             {
-                if (groupMatching is not null && groupMatching.Groups.Count > 0)
+                if ((spanGroupIndex < spanGroupCount) || (groupMatching is not null && groupMatching.Groups.Count > 0))
                 {
                     throw MonarchCommon.CreateError(_lexer, "groups cannot be nested: " + SafeRuleName(rule));
                 }
 
+                if (action.GroupUsesSpan && regexMatch is not null)
+                {
+                    var groups = regexMatch.Groups;
+                    if (groups.Count != resultGroup.Count + 1)
+                    {
+                        throw MonarchCommon.CreateError(_lexer, "matched number of groups does not match the number of actions in rule: " + SafeRuleName(rule));
+                    }
+
+                    var targetLengths = resultGroup.Count <= spanGroupLengthsInline.Length
+                        ? spanGroupLengthsInline
+                        : (spanGroupLengthsOverflow = new int[resultGroup.Count]).AsSpan();
+
+                    var totalLen = 0;
+                    for (var i = 0; i < resultGroup.Count; i++)
+                    {
+                        var g = groups[i + 1];
+                        var gLen = g.Success ? g.Length : 0;
+                        targetLengths[i] = gLen;
+                        totalLen += gLen;
+                    }
+
+                    if (totalLen != matchedLength)
+                    {
+                        throw MonarchCommon.CreateError(_lexer, "with groups, all characters should be matched in consecutive groups in rule: " + SafeRuleName(rule));
+                    }
+
+                    spanGroupActions = resultGroup;
+                    spanGroupRule = rule;
+                    spanGroupIndex = 0;
+                    spanGroupCount = resultGroup.Count;
+                    pos -= matchedLength;
+                    // call recursively to initiate first result match
+                    continue;
+                }
+
+                matches ??= [matched ?? string.Empty];
                 if (matches.Length != resultGroup.Count + 1)
                 {
                     throw MonarchCommon.CreateError(_lexer, "matched number of groups does not match the number of actions in rule: " + SafeRuleName(rule));
                 }
 
-                var totalLen = 0;
+                var totalLenLegacy = 0;
                 for (var i = 1; i < matches.Length; i++)
                 {
-                    totalLen += matches[i].Length;
+                    totalLenLegacy += matches[i].Length;
                 }
 
-                if (totalLen != matched.Length)
+                if (totalLenLegacy != matchedLength)
                 {
                     throw MonarchCommon.CreateError(_lexer, "with groups, all characters should be matched in consecutive groups in rule: " + SafeRuleName(rule));
                 }
@@ -861,7 +1111,7 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
                     groupMatching.Groups.Enqueue((resultGroup[i], matches[i + 1]));
                 }
 
-                pos -= matched.Length;
+                pos -= matchedLength;
                 // call recursively to initiate first result match
                 continue;
             }
@@ -872,10 +1122,12 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             // check for '@rematch'
             if (result == "@rematch")
             {
-                pos -= matched.Length;
+                pos -= matchedLength;
                 matched = string.Empty; // better set the next state too..
+                matchedLength = 0;
                 matches = null;
                 result = string.Empty;
+                resolvedToken = string.Empty;
 
                 // Even though `@rematch` was specified, if `nextEmbedded` also specified,
                 // a state transition should occur.
@@ -886,9 +1138,10 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             }
 
             // check progress
-            if (matched.Length == 0)
+            if (matchedLength == 0)
             {
-                if (lineLength == 0 || stackLen0 != stack.Depth || state != stack.State || (groupMatching?.Groups.Count ?? 0) != groupLen0)
+                var currentGroupLen = (spanGroupCount - spanGroupIndex) + (groupMatching?.Groups.Count ?? 0);
+                if (lineLength == 0 || stackLen0 != stack.Depth || state != stack.State || currentGroupLen != groupLen0)
                 {
                     continue;
                 }
@@ -897,14 +1150,24 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             }
 
             // return the result (and check for brace matching)
-            // todo: for efficiency we could pre-sanitize tokenPostfix and substitutions
             string tokenType;
-            if (result.StartsWith("@brackets", StringComparison.Ordinal))
+            if (resolvedToken is not null)
             {
-                var rest = result["@brackets".Length..];
-                var bracket = FindBracket(_lexer, matched)
-                    ?? throw MonarchCommon.CreateError(_lexer, "@brackets token returned but no bracket defined as: " + matched);
-                tokenType = MonarchCommon.Sanitize(bracket.Token + rest);
+                tokenType = resolvedToken;
+            }
+            else if (result.StartsWith("@brackets", StringComparison.Ordinal))
+            {
+                var matchedSpan = matched is not null ? matched.AsSpan() : line.AsSpan(pos0, matchedLength);
+                var bracket = FindBracket(_lexer, matchedSpan)
+                    ?? throw MonarchCommon.CreateError(_lexer, "@brackets token returned but no bracket defined as: " + matchedSpan.ToString());
+                if (result.Length == "@brackets".Length)
+                {
+                    tokenType = MonarchCommon.Sanitize(bracket.Token);
+                }
+                else
+                {
+                    tokenType = MonarchCommon.Sanitize(bracket.Token + result["@brackets".Length..]);
+                }
             }
             else
             {
@@ -933,15 +1196,24 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             return new EmbeddedLanguageData(languageId, NullState.Instance);
         }
 
-        if (languageId != _languageId)
+        var tokenizationSupport = _registry.Get(languageId);
+        if (tokenizationSupport is null)
         {
-            // Fire language loading event
+            if (languageId != _languageId)
+            {
+                // Fire language loading event
+                _languageService.RequestBasicLanguageFeatures(languageId);
+                _ = _registry.GetOrCreateAsync(languageId);
+                _embeddedLanguages[languageId] = true;
+            }
+
+            tokenizationSupport = _registry.Get(languageId);
+        }
+        else if (languageId != _languageId && !_embeddedLanguages.ContainsKey(languageId) && _embeddedLanguages.TryAdd(languageId, true))
+        {
             _languageService.RequestBasicLanguageFeatures(languageId);
-            _ = _registry.GetOrCreateAsync(languageId);
-            _embeddedLanguages[languageId] = true;
         }
 
-        var tokenizationSupport = _registry.Get(languageId);
         if (tokenizationSupport is not null)
         {
             return new EmbeddedLanguageData(languageId, tokenizationSupport.GetInitialState());
@@ -951,23 +1223,24 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
     }
 
     /// <summary>Searches for a bracket in the 'brackets' attribute that matches the input.</summary>
-    private static (string Token, MonarchBracket BracketType)? FindBracket(CompiledLexer lexer, string matched)
+    private static (string Token, MonarchBracket BracketType)? FindBracket(CompiledLexer lexer, ReadOnlySpan<char> matched)
     {
-        if (string.IsNullOrEmpty(matched))
+        if (matched.IsEmpty)
         {
             return null;
         }
 
-        matched = MonarchCommon.FixCase(lexer, matched);
-
-        foreach (var bracket in lexer.Brackets)
+        var comparison = lexer.IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var brackets = lexer.Brackets;
+        for (var i = 0; i < brackets.Count; i++)
         {
-            if (bracket.Open == matched)
+            var bracket = brackets[i];
+            if (matched.Equals(bracket.Open, comparison))
             {
                 return (bracket.Token, MonarchBracket.Open);
             }
 
-            if (bracket.Close == matched)
+            if (matched.Equals(bracket.Close, comparison))
             {
                 return (bracket.Token, MonarchBracket.Close);
             }

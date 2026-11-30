@@ -29,6 +29,13 @@ internal sealed class DecorationsTrees
     /// <summary>The decorations that contain injected text.</summary>
     private readonly IntervalTree _injectedTextDecorationsTree = new();
 
+    public bool HasInjectedText => !ReferenceEquals(_injectedTextDecorationsTree.Root, _injectedTextDecorationsTree.Sentinel);
+
+    public bool IsEmpty =>
+        ReferenceEquals(_decorationsTree0.Root, _decorationsTree0.Sentinel)
+        && ReferenceEquals(_decorationsTree1.Root, _decorationsTree1.Sentinel)
+        && ReferenceEquals(_injectedTextDecorationsTree.Root, _injectedTextDecorationsTree.Sentinel);
+
     internal static bool IsNodeInOverviewRuler(IntervalNode node) => node.Options!.OverviewRuler is { Color.IsEmpty: false };
 
     internal static bool IsOptionsInjectedText(ModelDecorationOptions options) => options.After is not null || options.Before is not null;
@@ -66,6 +73,11 @@ internal sealed class DecorationsTrees
         bool filterFontDecorations,
         bool onlyMarginDecorations)
     {
+        if (IsEmpty)
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var result = IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, versionId, onlyMarginDecorations);
         return EnsureNodesHaveRanges(host, result);
@@ -80,14 +92,25 @@ internal sealed class DecorationsTrees
         int cachedVersionId,
         bool onlyMarginDecorations)
     {
-        var r0 = _decorationsTree0.IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, cachedVersionId, onlyMarginDecorations);
-        var r1 = _decorationsTree1.IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, cachedVersionId, onlyMarginDecorations);
-        var r2 = _injectedTextDecorationsTree.IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, cachedVersionId, onlyMarginDecorations);
-        return Concat(r0, r1, r2);
+        var r0 = !ReferenceEquals(_decorationsTree0.Root, _decorationsTree0.Sentinel)
+            ? _decorationsTree0.IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, cachedVersionId, onlyMarginDecorations)
+            : null;
+        var r1 = !ReferenceEquals(_decorationsTree1.Root, _decorationsTree1.Sentinel)
+            ? _decorationsTree1.IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, cachedVersionId, onlyMarginDecorations)
+            : null;
+        var r2 = !ReferenceEquals(_injectedTextDecorationsTree.Root, _injectedTextDecorationsTree.Sentinel)
+            ? _injectedTextDecorationsTree.IntervalSearch(start, end, filterOwnerId, filterOutValidation, filterFontDecorations, cachedVersionId, onlyMarginDecorations)
+            : null;
+        return ConcatNullable(r0, r1, r2);
     }
 
     public List<ModelDecoration> GetInjectedTextInInterval(IDecorationsTreesHost host, int start, int end, int filterOwnerId)
     {
+        if (!HasInjectedText)
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var result = _injectedTextDecorationsTree.IntervalSearch(start, end, filterOwnerId, false, false, versionId, false);
         return EnsureNodesHaveRanges(host, result, static i => i.Options!.ShowIfCollapsed || !i.Range!.Value.IsEmpty);
@@ -95,6 +118,11 @@ internal sealed class DecorationsTrees
 
     public List<ModelDecoration> GetFontDecorationsInInterval(IDecorationsTreesHost host, int start, int end, int filterOwnerId)
     {
+        if (ReferenceEquals(_decorationsTree0.Root, _decorationsTree0.Sentinel))
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var decorations = _decorationsTree0.IntervalSearch(start, end, filterOwnerId, false, false, versionId, false);
         return EnsureNodesHaveRanges(host, decorations, static i => i.Options!.AffectsFont);
@@ -102,6 +130,11 @@ internal sealed class DecorationsTrees
 
     public List<ModelDecoration> GetAllInjectedText(IDecorationsTreesHost host, int filterOwnerId)
     {
+        if (!HasInjectedText)
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var result = _injectedTextDecorationsTree.Search(filterOwnerId, false, false, versionId, false);
         return EnsureNodesHaveRanges(host, result, static i => i.Options!.ShowIfCollapsed || !i.Range!.Value.IsEmpty);
@@ -109,6 +142,11 @@ internal sealed class DecorationsTrees
 
     public List<ModelDecoration> GetAllCustomLineHeights(IDecorationsTreesHost host, int filterOwnerId)
     {
+        if (IsEmpty)
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var result = Search(filterOwnerId, false, false, false, versionId, false);
         return EnsureNodesHaveRanges(host, result, static i => i.Options!.LineHeight is not null);
@@ -116,6 +154,11 @@ internal sealed class DecorationsTrees
 
     public List<ModelDecoration> GetCustomLineHeightsInInterval(IDecorationsTreesHost host, int start, int end, int filterOwnerId)
     {
+        if (IsEmpty)
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var result = IntervalSearch(start, end, filterOwnerId, false, false, versionId, false);
         return EnsureNodesHaveRanges(host, result, static i => i.Options!.LineHeight is not null);
@@ -129,6 +172,11 @@ internal sealed class DecorationsTrees
         bool overviewRulerOnly,
         bool onlyMarginDecorations)
     {
+        if (overviewRulerOnly ? ReferenceEquals(_decorationsTree1.Root, _decorationsTree1.Sentinel) : IsEmpty)
+        {
+            return [];
+        }
+
         var versionId = host.GetVersionId();
         var result = Search(filterOwnerId, filterOutValidation, filterFontDecorations, overviewRulerOnly, versionId, onlyMarginDecorations);
         return EnsureNodesHaveRanges(host, result);
@@ -199,6 +247,45 @@ internal sealed class DecorationsTrees
         _decorationsTree0.AcceptReplace(offset, length, textLength, forceMoveMarkers);
         _decorationsTree1.AcceptReplace(offset, length, textLength, forceMoveMarkers);
         _injectedTextDecorationsTree.AcceptReplace(offset, length, textLength, forceMoveMarkers);
+    }
+
+    private static List<IntervalNode> ConcatNullable(List<IntervalNode>? r0, List<IntervalNode>? r1, List<IntervalNode>? r2)
+    {
+        var c0 = r0?.Count ?? 0;
+        var c1 = r1?.Count ?? 0;
+        var c2 = r2?.Count ?? 0;
+        if (c1 == 0 && c2 == 0)
+        {
+            return r0 ?? [];
+        }
+
+        if (c0 == 0 && c2 == 0)
+        {
+            return r1!;
+        }
+
+        if (c0 == 0 && c1 == 0)
+        {
+            return r2!;
+        }
+
+        var result = new List<IntervalNode>(c0 + c1 + c2);
+        if (c0 > 0)
+        {
+            result.AddRange(r0!);
+        }
+
+        if (c1 > 0)
+        {
+            result.AddRange(r1!);
+        }
+
+        if (c2 > 0)
+        {
+            result.AddRange(r2!);
+        }
+
+        return result;
     }
 
     private static List<IntervalNode> Concat(List<IntervalNode> r0, List<IntervalNode> r1, List<IntervalNode> r2)

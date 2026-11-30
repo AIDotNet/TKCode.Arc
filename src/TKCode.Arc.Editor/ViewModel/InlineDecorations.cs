@@ -5,6 +5,7 @@
 //  - the contexts are interfaces with methods instead of objects of functions;
 //  - InlineModelDecorationsComputer works on the TextModel (upstream's ITextModel).
 
+using System.Collections;
 using TKCode.Arc.Editor.Model;
 
 namespace TKCode.Arc.Editor.ViewModel;
@@ -95,14 +96,39 @@ internal sealed class InlineModelDecorationsComputer : IInlineDecorationsCompute
         var modelDecorations = _context.GetModelDecorations(viewRange, onlyMinimapDecorations, onlyMarginDecorations);
         var startLineNumber = viewRange.StartLineNumber;
         var endLineNumber = viewRange.EndLineNumber;
+        var lineCount = Math.Max(0, endLineNumber - startLineNumber + 1);
 
-        var decorationsInViewport = new List<ViewModelDecoration>();
-        var inlineDecorations = new List<InlineDecoration>[Math.Max(0, endLineNumber - startLineNumber + 1)];
-        var hasVariableFonts = new bool[inlineDecorations.Length];
-        for (var j = startLineNumber; j <= endLineNumber; j++)
+        if (modelDecorations.Count == 0)
         {
-            inlineDecorations[j - startLineNumber] = new List<InlineDecoration>();
-            hasVariableFonts[j - startLineNumber] = false;
+            return new ViewDecorationsCollection(
+                Array.Empty<ViewModelDecoration>(),
+                new RepeatedReadOnlyList<IReadOnlyList<InlineDecoration>>(Array.Empty<InlineDecoration>(), lineCount),
+                new RepeatedReadOnlyList<bool>(false, lineCount));
+        }
+
+        var inlineDecorations = new IReadOnlyList<InlineDecoration>[lineCount];
+        Array.Fill(inlineDecorations, Array.Empty<InlineDecoration>());
+        var hasVariableFonts = new bool[lineCount];
+
+        var decorationsInViewport = new List<ViewModelDecoration>(modelDecorations.Count);
+        List<InlineDecoration>?[]? mutableInline = null;
+
+        void AddInline(int index, InlineDecoration decoration, bool affectsFont)
+        {
+            mutableInline ??= new List<InlineDecoration>?[lineCount];
+            var list = mutableInline[index];
+            if (list is null)
+            {
+                list = [];
+                mutableInline[index] = list;
+                inlineDecorations[index] = list;
+            }
+
+            list.Add(decoration);
+            if (affectsFont)
+            {
+                hasVariableFonts[index] = true;
+            }
         }
 
         for (int i = 0, len = modelDecorations.Count; i < len; i++)
@@ -130,11 +156,7 @@ internal sealed class InlineModelDecorationsComputer : IInlineDecorationsCompute
                 var intersectedEndLineNumber = Math.Min(endLineNumber, decorationViewRange.EndLineNumber);
                 for (var j = intersectedStartLineNumber; j <= intersectedEndLineNumber; j++)
                 {
-                    inlineDecorations[j - startLineNumber].Add(inlineDecoration);
-                    if (decorationOptions.AffectsFont)
-                    {
-                        hasVariableFonts[j - startLineNumber] = true;
-                    }
+                    AddInline(j - startLineNumber, inlineDecoration, decorationOptions.AffectsFont);
                 }
             }
 
@@ -146,11 +168,7 @@ internal sealed class InlineModelDecorationsComputer : IInlineDecorationsCompute
                         new TextRange(decorationViewRange.StartLineNumber, decorationViewRange.StartColumn, decorationViewRange.StartLineNumber, decorationViewRange.StartColumn),
                         decorationOptions.BeforeContentClassName,
                         InlineDecorationType.Before);
-                    inlineDecorations[decorationViewRange.StartLineNumber - startLineNumber].Add(inlineDecoration);
-                    if (decorationOptions.AffectsFont)
-                    {
-                        hasVariableFonts[decorationViewRange.StartLineNumber - startLineNumber] = true;
-                    }
+                    AddInline(decorationViewRange.StartLineNumber - startLineNumber, inlineDecoration, decorationOptions.AffectsFont);
                 }
             }
 
@@ -162,11 +180,7 @@ internal sealed class InlineModelDecorationsComputer : IInlineDecorationsCompute
                         new TextRange(decorationViewRange.EndLineNumber, decorationViewRange.EndColumn, decorationViewRange.EndLineNumber, decorationViewRange.EndColumn),
                         decorationOptions.AfterContentClassName,
                         InlineDecorationType.After);
-                    inlineDecorations[decorationViewRange.EndLineNumber - startLineNumber].Add(inlineDecoration);
-                    if (decorationOptions.AffectsFont)
-                    {
-                        hasVariableFonts[decorationViewRange.EndLineNumber - startLineNumber] = true;
-                    }
+                    AddInline(decorationViewRange.EndLineNumber - startLineNumber, inlineDecoration, decorationOptions.AffectsFont);
                 }
             }
         }
@@ -176,7 +190,7 @@ internal sealed class InlineModelDecorationsComputer : IInlineDecorationsCompute
 
     public void Reset()
     {
-        _decorationsCache = new Dictionary<string, ViewModelDecoration>(StringComparer.Ordinal);
+        _decorationsCache.Clear();
     }
 
     public void OnModelDecorationsChanged() => Reset();
@@ -322,4 +336,22 @@ internal sealed class InjectedTextInlineDecorationsComputer : IInlineDecorations
 
         return lineInlineDecorations;
     }
+}
+
+/// <summary>An immutable <see cref="IReadOnlyList{T}"/> repeating a single value <paramref name="count"/> times without allocating an array.</summary>
+internal sealed class RepeatedReadOnlyList<T>(T value, int count) : IReadOnlyList<T>
+{
+    public T this[int index] => (uint)index < (uint)count ? value : throw new ArgumentOutOfRangeException(nameof(index));
+
+    public int Count => count;
+
+    public IEnumerator<T> GetEnumerator()
+    {
+        for (var i = 0; i < count; i++)
+        {
+            yield return value;
+        }
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

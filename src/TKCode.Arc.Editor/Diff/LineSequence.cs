@@ -34,6 +34,28 @@ internal sealed class LineSequence(int[] trimmedHash, IReadOnlyList<string> line
         return string.Join('\n', parts);
     }
 
+    /// <summary>Returns whether the lines in <paramref name="range"/> contain at most <paramref name="maxCount"/> non-whitespace characters, without allocating.</summary>
+    public bool HasAtMostNonWhitespaceChars(OffsetRange range, int maxCount)
+    {
+        var count = 0;
+        for (var i = range.Start; i < range.EndExclusive; i++)
+        {
+            var line = lines[i];
+            for (var j = 0; j < line.Length; j++)
+            {
+                if (!DiffUtils.IsJsWhitespace(line[j]))
+                {
+                    if (++count > maxCount)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
     public bool IsStronglyEqual(int offset1, int offset2) => string.Equals(lines[offset1], lines[offset2], StringComparison.Ordinal);
 
     private static int GetIndentation(string str)
@@ -56,8 +78,8 @@ internal static class DiffUtils
     /// <summary>JavaScript's whitespace (String.prototype.trim, \s): .NET's plus the byte order mark.</summary>
     public static bool IsJsWhitespace(char c) => char.IsWhiteSpace(c) || c == '﻿';
 
-    /// <summary>JavaScript's String.prototype.trim.</summary>
-    public static string JsTrim(string s)
+    /// <summary>JavaScript's String.prototype.trim as a zero-allocation span slice.</summary>
+    public static ReadOnlySpan<char> JsTrimSpan(ReadOnlySpan<char> s)
     {
         var start = 0;
         var end = s.Length;
@@ -71,7 +93,38 @@ internal static class DiffUtils
             end--;
         }
 
-        return start == 0 && end == s.Length ? s : s.Substring(start, end - start);
+        return s.Slice(start, end - start);
+    }
+
+    /// <summary>JavaScript's String.prototype.trimStart as a zero-allocation span slice.</summary>
+    public static ReadOnlySpan<char> JsTrimStartSpan(ReadOnlySpan<char> s)
+    {
+        var start = 0;
+        while (start < s.Length && IsJsWhitespace(s[start]))
+        {
+            start++;
+        }
+
+        return s.Slice(start);
+    }
+
+    /// <summary>JavaScript's String.prototype.trimEnd as a zero-allocation span slice.</summary>
+    public static ReadOnlySpan<char> JsTrimEndSpan(ReadOnlySpan<char> s)
+    {
+        var end = s.Length;
+        while (end > 0 && IsJsWhitespace(s[end - 1]))
+        {
+            end--;
+        }
+
+        return s.Slice(0, end);
+    }
+
+    /// <summary>JavaScript's String.prototype.trim.</summary>
+    public static string JsTrim(string s)
+    {
+        var span = JsTrimSpan(s.AsSpan());
+        return span.Length == s.Length ? s : span.ToString();
     }
 
     /// <summary>JavaScript's String.prototype.trimStart.</summary>
@@ -103,7 +156,8 @@ internal static class DiffUtils
 internal sealed class LineRangeFragment
 {
     private readonly int _totalCount;
-    private readonly Dictionary<char, int> _histogram = [];
+    private readonly int[] _asciiHistogram = new int[128];
+    private readonly Dictionary<char, int>? _nonAsciiHistogram;
 
     public LineRangeFragment(LineRange range, IReadOnlyList<string> lines, DetailedLineRangeMapping source)
     {
@@ -111,19 +165,30 @@ internal sealed class LineRangeFragment
         Lines = lines;
         Source = source;
         var counter = 0;
+        Dictionary<char, int>? nonAscii = null;
         for (var i = range.StartLineNumber - 1; i < range.EndLineNumberExclusive - 1; i++)
         {
             var line = lines[i];
-            foreach (var chr in line)
+            for (var j = 0; j < line.Length; j++)
             {
+                var chr = line[j];
                 counter++;
-                _histogram[chr] = _histogram.GetValueOrDefault(chr) + 1;
+                if (chr < 128)
+                {
+                    _asciiHistogram[chr]++;
+                }
+                else
+                {
+                    nonAscii ??= [];
+                    nonAscii[chr] = nonAscii.GetValueOrDefault(chr) + 1;
+                }
             }
 
             counter++;
-            _histogram['\n'] = _histogram.GetValueOrDefault('\n') + 1;
+            _asciiHistogram['\n']++;
         }
 
+        _nonAsciiHistogram = nonAscii;
         _totalCount = counter;
     }
 
@@ -136,16 +201,31 @@ internal sealed class LineRangeFragment
     public double ComputeSimilarity(LineRangeFragment other)
     {
         var sumDifferences = 0;
-        foreach (var (chr, count) in _histogram)
+        var a = _asciiHistogram;
+        var b = other._asciiHistogram;
+        for (var i = 0; i < 128; i++)
         {
-            sumDifferences += Math.Abs(count - other._histogram.GetValueOrDefault(chr));
+            var diff = a[i] - b[i];
+            sumDifferences += diff >= 0 ? diff : -diff;
         }
 
-        foreach (var (chr, count) in other._histogram)
+        if (_nonAsciiHistogram is not null)
         {
-            if (!_histogram.ContainsKey(chr))
+            foreach (var (chr, count) in _nonAsciiHistogram)
             {
-                sumDifferences += count;
+                var otherCount = other._nonAsciiHistogram is not null ? other._nonAsciiHistogram.GetValueOrDefault(chr) : 0;
+                sumDifferences += Math.Abs(count - otherCount);
+            }
+        }
+
+        if (other._nonAsciiHistogram is not null)
+        {
+            foreach (var (chr, count) in other._nonAsciiHistogram)
+            {
+                if (_nonAsciiHistogram is null || !_nonAsciiHistogram.ContainsKey(chr))
+                {
+                    sumDifferences += count;
+                }
             }
         }
 

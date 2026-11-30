@@ -288,14 +288,24 @@ internal partial class ViewModel : IViewModel, IDisposable
 
     public void VisibleLinesStabilized()
     {
+        if (_attachedView is null)
+        {
+            return;
+        }
+
         var modelVisibleRanges = GetModelVisibleRanges();
-        _attachedView?.SetVisibleLines(modelVisibleRanges, true);
+        _attachedView.SetVisibleLines(modelVisibleRanges, true);
     }
 
     private void HandleVisibleLinesChanged()
     {
+        if (_attachedView is null)
+        {
+            return;
+        }
+
         var modelVisibleRanges = GetModelVisibleRanges();
-        _attachedView?.SetVisibleLines(modelVisibleRanges, false);
+        _attachedView.SetVisibleLines(modelVisibleRanges, false);
     }
 
     public void SetHasFocus(bool hasFocus)

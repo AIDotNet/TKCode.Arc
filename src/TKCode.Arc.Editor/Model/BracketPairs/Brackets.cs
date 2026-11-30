@@ -4,6 +4,7 @@
 // Differences: the regular expression is a .NET Regex with ECMAScript (\b is ASCII-based, as in JavaScript) and
 // IgnoreCase; it has no global state (upstream resets lastIndex before each use).
 
+using System.Buffers;
 using System.Text.RegularExpressions;
 using TKCode.Arc.Editor.Languages;
 using static TKCode.Arc.Editor.Model.BracketPairs.LengthHelpers;
@@ -12,19 +13,67 @@ using Token = TKCode.Arc.Editor.Model.BracketPairs.Token;
 namespace TKCode.Arc.Editor.Model.BracketPairs;
 
 /// <summary>The bracket tokens of one language, by their text in lower case.</summary>
-internal sealed class BracketTokens(Dictionary<string, Token> map)
+internal sealed class BracketTokens
 {
     private static readonly Regex s_startsWithWord = new(@"^[\w ]+", RegexOptions.ECMAScript | RegexOptions.CultureInvariant);
     private static readonly Regex s_endsWithWord = new(@"[\w ]+$", RegexOptions.ECMAScript | RegexOptions.CultureInvariant);
 
+    private readonly Dictionary<string, Token> _map;
+    private readonly SearchValues<char>? _singleCharSearchValues;
+    private readonly Token?[]? _singleCharTokens;
     private bool _hasRegExp;
     private Regex? _regExpGlobal;
+
+    public BracketTokens(Dictionary<string, Token> map)
+    {
+        if (ReferenceEquals(map.Comparer, StringComparer.OrdinalIgnoreCase))
+        {
+            _map = map;
+        }
+        else
+        {
+            _map = new Dictionary<string, Token>(map.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, token) in map)
+            {
+                _map[key] = token;
+            }
+        }
+
+        if (_map.Count > 0)
+        {
+            var allSingleNonWordAscii = true;
+            foreach (var key in _map.Keys)
+            {
+                if (key.Length != 1 || key[0] >= 128 || s_startsWithWord.IsMatch(key))
+                {
+                    allSingleNonWordAscii = false;
+                    break;
+                }
+            }
+
+            if (allSingleNonWordAscii)
+            {
+                var chars = new char[_map.Count];
+                var table = new Token?[128];
+                var idx = 0;
+                foreach (var (key, token) in _map)
+                {
+                    var c = key[0];
+                    chars[idx++] = c;
+                    table[c] = token;
+                }
+
+                _singleCharSearchValues = SearchValues.Create(chars);
+                _singleCharTokens = table;
+            }
+        }
+    }
 
     public static BracketTokens CreateFromLanguage(ResolvedLanguageConfiguration configuration, DenseKeyProvider<string> denseKeyProvider)
     {
         int GetId(BracketKindBase bracketInfo) => denseKeyProvider.GetKey($"{bracketInfo.LanguageId}:::{bracketInfo.BracketText}");
 
-        var map = new Dictionary<string, Token>(StringComparer.Ordinal);
+        var map = new Dictionary<string, Token>(StringComparer.OrdinalIgnoreCase);
         foreach (var openingBracket in configuration.BracketsNew.OpeningBrackets)
         {
             var length = ToLength(0, openingBracket.BracketText.Length);
@@ -69,7 +118,7 @@ internal sealed class BracketTokens(Dictionary<string, Token> map)
             return null;
         }
 
-        var keys = map.Keys.ToList();
+        var keys = _map.Keys.ToList();
         keys.Sort(StringComparer.Ordinal);
         keys.Reverse();
         return string.Join("|", keys.Select(PrepareBracketForRegExp));
@@ -91,11 +140,60 @@ internal sealed class BracketTokens(Dictionary<string, Token> map)
         }
     }
 
-    public Token? GetToken(string value) => map.GetValueOrDefault(value.ToLowerInvariant());
+    public Token? GetToken(string value) => _map.GetValueOrDefault(value);
+
+    public Token? GetToken(ReadOnlySpan<char> value)
+    {
+#if NET9_0_OR_GREATER
+        return _map.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(value, out var token) ? token : null;
+#else
+        return _map.GetValueOrDefault(value.ToString());
+#endif
+    }
+
+    /// <summary>
+    /// Finds the first bracket token in <paramref name="span"/> without allocating a <see cref="Match"/> or substring.
+    /// Uses SIMD <see cref="SearchValues{T}"/> when all brackets are single non-word ASCII punctuation characters.
+    /// </summary>
+    public bool TryFindNextBracket(ReadOnlySpan<char> span, out int relativeIndex, out Token? token)
+    {
+        if (_singleCharSearchValues is { } searchValues)
+        {
+            var idx = span.IndexOfAny(searchValues);
+            if (idx >= 0)
+            {
+                relativeIndex = idx;
+                token = _singleCharTokens![span[idx]];
+                return token is not null;
+            }
+
+            relativeIndex = -1;
+            token = null;
+            return false;
+        }
+
+        if (RegExpGlobal is { } regexp)
+        {
+            foreach (var match in regexp.EnumerateMatches(span))
+            {
+                var found = GetToken(span.Slice(match.Index, match.Length));
+                if (found is not null)
+                {
+                    relativeIndex = match.Index;
+                    token = found;
+                    return true;
+                }
+            }
+        }
+
+        relativeIndex = -1;
+        token = null;
+        return false;
+    }
 
     public string? FindClosingTokenText(SmallImmutableSet<int> openingBracketIds)
     {
-        foreach (var (closingText, info) in map)
+        foreach (var (closingText, info) in _map)
         {
             if (info.Kind == TokenKind.ClosingBracket && info.BracketIds.Intersects(openingBracketIds))
             {
@@ -106,7 +204,7 @@ internal sealed class BracketTokens(Dictionary<string, Token> map)
         return null;
     }
 
-    public bool IsEmpty => map.Count == 0;
+    public bool IsEmpty => _map.Count == 0;
 
     private static string PrepareBracketForRegExp(string str)
     {

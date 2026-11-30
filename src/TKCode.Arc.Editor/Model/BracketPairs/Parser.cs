@@ -12,6 +12,7 @@ internal sealed class Parser
     private readonly NodeReader? _oldNodeReader;
     private readonly BeforeEditPositionMapper _positionMapper;
     private readonly bool _createImmutableLists;
+    private readonly Stack<List<AstNode>> _listPool = new(8);
 
     /// <summary>Non incrementally built ASTs are immutable.</summary>
     public static AstNode ParseDocument(ITokenizer tokenizer, IReadOnlyList<TextEditInfo> edits, AstNode? oldNode, bool createImmutableLists)
@@ -49,33 +50,63 @@ internal sealed class Parser
 
     private AstNode? ParseList(SmallImmutableSet<int> openedBracketIds, int level)
     {
-        var items = new List<AstNode>();
+        AstNode? first = null;
+        List<AstNode>? items = null;
 
-        while (true)
+        try
         {
-            var child = TryReadChildFromCache(openedBracketIds);
-
-            if (child is null)
+            while (true)
             {
-                var token = _tokenizer.Peek();
-                if (token is null || (token.Kind == TokenKind.ClosingBracket && token.BracketIds.Intersects(openedBracketIds)))
+                var child = TryReadChildFromCache(openedBracketIds);
+
+                if (child is null)
                 {
-                    break;
+                    var token = _tokenizer.Peek();
+                    if (token is null || (token.Kind == TokenKind.ClosingBracket && token.BracketIds.Intersects(openedBracketIds)))
+                    {
+                        break;
+                    }
+
+                    child = ParseChild(openedBracketIds, level + 1);
                 }
 
-                child = ParseChild(openedBracketIds, level + 1);
+                if (child is ListAstNode { ChildrenLength: 0 })
+                {
+                    continue;
+                }
+
+                if (items is not null)
+                {
+                    items.Add(child);
+                }
+                else if (first is null)
+                {
+                    first = child;
+                }
+                else
+                {
+                    items = _listPool.Count > 0 ? _listPool.Pop() : [];
+                    items.Add(first);
+                    items.Add(child);
+                }
             }
 
-            if (child is ListAstNode { ChildrenLength: 0 })
+            if (items is null)
             {
-                continue;
+                return first;
             }
 
-            items.Add(child);
+            // When there is no oldNodeReader, all items are created from scratch and must have the same height.
+            return _oldNodeReader is not null ? Concat23Trees.Concat(items) : Concat23Trees.ConcatOfSameHeight(items, _createImmutableLists);
         }
-
-        // When there is no oldNodeReader, all items are created from scratch and must have the same height.
-        return _oldNodeReader is not null ? Concat23Trees.Concat(items) : Concat23Trees.ConcatOfSameHeight(items, _createImmutableLists);
+        finally
+        {
+            if (items is not null)
+            {
+                items.Clear();
+                _listPool.Push(items);
+            }
+        }
     }
 
     private AstNode? TryReadChildFromCache(SmallImmutableSet<int> openedBracketIds)

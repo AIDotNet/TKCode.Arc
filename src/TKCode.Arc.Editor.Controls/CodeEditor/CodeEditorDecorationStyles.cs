@@ -226,7 +226,7 @@ internal sealed record CodeEditorDecorationStyle
 /// </summary>
 internal sealed class CodeEditorDecorationStyles
 {
-    private readonly Dictionary<string, List<(object Token, CodeEditorDecorationStyle Style)>> _styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<(object Token, CodeEditorDecorationStyle Style, CodeEditorDecorationStyle[] Single)>> _styles = new(StringComparer.Ordinal);
 
     public CodeEditorDecorationStyles()
     {
@@ -253,7 +253,7 @@ internal sealed class CodeEditorDecorationStyles
             _styles[className] = list;
         }
 
-        list.Add((token, style));
+        list.Add((token, style, [style]));
         Changed?.Invoke();
         return RegistrationDisposable.ToDisposable(() =>
         {
@@ -285,9 +285,9 @@ internal sealed class CodeEditorDecorationStyles
             return [];
         }
 
-        if (Get(className) is { } style)
+        if (_styles.TryGetValue(className, out var list) && list.Count > 0)
         {
-            return [style];
+            return list[^1].Single;
         }
 
         if (!className.Contains(' '))

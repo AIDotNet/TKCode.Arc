@@ -216,19 +216,25 @@ internal sealed class TextSnapshot
             return new RawLine(first.Buffer, first.BufferStart + startInPiece, first.BufferStart + end - _pieceStarts[p]);
         }
 
-        var result = new char[end - start];
-        var written = 0;
-        while (written < result.Length)
+        var length = end - start;
+        var text = string.Create(length, (Pieces: _pieces, StartPiece: p, StartInPiece: startInPiece), static (dest, state) =>
         {
-            ref readonly var piece = ref _pieces[p];
-            var count = Math.Min(piece.Length - startInPiece, result.Length - written);
-            piece.Buffer.GetSpan(piece.BufferStart + startInPiece, count).CopyTo(result.AsSpan(written));
-            written += count;
-            startInPiece = 0;
-            p++;
-        }
+            var pieces = state.Pieces;
+            var pieceIndex = state.StartPiece;
+            var offsetInPiece = state.StartInPiece;
+            var written = 0;
+            while (written < dest.Length)
+            {
+                ref readonly var piece = ref pieces[pieceIndex];
+                var count = Math.Min(piece.Length - offsetInPiece, dest.Length - written);
+                piece.Buffer.GetSpan(piece.BufferStart + offsetInPiece, count).CopyTo(dest.Slice(written));
+                written += count;
+                offsetInPiece = 0;
+                pieceIndex++;
+            }
+        });
 
-        return new RawLine(new string(result));
+        return new RawLine(text);
     }
 
     private int FindPieceAtOffsetFrom(int offset, int hint)

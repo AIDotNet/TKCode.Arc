@@ -17,16 +17,33 @@ internal sealed partial class CodeEditorView
 
     private void RenderIndentGuides(DrawingContext context, int startLine, int endLine, TextPosition primaryPosition)
     {
-        if (IndentGuideBrush is not { } brush)
+        if (IndentGuideBrush is not { } brush || _editor is not { ShowIndentGuides: true } || _viewModel is not { } viewModel || endLine < startLine)
         {
             return;
         }
 
         var activeBrush = ActiveIndentGuideBrush ?? brush;
         var width = Math.Max(1, IndentGuideWidth);
-        foreach (var guide in GetIndentGuides(startLine, endLine, primaryPosition))
+        var indents = viewModel.GetLinesIndentGuides(startLine, endLine);
+        var active = viewModel.GetActiveIndentGuide(primaryPosition.LineNumber, startLine, endLine);
+        var indentSize = _editor.Model.GetOptions().IndentSize;
+        var left = GutterWidth - ScrollLeft;
+        for (var line = startLine; line <= endLine; line++)
         {
-            context.FillRectangle(guide.IsActive ? activeBrush : brush, new Rect(Math.Round(guide.X), GetY(guide.LineNumber), width, _lineHeight));
+            var indent = indents[line - startLine];
+            if (indent <= 0)
+            {
+                continue;
+            }
+
+            var y = GetY(line);
+            for (var indentLvl = 1; indentLvl <= indent; indentLvl++)
+            {
+                var visibleColumn = ((indentLvl - 1) * indentSize) + 1;
+                var x = left + ((visibleColumn - 1) * _charWidth);
+                var isActive = active.StartLineNumber <= line && line <= active.EndLineNumber && indentLvl == active.Indent;
+                context.FillRectangle(isActive ? activeBrush : brush, new Rect(Math.Round(x), y, width, _lineHeight));
+            }
         }
     }
 

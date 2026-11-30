@@ -65,8 +65,9 @@ internal sealed partial class PieceTreeBase
             return end.Line - start.Line;
         }
 
-        var lineStarts = _buffers[bufferIndex].LineStarts;
-        if (end.Line == lineStarts.Length - 1)
+        var buffer = _buffers[bufferIndex];
+        var lineStarts = buffer.LineStarts;
+        if (end.Line == buffer.LineStartsCount - 1)
         {
             // it means, there is no \n after end, otherwise, there will be one more lineStart.
             return end.Line - start.Line;
@@ -84,7 +85,6 @@ internal sealed partial class PieceTreeBase
         // character at endOffset is \n, so we check the character before first
         // if character at endOffset is \r, end.column is 0 and we can't get here.
         var previousCharOffset = endOffset - 1; // end.column > 0 so it's okay.
-        var buffer = _buffers[bufferIndex];
 
         if (buffer.CharCodeAt(previousCharOffset) == 13)
         {

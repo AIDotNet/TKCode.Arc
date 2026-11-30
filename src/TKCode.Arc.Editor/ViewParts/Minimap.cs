@@ -499,24 +499,63 @@ internal sealed class Minimap : ViewEventHandler
         }
 
         _renderDecorations = false;
-        var selections = GetSelections().Select(s => s.Range).ToList();
-        selections.Sort(TextRange.CompareRangesUsingStarts);
-
-        var decorations = GetMinimapDecorationsInViewport(layout.StartLineNumber, layout.EndLineNumber);
-        // a stable sort, as upstream's Array.prototype.sort
-        decorations = [.. decorations.OrderBy(d => d.Options.ZIndex)];
-
         var canvasInnerWidth = Options.CanvasInnerWidth;
         var canvasInnerHeight = Options.CanvasInnerHeight;
-        var minimapLineHeight = Options.MinimapLineHeight;
-        var minimapCharWidth = Options.MinimapCharWidth;
-        var tabSize = _viewModel.Model.GetOptions().TabSize;
         if (canvasInnerWidth == 0 || canvasInnerHeight == 0)
         {
             _decorations = [];
             return true;
         }
 
+        var rawSelections = GetSelections();
+        List<TextRange>? selections = null;
+        if (Options.SelectionColor is { A: > 0 } && rawSelections.Count > 0)
+        {
+            for (var i = 0; i < rawSelections.Count; i++)
+            {
+                var range = rawSelections[i].Range;
+                if (layout.IntersectWithViewport(range) is not null)
+                {
+                    (selections ??= new List<TextRange>(rawSelections.Count)).Add(range);
+                }
+            }
+
+            if (selections is { Count: > 1 })
+            {
+                selections.Sort(TextRange.CompareRangesUsingStarts);
+            }
+        }
+
+        var decorations = GetMinimapDecorationsInViewport(layout.StartLineNumber, layout.EndLineNumber);
+        if (selections is null && decorations.Count == 0)
+        {
+            _decorations = [];
+            return true;
+        }
+
+        if (decorations.Count > 1)
+        {
+            var firstZ = decorations[0].Options.ZIndex;
+            var needsSort = false;
+            for (var i = 1; i < decorations.Count; i++)
+            {
+                if (decorations[i].Options.ZIndex != firstZ)
+                {
+                    needsSort = true;
+                    break;
+                }
+            }
+
+            if (needsSort)
+            {
+                // a stable sort, as upstream's Array.prototype.sort
+                decorations = [.. decorations.OrderBy(static d => d.Options.ZIndex)];
+            }
+        }
+
+        var minimapLineHeight = Options.MinimapLineHeight;
+        var minimapCharWidth = Options.MinimapCharWidth;
+        var tabSize = _viewModel.Model.GetOptions().TabSize;
         var frame = new List<MinimapRect>();
 
         // We first need to render line highlights and then render decorations on top of those.
@@ -525,12 +564,51 @@ internal sealed class Minimap : ViewEventHandler
         // is given to the selection.
 
         var highlightedLines = new ContiguousLineMap<bool>(layout.StartLineNumber, layout.EndLineNumber, false);
-        RenderSelectionLineHighlights(frame, selections, highlightedLines, layout, minimapLineHeight, canvasInnerWidth);
-        RenderDecorationsLineHighlights(frame, decorations, highlightedLines, layout, minimapLineHeight, canvasInnerWidth);
+        if (selections is not null)
+        {
+            RenderSelectionLineHighlights(frame, selections, highlightedLines, layout, minimapLineHeight, canvasInnerWidth);
+        }
 
-        var lineOffsetMap = new ContiguousLineMap<double[]?>(layout.StartLineNumber, layout.EndLineNumber, null);
-        RenderSelectionsHighlights(frame, selections, lineOffsetMap, layout, minimapLineHeight, tabSize, minimapCharWidth, canvasInnerWidth);
-        RenderDecorationsHighlights(frame, decorations, lineOffsetMap, layout, minimapLineHeight, tabSize, minimapCharWidth, canvasInnerWidth);
+        if (decorations.Count > 0)
+        {
+            RenderDecorationsLineHighlights(frame, decorations, highlightedLines, layout, minimapLineHeight, canvasInnerWidth);
+        }
+
+        var needsLineOffsetMap = false;
+        if (selections is not null)
+        {
+            for (var i = 0; i < selections.Count; i++)
+            {
+                if (!selections[i].IsEmpty)
+                {
+                    needsLineOffsetMap = true;
+                    break;
+                }
+            }
+        }
+
+        if (!needsLineOffsetMap)
+        {
+            for (var i = 0; i < decorations.Count; i++)
+            {
+                if (decorations[i].Options.Minimap is { Position: MinimapPosition.Inline })
+                {
+                    needsLineOffsetMap = true;
+                    break;
+                }
+            }
+        }
+
+        var lineOffsetMap = needsLineOffsetMap ? new ContiguousLineMap<double[]?>(layout.StartLineNumber, layout.EndLineNumber, null) : null;
+        if (selections is not null && lineOffsetMap is not null)
+        {
+            RenderSelectionsHighlights(frame, selections, lineOffsetMap, layout, minimapLineHeight, tabSize, minimapCharWidth, canvasInnerWidth);
+        }
+
+        if (decorations.Count > 0)
+        {
+            RenderDecorationsHighlights(frame, decorations, lineOffsetMap, layout, minimapLineHeight, tabSize, minimapCharWidth, canvasInnerWidth);
+        }
 
         _decorations = frame;
         return true;
@@ -664,7 +742,7 @@ internal sealed class Minimap : ViewEventHandler
         }
     }
 
-    private void RenderDecorationsHighlights(List<MinimapRect> frame, List<ViewModelDecoration> decorations, ContiguousLineMap<double[]?> lineOffsetMap, MinimapLayout layout, double minimapLineHeight, int tabSize, int characterWidth, int canvasInnerWidth)
+    private void RenderDecorationsHighlights(List<MinimapRect> frame, List<ViewModelDecoration> decorations, ContiguousLineMap<double[]?>? lineOffsetMap, MinimapLayout layout, double minimapLineHeight, int tabSize, int characterWidth, int canvasInnerWidth)
     {
         // Loop forwards to hit first decorations with lower `zIndex`
         foreach (var decoration in decorations)
@@ -691,7 +769,7 @@ internal sealed class Minimap : ViewEventHandler
                 switch (minimapOptions.Position)
                 {
                     case MinimapPosition.Inline:
-                        RenderDecorationOnLine(frame, lineOffsetMap, decoration.Range, decorationColor, layout, line, minimapLineHeight, minimapLineHeight, tabSize, characterWidth, canvasInnerWidth);
+                        RenderDecorationOnLine(frame, lineOffsetMap!, decoration.Range, decorationColor, layout, line, minimapLineHeight, minimapLineHeight, tabSize, characterWidth, canvasInnerWidth);
                         continue;
 
                     case MinimapPosition.Gutter:
@@ -818,8 +896,18 @@ internal sealed class Minimap : ViewEventHandler
         // Render untouched lines by using last rendered data.
         var (renderedDirtyY1, renderedDirtyY2, needed) = RenderUntouchedLines(imageData, layout.TopPaddingLineCount, startLineNumber, endLineNumber, minimapLineHeight, _lastRenderData);
 
+        var anyNeeded = false;
+        for (var i = 0; i < needed.Length; i++)
+        {
+            if (needed[i])
+            {
+                anyNeeded = true;
+                break;
+            }
+        }
+
         // Fetch rendering info from view model for rest of lines that need rendering.
-        var lineInfo = GetMinimapLinesRenderingData(startLineNumber, endLineNumber, needed);
+        var lineInfo = anyNeeded ? GetMinimapLinesRenderingData(startLineNumber, endLineNumber, needed) : null;
         var tabSize = _viewModel.Model.GetOptions().TabSize;
         var defaultBackground = Options.DefaultBackgroundColor;
         var background = Options.BackgroundColor;
@@ -848,7 +936,7 @@ internal sealed class Minimap : ViewEventHandler
         {
             if (needed[lineIndex])
             {
-                RenderLine(imageData, renderBackground, background.A, useLighterFont, renderMinimap, minimapCharWidth, tokensColorTracker, foregroundAlpha, charRenderer, dy, innerLinePadding, tabSize, lineInfo[lineIndex]!, fontScale, minimapLineHeight);
+                RenderLine(imageData, renderBackground, background.A, useLighterFont, renderMinimap, minimapCharWidth, tokensColorTracker, foregroundAlpha, charRenderer, dy, innerLinePadding, tabSize, lineInfo![lineIndex]!, fontScale, minimapLineHeight);
             }
 
             renderedLines.Add(new MinimapLine(dy));

@@ -40,6 +40,26 @@ internal sealed partial class CodeEditorView
 
         var styles = editor.DecorationStyles;
         var visibleRange = new TextRange(startLine, 1, endLine, viewModel.GetLineMaxColumn(endLine));
+
+        // Most frames have no ::before / ::after content decorations: check viewport decorations once before
+        // requesting rendering data for every visible line.
+        var anyContentDecoration = false;
+        var viewportDecorations = viewModel.GetDecorationsInViewport(visibleRange);
+        for (var i = 0; i < viewportDecorations.Count; i++)
+        {
+            var options = viewportDecorations[i].Options;
+            if (HasContentStyle(styles, options.BeforeContentClassName) || HasContentStyle(styles, options.AfterContentClassName))
+            {
+                anyContentDecoration = true;
+                break;
+            }
+        }
+
+        if (!anyContentDecoration)
+        {
+            return result;
+        }
+
         for (var line = startLine; line <= endLine; line++)
         {
             var data = viewModel.GetViewportViewLineRenderingData(visibleRange, line);
@@ -91,6 +111,20 @@ internal sealed partial class CodeEditorView
         }
 
         return result;
+
+        static bool HasContentStyle(CodeEditorDecorationStyles all, string? className)
+        {
+            var list = all.GetAll(className);
+            for (var j = 0; j < list.Count; j++)
+            {
+                if (!string.IsNullOrEmpty(list[j].ContentText))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     private double MeasureContentText(string text)

@@ -11,5 +11,6 @@
     <ItemGroup>
         <PackageReference Include="BenchmarkDotNet" />
         <ProjectReference Include="../../../src/TKCode.Arc.Editor/TKCode.Arc.Editor.csproj" />
+        <ProjectReference Include="../../../src/TKCode.Arc.Editor.Lsp/TKCode.Arc.Editor.Lsp.csproj" />
     </ItemGroup>
 </Project>

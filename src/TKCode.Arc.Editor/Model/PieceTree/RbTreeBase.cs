@@ -117,7 +117,7 @@ internal static class RbTreeBase
 {
     internal static TreeNode CreateSentinel()
     {
-        var sentinel = new TreeNode(null!, NodeColor.Black, null!);
+        var sentinel = new TreeNode(default, NodeColor.Black, null!);
         sentinel.InitializeAsSentinel();
         return sentinel;
     }
@@ -173,8 +173,8 @@ internal static class RbTreeBase
         var y = x.Right;
 
         // fix size_left
-        y.SizeLeft += x.SizeLeft + (x.Piece is not null ? x.Piece.Length : 0);
-        y.LfLeft += x.LfLeft + (x.Piece is not null ? x.Piece.LineFeedCnt : 0);
+        y.SizeLeft += x.SizeLeft + x.Piece.Length;
+        y.LfLeft += x.LfLeft + x.Piece.LineFeedCnt;
         x.Right = y.Left;
 
         if (y.Left != sentinel)
@@ -213,8 +213,8 @@ internal static class RbTreeBase
         x.Parent = y.Parent;
 
         // fix size_left
-        y.SizeLeft -= x.SizeLeft + (x.Piece is not null ? x.Piece.Length : 0);
-        y.LfLeft -= x.LfLeft + (x.Piece is not null ? x.Piece.LineFeedCnt : 0);
+        y.SizeLeft -= x.SizeLeft + x.Piece.Length;
+        y.LfLeft -= x.LfLeft + x.Piece.LineFeedCnt;
 
         if (y.Parent == sentinel)
         {

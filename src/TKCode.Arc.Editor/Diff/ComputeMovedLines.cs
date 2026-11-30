@@ -132,15 +132,17 @@ internal static class ComputeMovedLines
 
         DiffArrays.StableSort(changes, (a, b) => a.Modified.StartLineNumber.CompareTo(b.Modified.StartLineNumber));
 
+        var lastMappings = new List<PossibleMapping>();
+        var nextMappings = new List<PossibleMapping>();
         foreach (var change in changes)
         {
-            var lastMappings = new List<PossibleMapping>();
+            lastMappings.Clear();
             for (var i = change.Modified.StartLineNumber; i < change.Modified.EndLineNumberExclusive - 2; i++)
             {
                 var key = (hashedModifiedLines[i - 1], hashedModifiedLines[i + 1 - 1], hashedModifiedLines[i + 2 - 1]);
                 var currentModifiedRange = new LineRange(i, i + 3);
 
-                var nextMappings = new List<PossibleMapping>();
+                nextMappings.Clear();
                 if (original3LineHashes.TryGetValue(key, out var ranges))
                 {
                     foreach (var range in ranges)
@@ -171,7 +173,7 @@ internal static class ComputeMovedLines
                     }
                 }
 
-                lastMappings = nextMappings;
+                (lastMappings, nextMappings) = (nextMappings, lastMappings);
             }
 
             if (!timeout.IsValid())
@@ -296,7 +298,7 @@ internal static class ComputeMovedLines
 
     private static bool AreLinesSimilar(string line1, string line2, ITimeout timeout)
     {
-        if (DiffUtils.JsTrim(line1) == DiffUtils.JsTrim(line2))
+        if (DiffUtils.JsTrimSpan(line1.AsSpan()).SequenceEqual(DiffUtils.JsTrimSpan(line2.AsSpan())))
         {
             return true;
         }

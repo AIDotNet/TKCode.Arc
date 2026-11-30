@@ -128,8 +128,8 @@ internal static class StickyIndentRanges
 
         for (var line = model.GetLineCount(); line > 0; line--)
         {
-            var lineContent = model.GetLineContent(line);
-            var indent = TextModelUtils.ComputeIndentLevel(lineContent, tabSize);
+            var lineSpan = model.GetLineContentSpan(line);
+            var indent = TextModelUtils.ComputeIndentLevel(lineSpan, tabSize);
             var previous = previousRegions[^1];
             if (indent == -1)
             {
@@ -148,23 +148,26 @@ internal static class StickyIndentRanges
             var isEndMatch = false;
             if (pattern is not null)
             {
-                var m = pattern.Match(lineContent);
-                if (m.Success)
+                if (pattern.IsMatch(lineSpan))
                 {
-                    isStartMatch = m.Groups[1].Success;
-                    isEndMatch = !isStartMatch;
+                    var m = pattern.Match(model.GetLineContent(line));
+                    if (m.Success)
+                    {
+                        isStartMatch = m.Groups[1].Success;
+                        isEndMatch = !isStartMatch;
+                    }
                 }
             }
             else
             {
                 if (startPattern is not null)
                 {
-                    isStartMatch = startPattern.IsMatch(lineContent);
+                    isStartMatch = startPattern.IsMatch(lineSpan);
                 }
 
                 if (!isStartMatch && endPattern is not null)
                 {
-                    isEndMatch = endPattern.IsMatch(lineContent);
+                    isEndMatch = endPattern.IsMatch(lineSpan);
                 }
             }
 
@@ -313,8 +316,7 @@ internal static class StickyIndentRanges
             for (var i = length - 1; i >= 0; i--)
             {
                 var startIndex = _startIndexes[i];
-                var lineContent = model.GetLineContent(startIndex);
-                var indent = TextModelUtils.ComputeIndentLevel(lineContent, tabSize);
+                var indent = TextModelUtils.ComputeIndentLevel(model.GetLineContentSpan(startIndex), tabSize);
                 if (indent < maxIndent || (indent == maxIndent && entries++ < limit))
                 {
                     limitedStarts.Add(startIndex);

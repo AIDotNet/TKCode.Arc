@@ -33,7 +33,7 @@ internal enum ViewEventType
 }
 
 /// <summary>An event the view model sends to the view.</summary>
-internal abstract class ViewEvent
+internal closed class ViewEvent
 {
     public abstract ViewEventType Type { get; }
 }

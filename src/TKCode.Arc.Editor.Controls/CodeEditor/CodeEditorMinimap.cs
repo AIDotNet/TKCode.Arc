@@ -34,6 +34,7 @@ internal sealed class CodeEditorMinimap : Control, ICustomHitTest
     private static readonly Cursor s_arrowCursor = new(StandardCursorType.Arrow);
 
     private readonly CodeEditorView _view;
+    private readonly Dictionary<uint, Avalonia.Media.Immutable.ImmutableSolidColorBrush> _decorationBrushes = [];
     private WriteableBitmap? _bitmap;
     private MinimapFrame? _frame;
     private bool _isPointerOver;
@@ -83,7 +84,27 @@ internal sealed class CodeEditorMinimap : Control, ICustomHitTest
     {
         _frame = null;
         _drag = null;
+        if (_view.MinimapPart is null)
+        {
+            ReleaseBitmap();
+        }
+
         InvalidateVisual();
+    }
+
+    /// <summary>Releases the unmanaged bitmap when detached from the visual tree or hidden; recreated lazily on next paint.</summary>
+    internal void ReleaseBitmap()
+    {
+        _bitmap?.Dispose();
+        _bitmap = null;
+        _frame = null;
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ReleaseBitmap();
     }
 
     /// <inheritdoc />
@@ -137,7 +158,13 @@ internal sealed class CodeEditorMinimap : Control, ICustomHitTest
             {
                 foreach (var rect in _frame.Decorations)
                 {
-                    var brush = new SolidColorBrush(Color.FromArgb(rect.Color.A, rect.Color.R, rect.Color.G, rect.Color.B));
+                    var key = ((uint)rect.Color.A << 24) | ((uint)rect.Color.R << 16) | ((uint)rect.Color.G << 8) | rect.Color.B;
+                    if (!_decorationBrushes.TryGetValue(key, out var brush))
+                    {
+                        brush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromArgb(rect.Color.A, rect.Color.R, rect.Color.G, rect.Color.B));
+                        _decorationBrushes[key] = brush;
+                    }
+
                     context.FillRectangle(brush, new Rect(canvas.X + (rect.X * scaleX), rect.Y * scaleY, rect.Width * scaleX, rect.Height * scaleY));
                 }
             }

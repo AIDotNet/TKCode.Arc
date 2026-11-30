@@ -58,6 +58,9 @@ internal sealed class CodeEditorLineColors : IEquatable<CodeEditorLineColors>
         return Count > 0 ? GetForeground(Count - 1) : (int)ColorId.DefaultForeground;
     }
 
+    [ThreadStatic]
+    private static List<int>? t_scratch;
+
     /// <summary>
     /// The colors of a view line's tokens, with <paramref name="overrides"/> (ranges of the line content in other colors,
     /// such as colorized brackets and inline decorations; sorted by start, not overlapping) drawn over them; null when the whole line is one
@@ -67,7 +70,13 @@ internal sealed class CodeEditorLineColors : IEquatable<CodeEditorLineColors>
     public static CodeEditorLineColors? From(IViewLineTokens tokens, IReadOnlyList<ColorOverride>? overrides = null)
     {
         var count = tokens.GetCount();
-        var data = new List<int>(count * 2);
+        var data = t_scratch ??= new List<int>(64);
+        data.Clear();
+        var required = count * 2;
+        if (data.Capacity < required)
+        {
+            data.Capacity = required;
+        }
         var overrideIndex = 0;
         var start = 0;
         for (var i = 0; i < count; i++)

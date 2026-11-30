@@ -49,6 +49,7 @@ internal static class CodeActionService
         var providers = GetCodeActionProviders(registry, model, excludeNotebookCodeActions ? notebookFilter : filter);
 
         var lists = new List<CodeActionList>();
+        var listsGate = new SyncLock();
         void OnRegistryChanged(int _)
         {
             var newProviders = registry.All(model);
@@ -77,7 +78,7 @@ internal static class CodeActionService
                         return [];
                     }
 
-                    lock (lists)
+                    lock (listsGate)
                     {
                         lists.Add(provided);
                     }

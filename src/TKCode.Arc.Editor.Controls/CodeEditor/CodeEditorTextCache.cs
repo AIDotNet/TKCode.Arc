@@ -122,6 +122,8 @@ internal sealed class CodeEditorTextCache
 
     private Dictionary<LineKey, CodeEditorShapedLine> _current = new();
     private Dictionary<LineKey, CodeEditorShapedLine> _previous = new();
+    private Dictionary<int, CodeEditorShapedLine>? _currentNumbers;
+    private Dictionary<int, CodeEditorShapedLine>? _previousNumbers;
 
     internal CodeEditorTextCache(CodeEditorTextMetrics metrics)
     {
@@ -136,7 +138,7 @@ internal sealed class CodeEditorTextCache
     /// <summary>How many glyph runs and text layouts were built.</summary>
     internal int PiecesShaped { get; set; }
 
-    internal int Count => _current.Count + _previous.Count;
+    internal int Count => _current.Count + _previous.Count + (_currentNumbers?.Count ?? 0) + (_previousNumbers?.Count ?? 0);
 
     /// <summary>Drops every line and shapes with new metrics from now on.</summary>
     internal void Reset(CodeEditorTextMetrics metrics)
@@ -159,6 +161,26 @@ internal sealed class CodeEditorTextCache
 
         _current.Clear();
         _previous.Clear();
+
+        if (_currentNumbers is not null)
+        {
+            foreach (var line in _currentNumbers.Values)
+            {
+                line.Dispose();
+            }
+
+            _currentNumbers.Clear();
+        }
+
+        if (_previousNumbers is not null)
+        {
+            foreach (var line in _previousNumbers.Values)
+            {
+                line.Dispose();
+            }
+
+            _previousNumbers.Clear();
+        }
     }
 
     /// <summary>The brushes of the token colors by color id (the color map); null when there are none.</summary>
@@ -193,6 +215,27 @@ internal sealed class CodeEditorTextCache
         return line;
     }
 
+    /// <summary>Zero-allocation lookup for gutter line numbers keyed directly by integer.</summary>
+    internal CodeEditorShapedLine GetLineNumber(int lineNumber)
+    {
+        _currentNumbers ??= new Dictionary<int, CodeEditorShapedLine>(128);
+        _previousNumbers ??= new Dictionary<int, CodeEditorShapedLine>(128);
+
+        if (_currentNumbers.TryGetValue(lineNumber, out var line))
+        {
+            return line;
+        }
+
+        if (!_previousNumbers.Remove(lineNumber, out line))
+        {
+            line = new CodeEditorShapedLine(this, lineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture), 1);
+            LinesCreated++;
+        }
+
+        _currentNumbers[lineNumber] = line;
+        return line;
+    }
+
     /// <summary>
     /// Ends a frame that drew <paramref name="drawnLines"/> lines: when the cache is full, the lines not used since the
     /// last time it was full are dropped.
@@ -211,6 +254,17 @@ internal sealed class CodeEditorTextCache
 
         _previous.Clear();
         (_previous, _current) = (_current, _previous);
+
+        if (_previousNumbers is not null && _currentNumbers is not null)
+        {
+            foreach (var line in _previousNumbers.Values)
+            {
+                line.Dispose();
+            }
+
+            _previousNumbers.Clear();
+            (_previousNumbers, _currentNumbers) = (_currentNumbers, _previousNumbers);
+        }
     }
 
     private readonly record struct LineKey(string Content, int TabSize, CodeEditorLineColors? Colors);

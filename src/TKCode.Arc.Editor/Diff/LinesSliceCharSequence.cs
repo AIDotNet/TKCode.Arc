@@ -9,10 +9,10 @@ namespace TKCode.Arc.Editor.Diff;
 /// <summary>A range of lines as a sequence of characters (\n between lines), optionally without leading and trailing whitespace.</summary>
 internal sealed class LinesSliceCharSequence : ISequence
 {
-    private readonly List<int> _elements = [];
-    private readonly List<int> _firstElementOffsetByLineIdx = [];
-    private readonly List<int> _lineStartOffsets = [];
-    private readonly List<int> _trimmedWsLengthsByLineIdx = [];
+    private readonly List<int> _elements;
+    private readonly List<int> _firstElementOffsetByLineIdx;
+    private readonly List<int> _lineStartOffsets;
+    private readonly List<int> _trimmedWsLengthsByLineIdx;
     private readonly TextRange _range;
 
     public LinesSliceCharSequence(IReadOnlyList<string> lines, TextRange range, bool considerWhitespaceChanges)
@@ -21,15 +21,27 @@ internal sealed class LinesSliceCharSequence : ISequence
         _range = range;
         ConsiderWhitespaceChanges = considerWhitespaceChanges;
 
+        var lineCount = Math.Max(1, range.EndLineNumber - range.StartLineNumber + 1);
+        _firstElementOffsetByLineIdx = [with(capacity: lineCount)];
+        _lineStartOffsets = [with(capacity: lineCount)];
+        _trimmedWsLengthsByLineIdx = [with(capacity: lineCount)];
+        var estimatedChars = 0;
+        for (var ln = range.StartLineNumber; ln <= range.EndLineNumber; ln++)
+        {
+            estimatedChars += lines[ln - 1].Length + 1;
+        }
+
+        _elements = [with(capacity: estimatedChars)];
+
         _firstElementOffsetByLineIdx.Add(0);
         for (var lineNumber = range.StartLineNumber; lineNumber <= range.EndLineNumber; lineNumber++)
         {
-            var line = lines[lineNumber - 1];
+            var lineSpan = lines[lineNumber - 1].AsSpan();
             var lineStartOffset = 0;
             if (lineNumber == range.StartLineNumber && range.StartColumn > 1)
             {
                 lineStartOffset = range.StartColumn - 1;
-                line = lineStartOffset >= line.Length ? string.Empty : line.Substring(lineStartOffset);
+                lineSpan = lineStartOffset >= lineSpan.Length ? [] : lineSpan[lineStartOffset..];
             }
 
             _lineStartOffsets.Add(lineStartOffset);
@@ -37,19 +49,19 @@ internal sealed class LinesSliceCharSequence : ISequence
             var trimmedWsLength = 0;
             if (!considerWhitespaceChanges)
             {
-                var trimmedStartLine = DiffUtils.JsTrimStart(line);
-                trimmedWsLength = line.Length - trimmedStartLine.Length;
-                line = DiffUtils.JsTrimEnd(trimmedStartLine);
+                var trimmedStart = DiffUtils.JsTrimStartSpan(lineSpan);
+                trimmedWsLength = lineSpan.Length - trimmedStart.Length;
+                lineSpan = DiffUtils.JsTrimEndSpan(trimmedStart);
             }
 
             _trimmedWsLengthsByLineIdx.Add(trimmedWsLength);
 
             var lineLength = lineNumber == range.EndLineNumber
-                ? Math.Min((int)Math.Min((long)range.EndColumn - 1 - lineStartOffset - trimmedWsLength, int.MaxValue), line.Length)
-                : line.Length;
+                ? Math.Min((int)Math.Min((long)range.EndColumn - 1 - lineStartOffset - trimmedWsLength, int.MaxValue), lineSpan.Length)
+                : lineSpan.Length;
             for (var i = 0; i < lineLength; i++)
             {
-                _elements.Add(line[i]);
+                _elements.Add(lineSpan[i]);
             }
 
             if (lineNumber < range.EndLineNumber)

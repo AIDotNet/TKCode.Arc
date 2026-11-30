@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using Avalonia;
 using Avalonia.Media;
@@ -35,13 +36,18 @@ namespace TKCode.Arc;
 /// </summary>
 internal sealed class CodeEditorShapedLine : IDisposable
 {
+    private static readonly SearchValues<char> s_fastPathChars = SearchValues.Create(
+        "\t !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~");
+
+    private static readonly TextDecorationCollection s_underlineAndStrikethrough =
+        [.. TextDecorations.Underline, .. TextDecorations.Strikethrough];
+
     private readonly CodeEditorTextCache _cache;
     private readonly CodeEditorTextMetrics _metrics;
     private readonly int _contentLength;
 
     // the expanded offset of each content offset (0..content.Length); null when they are equal (no tabs)
     private readonly int[]? _offsetToIndex;
-    private readonly ushort[]? _glyphs;
     private readonly Piece[] _pieces;
     private readonly CodeEditorLineColors? _colors;
 
@@ -55,12 +61,6 @@ internal sealed class CodeEditorShapedLine : IDisposable
         if (IsFastPath)
         {
             (Text, _offsetToIndex) = ExpandAsciiTabs(content, tabSize);
-            _glyphs = new ushort[Text.Length];
-            for (var i = 0; i < Text.Length; i++)
-            {
-                _glyphs[i] = _metrics.GetAsciiGlyph(Text[i]);
-            }
-
             _pieces = CreateGridPieces(Text.Length, _metrics.CharWidth);
         }
         else
@@ -252,68 +252,55 @@ internal sealed class CodeEditorShapedLine : IDisposable
         }
 
         piece.IsShaped = true;
-        var runs = new List<(GlyphRun, int)>();
-        foreach (var (start, end, colorId) in GetColorSegments(piece.Start, piece.Start + piece.Length))
+        var runs = new List<(GlyphRun, int)>(_colors is null ? 1 : Math.Min(_colors.Count, 16));
+        var pieceEnd = piece.Start + piece.Length;
+        if (_colors is null)
         {
-            var hasInk = false;
-            for (var i = start; i < end; i++)
+            TryAddGlyphRun(runs, piece.Start, piece.Start, pieceEnd, -1);
+        }
+        else
+        {
+            var segmentStart = 0;
+            for (var seg = 0; seg < _colors.Count && segmentStart < pieceEnd; seg++)
             {
-                if (Text[i] != ' ')
+                var segmentEnd = seg == _colors.Count - 1 ? Text.Length : ToIndex(Math.Clamp(_colors.GetEndOffset(seg), 0, _contentLength));
+                var start = Math.Max(segmentStart, piece.Start);
+                var end = Math.Min(segmentEnd, pieceEnd);
+                if (start < end)
                 {
-                    hasInk = true;
-                    break;
+                    TryAddGlyphRun(runs, piece.Start, start, end, _colors.GetForeground(seg));
                 }
-            }
 
-            if (!hasInk)
-            {
-                continue;
+                segmentStart = segmentEnd;
             }
-
-            var infos = new GlyphInfo[end - start];
-            for (var i = 0; i < infos.Length; i++)
-            {
-                infos[i] = new GlyphInfo(_glyphs![start + i], i, _metrics.CharWidth);
-            }
-
-            runs.Add((new GlyphRun(
-                _metrics.GlyphTypeface!,
-                _metrics.FontSize,
-                Text.AsMemory(start, end - start),
-                infos,
-                new Point((start - piece.Start) * _metrics.CharWidth, _metrics.Baseline)), colorId));
-            _cache.PiecesShaped++;
         }
 
         piece.Runs = runs;
         return runs;
     }
 
-    /// <summary>
-    /// The runs of one color between two indices in <see cref="Text"/>: (start, end, color id); color id -1 is the view's
-    /// foreground (a line without colors).
-    /// </summary>
-    private IEnumerable<(int Start, int End, int ColorId)> GetColorSegments(int from, int to)
+    private void TryAddGlyphRun(List<(GlyphRun Run, int ColorId)> runs, int pieceStart, int start, int end, int colorId)
     {
-        if (_colors is null)
+        var slice = Text.AsSpan(start, end - start);
+        if (slice.IndexOfAnyExcept(' ') < 0)
         {
-            yield return (from, to, -1);
-            yield break;
+            return;
         }
 
-        var segmentStart = 0;
-        for (var i = 0; i < _colors.Count && segmentStart < to; i++)
+        var infos = new GlyphInfo[slice.Length];
+        var charWidth = _metrics.CharWidth;
+        for (var i = 0; i < infos.Length; i++)
         {
-            var segmentEnd = i == _colors.Count - 1 ? Text.Length : ToIndex(Math.Clamp(_colors.GetEndOffset(i), 0, _contentLength));
-            var start = Math.Max(segmentStart, from);
-            var end = Math.Min(segmentEnd, to);
-            if (start < end)
-            {
-                yield return (start, end, _colors.GetForeground(i));
-            }
-
-            segmentStart = segmentEnd;
+            infos[i] = new GlyphInfo(_metrics.GetAsciiGlyph(slice[i]), i, charWidth);
         }
+
+        runs.Add((new GlyphRun(
+            _metrics.GlyphTypeface!,
+            _metrics.FontSize,
+            Text.AsMemory(start, slice.Length),
+            infos,
+            new Point((start - pieceStart) * charWidth, _metrics.Baseline)), colorId));
+        _cache.PiecesShaped++;
     }
 
     private TextLayout GetLayout(Piece piece)
@@ -342,7 +329,7 @@ internal sealed class CodeEditorShapedLine : IDisposable
             return null;
         }
 
-        var overrides = new List<ValueSpan<TextRunProperties>>();
+        var overrides = new List<ValueSpan<TextRunProperties>>(_colors.Count);
         var segmentStart = 0;
         var pieceEnd = piece.Start + piece.Length;
         for (var i = 0; i < _colors.Count && segmentStart < pieceEnd; i++)
@@ -357,20 +344,15 @@ internal sealed class CodeEditorShapedLine : IDisposable
                     _metrics.Typeface.FontFamily,
                     (style & Editor.Tokens.FontStyle.Italic) != 0 ? Avalonia.Media.FontStyle.Italic : _metrics.Typeface.Style,
                     (style & Editor.Tokens.FontStyle.Bold) != 0 ? FontWeight.Bold : _metrics.Typeface.Weight);
-                TextDecorationCollection? decorations = null;
-                if ((style & Editor.Tokens.FontStyle.Underline) != 0)
+                var hasUnderline = (style & Editor.Tokens.FontStyle.Underline) != 0;
+                var hasStrike = (style & Editor.Tokens.FontStyle.Strikethrough) != 0;
+                TextDecorationCollection? decorations = (hasUnderline, hasStrike) switch
                 {
-                    decorations = [.. TextDecorations.Underline];
-                }
-
-                if ((style & Editor.Tokens.FontStyle.Strikethrough) != 0)
-                {
-                    decorations ??= [];
-                    foreach (var decoration in TextDecorations.Strikethrough)
-                    {
-                        decorations.Add(decoration);
-                    }
-                }
+                    (true, true) => s_underlineAndStrikethrough,
+                    (true, false) => TextDecorations.Underline,
+                    (false, true) => TextDecorations.Strikethrough,
+                    _ => null,
+                };
 
                 overrides.Add(new ValueSpan<TextRunProperties>(
                     start - piece.Start,
@@ -461,18 +443,8 @@ internal sealed class CodeEditorShapedLine : IDisposable
         return low;
     }
 
-    private static bool IsFastPathText(string content)
-    {
-        foreach (var c in content)
-        {
-            if (!CodeEditorTextMetrics.IsFastPathCharacter(c))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool IsFastPathText(string content) =>
+        content.AsSpan().IndexOfAnyExcept(s_fastPathChars) < 0;
 
     private static (string Text, int[]? OffsetToIndex) ExpandAsciiTabs(string content, int tabSize)
     {

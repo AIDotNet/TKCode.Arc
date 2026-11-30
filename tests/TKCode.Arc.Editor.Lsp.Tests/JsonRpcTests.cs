@@ -44,7 +44,7 @@ public sealed class MessageFramingTests
     {
         var reader = new MessageReader(new MemoryStream(Bytes("Content-Type: x\r\n\r\n{}")));
 
-        await Should.ThrowAsync<InvalidDataException>(() => reader.ReadAsync(CancellationToken.None));
+        await Should.ThrowAsync<InvalidDataException>(async () => await reader.ReadAsync(CancellationToken.None));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class MessageFramingTests
     {
         var reader = new MessageReader(new MemoryStream(Bytes("Content-Length: 10\r\n\r\n{}")));
 
-        await Should.ThrowAsync<InvalidDataException>(() => reader.ReadAsync(CancellationToken.None));
+        await Should.ThrowAsync<InvalidDataException>(async () => await reader.ReadAsync(CancellationToken.None));
     }
 
     [Fact]

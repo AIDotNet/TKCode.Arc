@@ -15,5 +15,6 @@
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Lsp.Tests" />
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Controls" />
         <InternalsVisibleTo Include="TKCode.Arc.Extras.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Editor.Benchmarks" />
     </ItemGroup>
 </Project>

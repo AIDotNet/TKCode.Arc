@@ -52,8 +52,10 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
         private readonly WordBreak _wordBreak;
         private readonly bool _wrapOnEscapedLineFeeds;
         private readonly bool _useTwoCellFullwidthCharacters;
-        private readonly List<int> _lineNumbers = new();
-        private readonly List<ModelLineProjectionData?> _previousBreakingData = new();
+        private readonly List<int> _lineNumbers = [];
+        private readonly List<ModelLineProjectionData?> _previousBreakingData = [];
+        private readonly List<int> _breakingOffsetsScratch = [with(capacity: 8)];
+        private readonly List<double> _breakingOffsetsVisibleColumnScratch = [with(capacity: 8)];
 
         public LineBreaksComputer(
             MonospaceLineBreaksComputerFactory factory,
@@ -91,16 +93,43 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
             {
                 var lineNumber = _lineNumbers[i];
                 var injectedText = _context.GetLineInjectedText(lineNumber);
-                var lineText = _context.GetLineContent(lineNumber);
                 var previousLineBreakData = _previousBreakingData[i];
-                var isLineFeedWrappingEnabled = _wrapOnEscapedLineFeeds && lineText.Contains('"') && lineText.Contains("\\n", StringComparison.Ordinal);
+                var hasInjectedText = injectedText is { Count: > 0 };
+                ReadOnlySpan<char> lineText = hasInjectedText
+                    ? LineInjectedText.ApplyInjectedText(_context.GetLineContent(lineNumber), injectedText).AsSpan()
+                    : _context.GetLineContentSpan(lineNumber);
+                var isLineFeedWrappingEnabled = _wrapOnEscapedLineFeeds && lineText.Contains('"') && lineText.Contains("\\n".AsSpan(), StringComparison.Ordinal);
                 if (previousLineBreakData is not null && previousLineBreakData.InjectionOptions is null && injectedText is null && !isLineFeedWrappingEnabled)
                 {
-                    result[i] = CreateLineBreaksFromPreviousLineBreaks(_factory._classifier, previousLineBreakData, lineText, _tabSize, _wrappingColumn, columnsForFullWidthChar, _wrappingIndent, _wordBreak, _useTwoCellFullwidthCharacters);
+                    result[i] = CreateLineBreaksFromPreviousLineBreaks(
+                        _factory._classifier,
+                        previousLineBreakData,
+                        lineText,
+                        _tabSize,
+                        _wrappingColumn,
+                        columnsForFullWidthChar,
+                        _wrappingIndent,
+                        _wordBreak,
+                        _useTwoCellFullwidthCharacters,
+                        _breakingOffsetsScratch,
+                        _breakingOffsetsVisibleColumnScratch);
                 }
                 else
                 {
-                    result[i] = CreateLineBreaks(_factory._classifier, lineText, injectedText, _tabSize, _wrappingColumn, columnsForFullWidthChar, _fontInfo, _wrappingIndent, _wordBreak, isLineFeedWrappingEnabled, _useTwoCellFullwidthCharacters);
+                    result[i] = CreateLineBreaks(
+                        _factory._classifier,
+                        lineText,
+                        injectedText,
+                        _tabSize,
+                        _wrappingColumn,
+                        columnsForFullWidthChar,
+                        _fontInfo,
+                        _wrappingIndent,
+                        _wordBreak,
+                        isLineFeedWrappingEnabled,
+                        _useTwoCellFullwidthCharacters,
+                        _breakingOffsetsScratch,
+                        _breakingOffsetsVisibleColumnScratch);
                 }
             }
 
@@ -158,7 +187,7 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
     }
 
     /// <summary>JavaScript's <c>charCodeAt</c>, with -1 for upstream's NaN past the end.</summary>
-    private static int CharCodeAt(string text, int index) => index >= 0 && index < text.Length ? text[index] : -1;
+    private static int CharCodeAt(ReadOnlySpan<char> text, int index) => index >= 0 && index < text.Length ? text[index] : -1;
 
     /// <summary>An array read that gives NaN past the end, as a JavaScript array read gives undefined.</summary>
     private static double At(double[] array, int index) => index >= 0 && index < array.Length ? array[index] : double.NaN;
@@ -166,13 +195,15 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
     private static ModelLineProjectionData? CreateLineBreaksFromPreviousLineBreaks(
         WrappingCharacterClassifier classifier,
         ModelLineProjectionData previousBreakingData,
-        string lineText,
+        ReadOnlySpan<char> lineText,
         int tabSize,
         int firstLineBreakColumn,
         double columnsForFullWidthChar,
         WrappingIndent wrappingIndent,
         WordBreak wordBreak,
-        bool useTwoCellFullwidthCharacters)
+        bool useTwoCellFullwidthCharacters,
+        List<int> breakingOffsets,
+        List<double> breakingOffsetsVisibleColumn)
     {
         if (firstLineBreakColumn == -1)
         {
@@ -193,8 +224,8 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
         var wrappedTextIndentLength = ComputeWrappedTextIndentLength(lineText, tabSize, firstLineBreakColumn, FullWidthCharacterColumns(columnsForFullWidthChar, useTwoCellFullwidthCharacters), wrappingIndent);
         var wrappedLineBreakColumn = firstLineBreakColumn - wrappedTextIndentLength;
 
-        var breakingOffsets = new List<int>();
-        var breakingOffsetsVisibleColumn = new List<double>();
+        breakingOffsets.Clear();
+        breakingOffsetsVisibleColumn.Clear();
         var lastBreakingOffset = 0;
         double lastBreakingOffsetVisibleColumn = 0;
 
@@ -471,7 +502,7 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
 
     private static ModelLineProjectionData? CreateLineBreaks(
         WrappingCharacterClassifier classifier,
-        string lineTextWithoutInjections,
+        ReadOnlySpan<char> lineText,
         IReadOnlyList<LineInjectedText>? injectedTexts,
         int tabSize,
         int firstLineBreakColumn,
@@ -480,9 +511,10 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
         WrappingIndent wrappingIndent,
         WordBreak wordBreak,
         bool wrapOnEscapedLineFeeds,
-        bool useTwoCellFullwidthCharacters)
+        bool useTwoCellFullwidthCharacters,
+        List<int> breakingOffsets,
+        List<double> breakingOffsetsVisibleColumn)
     {
-        var lineText = LineInjectedText.ApplyInjectedText(lineTextWithoutInjections, injectedTexts);
         var fixedWidthRanges = LineInjectedText.GetFixedWidthInjectedTextRanges(injectedTexts);
 
         ModelDecorationInjectedTextOptions[]? injectionOptions;
@@ -536,8 +568,8 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
         var typicalHalfwidthCharacterWidth = fontInfo.TypicalHalfwidthCharacterWidth;
         var wrappedLineBreakPixelWidth = (firstLineBreakColumn - wrappedTextIndentLength) * typicalHalfwidthCharacterWidth;
 
-        var breakingOffsets = new List<int>();
-        var breakingOffsetsVisibleColumn = new List<double>();
+        breakingOffsets.Clear();
+        breakingOffsetsVisibleColumn.Clear();
         var breakOffset = 0;
         double breakOffsetVisibleColumn = 0;
         double breakOffsetPixelWidth = 0;
@@ -736,7 +768,7 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
     /// injection. <c>widthInEm</c> is deliberately ignored here: <c>visibleColumn</c> only drives tab expansion, which
     /// must stay in sync with the line rendering, and the rendering does not know about <c>widthInEm</c>.
     /// </summary>
-    private static double ComputeFixedWidthRangeColumnWidth(string lineText, FixedWidthInjectedTextRange range, double visibleColumn, int tabSize, double columnsForFullWidthChar, bool useTwoCellFullwidthCharacters)
+    private static double ComputeFixedWidthRangeColumnWidth(ReadOnlySpan<char> lineText, FixedWidthInjectedTextRange range, double visibleColumn, int tabSize, double columnsForFullWidthChar, bool useTwoCellFullwidthCharacters)
     {
         double width = 0;
         for (var i = range.StartOffset; i < range.EndOffset; i++)
@@ -751,7 +783,7 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
     /// Checks if the current position in the text should trigger a soft wrap due to escaped line feeds. This handles
     /// the wrapOnEscapedLineFeeds feature which allows \n sequences in strings to trigger wrapping.
     /// </summary>
-    private static bool IsEscapedLineBreakAtPosition(string lineText, int i)
+    private static bool IsEscapedLineBreakAtPosition(ReadOnlySpan<char> lineText, int i)
     {
         if (i >= 2 && lineText[i - 1] == 'n')
         {
@@ -787,12 +819,26 @@ internal sealed class MonospaceLineBreaksComputerFactory : ILineBreaksComputerFa
                 || (!isKeepAll && charCodeClass == CharacterClass.BREAK_IDEOGRAPHIC && prevCharCodeClass != CharacterClass.BREAK_BEFORE));
     }
 
-    private static int ComputeWrappedTextIndentLength(string lineText, int tabSize, int firstLineBreakColumn, double columnsForFullWidthChar, WrappingIndent wrappingIndent, IReadOnlyList<FixedWidthInjectedTextRange>? fixedWidthRanges = null)
+    private static int FirstNonWhitespaceIndex(ReadOnlySpan<char> lineText)
+    {
+        for (var i = 0; i < lineText.Length; i++)
+        {
+            var ch = lineText[i];
+            if (ch != ' ' && ch != '\t')
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int ComputeWrappedTextIndentLength(ReadOnlySpan<char> lineText, int tabSize, int firstLineBreakColumn, double columnsForFullWidthChar, WrappingIndent wrappingIndent, IReadOnlyList<FixedWidthInjectedTextRange>? fixedWidthRanges = null)
     {
         var wrappedTextIndentLength = 0;
         if (wrappingIndent != WrappingIndent.None)
         {
-            var firstNonWhitespaceIndex = Strings.FirstNonWhitespaceIndex(lineText);
+            var firstNonWhitespaceIndex = FirstNonWhitespaceIndex(lineText);
             if (firstNonWhitespaceIndex != -1)
             {
                 // Track existing indent

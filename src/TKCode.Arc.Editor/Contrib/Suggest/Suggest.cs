@@ -255,7 +255,7 @@ internal static class SuggestProvider
         var disposables = new List<Action>();
         var durations = new List<CompletionDurationEntry>();
         var needsClipboard = false;
-        var gate = new object();
+        var gate = new SyncLock();
 
         bool OnCompletionList(ICompletionItemProvider provider, CompletionList? container, Stopwatch providerWatch)
         {

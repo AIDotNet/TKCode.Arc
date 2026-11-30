@@ -301,13 +301,35 @@ internal sealed partial class TextModel
     public List<ModelDecoration> GetCustomLineHeightsDecorationsInRange(TextRange range, int ownerId = 0) =>
         _decorationsTree.GetCustomLineHeightsInInterval(this, GetOffsetAt(range.Start), GetOffsetAt(range.End), ownerId);
 
+    internal bool HasInjectedText => _decorationsTree.HasInjectedText;
+
     public List<LineInjectedText> GetLineInjectedText(int lineNumber, int ownerId = 0)
     {
+        if (!_decorationsTree.HasInjectedText)
+        {
+            return [];
+        }
+
         var startOffset = _buffer.GetOffsetAt(lineNumber, 1);
         var endOffset = startOffset + _buffer.GetLineLength(lineNumber);
 
         var result = _decorationsTree.GetInjectedTextInInterval(this, startOffset, endOffset, ownerId);
-        return LineInjectedText.FromDecorations(result).Where(t => t.LineNumber == lineNumber).ToList();
+        if (result.Count == 0)
+        {
+            return [];
+        }
+
+        var all = LineInjectedText.FromDecorations(result);
+        var filtered = new List<LineInjectedText>(all.Count);
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].LineNumber == lineNumber)
+            {
+                filtered.Add(all[i]);
+            }
+        }
+
+        return filtered;
     }
 
     public List<ModelDecoration> GetFontDecorationsInRange(TextRange range, int ownerId = 0)
@@ -338,6 +360,11 @@ internal sealed partial class TextModel
         bool filterFontDecorations,
         bool onlyMarginDecorations)
     {
+        if (_decorationsTree.IsEmpty)
+        {
+            return [];
+        }
+
         var startOffset = _buffer.GetOffsetAt(filterRange.StartLineNumber, filterRange.StartColumn);
         var endOffset = _buffer.GetOffsetAt(filterRange.EndLineNumber, filterRange.EndColumn);
         return _decorationsTree.GetAllInInterval(

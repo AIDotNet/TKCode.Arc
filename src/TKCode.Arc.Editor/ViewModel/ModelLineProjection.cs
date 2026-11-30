@@ -140,7 +140,22 @@ internal static class ModelLineProjections
         return tokens.WithInserted(tokensToInsert);
     }
 
-    internal static string Spaces(int count) => count <= 0 ? string.Empty : new string(' ', count);
+    private static readonly string[] s_spaces = CreateSpacesCache();
+
+    private static string[] CreateSpacesCache()
+    {
+        var arr = new string[65];
+        arr[0] = string.Empty;
+        for (var i = 1; i < arr.Length; i++)
+        {
+            arr[i] = new string(' ', i);
+        }
+
+        return arr;
+    }
+
+    internal static string Spaces(int count) =>
+        count <= 0 ? string.Empty : count < s_spaces.Length ? s_spaces[count] : new string(' ', count);
 }
 
 /// <summary>This projection is used to wrap model lines and to inject text.</summary>
@@ -230,9 +245,27 @@ internal sealed class ModelLineProjection : IModelLineProjection
     /// <summary>Try using <see cref="GetViewLinesData"/> instead.</summary>
     public ViewLineData GetViewLineData(ISimpleModel model, int modelLineNumber, int outputLineIndex, int baseViewLineNumber)
     {
-        var arr = new ViewLineData?[1];
-        GetViewLinesData(model, modelLineNumber, outputLineIndex, 1, baseViewLineNumber, 0, [true], arr);
-        return arr[0]!;
+        AssertVisible();
+
+        var lineBreakData = _projectionData;
+        var injectionOffsets = lineBreakData.InjectionOffsets;
+        var injectionOptions = lineBreakData.InjectionOptions;
+
+        IReadOnlyList<InlineDecoration>? inlineDecorations = null;
+        if (injectionOffsets is not null)
+        {
+            var context = new InjectedTextContext(lineBreakData, baseViewLineNumber);
+            var computer = new InjectedTextInlineDecorationsComputer(context);
+            var lineInlineDecorations = computer.GetInlineDecorations(modelLineNumber);
+            if (outputLineIndex < lineInlineDecorations.Count)
+            {
+                inlineDecorations = lineInlineDecorations[outputLineIndex];
+            }
+        }
+
+        var lineTokens = model.GetLineTokens(modelLineNumber);
+        var lineWithInjections = ModelLineProjections.GetLineTokensWithInjections(lineTokens, injectionOptions, injectionOffsets);
+        return GetViewLineDataCore(lineWithInjections, inlineDecorations, outputLineIndex);
     }
 
     public void GetViewLinesData(
@@ -252,9 +285,14 @@ internal sealed class ModelLineProjection : IModelLineProjection
         var injectionOffsets = lineBreakData.InjectionOffsets;
         var injectionOptions = lineBreakData.InjectionOptions;
 
-        var context = new InjectedTextContext(lineBreakData, baseViewLineNumber);
-        var computer = new InjectedTextInlineDecorationsComputer(context);
-        var lineInlineDecorations = computer.GetInlineDecorations(modelLineNumber);
+        IReadOnlyList<IReadOnlyList<InlineDecoration>>? lineInlineDecorations = null;
+        if (injectionOffsets is not null)
+        {
+            var context = new InjectedTextContext(lineBreakData, baseViewLineNumber);
+            var computer = new InjectedTextInlineDecorationsComputer(context);
+            lineInlineDecorations = computer.GetInlineDecorations(modelLineNumber);
+        }
+
         var lineTokens = model.GetLineTokens(modelLineNumber);
         var lineWithInjections = ModelLineProjections.GetLineTokensWithInjections(lineTokens, injectionOptions, injectionOffsets);
 
@@ -268,7 +306,7 @@ internal sealed class ModelLineProjection : IModelLineProjection
             }
 
             // Upstream indexes the array of the line's inline decorations, which is empty without injected text.
-            var inlineDecorations = outputLineIndex < lineInlineDecorations.Count ? lineInlineDecorations[outputLineIndex] : null;
+            var inlineDecorations = lineInlineDecorations is not null && outputLineIndex < lineInlineDecorations.Count ? lineInlineDecorations[outputLineIndex] : null;
             result[globalIndex] = GetViewLineDataCore(lineWithInjections, inlineDecorations, outputLineIndex);
         }
     }
@@ -283,10 +321,16 @@ internal sealed class ModelLineProjection : IModelLineProjection
         var lineEndOffsetInInputWithInjections = lineBreakData.BreakOffsets[outputLineIndex];
         var tokens = lineWithInjections.SliceAndInflate(lineStartOffsetInInputWithInjections, lineEndOffsetInInputWithInjections, deltaStartIndex);
 
-        var lineContent = tokens.GetLineContent();
-        if (outputLineIndex > 0)
+        string lineContent;
+        if (outputLineIndex > 0 && lineBreakData.WrappedTextIndentLength > 0)
         {
-            lineContent = ModelLineProjections.Spaces(lineBreakData.WrappedTextIndentLength) + lineContent;
+            var sourceContent = lineWithInjections.GetLineContent();
+            var slice = sourceContent.AsSpan(lineStartOffsetInInputWithInjections, lineEndOffsetInInputWithInjections - lineStartOffsetInInputWithInjections);
+            lineContent = string.Concat(ModelLineProjections.Spaces(lineBreakData.WrappedTextIndentLength).AsSpan(), slice);
+        }
+        else
+        {
+            lineContent = tokens.GetLineContent();
         }
 
         var minColumn = _projectionData.GetMinOutputOffset(outputLineIndex) + 1;

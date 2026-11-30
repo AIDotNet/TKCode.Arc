@@ -81,7 +81,7 @@ internal sealed class LineStarts
     internal bool IsBasicAscii { get; }
 }
 
-internal sealed class Piece
+internal readonly struct Piece
 {
     internal Piece(int bufferIndex, BufferCursor start, BufferCursor end, int lineFeedCnt, int length)
     {
@@ -164,17 +164,21 @@ internal sealed class StringBuffer
 {
     private string? _text;
     private readonly AppendOnlyCharBuffer? _changeBuffer;
+    private int[] _lineStarts;
+    private int _lineStartsCount;
 
     internal StringBuffer(string buffer, int[] lineStarts)
     {
         _text = buffer;
-        LineStarts = lineStarts;
+        _lineStarts = lineStarts;
+        _lineStartsCount = lineStarts.Length;
     }
 
     internal StringBuffer(AppendOnlyCharBuffer changeBuffer, int[] lineStarts)
     {
         _changeBuffer = changeBuffer;
-        LineStarts = lineStarts;
+        _lineStarts = lineStarts;
+        _lineStartsCount = lineStarts.Length;
     }
 
     /// <summary>The text of an original chunk. Mutated only by the builder, before any tree owns the buffer.</summary>
@@ -188,7 +192,17 @@ internal sealed class StringBuffer
 
     internal int Length => _changeBuffer is not null ? _changeBuffer.Length : _text!.Length;
 
-    internal int[] LineStarts { get; set; }
+    internal int[] LineStarts
+    {
+        get => Volatile.Read(ref _lineStarts);
+        set
+        {
+            Volatile.Write(ref _lineStarts, value);
+            Volatile.Write(ref _lineStartsCount, value.Length);
+        }
+    }
+
+    internal int LineStartsCount => Volatile.Read(ref _lineStartsCount);
 
     internal char this[int index] => _changeBuffer is not null ? _changeBuffer[index] : _text![index];
 
@@ -247,7 +261,10 @@ internal sealed class StringBuffer
         && _changeBuffer.Length > 0
         && _changeBuffer[_changeBuffer.Length - 1] == PieceTreeStrings.CarriageReturn;
 
-    /// <summary>Appends the line starts of another chunk, leaving out its leading 0.</summary>
+    /// <summary>
+    /// Appends the line starts of another chunk, leaving out its leading 0. Uses geometric growth so long editing
+    /// sessions avoid O(n^2) array copies; already-published indices are never overwritten, keeping live snapshots lock-free.
+    /// </summary>
     internal void AppendLineStarts(int[] starts, bool skipFirst)
     {
         var skip = skipFirst ? 1 : 0;
@@ -257,22 +274,39 @@ internal sealed class StringBuffer
             return;
         }
 
-        var merged = new int[LineStarts.Length + added];
-        Array.Copy(LineStarts, merged, LineStarts.Length);
-        Array.Copy(starts, skip, merged, LineStarts.Length, added);
-        LineStarts = merged;
+        var count = _lineStartsCount;
+        var required = count + added;
+        var arr = _lineStarts;
+        if (required > arr.Length)
+        {
+            var newCapacity = Math.Max(required, Math.Max(16, arr.Length * 2));
+            var grown = new int[newCapacity];
+            Array.Copy(arr, grown, count);
+            Array.Copy(starts, skip, grown, count, added);
+            Volatile.Write(ref _lineStarts, grown);
+        }
+        else
+        {
+            Array.Copy(starts, skip, arr, count, added);
+        }
+
+        Volatile.Write(ref _lineStartsCount, required);
     }
 
     internal void RemoveLastLineStart()
     {
-        if (LineStarts.Length == 0)
+        var count = _lineStartsCount;
+        if (count == 0)
         {
             return;
         }
 
-        var shortened = new int[LineStarts.Length - 1];
-        Array.Copy(LineStarts, shortened, shortened.Length);
-        LineStarts = shortened;
+        // Copy-on-write so any existing TextSnapshot referencing the old array keeps its immutable line starts.
+        var newCount = count - 1;
+        var shortened = new int[Math.Max(newCount, _lineStarts.Length)];
+        Array.Copy(_lineStarts, shortened, newCount);
+        Volatile.Write(ref _lineStarts, shortened);
+        Volatile.Write(ref _lineStartsCount, newCount);
     }
 }
 
@@ -785,30 +819,67 @@ internal sealed partial class PieceTreeBase
             return buffer.Substring(startOffset + startPosition.Remainder, startOffset + endPosition.Remainder);
         }
 
+        // Compute exact character count in one lightweight walk so we allocate the final string once (no StringBuilder, no Substring copies).
         var x = startPosition.Node;
-        var firstBuffer = _buffers[x.Piece.BufferIndex];
-        var firstStartOffset = OffsetInBuffer(x.Piece.BufferIndex, x.Piece.Start);
-        var ret = new StringBuilder();
-        ret.Append(firstBuffer.Substring(firstStartOffset + startPosition.Remainder, firstStartOffset + x.Piece.Length));
-
+        var totalLength = x.Piece.Length - startPosition.Remainder;
         x = x.Next();
         while (x != Sentinel)
         {
-            var buffer = _buffers[x.Piece.BufferIndex];
-            var startOffset = OffsetInBuffer(x.Piece.BufferIndex, x.Piece.Start);
-
             if (x == endPosition.Node)
             {
-                ret.Append(buffer.Substring(startOffset, startOffset + endPosition.Remainder));
+                totalLength += endPosition.Remainder;
                 break;
             }
 
-            ret.Append(buffer.Substring(startOffset, startOffset + x.Piece.Length));
-
+            totalLength += x.Piece.Length;
             x = x.Next();
         }
 
-        return ret.ToString();
+        if (totalLength <= 0)
+        {
+            return string.Empty;
+        }
+
+        return string.Create(totalLength, (Tree: this, Start: startPosition, End: endPosition), static (dest, state) =>
+        {
+            var tree = state.Tree;
+            var buffers = tree._buffers;
+            var sentinel = tree.Sentinel;
+            var written = 0;
+
+            var node = state.Start.Node;
+            var firstLen = node.Piece.Length - state.Start.Remainder;
+            if (firstLen > 0)
+            {
+                var firstStartOffset = tree.OffsetInBuffer(node.Piece.BufferIndex, node.Piece.Start) + state.Start.Remainder;
+                buffers[node.Piece.BufferIndex].GetSpan(firstStartOffset, firstLen).CopyTo(dest);
+                written = firstLen;
+            }
+
+            node = node.Next();
+            while (node != sentinel)
+            {
+                var startOffset = tree.OffsetInBuffer(node.Piece.BufferIndex, node.Piece.Start);
+                if (node == state.End.Node)
+                {
+                    if (state.End.Remainder > 0)
+                    {
+                        buffers[node.Piece.BufferIndex].GetSpan(startOffset, state.End.Remainder).CopyTo(dest.Slice(written));
+                    }
+
+                    break;
+                }
+
+                var len = node.Piece.Length;
+                if (len > 0)
+                {
+                    buffers[node.Piece.BufferIndex].GetSpan(startOffset, len).CopyTo(dest.Slice(written));
+                    written += len;
+                }
+
+                node = node.Next();
+            }
+        });
     }
 
     internal string[] GetLinesContent()
@@ -994,7 +1065,39 @@ internal sealed partial class PieceTreeBase
         return buffer.Substring(targetOffset, targetEnd);
     }
 
-    internal string GetLinesRawContent() => GetContentOfSubTree(Root);
+    internal string GetLinesRawContent()
+    {
+        if (_length <= 0 || Root == Sentinel)
+        {
+            return string.Empty;
+        }
+
+        return string.Create(_length, this, static (dest, tree) =>
+        {
+            var written = 0;
+            tree.CopySubTree(tree.Root, dest, ref written);
+        });
+    }
+
+    private void CopySubTree(TreeNode node, Span<char> dest, ref int written)
+    {
+        if (node == Sentinel)
+        {
+            return;
+        }
+
+        CopySubTree(node.Left, dest, ref written);
+
+        var piece = node.Piece;
+        if (piece.Length > 0)
+        {
+            var startOffset = OffsetInBuffer(piece.BufferIndex, piece.Start);
+            _buffers[piece.BufferIndex].GetSpan(startOffset, piece.Length).CopyTo(dest.Slice(written));
+            written += piece.Length;
+        }
+
+        CopySubTree(node.Right, dest, ref written);
+    }
 
     private void ComputeBufferMetadata()
     {

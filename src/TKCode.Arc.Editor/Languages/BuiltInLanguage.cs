@@ -40,6 +40,9 @@ internal sealed class BuiltInLanguage(
     Func<LanguageConfiguration> createConfiguration,
     Func<MonarchLanguage> createMonarchLanguage)
 {
+    private readonly SyncLock _cacheGate = new();
+    private CompiledLexer? _compiledLexer;
+
     public string Id => Registration.Id;
 
     public LanguageExtensionPoint Registration { get; } = registration;
@@ -50,14 +53,50 @@ internal sealed class BuiltInLanguage(
     /// <summary>A new copy of the Monarch definition.</summary>
     public MonarchLanguage CreateMonarchLanguage() => createMonarchLanguage();
 
+    /// <summary>The immutable compiled lexer, compiled once and shared across editors.</summary>
+    private CompiledLexer GetCompiledLexer()
+    {
+        if (_compiledLexer is { } cached)
+        {
+            return cached;
+        }
+
+        lock (_cacheGate)
+        {
+            return _compiledLexer ??= MonarchCompile.Compile(Id, CreateMonarchLanguage());
+        }
+    }
+
+    /// <summary>
+    /// Registers the language permanently with <paramref name="services"/> (for an editor's own service set), without
+    /// allocating per-language teardown lists or disposable wrappers.
+    /// </summary>
+    public void RegisterPermanent(LanguageServices services, int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
+    {
+        services.LanguageService.RegisterLanguage(Registration);
+        var registeredConfig = 0;
+        var factory = new LazyTokenizationSupport<ITokenizationSupport>(() =>
+        {
+            if (Interlocked.Exchange(ref registeredConfig, 1) == 0)
+            {
+                services.LanguageConfigurationService.Register(Id, CreateConfiguration());
+            }
+
+            ITokenizationSupport tokenizer = new MonarchTokenizer(
+                services.LanguageService, services.ThemeService, services.TokenizationRegistry, Id, GetCompiledLexer(), maxTokenizationLineLength);
+            return Task.FromResult<ITokenizationSupport?>(tokenizer);
+        });
+        services.TokenizationRegistry.RegisterFactory(Id, factory);
+    }
+
     /// <summary>
     /// Registers the language with <paramref name="services"/>: its id, extensions and names at once; its configuration
     /// and its tokenizer when a model first uses it (a lazy tokenization support, which the model resolves).
     /// </summary>
     public IDisposable Register(LanguageServices services, int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
     {
-        var registrations = new List<IDisposable> { services.LanguageService.RegisterLanguage(Registration) };
-        var gate = new object();
+        var registrations = new List<IDisposable>(3) { services.LanguageService.RegisterLanguage(Registration) };
+        var gate = new SyncLock();
         IDisposable? configurationRegistration = null;
         var factory = new LazyTokenizationSupport<ITokenizationSupport>(() =>
         {
@@ -66,9 +105,8 @@ internal sealed class BuiltInLanguage(
                 configurationRegistration ??= services.LanguageConfigurationService.Register(Id, CreateConfiguration());
             }
 
-            var lexer = MonarchCompile.Compile(Id, CreateMonarchLanguage());
             ITokenizationSupport tokenizer = new MonarchTokenizer(
-                services.LanguageService, services.ThemeService, services.TokenizationRegistry, Id, lexer, maxTokenizationLineLength);
+                services.LanguageService, services.ThemeService, services.TokenizationRegistry, Id, GetCompiledLexer(), maxTokenizationLineLength);
             return Task.FromResult<ITokenizationSupport?>(tokenizer);
         });
         registrations.Add(services.TokenizationRegistry.RegisterFactory(Id, factory));

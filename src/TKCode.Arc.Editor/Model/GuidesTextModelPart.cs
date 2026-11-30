@@ -25,7 +25,7 @@ internal sealed class GuidesTextModelPart : IGuidesTextModelPart
         _languageConfigurationService.GetLanguageConfiguration(languageId);
 
     private int ComputeIndentLevel(int lineIndex) =>
-        TextModelUtils.ComputeIndentLevel(_textModel.GetLineContent(lineIndex + 1), _textModel.GetOptions().TabSize);
+        TextModelUtils.ComputeIndentLevel(_textModel.GetLineContentSpan(lineIndex + 1), _textModel.GetOptions().TabSize);
 
     private static int CeilDiv(int value, int divisor) => (int)Math.Ceiling(value / (double)divisor);
 
@@ -369,7 +369,7 @@ internal sealed class GuidesTextModelPart : IGuidesTextModelPart
 
             var renderHorizontalEndLineAtTheBottom = false;
 
-            var firstNonWsIndex = Strings.FirstNonWhitespaceIndex(_textModel.GetLineContent(closingBracketRange.StartLineNumber));
+            var firstNonWsIndex = Strings.FirstNonWhitespaceIndex(_textModel.GetLineContentSpan(closingBracketRange.StartLineNumber));
             var hasTextBeforeClosingBracket = firstNonWsIndex < closingBracketRange.StartColumn - 1;
             if (hasTextBeforeClosingBracket)
             {
@@ -564,6 +564,19 @@ internal static class BracketPairGuidesClassNames
     public static string GetInlineClassName(int nestingLevel, int nestingLevelOfEqualBracketType, bool independentColorPoolPerBracketType) =>
         GetInlineClassNameOfLevel(independentColorPoolPerBracketType ? nestingLevelOfEqualBracketType : nestingLevel);
 
+    private static readonly string[] s_levelClassNames = CreateLevelClassNames();
+
+    private static string[] CreateLevelClassNames()
+    {
+        var arr = new string[30];
+        for (var i = 0; i < arr.Length; i++)
+        {
+            arr[i] = "bracket-indent-guide lvl-" + i;
+        }
+
+        return arr;
+    }
+
     // To support a dynamic amount of colors up to 6 colors, we use a number that is a lcm of all numbers from 1 to 6.
-    public static string GetInlineClassNameOfLevel(int level) => "bracket-indent-guide lvl-" + (level % 30);
+    public static string GetInlineClassNameOfLevel(int level) => s_levelClassNames[(uint)level % 30];
 }

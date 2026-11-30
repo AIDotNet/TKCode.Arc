@@ -19,6 +19,7 @@ internal sealed partial class CodeEditorView
     private readonly CodeEditorLayer _decorationsLayer;
     private readonly CodeEditorLayer _cursorLayer;
     private readonly CodeEditorLayer _gutterLayer;
+    private readonly HashSet<int> _cursorLinesScratch = [];
     private CodeEditorTextMetrics? _metrics;
     private CodeEditorTextCache? _textCache;
     private CodeEditorTextCache? _lineNumberCache;
@@ -26,7 +27,7 @@ internal sealed partial class CodeEditorView
     private double _maxLineWidth;
 
     /// <summary>The width of the gutter: the columns, the line numbers and the gap to the text (0 with neither; CodeEditorView.Gutter.cs).</summary>
-    internal double GutterWidth => GetGutterLayout().Width;
+    internal double GutterWidth => ComputeGutterWidth();
 
     /// <summary>The x of a view position, relative to the control.</summary>
     internal double GetX(int viewLineNumber, int column) =>
@@ -216,13 +217,15 @@ internal sealed partial class CodeEditorView
         {
             for (var line = startLine; line <= endLine; line++)
             {
-                var content = _viewModel!.GetLineContent(line);
+                // One ViewModel query gives content, tokens and inline decorations together.
+                var data = _viewModel!.GetViewportViewLineRenderingData(visibleRange, line);
+                var content = data.Content;
                 if (content.Length == 0)
                 {
                     continue;
                 }
 
-                var shaped = cache.Get(content, tabSize, GetLineColors(line, visibleRange));
+                var shaped = cache.Get(content, tabSize, GetLineColors(line, data));
                 shaped.Draw(context, foreground, gutterWidth - scrollLeft, GetY(line), scrollLeft, scrollLeft + textWidth);
                 maxLineWidth = Math.Max(maxLineWidth, shaped.Width);
             }
@@ -282,7 +285,8 @@ internal sealed partial class CodeEditorView
             return;
         }
 
-        var cursorLines = new HashSet<int>();
+        var cursorLines = _cursorLinesScratch;
+        cursorLines.Clear();
         foreach (var state in _viewModel!.GetCursorStates())
         {
             cursorLines.Add(state.ViewState.Position.LineNumber);
@@ -309,7 +313,7 @@ internal sealed partial class CodeEditorView
 
                 var isActive = cursorLines.Contains(line);
                 var cache = isActive ? activeCache : normalCache;
-                var number = cache.Get(modelPosition.LineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture), 1);
+                var number = cache.GetLineNumber(modelPosition.LineNumber);
                 var width = number.GetX(number.Text.Length + 1);
                 number.Draw(context, isActive ? active : brush, right - width, GetY(line), 0, width);
             }

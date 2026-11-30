@@ -213,7 +213,7 @@ internal sealed class PieceTreeTextBuffer
 
     public int GetLineFirstNonWhitespaceColumn(int lineNumber)
     {
-        var result = Strings.FirstNonWhitespaceIndex(GetLineContent(lineNumber));
+        var result = Strings.FirstNonWhitespaceIndex(GetLineContentSpan(lineNumber));
         if (result == -1)
         {
             return 0;
@@ -223,7 +223,7 @@ internal sealed class PieceTreeTextBuffer
 
     public int GetLineLastNonWhitespaceColumn(int lineNumber)
     {
-        var result = Strings.LastNonWhitespaceIndex(GetLineContent(lineNumber));
+        var result = Strings.LastNonWhitespaceIndex(GetLineContentSpan(lineNumber));
         if (result == -1)
         {
             return 0;

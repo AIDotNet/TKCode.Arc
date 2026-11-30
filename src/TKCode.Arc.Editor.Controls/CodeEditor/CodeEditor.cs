@@ -109,7 +109,7 @@ public sealed partial class CodeEditor : TemplatedControl
         LanguageServices = new LanguageServices();
         foreach (var language in BuiltInLanguages.All)
         {
-            language.Register(LanguageServices);
+            language.RegisterPermanent(LanguageServices);
         }
 
         UpdateTokenTheme();

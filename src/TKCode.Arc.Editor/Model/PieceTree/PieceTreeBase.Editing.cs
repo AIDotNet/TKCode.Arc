@@ -320,7 +320,7 @@ internal sealed partial class PieceTreeBase
         var changeBuffer = _buffers[0];
 
         var start = _lastChangeBufferPos;
-        if (changeBuffer.LineStarts[changeBuffer.LineStarts.Length - 1] == startOffset
+        if (changeBuffer.LineStarts[changeBuffer.LineStartsCount - 1] == startOffset
             && startOffset != 0
             && StartWithLf(text)
             && changeBuffer.EndsWithCr)
@@ -353,7 +353,7 @@ internal sealed partial class PieceTreeBase
         }
 
         var endOffset = _buffers[0].Length;
-        var endIndex = _buffers[0].LineStarts.Length - 1;
+        var endIndex = _buffers[0].LineStartsCount - 1;
         var endColumn = endOffset - _buffers[0].LineStarts[endIndex];
         var endPos = new BufferCursor(endIndex, endColumn);
         var newPiece = new Piece(
@@ -384,14 +384,14 @@ internal sealed partial class PieceTreeBase
 
         if (hitCrlf)
         {
-            var previousStartOffset = _buffers[0].LineStarts[_buffers[0].LineStarts.Length - 2];
+            var previousStartOffset = _buffers[0].LineStarts[_buffers[0].LineStartsCount - 2];
             _buffers[0].RemoveLastLineStart();
             // _lastChangeBufferPos is already wrong
             _lastChangeBufferPos = new BufferCursor(_lastChangeBufferPos.Line - 1, startOffset - previousStartOffset);
         }
 
         _buffers[0].AppendLineStarts(lineStarts, true);
-        var endIndex = _buffers[0].LineStarts.Length - 1;
+        var endIndex = _buffers[0].LineStartsCount - 1;
         var endColumn = _buffers[0].Length - _buffers[0].LineStarts[endIndex];
         var newEnd = new BufferCursor(endIndex, endColumn);
         var newLength = node.Piece.Length + value.Length;
@@ -515,10 +515,11 @@ internal sealed partial class PieceTreeBase
         }
 
         var piece = value.Piece;
-        var lineStarts = _buffers[piece.BufferIndex].LineStarts;
+        var buffer = _buffers[piece.BufferIndex];
+        var lineStarts = buffer.LineStarts;
         var line = piece.Start.Line;
         var startOffset = lineStarts[line] + piece.Start.Column;
-        if (line == lineStarts.Length - 1)
+        if (line == buffer.LineStartsCount - 1)
         {
             // last line, so there is no line feed at the end of this line
             return false;

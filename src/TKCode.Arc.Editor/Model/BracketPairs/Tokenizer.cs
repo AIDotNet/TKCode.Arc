@@ -6,10 +6,53 @@
 // also imports TKCode.Arc.Editor.Languages, which has a Token of its own, aliases it); ITokenizerSource.tokenization
 // is the GetLineTokens method.
 
+using TKCode.Arc.Editor.Languages;
 using TKCode.Arc.Editor.Tokens;
 using static TKCode.Arc.Editor.Model.BracketPairs.LengthHelpers;
 
 namespace TKCode.Arc.Editor.Model.BracketPairs;
+
+/// <summary>Immutable flyweight pool of short <see cref="Token"/> / <see cref="TextAstNode"/> leaves.</summary>
+internal static class TextTokenCache
+{
+    private static readonly Token[] s_line0 = CreateTable(0, 128);
+    private static readonly Token[] s_line1 = CreateTable(1, 64);
+    private static readonly Token[] s_line2 = CreateTable(2, 32);
+
+    private static Token[] CreateTable(int lineCount, int count)
+    {
+        var empty = SmallImmutableSet<int>.GetEmpty();
+        var arr = new Token[count];
+        for (var col = 0; col < count; col++)
+        {
+            var len = ToLength(lineCount, col);
+            arr[col] = new Token(len, TokenKind.Text, -1, empty, new TextAstNode(len));
+        }
+
+        return arr;
+    }
+
+    public static Token Get(int lineCount, int columnCount)
+    {
+        if (lineCount == 0 && (uint)columnCount < (uint)s_line0.Length)
+        {
+            return s_line0[columnCount];
+        }
+
+        if (lineCount == 1 && (uint)columnCount < (uint)s_line1.Length)
+        {
+            return s_line1[columnCount];
+        }
+
+        if (lineCount == 2 && (uint)columnCount < (uint)s_line2.Length)
+        {
+            return s_line2[columnCount];
+        }
+
+        var len = ToLength(lineCount, columnCount);
+        return new Token(len, TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(len));
+    }
+}
 
 internal interface ITokenizer
 {
@@ -144,6 +187,8 @@ internal sealed class NonPeekableTextBufferTokenizer(ITokenizerSource textModel,
     private int _lineCharOffset;
     private LineTokens? _lineTokens;
     private int _lineTokenOffset;
+    private LanguageId _cachedLanguageId = LanguageId.Null;
+    private BracketTokens? _cachedBracketTokens;
 
     /// <summary>Must be a zero line token. The end of the document cannot be peeked.</summary>
     private Token? _peekedToken;
@@ -222,22 +267,21 @@ internal sealed class NonPeekableTextBufferTokenizer(ITokenizerSource textModel,
                 // Is there a bracket token next? Only consume text.
                 if (containsBracketType && isOther && _lineCharOffset < endOffset)
                 {
-                    var languageId = lineTokens.GetLanguageId(_lineTokenOffset);
-
-                    var brackets = bracketTokens.GetSingleLanguageBracketTokens(languageId);
-                    var regexp = brackets.RegExpGlobal;
-                    if (regexp is not null)
+                    var encodedLanguageId = TokenMetadata.GetLanguageId(tokenMetadata);
+                    var brackets = _cachedBracketTokens;
+                    if (brackets is null || encodedLanguageId != _cachedLanguageId)
                     {
-                        var match = regexp.Match(_line!, _lineCharOffset, endOffset - _lineCharOffset);
-                        if (match.Success)
-                        {
-                            peekedBracketToken = brackets.GetToken(match.Value);
-                            if (peekedBracketToken is not null)
-                            {
-                                // Consume leading text of the token
-                                _lineCharOffset = match.Index;
-                            }
-                        }
+                        var languageId = lineTokens.LanguageIdCodec.DecodeLanguageId(encodedLanguageId);
+                        brackets = bracketTokens.GetSingleLanguageBracketTokens(languageId);
+                        _cachedLanguageId = encodedLanguageId;
+                        _cachedBracketTokens = brackets;
+                    }
+
+                    if (brackets.TryFindNextBracket(_line!.AsSpan(_lineCharOffset, endOffset - _lineCharOffset), out var relativeIndex, out var foundToken))
+                    {
+                        peekedBracketToken = foundToken;
+                        // Consume leading text of the token
+                        _lineCharOffset += relativeIndex;
                     }
                 }
 
@@ -299,8 +343,9 @@ internal sealed class NonPeekableTextBufferTokenizer(ITokenizerSource textModel,
         // If a token contains some proper indentation, it also contains \n{INDENTATION+}(?!{INDENTATION}),
         // unless the line is too long.
         // Thus, the min indentation of the document is the minimum min indentation of every text node.
-        var length = LengthDiff(startLineIdx, startLineCharOffset, _lineIdx, _lineCharOffset);
-        return new Token(length, TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(length));
+        var deltaLines = _lineIdx - startLineIdx;
+        var colCount = deltaLines != 0 ? _lineCharOffset : _lineCharOffset - startLineCharOffset;
+        return TextTokenCache.Get(deltaLines, colCount);
     }
 }
 
@@ -324,26 +369,15 @@ internal sealed class FastTokenizer : ITokenizer
         var lastTokenEndOffset = 0;
         var lastTokenEndLine = 0;
 
-        var smallTextTokens0Line = new Token[60];
-        for (var i = 0; i < 60; i++)
-        {
-            smallTextTokens0Line[i] = new Token(ToLength(0, i), TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(ToLength(0, i)));
-        }
-
-        var smallTextTokens1Line = new Token[60];
-        for (var i = 0; i < 60; i++)
-        {
-            smallTextTokens1Line[i] = new Token(ToLength(1, i), TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(ToLength(1, i)));
-        }
-
         if (regexp is not null)
         {
             // If a token contains indentation, it also contains \n{INDENTATION+}(?!{INDENTATION})
-            for (var match = regexp.Match(text); match.Success; match = match.NextMatch())
+            var span = text.AsSpan();
+            foreach (var match in regexp.EnumerateMatches(span))
             {
                 var curOffset = match.Index;
-                var value = match.Value;
-                if (value == "\n")
+                var valueSpan = span.Slice(curOffset, match.Length);
+                if (valueSpan.Length == 1 && valueSpan[0] == '\n')
                 {
                     curLineCount++;
                     lastLineBreakOffset = curOffset + 1;
@@ -352,42 +386,15 @@ internal sealed class FastTokenizer : ITokenizer
                 {
                     if (lastTokenEndOffset != curOffset)
                     {
-                        Token token;
-                        if (lastTokenEndLine == curLineCount)
-                        {
-                            var colCount = curOffset - lastTokenEndOffset;
-                            if (colCount < smallTextTokens0Line.Length)
-                            {
-                                token = smallTextTokens0Line[colCount];
-                            }
-                            else
-                            {
-                                var length = ToLength(0, colCount);
-                                token = new Token(length, TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(length));
-                            }
-                        }
-                        else
-                        {
-                            var lineCount = curLineCount - lastTokenEndLine;
-                            var colCount = curOffset - lastLineBreakOffset;
-                            if (lineCount == 1 && colCount < smallTextTokens1Line.Length)
-                            {
-                                token = smallTextTokens1Line[colCount];
-                            }
-                            else
-                            {
-                                var length = ToLength(lineCount, colCount);
-                                token = new Token(length, TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(length));
-                            }
-                        }
-
-                        tokens.Add(token);
+                        var deltaLines = curLineCount - lastTokenEndLine;
+                        var colCount = deltaLines == 0 ? curOffset - lastTokenEndOffset : curOffset - lastLineBreakOffset;
+                        tokens.Add(TextTokenCache.Get(deltaLines, colCount));
                     }
 
                     // value is matched by regexp, so the token must exist
-                    tokens.Add(brackets.GetToken(value)!);
+                    tokens.Add(brackets.GetToken(valueSpan)!);
 
-                    lastTokenEndOffset = curOffset + value.Length;
+                    lastTokenEndOffset = curOffset + valueSpan.Length;
                     lastTokenEndLine = curLineCount;
                 }
             }
@@ -397,10 +404,9 @@ internal sealed class FastTokenizer : ITokenizer
 
         if (lastTokenEndOffset != offset)
         {
-            var length = lastTokenEndLine == curLineCount
-                ? ToLength(0, offset - lastTokenEndOffset)
-                : ToLength(curLineCount - lastTokenEndLine, offset - lastLineBreakOffset);
-            tokens.Add(new Token(length, TokenKind.Text, -1, SmallImmutableSet<int>.GetEmpty(), new TextAstNode(length)));
+            var deltaLines = curLineCount - lastTokenEndLine;
+            var colCount = deltaLines == 0 ? offset - lastTokenEndOffset : offset - lastLineBreakOffset;
+            tokens.Add(TextTokenCache.Get(deltaLines, colCount));
         }
 
         Length = ToLength(curLineCount, offset - lastLineBreakOffset);

@@ -13,6 +13,8 @@
 // - Unmatched capture groups are empty strings in the matches array (upstream: undefined, which the lexer treats as
 //   empty where it reads them).
 
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 
 namespace TKCode.Arc.Editor.Standalone.Monarch;
@@ -20,6 +22,8 @@ namespace TKCode.Arc.Editor.Standalone.Monarch;
 /// <summary>Compiles a Monarch language definition into a checked lexer.</summary>
 internal static class MonarchCompile
 {
+    private delegate bool SpanPredicate(ReadOnlySpan<char> value);
+
     private static readonly Regex s_attributeReference = new(@"@(\w+)", RegexOptions.CultureInvariant);
     private static readonly Regex s_stateReference = new(@"\$[sS](\d\d?)", RegexOptions.CultureInvariant);
     private static readonly Regex s_guardKey = new(@"^\$(([sS]?)(\d\d?)|#)(.*)$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
@@ -28,16 +32,16 @@ internal static class MonarchCompile
     private static readonly Regex s_words = new(@"^(\w|\|)*$", RegexOptions.CultureInvariant | RegexOptions.ECMAScript);
     private static readonly Regex s_nextSpecial = new(@"^(@pop|@push|@popall)$", RegexOptions.CultureInvariant);
 
-    private static Func<string, bool> CreateKeywordMatcher(IReadOnlyList<string> arr, bool caseInsensitive)
+    private static (Func<string, bool> StringMatcher, SpanPredicate SpanMatcher) CreateKeywordMatcher(IReadOnlyList<string> arr, bool caseInsensitive)
     {
-        if (caseInsensitive)
-        {
-            var lower = new HashSet<string>(arr.Select(static x => x.ToLowerInvariant()), StringComparer.Ordinal);
-            return word => lower.Contains(word.ToLowerInvariant());
-        }
-
-        var hash = new HashSet<string>(arr, StringComparer.Ordinal);
-        return hash.Contains;
+        var comparer = caseInsensitive ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var set = arr.ToFrozenSet(comparer);
+#if NET9_0_OR_GREATER
+        var lookup = set.GetAlternateLookup<ReadOnlySpan<char>>();
+        return (set.Contains, span => lookup.Contains(span));
+#else
+        return (set.Contains, span => set.Contains(span.ToString()));
+#endif
     }
 
     // Lexer helpers
@@ -90,23 +94,15 @@ internal static class MonarchCompile
         // handle escaped @@
         str = str.Replace('\x01', '@');
 
-        // handle $Sn
+        // handle $Sn (thread-safe cache so compiled lexers can be shared across editors)
         if (handleSn && s_stateReference.IsMatch(str))
         {
-            string? lastState = null;
-            Regex? lastRegEx = null;
+            var cache = new ConcurrentDictionary<string, Regex>(StringComparer.Ordinal);
             var pattern = str;
-            return (null, state =>
-            {
-                if (lastRegEx is not null && lastState == state)
-                {
-                    return lastRegEx;
-                }
-
-                lastState = state;
-                lastRegEx = CreateRegex(lexer, MonarchCommon.SubstituteMatchesRe(lexer, pattern, state), cache: false);
-                return lastRegEx;
-            });
+            return (null, state => cache.GetOrAdd(
+                state,
+                static (s, arg) => CreateRegex(arg.Lexer, MonarchCommon.SubstituteMatchesRe(arg.Lexer, arg.Pattern, s), cache: false),
+                (Lexer: lexer, Pattern: pattern)));
         }
 
         return (CreateRegex(lexer, str, cache: true), null);
@@ -174,7 +170,14 @@ internal static class MonarchCompile
         return null;
     }
 
-    private sealed record Branch(string Name, CompiledAction Value, Func<string, string[], string, bool, bool>? Test);
+    private delegate bool SpanBranchTest(ReadOnlySpan<char> id, string state, bool eos);
+
+    private sealed record Branch(
+        string Name,
+        CompiledAction Value,
+        Func<string, string[], string, bool, bool>? Test,
+        SpanBranchTest? SpanTest,
+        bool IsAlwaysMatch = false);
 
     private static Branch CreateGuard(CompiledLexer lexer, string ruleName, string tkey, CompiledAction val)
     {
@@ -222,12 +225,15 @@ internal static class MonarchCompile
 
         // set the tester function
         Func<string, string, string[], string, bool, bool> tester;
+        SpanPredicate? spanTester = null;
 
         // special case a regexp that matches just words
         if ((op == "~" || op == "!~") && s_words.IsMatch(pat))
         {
-            var inWords = CreateKeywordMatcher(pat.Split('|'), lexer.IgnoreCase);
-            tester = (s, _, _, _, _) => op == "~" ? inWords(s) : !inWords(s);
+            var (inWords, inWordsSpan) = CreateKeywordMatcher(pat.Split('|'), lexer.IgnoreCase);
+            var expect = op == "~";
+            tester = (s, _, _, _, _) => expect ? inWords(s) : !inWords(s);
+            spanTester = span => expect ? inWordsSpan(span) : !inWordsSpan(span);
         }
         else if (op == "@" || op == "!@")
         {
@@ -242,8 +248,10 @@ internal static class MonarchCompile
                 throw MonarchCommon.CreateError(lexer, "the @ match target '" + pat + "' must be an array of strings, in rule: " + ruleName);
             }
 
-            var inWords = CreateKeywordMatcher(words.Words!, lexer.IgnoreCase);
-            tester = (s, _, _, _, _) => op == "@" ? inWords(s) : !inWords(s);
+            var (inWords, inWordsSpan) = CreateKeywordMatcher(words.Words!, lexer.IgnoreCase);
+            var expect = op == "@";
+            tester = (s, _, _, _, _) => expect ? inWords(s) : !inWords(s);
+            spanTester = span => expect ? inWordsSpan(span) : !inWordsSpan(span);
         }
         else if (op == "~" || op == "!~")
         {
@@ -251,7 +259,9 @@ internal static class MonarchCompile
             {
                 // precompile regular expression
                 var re = CompileRegExp(lexer, "^" + pat + "$", false).Regex!;
-                tester = (s, _, _, _, _) => op == "~" ? Test(re, s) : !Test(re, s);
+                var expect = op == "~";
+                tester = (s, _, _, _, _) => expect ? Test(re, s) : !Test(re, s);
+                spanTester = span => expect ? re.IsMatch(span) : !re.IsMatch(span);
             }
             else
             {
@@ -268,7 +278,10 @@ internal static class MonarchCompile
             var patx = MonarchCommon.FixCase(lexer, pat);
             if (pat.IndexOf('$') < 0)
             {
-                tester = (s, _, _, _, _) => op == "==" ? s == patx : s != patx;
+                var expect = op == "==";
+                var comparison = lexer.IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                tester = (s, _, _, _, _) => expect ? string.Equals(s, patx, comparison) : !string.Equals(s, patx, comparison);
+                spanTester = span => expect ? span.Equals(patx, comparison) : !span.Equals(patx, comparison);
             }
             else
             {
@@ -281,16 +294,119 @@ internal static class MonarchCompile
         }
 
         // return the branch object
-        if (scrut == -1)
+        if (scrut == -1 || scrut == 0)
         {
-            return new Branch(tkey, val, (id, matchesArr, state, eos) => tester(id, id, matchesArr, state, eos));
+            SpanBranchTest? spanBranch = spanTester is { } st ? (span, _, _) => st(span) : null;
+            return new Branch(tkey, val, (id, matchesArr, state, eos) => tester(id, id, matchesArr, state, eos), spanBranch);
+        }
+
+        if (scrut >= 100 && spanTester is { } stateSpanTester)
+        {
+            var statePartIndex = scrut - 100;
+            return new Branch(
+                tkey,
+                val,
+                (id, matchesArr, state, eos) =>
+                {
+                    var scrutinee = SelectScrutinee(id, matchesArr, state, scrut);
+                    return tester(string.IsNullOrEmpty(scrutinee) ? string.Empty : scrutinee, id, matchesArr, state, eos);
+                },
+                (_, state, _) => stateSpanTester(MonarchCommon.GetStatePartSpan(state, statePartIndex)));
         }
 
         return new Branch(tkey, val, (id, matchesArr, state, eos) =>
         {
             var scrutinee = SelectScrutinee(id, matchesArr, state, scrut);
             return tester(string.IsNullOrEmpty(scrutinee) ? string.Empty : scrutinee, id, matchesArr, state, eos);
-        });
+        }, null);
+    }
+
+    private static string? ResolveStaticToken(CompiledLexer lexer, string token)
+    {
+        if (token == "@rematch" || token.StartsWith("@brackets", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return token.Length == 0 ? string.Empty : MonarchCommon.Sanitize(token + lexer.TokenPostfix);
+    }
+
+    /// <summary>
+    /// Builds a cached zero-allocation resolver for token templates containing only a single <c>$0</c> or <c>$#</c>
+    /// (for example C#'s <c>keyword.$0</c>). Returns null for templates referencing capture groups or state parts.
+    /// </summary>
+    private static MonarchSpanTokenResolver? TryCreateSimpleTokenResolver(CompiledLexer lexer, string tokenTemplate)
+    {
+        if (tokenTemplate.StartsWith("@brackets", StringComparison.Ordinal) || tokenTemplate == "@rematch")
+        {
+            return null;
+        }
+
+        var firstDollar = tokenTemplate.IndexOf('$');
+        if (firstDollar < 0 || firstDollar + 1 >= tokenTemplate.Length)
+        {
+            return null;
+        }
+
+        // Only a single $0 or $# substitution with no other '$' anywhere in the template.
+        var marker = tokenTemplate[firstDollar + 1];
+        if (marker is not ('0' or '#'))
+        {
+            return null;
+        }
+
+        var afterMarker = firstDollar + 2;
+        if (marker == '0' && afterMarker < tokenTemplate.Length && char.IsAsciiDigit(tokenTemplate[afterMarker]))
+        {
+            // $01 etc. — keep general path
+            return null;
+        }
+
+        if (tokenTemplate.IndexOf('$', afterMarker) >= 0)
+        {
+            return null;
+        }
+
+        var prefix = tokenTemplate[..firstDollar];
+        var suffix = tokenTemplate[afterMarker..] + lexer.TokenPostfix;
+        var ignoreCase = lexer.IgnoreCase;
+        var comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var cache = new Dictionary<string, string>(comparer);
+        var gate = new SyncLock();
+
+        return matched =>
+        {
+            if (matched.IsEmpty)
+            {
+                return MonarchCommon.Sanitize(prefix + suffix);
+            }
+
+            lock (gate)
+            {
+#if NET9_0_OR_GREATER
+                if (cache.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(matched, out var cached))
+                {
+                    return cached;
+                }
+#else
+                var keyLookup = matched.ToString();
+                if (cache.TryGetValue(keyLookup, out var cached))
+                {
+                    return cached;
+                }
+#endif
+                var key = matched.ToString();
+                var middle = ignoreCase ? key.ToLowerInvariant() : key;
+                var resolved = MonarchCommon.Sanitize(prefix + middle + suffix);
+                // Keep bounded for arbitrary identifiers if ever used outside keyword guards.
+                if (cache.Count < 1024)
+                {
+                    cache[key] = resolved;
+                }
+
+                return resolved;
+            }
+        };
     }
 
     /// <summary>Compiles an action: i.e. optimize regular expressions and case matches and do many sanity checks.</summary>
@@ -298,12 +414,13 @@ internal static class MonarchCompile
     {
         if (action is null)
         {
-            return new CompiledAction { Token = string.Empty };
+            return new CompiledAction { Token = string.Empty, ResolvedToken = string.Empty };
         }
 
         if (action.IsString)
         {
-            return CompiledAction.FromString(action.Text!); // { token: action }
+            var text = action.Text!;
+            return CompiledAction.FromString(text, ResolveStaticToken(lexer, text)); // { token: action }
         }
 
         if (action.Token is not null)
@@ -347,10 +464,21 @@ internal static class MonarchCompile
                 lexer.UsesEmbedded = true;
             }
 
+            var tokenSubst = action.Token.IndexOf('$') >= 0;
+            var spanTokenResolver = tokenSubst ? TryCreateSimpleTokenResolver(lexer, action.Token) : null;
+            var needsMatches = (tokenSubst && spanTokenResolver is null)
+                || (next is not null && next.IndexOf('$') >= 0)
+                || (action.SwitchTo is not null && action.SwitchTo.IndexOf('$') >= 0)
+                || (action.NextEmbedded is not null && action.NextEmbedded.IndexOf('$') >= 0)
+                || (action.Log is not null && action.Log.IndexOf('$') >= 0);
+
             return new CompiledAction
             {
                 Token = action.Token,
-                TokenSubst = action.Token.IndexOf('$') >= 0,
+                TokenSubst = tokenSubst,
+                ResolvedToken = tokenSubst ? null : ResolveStaticToken(lexer, action.Token),
+                SpanTokenResolver = spanTokenResolver,
+                NeedsMatches = needsMatches,
                 Bracket = bracket,
                 Next = next,
                 GoBack = action.GoBack,
@@ -363,12 +491,17 @@ internal static class MonarchCompile
         if (action.Array is { } array)
         {
             var results = new CompiledAction[array.Count];
+            var allChildrenSpanSafe = true;
             for (var i = 0; i < array.Count; i++)
             {
                 results[i] = CompileAction(lexer, ruleName, array[i]);
+                if (results[i].NeedsMatches)
+                {
+                    allChildrenSpanSafe = false;
+                }
             }
 
-            return new CompiledAction { Group = results };
+            return new CompiledAction { Group = results, NeedsMatches = true, GroupUsesSpan = allChildrenSpanSafe };
         }
 
         if (action.Cases is { } actionCases)
@@ -377,23 +510,31 @@ internal static class MonarchCompile
             var cases = new List<Branch>();
 
             var hasEmbeddedEndInCases = false;
+            var canUseSpan = true;
             // for each case, push a test function and result value
             foreach (var (tkey, value) in actionCases)
             {
                 var val = CompileAction(lexer, ruleName, value);
 
                 // what kind of case
+                Branch branch;
                 if (tkey is "@default" or "@" or "")
                 {
-                    cases.Add(new Branch(tkey, val, null));
+                    branch = new Branch(tkey, val, null, null, IsAlwaysMatch: true);
                 }
                 else if (tkey == "@eos")
                 {
-                    cases.Add(new Branch(tkey, val, static (_, _, _, eos) => eos));
+                    branch = new Branch(tkey, val, static (_, _, _, eos) => eos, static (_, _, eos) => eos);
                 }
                 else
                 {
-                    cases.Add(CreateGuard(lexer, ruleName, tkey, val)); // call separate function to avoid local variable capture
+                    branch = CreateGuard(lexer, ruleName, tkey, val); // call separate function to avoid local variable capture
+                }
+
+                cases.Add(branch);
+                if ((!branch.IsAlwaysMatch && branch.SpanTest is null) || val.NeedsMatches)
+                {
+                    canUseSpan = false;
                 }
 
                 if (!hasEmbeddedEndInCases)
@@ -403,14 +544,34 @@ internal static class MonarchCompile
             }
 
             // create a matching function
-            var def = CompiledAction.FromString(lexer.DefaultToken);
+            var branchArray = cases.ToArray();
+            var def = CompiledAction.FromString(lexer.DefaultToken, ResolveStaticToken(lexer, lexer.DefaultToken));
+            MonarchSpanCaseTest? spanTest = canUseSpan
+                ? (span, state, eos) =>
+                {
+                    for (var i = 0; i < branchArray.Length; i++)
+                    {
+                        var c = branchArray[i];
+                        if (c.IsAlwaysMatch || c.SpanTest!(span, state, eos))
+                        {
+                            return c.Value;
+                        }
+                    }
+
+                    return def;
+                }
+                : null;
+
             return new CompiledAction
             {
                 HasEmbeddedEndInCases = hasEmbeddedEndInCases,
+                NeedsMatches = !canUseSpan,
+                SpanTest = spanTest,
                 Test = (id, matches, state, eos) =>
                 {
-                    foreach (var c in cases)
+                    for (var i = 0; i < branchArray.Length; i++)
                     {
+                        var c = branchArray[i];
                         var didmatch = c.Test is null || c.Test(id, matches, state, eos);
                         if (didmatch)
                         {

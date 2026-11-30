@@ -8,6 +8,7 @@
 //   that uses $Sn builds it per state, as upstream's DynamicRegExp.
 // - log writes to the lexer's Log callback (upstream: console.log); none by default.
 
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using TKCode.Arc.Editor.Model;
@@ -85,6 +86,12 @@ internal sealed class CompiledLexer
     }
 }
 
+/// <summary>Zero-allocation case evaluator operating directly on the matched text span and current state name.</summary>
+internal delegate CompiledAction MonarchSpanCaseTest(ReadOnlySpan<char> matched, string state, bool eos);
+
+/// <summary>Zero-allocation token resolver for simple <c>$0</c> token templates (e.g. <c>keyword.$0</c>).</summary>
+internal delegate string MonarchSpanTokenResolver(ReadOnlySpan<char> matched);
+
 /// <summary>
 /// An action after compilation (upstream's FuzzyAction): a token class string, or an object with a group of actions, a
 /// test that picks an action (cases), or a token and its attributes.
@@ -96,13 +103,40 @@ internal sealed class CompiledAction
 
     public bool IsString { get; init; }
 
+    /// <summary>
+    /// Pre-computed sanitized token with <see cref="CompiledLexer.TokenPostfix"/> applied (null for dynamic
+    /// substitutions, <c>@rematch</c>, <c>@brackets</c>, groups and cases).
+    /// </summary>
+    public string? ResolvedToken { get; init; }
+
+    /// <summary>
+    /// Cached span resolver for simple <c>$0</c> substitutions (such as C#'s <c>keyword.$0</c>), avoiding regex
+    /// replacement and string allocation on every matched keyword.
+    /// </summary>
+    public MonarchSpanTokenResolver? SpanTokenResolver { get; init; }
+
+    /// <summary>
+    /// Whether executing this action (or any of its case branches) requires full regex capture groups or a materialized
+    /// matched string array. When false, the lexer matches via zero-allocation <c>Regex.EnumerateMatches</c>.
+    /// </summary>
+    public bool NeedsMatches { get; init; }
+
     /// <summary>One action for each match group.</summary>
     public IReadOnlyList<CompiledAction>? Group { get; init; }
+
+    /// <summary>
+    /// Whether every child action in <see cref="Group"/> can execute from spans without materializing
+    /// <c>string[] matches</c> or per-group substrings.
+    /// </summary>
+    public bool GroupUsesSpan { get; init; }
 
     public bool HasEmbeddedEndInCases { get; init; }
 
     /// <summary>Picks the action for a match (compiled cases): id, matches, state, end of stream.</summary>
     public Func<string, string[], string, bool, CompiledAction>? Test { get; init; }
+
+    /// <summary>Zero-allocation cases evaluator when every branch only inspects the matched span, state and end-of-line.</summary>
+    public MonarchSpanCaseTest? SpanTest { get; init; }
 
     public string? Token { get; init; }
 
@@ -120,7 +154,8 @@ internal sealed class CompiledAction
 
     public int? GoBack { get; init; }
 
-    public static CompiledAction FromString(string token) => new() { Text = token, IsString = true };
+    public static CompiledAction FromString(string token, string? resolvedToken = null) =>
+        new() { Text = token, IsString = true, ResolvedToken = resolvedToken };
 }
 
 /// <summary>A compiled rule (upstream's IRule and monarchCompile's Rule).</summary>
@@ -142,6 +177,7 @@ internal sealed class CompiledRule
 
     private Func<(Regex? Regex, Func<string, Regex>? Dynamic)>? _searchFactory;
     private (Regex? Regex, Func<string, Regex>? Dynamic)? _search;
+    private readonly SyncLock _searchGate = new();
 
     internal void SetRegex(Regex regex) => _regex = regex;
 
@@ -158,8 +194,16 @@ internal sealed class CompiledRule
     /// </summary>
     public Regex ResolveSearchRegex(string state)
     {
-        _search ??= _searchFactory!();
-        return _search.Value.Regex ?? _search.Value.Dynamic!(state);
+        if (_search is not { } search)
+        {
+            lock (_searchGate)
+            {
+                _search ??= _searchFactory!();
+                search = _search.Value;
+            }
+        }
+
+        return search.Regex ?? search.Dynamic!(state);
     }
 }
 
@@ -194,6 +238,37 @@ internal static class MonarchCommon
         }
 
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// Zero-allocation lookup of the <paramref name="index"/>-th state segment used by <c>$Sn</c> guards
+    /// (<c>0</c> = full state, <c>1</c> = first dot-separated segment, <c>2</c> = second, ...).
+    /// </summary>
+    public static ReadOnlySpan<char> GetStatePartSpan(string state, int index)
+    {
+        if (index == 0)
+        {
+            return state.AsSpan();
+        }
+
+        var span = state.AsSpan();
+        var part = 1;
+        while (true)
+        {
+            var dot = span.IndexOf('.');
+            if (dot < 0)
+            {
+                return part == index ? span : ReadOnlySpan<char>.Empty;
+            }
+
+            if (part == index)
+            {
+                return span[..dot];
+            }
+
+            span = span[(dot + 1)..];
+            part++;
+        }
     }
 
     /// <summary>Logs a message.</summary>

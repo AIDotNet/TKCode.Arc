@@ -212,9 +212,23 @@ internal sealed partial class CodeEditorView : Control
         }
 
         _editor?.DisposeViewModel();
+        _textCache?.Clear();
+        _lineNumberCache?.Clear();
+        _activeLineNumberCache?.Clear();
+        _minimapView?.ReleaseBitmap();
         _viewModel = null;
         _handler = null;
         _editor = null;
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _textCache?.Clear();
+        _lineNumberCache?.Clear();
+        _activeLineNumberCache?.Clear();
+        _minimapView?.ReleaseBitmap();
     }
 
     /// <inheritdoc />
