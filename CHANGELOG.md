@@ -10,7 +10,9 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.3-preview.3 - 2026-12-01
+
+A preview adding the `CodeEditor` cursor, selection, undo/redo and find API, a `Ghost` variant for the select controls, rectangle caption buttons, public `SegmentedItem`, selected-item colors for `ToggleGroup` / `SegmentedControl`, and thumbnail-sized Markdown images (`MarkdownServices.ImageMaxSize`), with fixes for the select trigger states and the code editor's hover card shadow. Install it with `--version 1.3.3-preview.3` (or `--prerelease`).
 
 ### Added
 
