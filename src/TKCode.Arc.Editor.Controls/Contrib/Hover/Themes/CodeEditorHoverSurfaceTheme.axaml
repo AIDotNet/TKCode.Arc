@@ -29,6 +29,7 @@
         <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
         <Setter Property="RowPadding" Value="{arc:CodeEditorTokenResource HoverRowPadding}" />
         <Setter Property="MaxWidth" Value="{arc:CodeEditorTokenResource HoverMaxWidth}" />
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
             <ControlTemplate TargetType="arc:CodeEditorHoverSurface">
