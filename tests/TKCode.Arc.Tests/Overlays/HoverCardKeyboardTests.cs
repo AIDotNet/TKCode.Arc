@@ -81,6 +81,12 @@ public class HoverCardKeyboardTests
         var position = target.TranslatePoint(new Point(2, 2), window)!.Value;
         target.RaiseEvent(new PointerEventArgs(routedEvent, target, pointer, window, position, 0,
             new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
+        if (routedEvent == InputElement.PointerEnteredEvent)
+        {
+            // Real input: crossing into a control is always followed by move events inside it.
+            target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, target, pointer, window, position, 0,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
+        }
     }
 
     private static void Delay350(HoverCard card)

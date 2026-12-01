@@ -25,7 +25,8 @@ namespace TKCode.Arc;
 /// &lt;!-- or on any control --&gt;
 /// &lt;TextBlock Text="@maya"&gt;&lt;arc:HoverCard.Attach&gt;&lt;arc:HoverCard&gt;…&lt;/arc:HoverCard&gt;&lt;/arc:HoverCard.Attach&gt;&lt;/TextBlock&gt;
 /// </code>
-/// It waits 500ms; moving to another trigger while a card is open (or within 300ms of one closing) opens the next
+/// It waits 500ms of settled hovering (the wait starts once the pointer moves inside the trigger, so a trigger
+/// appearing under a resting pointer stays closed, and travelling through re-arms it); moving to another trigger while a card is open (or within 300ms of one closing) opens the next
 /// after 80ms with a fade only. The pointer can travel into the card during a 140ms grace and it stays open while the
 /// pointer is over it. Tab focus opens at once, Enter skips the wait, Escape closes (and it stays closed while the
 /// pointer rests on the trigger); on touch a tap toggles it. One card is open at a time. The card grows from the
@@ -139,6 +140,8 @@ public class HoverCard : ContentControl
     private bool _insideTrigger;
     private bool _insideCard;
     private bool _focusInside;
+    private bool _movedInTrigger;
+    private Point _armPoint;
     private bool _dismissed;
     private bool _instant;
     private bool _parentedToTarget;
@@ -231,6 +234,7 @@ public class HoverCard : ContentControl
         }
         trigger.PointerEntered += OnTriggerEntered;
         trigger.PointerExited += OnTriggerExited;
+        trigger.PointerMoved += OnTriggerMoved;
         trigger.AddHandler(PointerPressedEvent, OnTriggerPressed, RoutingStrategies.Tunnel, true);
         trigger.AddHandler(PointerReleasedEvent, OnTriggerReleased, RoutingStrategies.Bubble, true);
         trigger.AddHandler(KeyDownEvent, OnTriggerKeyDown, RoutingStrategies.Bubble, true);
@@ -251,6 +255,7 @@ public class HoverCard : ContentControl
         }
         trigger.PointerEntered -= OnTriggerEntered;
         trigger.PointerExited -= OnTriggerExited;
+        trigger.PointerMoved -= OnTriggerMoved;
         trigger.RemoveHandler(PointerPressedEvent, OnTriggerPressed);
         trigger.RemoveHandler(PointerReleasedEvent, OnTriggerReleased);
         trigger.RemoveHandler(KeyDownEvent, OnTriggerKeyDown);
@@ -267,7 +272,38 @@ public class HoverCard : ContentControl
             return;
         }
         _insideTrigger = true;
+        // A layout shift or rebuild can put the trigger under a resting pointer: that enter carries no hover intent,
+        // so the wait only counts once the pointer actually moves inside the trigger.
+        _movedInTrigger = false;
+        _armPoint = e.GetPosition((Visual?)_hookedTrigger ?? this);
         ScheduleOpen();
+    }
+
+    /// <summary>Movement that re-arms the open wait: a pointer still travelling through the trigger is not hovering it.</summary>
+    private static readonly double Restlessness = 24;
+
+    private void OnTriggerMoved(object? sender, PointerEventArgs e)
+    {
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            return;
+        }
+        _movedInTrigger = true;
+        if (_openTimer?.IsEnabled == true && _hookedTrigger is { } trigger)
+        {
+            var position = e.GetPosition(trigger);
+            if (Math.Abs(position.X - _armPoint.X) > Restlessness || Math.Abs(position.Y - _armPoint.Y) > Restlessness)
+            {
+                _armPoint = position;
+                _openTimer.Stop();
+                _openTimer.Start();
+            }
+        }
+        else if (_insideTrigger)
+        {
+            // The wait died without hover intent (the trigger appeared under a resting pointer): moving inside it is the intent.
+            ScheduleOpen();
+        }
     }
 
     private void OnTriggerExited(object? sender, PointerEventArgs e)
@@ -450,7 +486,7 @@ public class HoverCard : ContentControl
         }
         _openTimer ??= CreateTimer(() =>
         {
-            if (_insideTrigger || _focusInside)
+            if ((_insideTrigger && _movedInTrigger) || _focusInside)
             {
                 Show();
             }
@@ -502,7 +538,7 @@ public class HoverCard : ContentControl
         if (_openTimer?.IsEnabled == true)
         {
             _openTimer.Stop();
-            if (_insideTrigger || _focusInside)
+            if ((_insideTrigger && _movedInTrigger) || _focusInside)
             {
                 Show();
             }

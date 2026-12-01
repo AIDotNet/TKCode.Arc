@@ -52,6 +52,12 @@ public class HoverCardTests
         var position = target.TranslatePoint(new Point(2, 2), window)!.Value;
         target.RaiseEvent(new PointerEventArgs(routedEvent, target, pointer, window, position, 0,
             new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
+        if (routedEvent == InputElement.PointerEnteredEvent)
+        {
+            // Real input: crossing into a control is always followed by move events inside it.
+            target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, target, pointer, window, position, 0,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
+        }
     }
 
     [AvaloniaFact]
@@ -84,6 +90,43 @@ public class HoverCardTests
             b.FlushTimers();
             b.IsOpen.ShouldBeTrue();
             a.IsOpen.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+            HoverCard.ResetCoordinator();
+        }
+    }
+
+    private static void RaiseEnterOnly(Control target, Window window)
+    {
+        var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
+        var position = target.TranslatePoint(new Point(2, 2), window)!.Value;
+        target.RaiseEvent(new PointerEventArgs(InputElement.PointerEnteredEvent, target, pointer, window, position, 0,
+            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other), KeyModifiers.None));
+    }
+
+    [AvaloniaFact]
+    public void A_Trigger_Appearing_Under_A_Resting_Pointer_Does_Not_Open()
+    {
+        // A rebuild or layout shift can put the trigger under a stationary pointer: that enter carries no hover
+        // intent, so the card stays closed until the pointer actually moves inside the trigger.
+        HoverCard.ResetCoordinator();
+        var trigger = new Button { Content = "@maya" };
+        var card = new HoverCard { Trigger = trigger, Content = "Maya" };
+        var window = TestHelpers.Show(new StackPanel { Margin = new Thickness(40), Children = { card } });
+        try
+        {
+            RaiseEnterOnly(trigger, window);
+            card.IsOpenScheduled.ShouldBeTrue();
+            card.FlushTimers();
+            card.IsOpen.ShouldBeFalse();
+
+            // Moving inside the trigger is the intent: the wait starts over and the card opens.
+            Raise(trigger, InputElement.PointerMovedEvent, window);
+            card.IsOpenScheduled.ShouldBeTrue();
+            card.FlushTimers();
+            card.IsOpen.ShouldBeTrue();
         }
         finally
         {
