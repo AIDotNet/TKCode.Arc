@@ -204,7 +204,10 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
     public static readonly StyledProperty<ControlSize> SizeProperty =
         Field.SizeProperty.AddOwner<Combobox>();
 
-    /// <inheritdoc cref="Select.VariantProperty"/>
+    /// <summary>
+    /// Chrome of the box: Outline (default, bordered box) or Ghost (no border or fill at rest, width follows the content,
+    /// muted fill on hover, press and open). The same property as <see cref="Select.Variant"/>.
+    /// </summary>
     public static readonly StyledProperty<FieldVariant> VariantProperty =
         Select.VariantProperty.AddOwner<Combobox>();
 
@@ -215,7 +218,7 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
         set => SetValue(SizeProperty, value);
     }
 
-    /// <inheritdoc cref="Select.VariantProperty"/>
+    /// <inheritdoc cref="VariantProperty"/>
     public FieldVariant Variant
     {
         get => GetValue(VariantProperty);
