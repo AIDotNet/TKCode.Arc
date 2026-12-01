@@ -10,6 +10,14 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.2 - 2026-12-01
+
+A patch preview fixing spurious `HoverCard` openings, with no public API changes. Install it with `--version 1.3.3-preview.2` (or `--prerelease`).
+
+### Fixed
+
+- `HoverCard` (`TKCode.Arc`): a trigger appearing or shifting under a stationary pointer (a view rebuild, a layout resize, an `IsVisible` flip) no longer opens the card — the open wait now counts only once the pointer actually moves inside the trigger, and movement of more than 24px while waiting re-arms the delay, so a pointer travelling through the trigger does not open it either. Click, tap and keyboard opening are unchanged.
+
 ## 1.3.3-preview.1 - 2026-11-30
 
 A patch preview focused on performance, memory, visual-tree lifecycle cleanup, and C# 13 / 14 / 15 syntax modernization across `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls`, and `TKCode.Arc.Editor.Lsp`, with no public API changes. Install it with `--version 1.3.3-preview.1` (or `--prerelease`).
