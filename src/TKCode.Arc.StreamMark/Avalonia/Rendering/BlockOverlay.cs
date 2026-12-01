@@ -44,7 +44,10 @@ public sealed class BlockOverlay : Control
         }
         var view = create();
         // 独立的选区：覆盖层中的副本与文档中的片段编号相同
-        var own = new RenderContext(context.Style, context.Services, new SelectionModel(), context.Entry, null, context.State, context.ImageBaseUri);
+        var own = new RenderContext(context.Style, context.Services, new SelectionModel(), context.Entry, null, context.State, context.ImageBaseUri)
+        {
+            ImageMaxSize = context.ImageMaxSize,
+        };
         var segment = 0;
         view.Update(own, block, block.Key, ref segment);
         var overlay = new BlockOverlay(view, context.Style);

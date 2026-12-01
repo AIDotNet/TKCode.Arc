@@ -62,7 +62,7 @@ internal sealed class TextObjectRun : DrawableTextRun
 }
 
 /// <summary>
-/// 行内图片。已加载时按自然尺寸（或 width/height 属性）显示并缩放到可用宽度；
+/// 行内图片。已加载时按自然尺寸（或 width/height 属性）显示并缩放到可用宽度（设置了最大显示尺寸时缩放到该框内）；
 /// 加载中且已知像素尺寸时按宽高比绘制骨架占位（加载完成时不跳动）；其余状态显示小标签：
 /// 加载中 / 失败（可重试）/ 需要确认（显示域名，可点击加载）/ 被策略禁止。
 /// </summary>
@@ -74,7 +74,7 @@ internal sealed class ImageRun : DrawableTextRun
     private readonly IBrush _skeleton;
     private readonly IBrush _border;
 
-    public ImageRun(ImageSlot? slot, string alt, Size? declared, double maxWidth, TextRunProperties properties, MarkdownStyle style)
+    public ImageRun(ImageSlot? slot, string alt, Size? declared, double maxWidth, Size? maxSize, TextRunProperties properties, MarkdownStyle style)
     {
         Properties = properties;
         _skeleton = style.InlineCodeBackground;
@@ -88,8 +88,7 @@ internal sealed class ImageRun : DrawableTextRun
             : natural;
         if (source is { } known && (_image is not null || slot is { IsLoading: true }))
         {
-            var scale = double.IsFinite(maxWidth) && known.Width > maxWidth && maxWidth > 0 ? maxWidth / known.Width : 1;
-            _size = new Size(Math.Max(1, known.Width * scale), Math.Max(1, known.Height * scale));
+            _size = Fit(known, Limit(maxWidth, maxSize?.Width ?? double.PositiveInfinity), Limit(double.PositiveInfinity, maxSize?.Height ?? double.PositiveInfinity));
             return;
         }
         var text = slot?.Status switch
@@ -108,6 +107,24 @@ internal sealed class ImageRun : DrawableTextRun
     public override Size Size => _size;
 
     public override double Baseline => _label?.Baseline ?? _size.Height;
+
+    /// <summary>可用尺寸再受一个上限约束：上限不是正的有限数时不约束。</summary>
+    internal static double Limit(double available, double cap) => double.IsFinite(cap) && cap > 0 ? Math.Min(available, cap) : available;
+
+    /// <summary>按宽高比缩小到 <paramref name="maxWidth"/> × <paramref name="maxHeight"/> 之内（不放大），至少 1×1。</summary>
+    internal static Size Fit(Size source, double maxWidth, double maxHeight)
+    {
+        var scale = 1.0;
+        if (double.IsFinite(maxWidth) && maxWidth > 0 && source.Width > maxWidth)
+        {
+            scale = maxWidth / source.Width;
+        }
+        if (double.IsFinite(maxHeight) && maxHeight > 0 && source.Height * scale > maxHeight)
+        {
+            scale = maxHeight / source.Height;
+        }
+        return new Size(Math.Max(1, source.Width * scale), Math.Max(1, source.Height * scale));
+    }
 
     public override void Draw(DrawingContext drawingContext, Point origin)
     {

@@ -402,7 +402,8 @@ public sealed class TranscriptPanel : Panel, ILogicalScrollable, ISelectionHost
         _style ??= MarkdownStyle.Resolve(this);
         _services = MarkdownServices.GetServices(this);
         if (state.Context is null || !ReferenceEquals(state.Context.Style, _style) || !ReferenceEquals(state.Context.Services, _services)
-            || state.Context.ImageBaseUri != MarkdownServices.GetImageBaseUri(this))
+            || state.Context.ImageBaseUri != MarkdownServices.GetImageBaseUri(this)
+            || state.Context.ImageMaxSize != MarkdownServices.GetImageMaxSize(this))
         {
             var streaming = (state.Entry as MarkdownEntry)?.State;
             if (state.Entry is MarkdownEntry markdown)
@@ -410,7 +411,10 @@ public sealed class TranscriptPanel : Panel, ILogicalScrollable, ISelectionHost
                 // 只在新建上下文时检查（不在每帧路径上），同一文档只报告一次
                 _services.CheckProfile(markdown.Document);
             }
-            state.Context = new RenderContext(_style, _services, Selection, index, streaming, state.State, MarkdownServices.GetImageBaseUri(this));
+            state.Context = new RenderContext(_style, _services, Selection, index, streaming, state.State, MarkdownServices.GetImageBaseUri(this))
+            {
+                ImageMaxSize = MarkdownServices.GetImageMaxSize(this),
+            };
         }
         return state.Context;
     }

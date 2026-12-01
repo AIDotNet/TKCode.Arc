@@ -26,15 +26,14 @@ Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode
 - `FieldVariant` (`TKCode.Arc.Core`, `Outline` default | `Ghost`) and a `Variant` property on `Select`, `Combobox`, `MultiSelect` and `DropdownMenu` ([#229](https://github.com/AIDotNet/TKCode.Arc/issues/229)). `Ghost` drops the border, the fill and the minimum width of the trigger at rest (the border keeps its thickness, so nothing shifts) and fills with `SurfaceMuted` on hover, press and open; the keyboard focus ring stays. It has a tighter horizontal padding from the new token property `GhostTriggerPadding` (8, compact 6) on `SelectToken`, `ComboboxToken` and `MultiSelectToken`. On `DropdownMenu` the built-in trigger button uses `ButtonVariant.Ghost` instead of `Secondary`. The defaults are unchanged (`Outline`).
 - `DropdownMenu.Size` (`ControlSize`) for the built-in trigger button. Its default is `Small`, not `Medium` as on most controls, because the trigger was always a small button, so the default look does not change.
 - The select triggers get the `:ghost` and `:raised` pseudo-classes (`Select.GhostPseudoClass`, `Select.RaisedPseudoClass`, and the same constants on `Combobox`, `MultiSelect`; `DropdownMenu.GhostPseudoClass`).
+- `MarkdownServices.ImageMaxSize` (`TKCode.Arc.StreamMark`): an inherited attached `Size?` that caps how large Markdown images show, for example `320×280` on a chat view to show them as thumbnails. Images shrink to fit the box keeping their aspect ratio (never enlarged), `width`/`height` attributes included, and are decoded at the shrunk size, so only thumbnail-sized bitmaps stay in memory; clicking one still opens the viewer with the original. Null (the default) keeps today's behavior (only the available width limits them); a dimension that is not a positive finite number is not limited. `RenderContext.ImageMaxSize` carries it to the views.
+- `ImagePipeline.TryGetPixelSize` (`TKCode.Arc.StreamMark`) also reads the header of a local `file:` image under `ImagePolicy.AllowedFileRoots` (at most 64 KB, no decode), so local images get the right placeholder aspect before they load, and a tall one limited by `ImageMaxSize` is decoded at its thumbnail width from the start.
 
 ### Fixed
 
 - `Select`, `Combobox` and `MultiSelect`: the resting fill, border (and padding, chevron margin and chip fill on `MultiSelect`) of the trigger were written as local values on the template, so the hover, pressed, open, focus and `:has-selection` styles of the theme could not override them. They are style setters now and those states show as the theme declares them (a `SurfaceMuted` fill and a stronger border while hovered, pressed or open; room for the clear button on a `MultiSelect` with a selection).
-- The `ControlSize` documentation said the heights are 36 / 44 / 50; they depend on the density (36 / 44 / 50, or 28 / 34 / 40 with `ArcDensity.Compact`). Documentation only.
-
-### Fixed
-
 - `CodeEditor` (`TKCode.Arc.Editor.Controls`): the hover, parameter hints and problem cards cut their shadow off at the card's rectangle, which left gray patches in the four rounded corners and no soft shadow around the card. The card no longer clips its shadow.
+- The `ControlSize` documentation said the heights are 36 / 44 / 50; they depend on the density (36 / 44 / 50, or 28 / 34 / 40 with `ArcDensity.Compact`). Documentation only.
 
 ## 1.3.3-preview.2 - 2026-12-01
 

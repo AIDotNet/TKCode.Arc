@@ -73,6 +73,18 @@ public sealed class MarkdownServices
 
     public static void SetImageBaseUri(AvaloniaObject target, string? value) => target.SetValue(ImageBaseUriProperty, value);
 
+    /// <summary>
+    /// 文档内图片的最大显示尺寸（逻辑像素），可继承：设在会话视图上可把图片显示为缩略图（例如 320×280）。
+    /// 图片按宽高比缩小到这个框内（不放大），并按缩小后的尺寸解码，内存只占缩略图大小；点击图片打开的查看器仍加载原图。
+    /// null（默认）表示只受可用宽度限制；某一维不是正的有限数时该维不限制。
+    /// </summary>
+    public static readonly AttachedProperty<Size?> ImageMaxSizeProperty =
+        AvaloniaProperty.RegisterAttached<MarkdownServices, AvaloniaObject, Size?>("ImageMaxSize", null, inherits: true);
+
+    public static Size? GetImageMaxSize(AvaloniaObject target) => target.GetValue(ImageMaxSizeProperty);
+
+    public static void SetImageMaxSize(AvaloniaObject target, Size? value) => target.SetValue(ImageMaxSizeProperty, value);
+
     /// <summary>把图片地址解析为绝对地址：相对路径按 <paramref name="baseUri"/> 解析，绝对文件路径转为 file: 地址。</summary>
     public static string ResolveImageUrl(string url, string? baseUri)
     {

@@ -54,6 +54,7 @@ public class MarkdownView : Control, ISelectionHost
         IsTaskInteractionEnabledProperty.Changed.AddClassHandler<MarkdownView>((view, _) => view.InvalidateContext());
         MarkdownServices.ServicesProperty.Changed.AddClassHandler<MarkdownView>((view, _) => view.OnServicesChanged());
         MarkdownServices.ImageBaseUriProperty.Changed.AddClassHandler<MarkdownView>((view, _) => view.InvalidateContext());
+        MarkdownServices.ImageMaxSizeProperty.Changed.AddClassHandler<MarkdownView>((view, _) => view.InvalidateContext());
     }
 
     public MarkdownView()
@@ -349,6 +350,7 @@ public class MarkdownView : Control, ISelectionHost
         }
         return new(MarkdownStyle.Resolve(this), services, Selection, 0, Stream?.State, _state, MarkdownServices.GetImageBaseUri(this))
         {
+            ImageMaxSize = MarkdownServices.GetImageMaxSize(this),
             TaskToggle = IsTaskInteractionEnabled ? RequestTaskToggle : null,
         };
     }

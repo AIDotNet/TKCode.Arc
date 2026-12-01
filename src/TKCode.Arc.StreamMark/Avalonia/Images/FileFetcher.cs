@@ -1,3 +1,4 @@
+using Avalonia;
 namespace StreamMark.Avalonia.Images;
 
 /// <summary>
@@ -54,6 +55,44 @@ public sealed class FileFetcher : IImageFetcher
     }
 
     /// <summary>若路径（解析符号链接后）位于某个允许的根目录下，返回其真实路径，否则返回 null。</summary>
+    /// <summary>
+    /// 只读文件头取像素尺寸（不解码、不读整张图），同样只允许 <see cref="ImagePolicy.AllowedFileRoots"/> 之下的文件。
+    /// 让视图在加载前就知道宽高比：占位不跳动，限制了最大显示尺寸时按缩小后的宽度解码。
+    /// </summary>
+    internal static bool TryReadPixelSize(Uri uri, ImagePolicy policy, out PixelSize size)
+    {
+        size = default;
+        if (!uri.IsFile || !uri.IsLoopback && !string.IsNullOrEmpty(uri.Host) || policy.AllowedFileRoots.Count == 0)
+        {
+            return false;
+        }
+        var path = ResolveAllowedPath(uri.LocalPath, policy.AllowedFileRoots);
+        if (path is null)
+        {
+            return false;
+        }
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.None);
+            // JPEG 的尺寸段可能在 EXIF 之后，读到 64KB 足够覆盖常见文件
+            var buffer = new byte[(int)Math.Min(stream.Length, HeaderBytes)];
+            var read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+            var header = buffer.AsSpan(0, read);
+            var format = ImageDecoder.Sniff(header, ContentTypeFromExtension(path));
+            return format is not (ImageFormat.Unknown or ImageFormat.Svg) && ImageDecoder.TryReadSize(header, format, out size) && size.Width > 0 && size.Height > 0;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private const int HeaderBytes = 64 * 1024;
+
     internal static string? ResolveAllowedPath(string path, IReadOnlyList<string> roots)
     {
         if (roots.Count == 0)

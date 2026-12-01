@@ -164,6 +164,93 @@ public sealed class ImageRenderingTests : IDisposable
     }
 
     [Fact]
+    public async Task ImageMaxSize_ShowsThumbnails_DecodedAtThumbnailSize_ViewerStillLoadsOriginal()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            File.WriteAllBytes(Path.Combine(_workspace, "wide.png"), TestPng.Create(1600, 400, 22, 119, 255));
+            File.WriteAllBytes(Path.Combine(_workspace, "tall.png"), TestPng.Create(400, 1600, 40, 180, 90));
+            File.WriteAllBytes(Path.Combine(_workspace, "small.png"), TestPng.Create(100, 50, 200, 160, 40));
+            using var pipeline = new ImagePipeline(new()
+            {
+                Policy = ImagePolicy.Default with { AllowedFileRoots = [_workspace] },
+            });
+            var view = new MarkdownView { Margin = new(16) };
+            MarkdownServices.SetServices(view, new MarkdownServices { Images = pipeline });
+            MarkdownServices.SetImageBaseUri(view, _workspace);
+            // 设在祖先上，靠继承到达文档
+            var host = new Border { Child = view };
+            MarkdownServices.SetImageMaxSize(host, new global::Avalonia.Size(320, 280));
+            view.Markdown = "![wide](wide.png)\n\n![tall](tall.png)\n\n![small](small.png)";
+            var window = new Window { Width = 720, Height = 900, Content = host };
+            window.Show();
+            view.ApplyLatest();
+            var segments = () => view.GetVisualDescendants().OfType<TextSegmentView>().Where(s => s.LoadedImageCount == 1).ToList();
+            for (var i = 0; i < 300 && segments().Count < 3; i++)
+            {
+                await HeadlessApp.Settle();
+                await Task.Delay(10);
+            }
+            await HeadlessApp.Settle();
+            var loaded = segments();
+            Assert.Equal(3, loaded.Count);
+            ImageSlot SlotOf(string name) => loaded.SelectMany(s => s.ImageSlots).Single(slot => slot.Url.EndsWith(name, StringComparison.Ordinal));
+            TextSegmentView SegmentOf(string name) => loaded.Single(s => s.ImageSlots.Any(slot => slot.Url.EndsWith(name, StringComparison.Ordinal)));
+
+            // 宽图受宽度限制：显示 320×80，按 320 → 档位 512 解码
+            Assert.InRange(SegmentOf("wide.png").Bounds.Height, 80, 100);
+            Assert.Equal(new global::Avalonia.PixelSize(512, 128), Assert.IsAssignableFrom<global::Avalonia.Media.Imaging.Bitmap>(SlotOf("wide.png").Image).PixelSize);
+            // 长图受高度限制：显示 70×280；加载前从文件头得知宽高比，按 70 → 档位 256 解码，不按框宽解码
+            Assert.InRange(SegmentOf("tall.png").Bounds.Height, 280, 300);
+            Assert.Equal(new global::Avalonia.PixelSize(256, 1024), Assert.IsAssignableFrom<global::Avalonia.Media.Imaging.Bitmap>(SlotOf("tall.png").Image).PixelSize);
+            // 小图不放大
+            Assert.InRange(SegmentOf("small.png").Bounds.Height, 50, 70);
+            Assert.Equal(new global::Avalonia.PixelSize(100, 50), Assert.IsAssignableFrom<global::Avalonia.Media.Imaging.Bitmap>(SlotOf("small.png").Image).PixelSize);
+
+            // 点击打开的查看器仍加载原图
+            var tall = SlotOf("tall.png");
+            var viewer = SegmentOf("tall.png").ShowViewer(tall, tall.Image!, null);
+            Assert.NotNull(viewer);
+            ImageLease? original = null;
+            for (var i = 0; i < 200 && original is null; i++)
+            {
+                await HeadlessApp.Settle();
+                await Task.Delay(10);
+                original = pipeline.Memory.TryAcquire(tall.Url, 0);
+            }
+            Assert.NotNull(original);
+            Assert.Equal(new global::Avalonia.PixelSize(400, 1600), original.DecodedSize);
+            original.Dispose();
+            viewer.Close();
+
+            // 去掉上限后恢复按可用宽度显示
+            MarkdownServices.SetImageMaxSize(host, null);
+            await HeadlessApp.Settle();
+            await HeadlessApp.Settle();
+            Assert.True(SegmentOf("wide.png").Bounds.Height > 150);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public void TryGetPixelSize_ReadsAllowedLocalFileHeaderOnly()
+    {
+        File.WriteAllBytes(Path.Combine(_workspace, "header.png"), TestPng.Create(300, 200));
+        var inside = new Uri(Path.Combine(_workspace, "header.png")).AbsoluteUri;
+        var outside = new Uri(Path.Combine(Path.GetTempPath(), "outside.png")).AbsoluteUri;
+        using var pipeline = new ImagePipeline(new() { Policy = ImagePolicy.Default with { AllowedFileRoots = [_workspace] } });
+
+        Assert.True(pipeline.TryGetPixelSize(inside, out var size));
+        Assert.Equal(new global::Avalonia.PixelSize(300, 200), size);
+        Assert.Equal(0, pipeline.Decodes);
+        Assert.False(pipeline.TryGetPixelSize(outside, out _));
+        Assert.False(pipeline.TryGetPixelSize(new Uri(Path.Combine(_workspace, "missing.png")).AbsoluteUri, out _));
+
+        using var closed = new ImagePipeline();
+        Assert.False(closed.TryGetPixelSize(inside, out _));
+    }
+
+    [Fact]
     public async Task RelativeImage_WithoutBaseUri_FailsInsteadOfHanging()
     {
         await HeadlessApp.Run(async () =>

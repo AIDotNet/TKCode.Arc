@@ -1,1 +1,6 @@
 #nullable enable
+static StreamMark.Avalonia.Extensions.MarkdownServices.GetImageMaxSize(Avalonia.AvaloniaObject! target) -> Avalonia.Size?
+static StreamMark.Avalonia.Extensions.MarkdownServices.SetImageMaxSize(Avalonia.AvaloniaObject! target, Avalonia.Size? value) -> void
+static readonly StreamMark.Avalonia.Extensions.MarkdownServices.ImageMaxSizeProperty -> Avalonia.AttachedProperty<Avalonia.Size?>!
+StreamMark.Avalonia.Rendering.RenderContext.ImageMaxSize.get -> Avalonia.Size?
+StreamMark.Avalonia.Rendering.RenderContext.ImageMaxSize.init -> void

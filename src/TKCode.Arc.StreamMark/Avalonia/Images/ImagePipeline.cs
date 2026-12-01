@@ -189,13 +189,13 @@ public sealed class ImagePipeline : IDisposable
     }
 
     /// <summary>
-    /// 同步取得原始像素尺寸（不解码、不联网）：依次查内存记录、磁盘元数据、data: URI 文件头。
+    /// 同步取得原始像素尺寸（不解码、不联网）：依次查内存记录、磁盘元数据、data: URI 文件头、允许读取的本地文件的文件头。
     /// 用于在图片加载前按正确宽高比占位。
     /// </summary>
     public bool TryGetPixelSize(string url, out PixelSize size)
     {
         size = default;
-        if (!TryNormalize(url, out var normalized, out _, out var scheme))
+        if (!TryNormalize(url, out var normalized, out var uri, out var scheme))
         {
             return false;
         }
@@ -212,10 +212,16 @@ public sealed class ImagePipeline : IDisposable
             }
             return false;
         }
-        if (Disk is not null && FindFetcher(scheme) is { IsRemote: true }
+        var fetcher = FindFetcher(scheme);
+        if (Disk is not null && fetcher is { IsRemote: true }
             && Disk.TryGetEntry(normalized, out var entry) && entry.PixelWidth > 0 && entry.PixelHeight > 0)
         {
             size = new PixelSize(entry.PixelWidth, entry.PixelHeight);
+            Memory.RememberPixelSize(normalized, size);
+            return true;
+        }
+        if (fetcher is FileFetcher && uri is not null && FileFetcher.TryReadPixelSize(uri, _policy, out size))
+        {
             Memory.RememberPixelSize(normalized, size);
             return true;
         }

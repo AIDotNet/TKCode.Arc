@@ -26,7 +26,7 @@ updated: 2026-10-16
 | Symbol | File | Role |
 |---|---|---|
 | `ImagePipeline.LoadAsync(url, decodeWidth)` | `ImagePipeline.cs:190` | 全流程；返回的 `Loaded` 结果持有句柄，调用方负责释放；取消只影响本次等待，底层获取会跑完并写缓存（第 187 行注释、`GetBytesAsync` 第 385 行） |
-| `ImagePipeline.TryGetCached` / `TryGetPixelSize` | `ImagePipeline.cs:137,155` | 同步、不联网：前者查内存命中（渲染首帧直接显示），后者按"内存记录 → `data:` 文件头 → 磁盘元数据"给占位宽高比 |
+| `ImagePipeline.TryGetCached` / `TryGetPixelSize` | `ImagePipeline.cs:177,195` | 同步、不联网：前者查内存命中（渲染首帧直接显示），后者按"内存记录 → `data:` 文件头 → 磁盘元数据 → 允许读取的本地文件文件头（`FileFetcher.TryReadPixelSize`，最多读 64KB，只对内置 `FileFetcher`）"给占位宽高比 |
 | `ImagePipeline.GetDecodeBucket` / `NormalizeUrl` | `ImagePipeline.cs:126,132` | 宽度档位（256px 向上取整，0 = 原始）；地址规范化（去片段、小写、去默认端口，`data:` 原样保留，`TryNormalize` 第 494 行） |
 | `HttpsFetcher` | `Images/HttpsFetcher.cs:12` | 手动跟重定向并逐跳 `CheckUri`、`Content-Type` 必须 `image/*`、边读边限长、条件请求、`IDisposable`（持有 `HttpClient`） |
 | `FileFetcher` | `Images/FileFetcher.cs:7` | 只读 `AllowedFileRoots` 下（逐级解析符号链接后）的文件，拒绝远程共享；`ContentTypeFromExtension` 第 125 行 |
@@ -64,6 +64,7 @@ updated: 2026-10-16
 - **`ImagePolicy` 允许的协议与文件根**：`CheckUri`（`ImagePolicy.cs:50`）拒绝相对地址、默认拒绝 `http`、`file:` 直接放行（协议层面），域名按 `BlockedHosts` 优先、`AllowedHosts` 通配（`*.x.com` / `.x.com` 只匹配子域，第 104-130 行）；本地文件**必须**由载荷再检查一次：`FileFetcher.ResolveAllowedPath` + `ImagePipeline.LoadAsync` 里的 `AllowedFileRoots.Count == 0 → Blocked("file access not allowed")`（`ImagePipeline.cs:208-211`）。
 - **`MarkdownServices.ImageBaseUri` 与 `ImagePipeline` 的关系**：`ImageBaseUri` 只做**地址解析**，相对地址在进入管线之前由 `MarkdownServices.ResolveImageUrl` 拼成绝对地址（rooted 路径用 `new Uri(Path.GetFullPath(...))` 转 `file:`；没有基准时原样返回相对地址，随后被管线判 `invalid url` 而失败）。它**不会**放行本地文件——放行只能靠 `ImagePolicy.AllowedFileRoots`，这一点写在宿主机面向的注释里（`MarkdownServices.cs:42-45`）。
 - **尺寸与对齐约定**：显示尺寸像浏览器一样 1 像素 = 1 DIP（`ImageRun` 注释 `InlineRuns.cs:83-84`）；`width` / `height` 属性优先，只给宽度时按自然宽高比推高（有自然尺寸时）；未加载但已知自然尺寸时**先按同样尺寸画骨架**，加载完成不跳动；两个方向都被限制在可用宽度内（`maxWidth`，第 91 行）。`Baseline` 在有标签时取标签首行基线，否则取整个高度（第 110 行），因此图片整体坐在基线上、行高随之增长；`TextSegmentView` 只有在"行内有更高对象"时才丢掉固定行高重排（`TextSegmentView.cs:302-306`）。
+- **最大显示尺寸（缩略图）**：可继承附加属性 `MarkdownServices.ImageMaxSize`（`Size?`）经 `RenderContext.ImageMaxSize`（`MarkdownView.CreateContext`、`TranscriptPanel.ContextFor` 读取，`With` / `WithHtml` / `BlockOverlay` 复制）到达 `ImageRun` 与 `SlotFor`：显示尺寸用 `ImageRun.Fit` 按宽高比缩进 `min(可用宽度, 框宽) × 框高`（不放大，声明尺寸也受限）；框高有限时 `SlotFor` 先取自然尺寸（`slot.PixelSize` 或 `TryGetPixelSize`）把解码宽度收窄到缩进框后的宽度。自然尺寸未知（首次加载的远程图）时按框宽解码；`ImageSlot.Ensure` 不会因为之后需要更小的档位而重新解码（更大档位可满足更小请求）。
 - **解码宽度**：`SlotFor` 用 `显示宽度 × TopLevel.RenderScaling` 作为物理像素宽度（无声明宽度、无限宽时兜底 1024），再向上取 256 的档位（`TextSegmentView.cs:390-393`）；`ImagePipeline.DecodeDensity` 有值时渲染缩放取 `min(RenderScaling, DecodeDensity)`（宿主压缩画质用）。点击图片的默认查看器（`TextSegmentView.ShowViewer`）按原始尺寸打开，先画缩小图并持有一个句柄，再 `LoadAsync(url, 0)` 换成原图；关闭时 `ImageLease.Evict()` 把原图移出内存缓存，不让它常驻。
 
 ## How to extend

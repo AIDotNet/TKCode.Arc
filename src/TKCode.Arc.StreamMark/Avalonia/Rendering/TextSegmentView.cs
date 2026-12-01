@@ -866,13 +866,34 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             images[resolved] = slot;
         }
         (_usedImages ??= []).Add(resolved);
+        var maxHeight = double.PositiveInfinity;
+        if (context.ImageMaxSize is { } box)
+        {
+            // 缩略图：在框内按宽高比缩小。只在需要按高度收窄时才查自然尺寸（加载前来自缓存元数据），解码宽度跟着收窄
+            maxWidth = ImageRun.Limit(maxWidth, box.Width);
+            maxHeight = ImageRun.Limit(double.PositiveInfinity, box.Height);
+            if (double.IsFinite(maxHeight))
+            {
+                var natural = slot.PixelSize is { Width: > 0, Height: > 0 } known
+                    ? known
+                    : context.Services.Images.TryGetPixelSize(resolved, out var cached) && cached.Width > 0 && cached.Height > 0 ? cached : (PixelSize?)null;
+                if (natural is { } n)
+                {
+                    var source = declared is { } d ? new Size(d.Width, double.IsNaN(d.Height) ? d.Width * n.Height / n.Width : d.Height) : new Size(n.Width, n.Height);
+                    maxWidth = ImageRun.Fit(source, maxWidth, maxHeight).Width;
+                    declared = null;
+                }
+            }
+        }
         // 解码宽度：显示宽度 × 渲染缩放（Retina 为 2 倍），避免把大图原尺寸常驻内存；宿主可用解码密度上限进一步压缩
         var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         if (context.Services.Images.DecodeDensity is { } density)
         {
             scaling = Math.Min(scaling, density);
         }
-        var displayWidth = declared?.Width ?? (double.IsFinite(maxWidth) ? maxWidth : 1024);
+        var displayWidth = declared is { } declaredSize
+            ? Math.Min(declaredSize.Width, double.IsFinite(maxWidth) ? maxWidth : declaredSize.Width)
+            : double.IsFinite(maxWidth) ? maxWidth : 1024;
         slot.Ensure(context.Services.Images, resolved, (int)Math.Ceiling(Math.Max(1, displayWidth) * scaling));
         return slot;
     }
@@ -1832,10 +1853,10 @@ public sealed class TextSegmentView : Control, ISelectableSegment
                         if (Core.Remend.Remend.IncompleteImageUrl == obj.Value)
                         {
                             // 流式中地址还没写完：骨架占位
-                            return new ImageRun(null, obj.Alt ?? "", declared, _maxWidth, properties, style);
+                            return new ImageRun(null, obj.Alt ?? "", declared, _maxWidth, _context.ImageMaxSize, properties, style);
                         }
                         var slot = _owner.SlotFor(_context, obj.Value, declared, _maxWidth);
-                        return new ImageRun(slot, obj.Alt ?? "", declared, _maxWidth, properties, style);
+                        return new ImageRun(slot, obj.Alt ?? "", declared, _maxWidth, _context.ImageMaxSize, properties, style);
                     }
                 case InlineObjectKind.TaskCheckbox:
                     return new CheckboxRun(obj.Flag, _fontSize, style.SecondaryForeground, style.LinkForeground, properties);

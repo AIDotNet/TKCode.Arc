@@ -1,3 +1,4 @@
+using Avalonia;
 using StreamMark.Avalonia.Extensions;
 using StreamMark.Avalonia.Plugins;
 using StreamMark.Avalonia.Selection;
@@ -32,6 +33,9 @@ public sealed class RenderContext
     /// <summary>相对图片地址的基准。</summary>
     public string? ImageBaseUri { get; }
 
+    /// <summary>图片的最大显示尺寸（见 <see cref="MarkdownServices.ImageMaxSizeProperty"/>），null 表示只受可用宽度限制。</summary>
+    public Size? ImageMaxSize { get; init; }
+
     /// <summary>文档的块级界面状态（跨视图回收与重建保留）。</summary>
     public BlockStateStore State { get; }
 
@@ -58,6 +62,7 @@ public sealed class RenderContext
     public RenderContext With(MarkdownStyle? style = null, MarkdownServices? services = null, int? entry = null) =>
         new(style ?? Style, services ?? Services, Selection, entry ?? Entry, Streaming, State, ImageBaseUri)
         {
+            ImageMaxSize = ImageMaxSize,
             Inherited = Inherited,
             HtmlBackground = HtmlBackground,
             TaskToggle = TaskToggle,
@@ -67,6 +72,7 @@ public sealed class RenderContext
     public RenderContext WithHtml(HtmlTextStyle text, CssColor? background) =>
         new(Style, Services, Selection, Entry, Streaming, State, ImageBaseUri)
         {
+            ImageMaxSize = ImageMaxSize,
             Inherited = text.Over(Inherited ?? HtmlTextStyle.Default),
             HtmlBackground = background is { A: > 0 } ? background : HtmlBackground,
             TaskToggle = TaskToggle,
