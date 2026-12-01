@@ -237,7 +237,10 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     public static readonly StyledProperty<ControlSize> SizeProperty =
         Field.SizeProperty.AddOwner<MultiSelect>();
 
-    /// <inheritdoc cref="Select.VariantProperty"/>
+    /// <summary>
+    /// Chrome of the trigger: Outline (default, bordered box) or Ghost (no border or fill at rest, width follows the content,
+    /// muted fill on hover, press and open). The same property as <see cref="Select.Variant"/>.
+    /// </summary>
     public static readonly StyledProperty<FieldVariant> VariantProperty =
         Select.VariantProperty.AddOwner<MultiSelect>();
 
@@ -248,7 +251,7 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
         set => SetValue(SizeProperty, value);
     }
 
-    /// <inheritdoc cref="Select.VariantProperty"/>
+    /// <inheritdoc cref="VariantProperty"/>
     public FieldVariant Variant
     {
         get => GetValue(VariantProperty);
