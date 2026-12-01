@@ -24,11 +24,8 @@
                                    VerticalAlignment="Top"
                                    AutomationProperties.LiveSetting="Polite" />
                         <Border Name="PART_Trigger"
-                                Padding="{arc:SelectTokenResource TriggerPadding}"
                                 BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
                                 CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
-                                Background="{arc:ArcDesignTokenResource Surface}"
-                                BorderBrush="{arc:ArcDesignTokenResource Border}"
                                 Cursor="Hand">
                             <DockPanel>
                                 <arc:ArcGlyph Name="PART_Chevron"
@@ -75,6 +72,14 @@
         <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
 
+        <!-- The resting fill, border and padding are style setters, not attributes of the template's Border: a token written on a
+             template part is a local value, which no state or variant style could override. -->
+        <Style Selector="^ /template/ Border#PART_Trigger">
+            <Setter Property="Padding" Value="{arc:SelectTokenResource TriggerPadding}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        </Style>
+
         <!-- Size: the trigger height of the text fields (Small 36, Medium 44, Large 50). -->
         <Style Selector="^ /template/ Border#PART_Trigger">
             <Setter Property="MinHeight" Value="{arc:ArcDesignTokenResource ControlSizeMD}" />
@@ -101,6 +106,35 @@
         <Style Selector="^:open /template/ arc|ArcGlyph#PART_Chevron">
             <Setter Property="RenderTransform" Value="rotate(180deg)" />
         </Style>
+        <!-- Variant=Ghost: no border or fill at rest (the border keeps its thickness, so nothing shifts), a muted fill on hover,
+             press and open, and no minimum width. The keyboard focus ring is drawn by LazyFocusRing, so it stays visible. -->
+        <Style Selector="^:ghost">
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
+        <Style Selector="^:ghost /template/ Border#PART_Trigger">
+            <Setter Property="Padding" Value="{arc:SelectTokenResource GhostTriggerPadding}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:ghost /template/ Border#PART_Trigger:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:ghost:open /template/ Border#PART_Trigger, ^:ghost:pressed /template/ Border#PART_Trigger">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:ghost:focus-visible /template/ Border#PART_Trigger">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <!-- On a raised surface (dialog, drawer, popover, menu) surface-muted nearly matches the fill: as for the ghost Button. -->
+        <Style Selector="^:ghost:raised /template/ Border#PART_Trigger:pointerover">
+            <Setter Property="Background" Value="{arc:ButtonTokenResource GhostRaisedHoverBackground}" />
+        </Style>
+        <Style Selector="^:ghost:raised:open /template/ Border#PART_Trigger, ^:ghost:raised:pressed /template/ Border#PART_Trigger">
+            <Setter Property="Background" Value="{arc:ButtonTokenResource GhostRaisedHoverBackground}" />
+        </Style>
+
         <Style Selector="^:disabled /template/ Border#PART_Trigger">
             <Setter Property="Opacity" Value="{arc:SelectTokenResource DisabledOpacity}" />
             <Setter Property="Cursor" Value="No" />

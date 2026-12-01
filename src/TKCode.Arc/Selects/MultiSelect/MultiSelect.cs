@@ -36,7 +36,7 @@ namespace TKCode.Arc;
 [TemplatePart(OptionsPart, typeof(SelectOptionView))]
 [TemplatePart(SearchHostPart, typeof(Decorator))]
 [TemplatePart(EmptyHostPart, typeof(PresenceHost))]
-[PseudoClasses(OpenPseudoClass, HasSelectionPseudoClass, PressedPseudoClass, SearchablePseudoClass)]
+[PseudoClasses(GhostPseudoClass, RaisedPseudoClass, OpenPseudoClass, HasSelectionPseudoClass, PressedPseudoClass, SearchablePseudoClass)]
 public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFieldAutomation
 {
     public const string TriggerPart = "PART_Trigger";
@@ -51,6 +51,8 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     public const string EmptyHostPart = "PART_EmptyHost";
     public const string AnnouncerPart = "PART_Announcer";
     public const string OpenPseudoClass = ":open";
+    public const string GhostPseudoClass = ":ghost";
+    public const string RaisedPseudoClass = ":raised";
     public const string HasSelectionPseudoClass = ":has-selection";
     public const string PressedPseudoClass = ":pressed";
     public const string SearchablePseudoClass = ":searchable";
@@ -235,11 +237,22 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     public static readonly StyledProperty<ControlSize> SizeProperty =
         Field.SizeProperty.AddOwner<MultiSelect>();
 
+    /// <inheritdoc cref="Select.VariantProperty"/>
+    public static readonly StyledProperty<FieldVariant> VariantProperty =
+        Select.VariantProperty.AddOwner<MultiSelect>();
+
     /// <summary>Trigger height: Small 36, Medium 44 (default), Large 50, as for the text fields.</summary>
     public ControlSize Size
     {
         get => GetValue(SizeProperty);
         set => SetValue(SizeProperty, value);
+    }
+
+    /// <inheritdoc cref="Select.VariantProperty"/>
+    public FieldVariant Variant
+    {
+        get => GetValue(VariantProperty);
+        set => SetValue(VariantProperty, value);
     }
 
     static MultiSelect()
@@ -358,7 +371,15 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == FontWeightProperty)
+        if (change.Property == VariantProperty)
+        {
+            PseudoClasses.Set(GhostPseudoClass, change.GetNewValue<FieldVariant>() == FieldVariant.Ghost);
+        }
+        else if (change.Property == ArcSurface.ElevationProperty)
+        {
+            PseudoClasses.Set(RaisedPseudoClass, change.GetNewValue<ArcSurfaceElevation>() == ArcSurfaceElevation.Raised);
+        }
+        else if (change.Property == FontWeightProperty)
         {
             _options?.SetValue(SelectOptionView.LabelFontWeightProperty, FontWeight, BindingPriority.Template);
             UpdateSurfaceWidth();

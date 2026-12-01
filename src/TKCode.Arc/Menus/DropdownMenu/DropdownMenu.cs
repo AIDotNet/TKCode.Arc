@@ -33,13 +33,14 @@ namespace TKCode.Arc;
 /// </summary>
 [TemplatePart(TriggerPart, typeof(AvaloniaButton))]
 [TemplatePart(TriggerPresenterPart, typeof(ContentPresenter))]
-[PseudoClasses(OpenPseudoClass, CustomTriggerPseudoClass)]
+[PseudoClasses(OpenPseudoClass, CustomTriggerPseudoClass, GhostPseudoClass)]
 public class DropdownMenu : TemplatedControl
 {
     public const string TriggerPart = "PART_Trigger";
     public const string TriggerPresenterPart = "PART_TriggerPresenter";
     public const string OpenPseudoClass = ":open";
     public const string CustomTriggerPseudoClass = ":custom-trigger";
+    public const string GhostPseudoClass = ":ghost";
 
     #region 公共属性定义
 
@@ -67,6 +68,21 @@ public class DropdownMenu : TemplatedControl
     /// <summary>Custom trigger content that replaces the built-in button (the menu anchors to it).</summary>
     public static readonly StyledProperty<object?> TriggerProperty =
         AvaloniaProperty.Register<DropdownMenu, object?>(nameof(Trigger));
+
+    /// <summary>
+    /// Chrome of the built-in trigger button: Outline (default) keeps the bordered <c>ButtonVariant.Secondary</c> look, Ghost
+    /// uses <c>ButtonVariant.Ghost</c> (no border or fill at rest). A custom <see cref="Trigger"/> is not affected.
+    /// </summary>
+    public static readonly StyledProperty<FieldVariant> VariantProperty =
+        Select.VariantProperty.AddOwner<DropdownMenu>();
+
+    /// <summary>
+    /// Size of the built-in trigger button. The default is <see cref="ControlSize.Small"/> (not Medium as for most controls),
+    /// which is what the trigger always used, so the look does not change; set Medium or Large for a taller trigger.
+    /// A custom <see cref="Trigger"/> is not affected.
+    /// </summary>
+    public static readonly StyledProperty<ControlSize> SizeProperty =
+        Field.SizeProperty.AddOwner<DropdownMenu>(new StyledPropertyMetadata<ControlSize>(ControlSize.Small));
 
     /// <summary>Whether the menu is open (two-way).</summary>
     public static readonly StyledProperty<bool> IsOpenProperty =
@@ -129,6 +145,20 @@ public class DropdownMenu : TemplatedControl
     {
         get => GetValue(TriggerProperty);
         set => SetValue(TriggerProperty, value);
+    }
+
+    /// <inheritdoc cref="VariantProperty"/>
+    public FieldVariant Variant
+    {
+        get => GetValue(VariantProperty);
+        set => SetValue(VariantProperty, value);
+    }
+
+    /// <inheritdoc cref="SizeProperty"/>
+    public ControlSize Size
+    {
+        get => GetValue(SizeProperty);
+        set => SetValue(SizeProperty, value);
     }
 
     /// <inheritdoc cref="IsOpenProperty"/>
@@ -274,6 +304,7 @@ public class DropdownMenu : TemplatedControl
         {
             SetMenu(_trigger, Menu);
             AutomationProperties.SetName(_trigger, Label);
+            ApplyTriggerVariant();
         }
         _triggerPresenter?.PropertyChanged += OnTriggerPresenterPropertyChanged;
         AttachCustomTrigger(_triggerPresenter?.Child);
@@ -289,10 +320,24 @@ public class DropdownMenu : TemplatedControl
         }
     }
 
+    private void ApplyTriggerVariant()
+    {
+        // The built-in trigger is a template part, so its variant is synced here: a style setter would lose to the template's value.
+        if (_trigger is Button button)
+        {
+            button.Variant = Variant == FieldVariant.Ghost ? ButtonVariant.Ghost : ButtonVariant.Secondary;
+        }
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IsOpenProperty)
+        if (change.Property == VariantProperty)
+        {
+            PseudoClasses.Set(GhostPseudoClass, change.GetNewValue<FieldVariant>() == FieldVariant.Ghost);
+            ApplyTriggerVariant();
+        }
+        else if (change.Property == IsOpenProperty)
         {
             var open = change.GetNewValue<bool>();
             PseudoClasses.Set(OpenPseudoClass, open);

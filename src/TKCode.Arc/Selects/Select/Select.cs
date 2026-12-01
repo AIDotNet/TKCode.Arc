@@ -32,7 +32,7 @@ namespace TKCode.Arc;
 [TemplatePart(OptionsPart, typeof(SelectOptionView))]
 [TemplatePart(ScrollUpPart, typeof(Border))]
 [TemplatePart(ScrollDownPart, typeof(Border))]
-[PseudoClasses(OpenPseudoClass, PlaceholderPseudoClass, PressedPseudoClass)]
+[PseudoClasses(OpenPseudoClass, PlaceholderPseudoClass, PressedPseudoClass, GhostPseudoClass, RaisedPseudoClass)]
 public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAutomation
 {
     private LazyFocusRing? _focusRing;
@@ -48,6 +48,8 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
     public const string OpenPseudoClass = ":open";
     public const string PlaceholderPseudoClass = ":placeholder";
     public const string PressedPseudoClass = ":pressed";
+    public const string GhostPseudoClass = ":ghost";
+    public const string RaisedPseudoClass = ":raised";
 
     #region 公共属性定义
 
@@ -66,6 +68,13 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
     /// <summary>Trigger height: Small 36, Medium 44 (default), Large 50, as for the text fields.</summary>
     public static readonly StyledProperty<ControlSize> SizeProperty =
         Field.SizeProperty.AddOwner<Select>();
+
+    /// <summary>
+    /// Chrome of the trigger: Outline (default, bordered box) or Ghost (no border or fill at rest, width follows the content,
+    /// muted fill on hover, press and open). Shared with <see cref="Combobox"/> and <see cref="MultiSelect"/>.
+    /// </summary>
+    public static readonly StyledProperty<FieldVariant> VariantProperty =
+        AvaloniaProperty.Register<Select, FieldVariant>(nameof(Variant), FieldVariant.Outline);
 
     /// <summary>Defines the <see cref="IsOpen"/> property.</summary>
     public static readonly StyledProperty<bool> IsOpenProperty =
@@ -162,6 +171,13 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
     {
         get => GetValue(SizeProperty);
         set => SetValue(SizeProperty, value);
+    }
+
+    /// <inheritdoc cref="VariantProperty"/>
+    public FieldVariant Variant
+    {
+        get => GetValue(VariantProperty);
+        set => SetValue(VariantProperty, value);
     }
 
     /// <summary>Whether the menu is open (two-way).</summary>
@@ -322,7 +338,15 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IsOpenProperty)
+        if (change.Property == VariantProperty)
+        {
+            PseudoClasses.Set(GhostPseudoClass, change.GetNewValue<FieldVariant>() == FieldVariant.Ghost);
+        }
+        else if (change.Property == ArcSurface.ElevationProperty)
+        {
+            PseudoClasses.Set(RaisedPseudoClass, change.GetNewValue<ArcSurfaceElevation>() == ArcSurfaceElevation.Raised);
+        }
+        else if (change.Property == IsOpenProperty)
         {
             var open = change.GetNewValue<bool>();
             PseudoClasses.Set(OpenPseudoClass, open);

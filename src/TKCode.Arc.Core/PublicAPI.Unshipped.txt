@@ -1,1 +1,4 @@
 #nullable enable
+TKCode.Arc.FieldVariant
+TKCode.Arc.FieldVariant.Ghost = 1 -> TKCode.Arc.FieldVariant
+TKCode.Arc.FieldVariant.Outline = 0 -> TKCode.Arc.FieldVariant
