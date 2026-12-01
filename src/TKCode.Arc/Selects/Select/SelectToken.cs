@@ -40,9 +40,13 @@ internal sealed class SelectToken : AbstractControlDesignToken
 
     public Thickness FocusRingMargin { get; set; }
 
+    /// <summary>Trigger padding of <c>Variant=Ghost</c>: tighter than <see cref="TriggerPadding"/> so the text lines up with its neighbours (8, compact 6).</summary>
+    public Thickness GhostTriggerPadding { get; set; }
+
     public override void CalculateTokenValues(bool isDarkMode)
     {
         base.CalculateTokenValues(isDarkMode);
+        GhostTriggerPadding = new Thickness(8, 0);
         TriggerPadding = new Thickness(12, 0);
         ValueGap = 12;
         MenuCornerRadius = new CornerRadius(20);
@@ -62,6 +66,7 @@ internal sealed class SelectToken : AbstractControlDesignToken
     public override void ApplyCompact(bool isDarkMode)
     {
         base.ApplyCompact(isDarkMode);
+        GhostTriggerPadding = new Thickness(6, 0);
         TriggerPadding = new Thickness(10, 0);
         ValueGap = 8;
         MenuCornerRadius = new CornerRadius(14);

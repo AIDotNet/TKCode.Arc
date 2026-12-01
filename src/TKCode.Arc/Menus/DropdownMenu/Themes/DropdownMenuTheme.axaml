@@ -10,7 +10,7 @@
                 <Panel>
                     <arc:Button Name="PART_Trigger"
                                 Variant="Secondary"
-                                Size="Small"
+                                Size="{TemplateBinding Size}"
                                 IsPressScaleEnabled="False"
                                 HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal" Spacing="{arc:DropdownMenuTokenResource TriggerGap}">
@@ -66,6 +66,19 @@
         </Style>
         <Style Selector="^:open /template/ arc|ArcGlyph#PART_Chevron">
             <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        </Style>
+
+        <!-- Variant=Ghost: DropdownMenu switches the trigger button to ButtonVariant.Ghost; the border stays clear while hovered, pressed or open. -->
+        <Style Selector="^:ghost">
+            <Style Selector="^ /template/ arc|Button#PART_Trigger:pointerover">
+                <Setter Property="BorderBrush" Value="Transparent" />
+            </Style>
+            <Style Selector="^ /template/ arc|Button#PART_Trigger:pressed">
+                <Setter Property="BorderBrush" Value="Transparent" />
+            </Style>
+            <Style Selector="^:open /template/ arc|Button#PART_Trigger">
+                <Setter Property="BorderBrush" Value="Transparent" />
+            </Style>
         </Style>
 
         <Style Selector="^:custom-trigger">

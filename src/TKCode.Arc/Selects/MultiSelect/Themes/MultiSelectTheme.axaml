@@ -26,15 +26,12 @@
                         <Border Name="PART_Trigger"
                                 BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
                                 CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
-                                Background="{arc:ArcDesignTokenResource Surface}"
-                                BorderBrush="{arc:ArcDesignTokenResource Border}"
                                 Cursor="Hand">
                             <DockPanel>
                                 <arc:ArcGlyph Name="PART_Chevron"
                                               DockPanel.Dock="Right"
                                               Data="{x:Static arc:ArcIcons.ChevronDown}"
                                               Size="16"
-                                              Margin="{arc:MultiSelectTokenResource ChevronMargin}"
                                               VerticalAlignment="Center"
                                               RenderTransformOrigin="50%,50%"
                                               RenderTransform="rotate(0deg)"
@@ -53,7 +50,6 @@
                                                             ChipPadding="{arc:MultiSelectTokenResource ChipPadding}"
                                                             ChipSpacing="{arc:MultiSelectTokenResource ChipSpacing}"
                                                             ChipFontSize="{arc:ArcDesignTokenResource TypeXS}"
-                                                            ChipBackground="{arc:ArcDesignTokenResource SurfaceMuted}"
                                                             ChipBorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
                                                             ChipForeground="{arc:ArcDesignTokenResource Foreground}"
                                                             MoreForeground="{arc:ArcDesignTokenResource TextSecondary}" />
@@ -122,6 +118,21 @@
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
 
         <!-- The trigger anchors the menu, so press feedback stays in color; it never scales. -->
+        <!-- The resting fill, border and padding are style setters, not attributes of the template's Border: a token written on a
+             template part is a local value, which no state or variant style could override. -->
+        <Style Selector="^ /template/ Border#PART_Trigger">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        </Style>
+
+        <Style Selector="^ /template/ arc|MultiSelectChipRow#PART_Chips">
+            <Setter Property="ChipBackground" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <!-- Also a style, so :has-selection can widen the chevron's margin to make room for the clear button. -->
+        <Style Selector="^ /template/ arc|ArcGlyph#PART_Chevron">
+            <Setter Property="Margin" Value="{arc:MultiSelectTokenResource ChevronMargin}" />
+        </Style>
+
         <!-- Size: the trigger height of the text fields (Small 36, Medium 44, Large 50). -->
         <Style Selector="^ /template/ Border#PART_Trigger">
             <Setter Property="MinHeight" Value="{arc:ArcDesignTokenResource ControlSizeMD}" />
@@ -159,6 +170,39 @@
         <Style Selector="^:has-selection /template/ TextBlock#PART_Placeholder">
             <Setter Property="Opacity" Value="0" />
         </Style>
+        <!-- Variant=Ghost: no border or fill at rest (the border keeps its thickness, so nothing shifts), a muted fill on hover,
+             press and open, and no minimum width. The keyboard focus ring is drawn by LazyFocusRing, so it stays visible. -->
+        <Style Selector="^:ghost">
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
+        <!-- The hidden placeholder would still size the trigger: without a minimum width the chips alone set it. -->
+        <Style Selector="^:ghost:has-selection /template/ TextBlock#PART_Placeholder">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:ghost /template/ Border#PART_Trigger">
+            <Setter Property="Padding" Value="{arc:MultiSelectTokenResource GhostTriggerPadding}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:ghost /template/ Border#PART_Trigger:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:ghost:open /template/ Border#PART_Trigger, ^:ghost:pressed /template/ Border#PART_Trigger">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:ghost:focus-visible /template/ Border#PART_Trigger">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <!-- On a raised surface (dialog, drawer, popover, menu) surface-muted nearly matches the fill: as for the ghost Button. -->
+        <Style Selector="^:ghost:raised /template/ Border#PART_Trigger:pointerover">
+            <Setter Property="Background" Value="{arc:ButtonTokenResource GhostRaisedHoverBackground}" />
+        </Style>
+        <Style Selector="^:ghost:raised:open /template/ Border#PART_Trigger, ^:ghost:raised:pressed /template/ Border#PART_Trigger">
+            <Setter Property="Background" Value="{arc:ButtonTokenResource GhostRaisedHoverBackground}" />
+        </Style>
+
         <Style Selector="^:disabled /template/ Border#PART_Trigger">
             <Setter Property="Opacity" Value="{arc:MultiSelectTokenResource DisabledOpacity}" />
             <Setter Property="Cursor" Value="No" />
