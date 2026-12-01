@@ -239,7 +239,7 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
 
     /// <summary>
     /// Chrome of the trigger: Outline (default, bordered box) or Ghost (no border or fill at rest, width follows the content,
-    /// muted fill on hover, press and open). The same property as <see cref="Select.Variant"/>.
+    /// muted fill on hover, press and open). Shared with <see cref="Select"/> and <see cref="Combobox"/>.
     /// </summary>
     public static readonly StyledProperty<FieldVariant> VariantProperty =
         Select.VariantProperty.AddOwner<MultiSelect>();
