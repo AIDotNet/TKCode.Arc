@@ -41,9 +41,13 @@ internal sealed class ComboboxToken : AbstractControlDesignToken
     public CornerRadius ClearRingRadius { get; set; }
     public CornerRadius ClearGlyphRadius { get; set; }
 
+    /// <summary>Field padding of <c>Variant=Ghost</c> (8, compact 6).</summary>
+    public Thickness GhostTriggerPadding { get; set; }
+
     public override void CalculateTokenValues(bool isDarkMode)
     {
         base.CalculateTokenValues(isDarkMode);
+        GhostTriggerPadding = new Thickness(8, 0);
         ClearRingRadius = new CornerRadius(14);
         ClearGlyphRadius = new CornerRadius(11);
         FieldPadding = new Thickness(12, 0);
@@ -65,6 +69,7 @@ internal sealed class ComboboxToken : AbstractControlDesignToken
     public override void ApplyCompact(bool isDarkMode)
     {
         base.ApplyCompact(isDarkMode);
+        GhostTriggerPadding = new Thickness(6, 0);
         FieldPadding = new Thickness(10, 0);
         FieldGap = 6;
         ClearButtonSize = 20;

@@ -45,3 +45,28 @@ TKCode.Arc.ToggleGroup.SelectedItemForeground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.ToggleGroup.SelectedItemForeground.set -> void
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.set -> void
+const TKCode.Arc.Combobox.GhostPseudoClass = ":ghost" -> string!
+const TKCode.Arc.Combobox.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.DropdownMenu.GhostPseudoClass = ":ghost" -> string!
+const TKCode.Arc.MultiSelect.GhostPseudoClass = ":ghost" -> string!
+const TKCode.Arc.MultiSelect.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.Select.GhostPseudoClass = ":ghost" -> string!
+const TKCode.Arc.Select.RaisedPseudoClass = ":raised" -> string!
+static readonly TKCode.Arc.Combobox.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.DropdownMenu.SizeProperty -> Avalonia.StyledProperty<TKCode.Arc.ControlSize>!
+static readonly TKCode.Arc.DropdownMenu.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.MultiSelect.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.Select.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+TKCode.Arc.Combobox.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.Combobox.Variant.set -> void
+TKCode.Arc.DesignTokens.ComboboxTokenKind.GhostTriggerPadding = 16 -> TKCode.Arc.DesignTokens.ComboboxTokenKind
+TKCode.Arc.DesignTokens.MultiSelectTokenKind.GhostTriggerPadding = 22 -> TKCode.Arc.DesignTokens.MultiSelectTokenKind
+TKCode.Arc.DesignTokens.SelectTokenKind.GhostTriggerPadding = 14 -> TKCode.Arc.DesignTokens.SelectTokenKind
+TKCode.Arc.DropdownMenu.Size.get -> TKCode.Arc.ControlSize
+TKCode.Arc.DropdownMenu.Size.set -> void
+TKCode.Arc.DropdownMenu.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.DropdownMenu.Variant.set -> void
+TKCode.Arc.MultiSelect.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.MultiSelect.Variant.set -> void
+TKCode.Arc.Select.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.Select.Variant.set -> void

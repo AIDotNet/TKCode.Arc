@@ -54,9 +54,13 @@ internal sealed class MultiSelectToken : AbstractControlDesignToken
     public CornerRadius ClearRingRadius { get; set; }
     public CornerRadius ClearGlyphRadius { get; set; }
 
+    /// <summary>Trigger padding of <c>Variant=Ghost</c> (8, compact 6; vertical 3, the value row sets the height).</summary>
+    public Thickness GhostTriggerPadding { get; set; }
+
     public override void CalculateTokenValues(bool isDarkMode)
     {
         base.CalculateTokenValues(isDarkMode);
+        GhostTriggerPadding = new Thickness(8, 3);
         ClearRingRadius = new CornerRadius(14);
         ClearGlyphRadius = new CornerRadius(11);
         TriggerPadding = new Thickness(12, 5, 11, 5);
@@ -84,6 +88,7 @@ internal sealed class MultiSelectToken : AbstractControlDesignToken
     public override void ApplyCompact(bool isDarkMode)
     {
         base.ApplyCompact(isDarkMode);
+        GhostTriggerPadding = new Thickness(6, 3);
         TriggerPadding = new Thickness(10, 3, 9, 3);
         ValueMinHeight = 22;
         ClearButtonSize = 20;
