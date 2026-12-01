@@ -7652,6 +7652,9 @@
       "SelectionRadius": "0,0,0,0",
       "TrackInset": "3,3,3,3"
     },
+    "SegmentedItem": {
+      "SegmentMinHeight": "36"
+    },
     "Select": {
       "DisabledOpacity": "0.5",
       "FocusRingMargin": "-4,-4,-4,-4",
@@ -9277,6 +9280,7 @@
       "ItemSpacing": "8",
       "MaximizeGlyphSize": "13",
       "Padding": "14,0,6,0",
+      "RectangleButtonsPadding": "14,0,0,0",
       "RestoreGlyphSize": "14",
       "SectionSpacing": "12",
       "SystemButtonsWidth": "60",
@@ -10158,6 +10162,8 @@
       "ButtonSpacing": "4",
       "GlyphSize": "15",
       "MaximizeGlyphSize": "13",
+      "RectangleButtonWidth": "46",
+      "RectangleCloseHoverForeground": "#FF141414",
       "RestoreGlyphSize": "14"
     },
     "WindowRange": {

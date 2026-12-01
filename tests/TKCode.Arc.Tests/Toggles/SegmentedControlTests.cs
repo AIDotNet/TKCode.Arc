@@ -1,3 +1,5 @@
+using Avalonia.Media;
+using Avalonia.Markup.Xaml;
 using TKCode.Arc.Primitives;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -119,6 +121,117 @@ public class SegmentedControlTests
             control.SelectedIndex = 1;
             control.SelectedValue.ShouldBe("Board");
             control.ContainerFromIndex(0).ShouldBeOfType<SegmentedItem>().Content.ShouldBe("List");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemBackground_Fills_The_Pill_And_Clearing_It_Returns_To_The_Theme()
+    {
+        var control = Views();
+        var window = TestHelpers.Show(control);
+        try
+        {
+            var pill = TestHelpers.Descendant<GlidingIndicator>(control);
+            var themed = control.SelectedItemBackground;
+            themed.ShouldBeAssignableTo<ISolidColorBrush>();
+            pill.Fill.ShouldBe(themed);
+
+            var custom = new SolidColorBrush(Color.Parse("#5B6B8C"));
+            control.SelectedItemBackground = custom;
+            Dispatcher.UIThread.RunJobs();
+            pill.Fill.ShouldBeSameAs(custom);
+
+            control.ClearValue(SegmentedControl.SelectedItemBackgroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(pill.Fill).ShouldBe(TestHelpers.ColorOf(themed));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemForeground_Colors_Only_The_Selected_Segment()
+    {
+        var control = Views();
+        var window = TestHelpers.Show(control);
+        try
+        {
+            var other = (SegmentedItem)control.ContainerFromIndex(0)!;
+            var selected = (SegmentedItem)control.ContainerFromIndex(1)!;
+            var themedOther = other.Foreground;
+            var custom = new SolidColorBrush(Color.Parse("#FFD166"));
+            control.SelectedItemForeground = custom;
+            Dispatcher.UIThread.RunJobs();
+            selected.Foreground.ShouldBeSameAs(custom);
+            other.Foreground.ShouldBeSameAs(themedOther);
+
+            control.SelectedValue = "day";
+            Dispatcher.UIThread.RunJobs();
+            other.Foreground.ShouldBeSameAs(custom);
+            selected.Foreground.ShouldNotBeSameAs(custom);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SegmentedItem_Is_Public_And_A_Xaml_Style_Selector_Applies_To_It()
+    {
+        typeof(SegmentedItem).IsPublic.ShouldBeTrue();
+        var control = AvaloniaRuntimeXamlLoader.Parse<SegmentedControl>("""
+            <arc:SegmentedControl xmlns="https://github.com/avaloniaui" xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                                  SelectedValue="b">
+                <arc:SegmentedControl.Styles>
+                    <Style Selector="arc|SegmentedItem:selected">
+                        <Setter Property="Opacity" Value="0.5" />
+                    </Style>
+                    <Style Selector="arc|SegmentedItem">
+                        <Setter Property="Tag" Value="styled" />
+                    </Style>
+                </arc:SegmentedControl.Styles>
+                <arc:SegmentedOption Value="a" Label="A" />
+                <arc:SegmentedOption Value="b" Label="B" />
+            </arc:SegmentedControl>
+            """);
+        var window = TestHelpers.Show(control);
+        try
+        {
+            var first = (SegmentedItem)control.ContainerFromIndex(0)!;
+            var second = (SegmentedItem)control.ContainerFromIndex(1)!;
+            first.Tag.ShouldBe("styled");
+            second.Tag.ShouldBe("styled");
+            second.Opacity.ShouldBe(0.5);
+            first.Opacity.ShouldBe(1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_Selected_Brushes_Can_Be_Set_In_Xaml()
+    {
+        var control = AvaloniaRuntimeXamlLoader.Parse<SegmentedControl>("""
+            <arc:SegmentedControl xmlns="https://github.com/avaloniaui" xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                                  SelectedItemBackground="#5B6B8C" SelectedItemForeground="#FFD166" SelectedValue="a">
+                <arc:SegmentedOption Value="a" Label="A" />
+                <arc:SegmentedOption Value="b" Label="B" />
+            </arc:SegmentedControl>
+            """);
+        var window = TestHelpers.Show(control);
+        try
+        {
+            TestHelpers.ColorOf(TestHelpers.Descendant<GlidingIndicator>(control).Fill).ShouldBe(Color.Parse("#5B6B8C"));
+            TestHelpers.ColorOf(((SegmentedItem)control.ContainerFromIndex(0)!).Foreground).ShouldBe(Color.Parse("#FFD166"));
         }
         finally
         {

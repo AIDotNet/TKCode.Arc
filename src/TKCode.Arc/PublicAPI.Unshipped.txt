@@ -1,1 +1,47 @@
 #nullable enable
+const TKCode.Arc.DesignTokens.SegmentedItemTokens.Identity = "SegmentedControlItem" -> string!
+const TKCode.Arc.TitleBar.RectangleButtonsPseudoClass = ":rectangle-buttons" -> string!
+const TKCode.Arc.WindowCaptionButtons.RectanglePseudoClass = ":rectangle" -> string!
+static readonly TKCode.Arc.ArcWindow.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.SegmentedControl.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.SegmentedControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.SegmentedItem.AccessoryProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.TitleBar.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.ToggleGroup.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.ToggleGroup.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.WindowCaptionButtons.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static TKCode.Arc.DesignTokens.SegmentedItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.SegmentedItemTokens.Key(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> object!
+TKCode.Arc.ArcWindow.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.ArcWindow.CaptionButtonVariant.set -> void
+TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.CaptionButtonVariant.Rectangle = 1 -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.CaptionButtonVariant.Round = 0 -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.DesignTokens.SegmentedItemTokenKind
+TKCode.Arc.DesignTokens.SegmentedItemTokenKind.SegmentMinHeight = 0 -> TKCode.Arc.DesignTokens.SegmentedItemTokenKind
+TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension
+TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.SegmentedItemTokenKind
+TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.SegmentedItemTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.SegmentedItemTokenResourceExtension(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> void
+TKCode.Arc.DesignTokens.SegmentedItemTokens
+TKCode.Arc.DesignTokens.TitleBarTokenKind.RectangleButtonsPadding = 14 -> TKCode.Arc.DesignTokens.TitleBarTokenKind
+TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind.RectangleButtonWidth = 5 -> TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind
+TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind.RectangleCloseHoverForeground = 6 -> TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind
+TKCode.Arc.SegmentedControl.SelectedItemBackground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.SegmentedControl.SelectedItemBackground.set -> void
+TKCode.Arc.SegmentedControl.SelectedItemForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.SegmentedControl.SelectedItemForeground.set -> void
+TKCode.Arc.SegmentedItem
+TKCode.Arc.SegmentedItem.Accessory.get -> object?
+TKCode.Arc.SegmentedItem.Accessory.set -> void
+TKCode.Arc.SegmentedItem.SegmentedItem() -> void
+TKCode.Arc.TitleBar.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.TitleBar.CaptionButtonVariant.set -> void
+TKCode.Arc.ToggleGroup.SelectedItemBackground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.ToggleGroup.SelectedItemBackground.set -> void
+TKCode.Arc.ToggleGroup.SelectedItemForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.ToggleGroup.SelectedItemForeground.set -> void
+TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.set -> void

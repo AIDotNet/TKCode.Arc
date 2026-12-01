@@ -34,8 +34,11 @@ public sealed partial class CodeEditor : ICoreCommandsCodeEditor, IContextKeySer
     T IServicesAccessor.Get<T>() =>
         this as T ?? throw new InvalidOperationException($"[invokeFunction] unknown service '{typeof(T).Name}'");
 
-    /// <summary>Adds an undo stop (upstream's pushUndoStop); false in a read-only editor.</summary>
-    internal bool PushUndoStop()
+    /// <summary>
+    /// Ends the current undo step, so that the edits after it undo separately from the ones before (upstream's
+    /// pushUndoStop); false in a read-only editor.
+    /// </summary>
+    public bool PushUndoStop()
     {
         if (IsReadOnly)
         {

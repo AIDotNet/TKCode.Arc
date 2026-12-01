@@ -1,1 +1,49 @@
 #nullable enable
+static readonly TKCode.Arc.CodeEditor.CanRedoProperty -> Avalonia.DirectProperty<TKCode.Arc.CodeEditor!, bool>!
+static readonly TKCode.Arc.CodeEditor.CanUndoProperty -> Avalonia.DirectProperty<TKCode.Arc.CodeEditor!, bool>!
+TKCode.Arc.CodeEditor.CanRedo.get -> bool
+TKCode.Arc.CodeEditor.CanUndo.get -> bool
+TKCode.Arc.CodeEditor.CloseFind() -> void
+TKCode.Arc.CodeEditor.CursorPositionChanged -> System.EventHandler<TKCode.Arc.CodeEditorCursorPositionChangedEventArgs!>?
+TKCode.Arc.CodeEditor.CursorSelectionChanged -> System.EventHandler<TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs!>?
+TKCode.Arc.CodeEditor.GetPosition() -> TKCode.Arc.Editor.TextPosition?
+TKCode.Arc.CodeEditor.GetSelection() -> TKCode.Arc.Editor.TextSelection?
+TKCode.Arc.CodeEditor.GetSelections() -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.Editor.TextSelection>!
+TKCode.Arc.CodeEditor.PushUndoStop() -> bool
+TKCode.Arc.CodeEditor.Redo() -> bool
+TKCode.Arc.CodeEditor.RevealLine(int lineNumber) -> void
+TKCode.Arc.CodeEditor.RevealLineInCenter(int lineNumber) -> void
+TKCode.Arc.CodeEditor.RevealLineInCenterIfOutsideViewport(int lineNumber) -> void
+TKCode.Arc.CodeEditor.RevealPosition(TKCode.Arc.Editor.TextPosition position) -> void
+TKCode.Arc.CodeEditor.RevealPositionInCenter(TKCode.Arc.Editor.TextPosition position) -> void
+TKCode.Arc.CodeEditor.RevealPositionInCenterIfOutsideViewport(TKCode.Arc.Editor.TextPosition position) -> void
+TKCode.Arc.CodeEditor.RevealRange(TKCode.Arc.Editor.TextRange range) -> void
+TKCode.Arc.CodeEditor.RevealRangeAtTop(TKCode.Arc.Editor.TextRange range) -> void
+TKCode.Arc.CodeEditor.RevealRangeInCenter(TKCode.Arc.Editor.TextRange range) -> void
+TKCode.Arc.CodeEditor.RevealRangeInCenterIfOutsideViewport(TKCode.Arc.Editor.TextRange range) -> void
+TKCode.Arc.CodeEditor.SetPosition(TKCode.Arc.Editor.TextPosition position, string! source = "api") -> void
+TKCode.Arc.CodeEditor.SetSelection(TKCode.Arc.Editor.TextSelection selection, string! source = "api") -> void
+TKCode.Arc.CodeEditor.SetSelections(System.Collections.Generic.IReadOnlyList<TKCode.Arc.Editor.TextSelection>! selections, string! source = "api") -> void
+TKCode.Arc.CodeEditor.ShowFind() -> bool
+TKCode.Arc.CodeEditor.ShowFindReplace() -> bool
+TKCode.Arc.CodeEditor.Undo() -> bool
+TKCode.Arc.CodeEditor.UndoRedoStateChanged -> System.EventHandler?
+TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.ContentFlush = 1 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.Explicit = 3 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.NotSet = 0 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.Paste = 4 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.RecoverFromMarkers = 2 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.Redo = 6 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorChangeReason.Undo = 5 -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorPositionChangedEventArgs
+TKCode.Arc.CodeEditorCursorPositionChangedEventArgs.Position.get -> TKCode.Arc.Editor.TextPosition
+TKCode.Arc.CodeEditorCursorPositionChangedEventArgs.Reason.get -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorPositionChangedEventArgs.SecondaryPositions.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.Editor.TextPosition>!
+TKCode.Arc.CodeEditorCursorPositionChangedEventArgs.Source.get -> string!
+TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs
+TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs.OldSelections.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.Editor.TextSelection>?
+TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs.Reason.get -> TKCode.Arc.CodeEditorCursorChangeReason
+TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs.SecondarySelections.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.Editor.TextSelection>!
+TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs.Selection.get -> TKCode.Arc.Editor.TextSelection
+TKCode.Arc.CodeEditorCursorSelectionChangedEventArgs.Source.get -> string!

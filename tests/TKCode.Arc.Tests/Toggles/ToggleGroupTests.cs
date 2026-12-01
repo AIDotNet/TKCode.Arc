@@ -656,4 +656,104 @@ public class ToggleGroupTests
     }
 
     public sealed record ViewChoice(string Key, string Title, Geometry Glyph);
+
+    [AvaloniaFact]
+    public void SelectedItemBackground_Fills_The_Gliding_Indicator_And_Falls_Back_When_Cleared()
+    {
+        var group = Group();
+        group.SelectedValue = "b";
+        var window = TestHelpers.Show(group);
+        try
+        {
+            var indicator = TestHelpers.Descendant<GlidingIndicator>(group, "PART_Selection");
+            var themed = indicator.Fill;
+            themed.ShouldBeAssignableTo<ISolidColorBrush>();
+
+            var custom = new SolidColorBrush(Color.Parse("#5B6B8C"));
+            group.SelectedItemBackground = custom;
+            Dispatcher.UIThread.RunJobs();
+            indicator.Fill.ShouldBeSameAs(custom);
+
+            group.ClearValue(ToggleGroup.SelectedItemBackgroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            ((ISolidColorBrush)indicator.Fill!).Color.ShouldBe(((ISolidColorBrush)themed!).Color);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemBackground_Fills_Every_Pressed_Option_In_Multiple_Mode()
+    {
+        var group = Group(ToggleGroupMode.Multiple);
+        var custom = new SolidColorBrush(Color.Parse("#5B6B8C"));
+        group.SelectedItemBackground = custom;
+        group.SelectedValues = ["a", "c"];
+        var window = TestHelpers.Show(group);
+        try
+        {
+            TestHelpers.Descendant<ToggleGroupFill>(Item(group, 0), "PART_Fill").PressedFill.ShouldBeSameAs(custom);
+            TestHelpers.Descendant<ToggleGroupFill>(Item(group, 2), "PART_Fill").PressedFill.ShouldBeSameAs(custom);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemForeground_Colors_Only_The_Selected_Option_And_Holds_Over_Hover()
+    {
+        var group = Group();
+        group.SelectedValue = "b";
+        var window = TestHelpers.Show(group);
+        try
+        {
+            var themedSelected = Item(group, 1).Foreground;
+            var themedOther = Item(group, 0).Foreground;
+            var custom = new SolidColorBrush(Color.Parse("#FFD166"));
+            group.SelectedItemForeground = custom;
+            Dispatcher.UIThread.RunJobs();
+            Item(group, 1).Foreground.ShouldBeSameAs(custom);
+            Item(group, 0).Foreground.ShouldBeSameAs(themedOther);
+
+            group.SelectedValue = "c";
+            Dispatcher.UIThread.RunJobs();
+            Item(group, 2).Foreground.ShouldBeSameAs(custom);
+            Item(group, 1).Foreground.ShouldNotBeSameAs(custom);
+
+            group.ClearValue(ToggleGroup.SelectedItemForegroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            Item(group, 2).Foreground.ShouldNotBeSameAs(custom);
+            ((ISolidColorBrush)Item(group, 2).Foreground!).Color.ShouldBe(((ISolidColorBrush)themedSelected!).Color);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_Selected_Brushes_Can_Be_Set_In_Xaml()
+    {
+        var group = AvaloniaRuntimeXamlLoader.Parse<ToggleGroup>("""
+            <arc:ToggleGroup xmlns="https://github.com/avaloniaui" xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                             SelectedItemBackground="#5B6B8C" SelectedItemForeground="#FFD166" SelectedValue="a">
+                <arc:ToggleGroupOption Value="a" Label="A" />
+                <arc:ToggleGroupOption Value="b" Label="B" />
+            </arc:ToggleGroup>
+            """);
+        var window = TestHelpers.Show(group);
+        try
+        {
+            TestHelpers.ColorOf(TestHelpers.Descendant<GlidingIndicator>(group, "PART_Selection").Fill).ShouldBe(Color.Parse("#5B6B8C"));
+            TestHelpers.ColorOf(Item(group, 0).Foreground).ShouldBe(Color.Parse("#FFD166"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

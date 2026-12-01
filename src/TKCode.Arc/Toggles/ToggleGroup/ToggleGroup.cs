@@ -82,6 +82,21 @@ public class ToggleGroup : SelectingItemsControl
     public static readonly RoutedEvent<ToggleGroupValueChangedEventArgs> ValueChangedEvent =
         RoutedEvent.Register<ToggleGroup, ToggleGroupValueChangedEventArgs>(nameof(ValueChanged), RoutingStrategies.Bubble);
 
+    /// <summary>
+    /// The fill behind the pressed options (the gliding fill in single mode, each option's fill in multiple mode), or null
+    /// for the theme's tint of the accent over the surface. Set it when the group sits on a background where that tint
+    /// is hard to tell from the other options.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemBackgroundProperty =
+        AvaloniaProperty.Register<ToggleGroup, IBrush?>(nameof(SelectedItemBackground));
+
+    /// <summary>
+    /// The text and icon color of the pressed options, or null for the theme's. It holds over hover, focus and press.
+    /// Inherited, so the options read it from their group.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        AvaloniaProperty.Register<ToggleGroup, IBrush?>(nameof(SelectedItemForeground), inherits: true);
+
     internal static readonly StyledProperty<double> FillMixProperty =
         AvaloniaProperty.Register<ToggleGroup, double>(nameof(FillMix), 0.11);
 
@@ -106,6 +121,12 @@ public class ToggleGroup : SelectingItemsControl
 
     /// <inheritdoc cref="SelectedValuesProperty"/>
     public IReadOnlyList<object?> SelectedValues { get => GetValue(SelectedValuesProperty); set => SetValue(SelectedValuesProperty, value); }
+
+    /// <inheritdoc cref="SelectedItemBackgroundProperty"/>
+    public IBrush? SelectedItemBackground { get => GetValue(SelectedItemBackgroundProperty); set => SetValue(SelectedItemBackgroundProperty, value); }
+
+    /// <inheritdoc cref="SelectedItemForegroundProperty"/>
+    public IBrush? SelectedItemForeground { get => GetValue(SelectedItemForegroundProperty); set => SetValue(SelectedItemForegroundProperty, value); }
 
     internal double FillMix { get => GetValue(FillMixProperty); set => SetValue(FillMixProperty, value); }
 
@@ -250,7 +271,7 @@ public class ToggleGroup : SelectingItemsControl
                 ApplyValuesToSelection(fromValues: true);
             }
         }
-        else if (change.Property == FillMixProperty)
+        else if (change.Property == FillMixProperty || change.Property == SelectedItemBackgroundProperty)
         {
             UpdateFill();
         }
@@ -272,6 +293,14 @@ public class ToggleGroup : SelectingItemsControl
     /// </summary>
     private void UpdateFill()
     {
+        if (SelectedItemBackground is { } custom)
+        {
+            if (!ReferenceEquals(PressedFill, custom))
+            {
+                SetCurrentValue(PressedFillProperty, custom);
+            }
+            return;
+        }
         var color = Oklch.MixOklab(
             ArcTokens.GetColor(this, ArcDesignTokenKind.Surface),
             ArcTokens.GetColor(this, ArcDesignTokenKind.ControlOn),

@@ -4,6 +4,8 @@
     themed here: ghost squares, close turns danger under the pointer. Sizes come from the control (ButtonSize, GlyphSize,
     ...) so a TitleBar's tokens reach them; the maximize glyph and its size follow the window state in code, and so do
     whether minimize and maximize show (ShowMinimizeButton / ShowMaximizeButton and UnavailableCaptionButtons, issue #130).
+    CaptionButtonVariant="Rectangle" (#230) makes them flat, bar-high rectangles; the control computes the sizes the template
+    binds (ButtonWidth / ButtonHeight / ButtonGap) and the buttons' own theme handles the colors.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -50,6 +52,29 @@
         <Style Selector="^:disabled">
             <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
         </Style>
+        <!--
+            The Rectangle shape (#230): flat, as tall as the bar, square; it fills its bar's height so it sits at the edge.
+            The close button is solid danger with a white glyph under the pointer.
+        -->
+        <Style Selector="^:rectangle">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="^:rectangle:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <Style Selector="^:rectangle:pressed">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Border}" />
+        </Style>
+        <Style Selector="^:rectangle.close:pointerover">
+            <Setter Property="Foreground" Value="{arc:WindowCaptionButtonsTokenResource RectangleCloseHoverForeground}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Danger}" />
+        </Style>
+        <Style Selector="^:rectangle.close:pressed">
+            <Setter Property="Foreground" Value="{arc:WindowCaptionButtonsTokenResource RectangleCloseHoverForeground}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Danger}" />
+            <Setter Property="Opacity" Value="0.85" />
+        </Style>
         <Style Selector="^:motion-full">
             <Setter Property="Transitions">
                 <Transitions>
@@ -71,6 +96,7 @@
     <ControlTheme x:Key="{x:Type arc:WindowCaptionButtons}" TargetType="arc:WindowCaptionButtons">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="ButtonSize" Value="{arc:WindowCaptionButtonsTokenResource ButtonSize}" />
+        <Setter Property="RectangleButtonWidth" Value="{arc:WindowCaptionButtonsTokenResource RectangleButtonWidth}" />
         <Setter Property="ButtonSpacing" Value="{arc:WindowCaptionButtonsTokenResource ButtonSpacing}" />
         <Setter Property="GlyphSize" Value="{arc:WindowCaptionButtonsTokenResource GlyphSize}" />
         <Setter Property="MaximizeGlyphSize" Value="{arc:WindowCaptionButtonsTokenResource MaximizeGlyphSize}" />
@@ -79,23 +105,25 @@
             <ControlTemplate TargetType="arc:WindowCaptionButtons">
                 <StackPanel Name="PART_Panel"
                             Orientation="Horizontal"
-                            Spacing="{TemplateBinding ButtonSpacing}"
-                            VerticalAlignment="Center">
+                            Spacing="{TemplateBinding ButtonGap}">
                     <arc:WindowCaptionButton Name="PART_MinimizeButton"
-                                             Width="{TemplateBinding ButtonSize}"
-                                             Height="{TemplateBinding ButtonSize}"
+                                             Width="{TemplateBinding ButtonWidth}"
+                                             Height="{TemplateBinding ButtonHeight}"
+                                             Variant="{TemplateBinding CaptionButtonVariant}"
                                              AutomationProperties.Name="{arc:TitleBarLangResource Minimize}">
                         <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Minus}" Size="{TemplateBinding GlyphSize}" />
                     </arc:WindowCaptionButton>
                     <arc:WindowCaptionButton Name="PART_MaximizeButton"
-                                             Width="{TemplateBinding ButtonSize}"
-                                             Height="{TemplateBinding ButtonSize}">
+                                             Width="{TemplateBinding ButtonWidth}"
+                                             Height="{TemplateBinding ButtonHeight}"
+                                             Variant="{TemplateBinding CaptionButtonVariant}">
                         <arc:ArcGlyph Name="PART_MaximizeGlyph" />
                     </arc:WindowCaptionButton>
                     <arc:WindowCaptionButton Name="PART_CloseButton"
                                              Classes="close"
-                                             Width="{TemplateBinding ButtonSize}"
-                                             Height="{TemplateBinding ButtonSize}"
+                                             Width="{TemplateBinding ButtonWidth}"
+                                             Height="{TemplateBinding ButtonHeight}"
+                                             Variant="{TemplateBinding CaptionButtonVariant}"
                                              IsVisible="{TemplateBinding ShowCloseButton}"
                                              AutomationProperties.Name="{arc:TitleBarLangResource Close}">
                         <arc:ArcGlyph Data="{x:Static arc:ArcIcons.X}" Size="{TemplateBinding GlyphSize}" />
@@ -103,6 +131,17 @@
                 </StackPanel>
             </ControlTemplate>
         </Setter>
+
+        <Style Selector="^ /template/ StackPanel#PART_Panel">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Rectangle buttons fill the height of the bar they are in. -->
+        <Style Selector="^:rectangle">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="^:rectangle /template/ StackPanel#PART_Panel">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
 
         <!-- Maximize, or restore while maximized: tooltip and name follow the state (the glyph follows in code). -->
         <Style Selector="^ /template/ arc|WindowCaptionButton#PART_MaximizeButton">

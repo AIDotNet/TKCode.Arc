@@ -10,6 +10,20 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## Unreleased
+
+### Added
+
+- `CodeEditor` (`TKCode.Arc.Editor.Controls`): the cursor and selection API a host needs to drive the editor from code (#228), named after Monaco's `ICodeEditor`, with positions and selections as the public `TextPosition` / `TextSelection` / `TextRange` (1-based line and column in UTF-16 code units):
+  - `GetPosition()`, `GetSelection()`, `GetSelections()`, `SetPosition(...)`, `SetSelection(...)`, `SetSelections(...)`;
+  - `RevealLine`, `RevealPosition` and `RevealRange`, each also as `...InCenter` and `...InCenterIfOutsideViewport` (`RevealRangeAtTop` for ranges);
+  - the `CursorPositionChanged` and `CursorSelectionChanged` events, with `CodeEditorCursorPositionChangedEventArgs` / `CodeEditorCursorSelectionChangedEventArgs` (new position or selection, the old selections, `Source` such as `keyboard`, `mouse` or `api`, and a `CodeEditorCursorChangeReason`).
+- `CodeEditor` (`TKCode.Arc.Editor.Controls`): undo and redo from code (#233): `CanUndo` and `CanRedo` (read-only Avalonia properties, as on `RichTextEditor`), `Undo()` and `Redo()` (they return whether a step ran), `PushUndoStop()` to end the current undo step, and the `UndoRedoStateChanged` event.
+- `CodeEditor` (`TKCode.Arc.Editor.Controls`): `ShowFind()`, `ShowFindReplace()` and `CloseFind()` open and close the built-in find and find-and-replace widget from code (#233).
+- `ToggleGroup` and `SegmentedControl` (`TKCode.Arc`): `SelectedItemBackground` and `SelectedItemForeground` brush properties set the fill behind the selected option (the gliding fill, or each pressed option's fill in multiple mode; the segmented pill) and its text and icon color, per instance or from a style, for backgrounds where the default selected look is hard to tell from the other options. Null (cleared) keeps the theme's colors (#227).
+- `SegmentedItem` (`TKCode.Arc`) is now public (it was internal), so that XAML styles and Rider's checks can address `arc|SegmentedItem` (#231). It has a token of its own, `SegmentedItemToken` (identity `SegmentedControlItem`, because `TKCode.Arc.Mobile` already has a `SegmentedItem` token). `TKCode.Arc.Mobile` also has a `SegmentedItem` in its own namespace; a C# file that imports both namespaces aliases one side.
+- `ArcWindow` / `TitleBar` / `WindowCaptionButtons` (`TKCode.Arc`): `CaptionButtonVariant` (`Round` | `Rectangle`, #230) picks the shape of the drawn caption buttons. `Round` is the default and the look is unchanged; `Rectangle` draws Windows-style flat buttons that are as tall as the title bar, 46 wide (`WindowCaptionButtonsToken.RectangleButtonWidth`), touch each other and the window's right edge (`TitleBarToken.RectangleButtonsPadding`), with square corners, and the close button turns solid danger under the pointer. Inherited, so setting it on the `ArcWindow` is enough; it applies only while the bar draws the buttons (`CaptionButtons` `Drawn`, or `Auto` outside macOS). New token entries: `WindowCaptionButtonsTokenKind.RectangleButtonWidth` and `RectangleCloseHoverForeground`, `TitleBarTokenKind.RectangleButtonsPadding`.
+
 ## 1.3.3-preview.2 - 2026-12-01
 
 A patch preview fixing spurious `HoverCard` openings, with no public API changes. Install it with `--version 1.3.3-preview.2` (or `--prerelease`).

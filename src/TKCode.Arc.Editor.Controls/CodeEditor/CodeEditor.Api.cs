@@ -14,28 +14,77 @@ namespace TKCode.Arc;
 
 public sealed partial class CodeEditor
 {
-    /// <summary>The primary cursor's model position, or null without a view model (upstream's getPosition).</summary>
-    internal TextPosition? GetPosition() => ViewModel?.GetPosition();
+    /// <summary>
+    /// The primary cursor's position in the document (1-based line and column, UTF-16 code units), or null while the
+    /// editor has no view yet (upstream's getPosition).
+    /// </summary>
+    public TextPosition? GetPosition() => ViewModel?.GetPosition();
 
-    /// <summary>The primary selection (upstream's getSelection).</summary>
-    internal TextSelection? GetSelection() => ViewModel?.GetSelection();
+    /// <summary>The primary selection, or null while the editor has no view yet (upstream's getSelection).</summary>
+    public TextSelection? GetSelection() => ViewModel?.GetSelection();
 
-    /// <summary>Every selection, the primary first (upstream's getSelections).</summary>
-    internal IReadOnlyList<TextSelection> GetSelections() => ViewModel?.GetSelections() ?? [];
+    /// <summary>Every selection, the primary first; empty while the editor has no view yet (upstream's getSelections).</summary>
+    public IReadOnlyList<TextSelection> GetSelections() => ViewModel?.GetSelections() ?? [];
 
-    /// <summary>Moves the cursor to a model position, selecting nothing (upstream's setPosition).</summary>
-    internal void SetPosition(TextPosition position, string source = "api") =>
+    /// <summary>
+    /// Moves the cursor to a position, selecting nothing; the position is clamped into the document and the cursor
+    /// is revealed (upstream's setPosition). <paramref name="source"/> tells listeners where the change came from.
+    /// </summary>
+    public void SetPosition(TextPosition position, string source = "api") =>
         SetSelections([new TextSelection(position.LineNumber, position.Column, position.LineNumber, position.Column)], source);
 
-    /// <summary>Sets the primary selection, removing the others (upstream's setSelection).</summary>
-    internal void SetSelection(TextSelection selection, string source = "api") => SetSelections([selection], source);
+    /// <summary>
+    /// Sets the primary selection, removing the other cursors (upstream's setSelection). <paramref name="source"/>
+    /// tells listeners where the change came from.
+    /// </summary>
+    public void SetSelection(TextSelection selection, string source = "api") => SetSelections([selection], source);
+
+    /// <summary>
+    /// Sets one or more selections, the first being the primary; an empty list changes nothing (upstream's
+    /// setSelections). <paramref name="source"/> tells listeners where the change came from.
+    /// </summary>
+    public void SetSelections(IReadOnlyList<TextSelection> selections, string source = "api") =>
+        SetSelections(selections, source, CursorChangeReason.NotSet);
 
     /// <summary>Sets the selections (upstream's setSelections).</summary>
-    internal void SetSelections(IReadOnlyList<TextSelection> selections, string source = "api", CursorChangeReason reason = CursorChangeReason.NotSet) =>
+    internal void SetSelections(IReadOnlyList<TextSelection> selections, string source, CursorChangeReason reason) =>
         ViewModel?.SetSelections(source, selections, reason);
 
+    /// <summary>Scrolls a line into view with the least scrolling (upstream's revealLine); the cursor does not move.</summary>
+    public void RevealLine(int lineNumber) => RevealLine(lineNumber, VerticalRevealType.Simple, ScrollType.Smooth);
+
+    /// <summary>Scrolls a line into the center of the view (upstream's revealLineInCenter).</summary>
+    public void RevealLineInCenter(int lineNumber) => RevealLine(lineNumber, VerticalRevealType.Center, ScrollType.Smooth);
+
+    /// <summary>Scrolls a line into the center of the view unless it is already visible (upstream's revealLineInCenterIfOutsideViewport).</summary>
+    public void RevealLineInCenterIfOutsideViewport(int lineNumber) =>
+        RevealLine(lineNumber, VerticalRevealType.CenterIfOutsideViewport, ScrollType.Smooth);
+
+    /// <summary>Scrolls a position into view with the least scrolling, also horizontally (upstream's revealPosition); the cursor does not move.</summary>
+    public void RevealPosition(TextPosition position) => RevealRange(new TextRange(position), VerticalRevealType.Simple, ScrollType.Smooth);
+
+    /// <summary>Scrolls a position into the center of the view (upstream's revealPositionInCenter).</summary>
+    public void RevealPositionInCenter(TextPosition position) => RevealRange(new TextRange(position), VerticalRevealType.Center, ScrollType.Smooth);
+
+    /// <summary>Scrolls a position into the center of the view unless it is already visible (upstream's revealPositionInCenterIfOutsideViewport).</summary>
+    public void RevealPositionInCenterIfOutsideViewport(TextPosition position) =>
+        RevealRange(new TextRange(position), VerticalRevealType.CenterIfOutsideViewport, ScrollType.Smooth);
+
+    /// <summary>Scrolls a range into view with the least scrolling (upstream's revealRange); the cursor does not move.</summary>
+    public void RevealRange(TextRange range) => RevealRange(range, VerticalRevealType.Simple, ScrollType.Smooth, revealHorizontal: true);
+
+    /// <summary>Scrolls a range into the center of the view (upstream's revealRangeInCenter).</summary>
+    public void RevealRangeInCenter(TextRange range) => RevealRange(range, VerticalRevealType.Center, ScrollType.Smooth, revealHorizontal: true);
+
+    /// <summary>Scrolls a range into the center of the view unless it is already visible (upstream's revealRangeInCenterIfOutsideViewport).</summary>
+    public void RevealRangeInCenterIfOutsideViewport(TextRange range) =>
+        RevealRange(range, VerticalRevealType.CenterIfOutsideViewport, ScrollType.Smooth, revealHorizontal: true);
+
+    /// <summary>Scrolls a range to the top of the view (upstream's revealRangeAtTop).</summary>
+    public void RevealRangeAtTop(TextRange range) => RevealRange(range, VerticalRevealType.Top, ScrollType.Smooth, revealHorizontal: true);
+
     /// <summary>Scrolls a model range into view (upstream's revealRange and its InCenter / AtTop variants).</summary>
-    internal void RevealRange(TextRange range, VerticalRevealType verticalType = VerticalRevealType.Simple, ScrollType scrollType = ScrollType.Smooth, bool revealHorizontal = true)
+    internal void RevealRange(TextRange range, VerticalRevealType verticalType, ScrollType scrollType = ScrollType.Smooth, bool revealHorizontal = true)
     {
         if (ViewModel is not { } viewModel)
         {
@@ -47,7 +96,7 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Scrolls a model line into view (upstream's revealLine).</summary>
-    internal void RevealLine(int lineNumber, VerticalRevealType verticalType = VerticalRevealType.Simple, ScrollType scrollType = ScrollType.Smooth) =>
+    internal void RevealLine(int lineNumber, VerticalRevealType verticalType, ScrollType scrollType = ScrollType.Smooth) =>
         RevealRange(new TextRange(lineNumber, 1, lineNumber, 1), verticalType, scrollType, revealHorizontal: false);
 
     /// <summary>
