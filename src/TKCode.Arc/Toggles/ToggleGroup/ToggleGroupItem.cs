@@ -46,6 +46,11 @@ public sealed class ToggleGroupItem : TogglesItem
     /// <inheritdoc cref="IconProperty"/>
     public Geometry? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
 
+    internal static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        ToggleGroup.SelectedItemForegroundProperty.AddOwner<ToggleGroupItem>();
+
+    private protected override IBrush? SelectedForegroundOverride => GetValue(SelectedItemForegroundProperty);
+
     public const string ContentPart = "PART_Content";
 
     // Arc's press, used until the item's tokens are found (an item outside a themed tree).
@@ -117,7 +122,11 @@ public sealed class ToggleGroupItem : TogglesItem
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IsEffectivelyEnabledProperty && !IsEffectivelyEnabled)
+        if (change.Property == SelectedItemForegroundProperty)
+        {
+            RefreshForeground();
+        }
+        else if (change.Property == IsEffectivelyEnabledProperty && !IsEffectivelyEnabled)
         {
             _press = null;
             AnimatePress(down: false);

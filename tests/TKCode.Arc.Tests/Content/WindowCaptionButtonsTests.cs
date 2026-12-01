@@ -450,4 +450,125 @@ public class WindowCaptionButtonsTests
             window.Close();
         }
     }
+
+    // Issue #230: the Rectangle shape is opt-in; the default stays the round look.
+    [AvaloniaFact]
+    public void Round_Is_The_Default_Shape()
+    {
+        var buttons = new WindowCaptionButtons();
+        var window = Open(new Border { Child = buttons });
+        try
+        {
+            buttons.CaptionButtonVariant.ShouldBe(CaptionButtonVariant.Round);
+            buttons.Classes.Contains(WindowCaptionButtons.RectanglePseudoClass).ShouldBeFalse();
+            foreach (var part in new[] { WindowCaptionButtons.MinimizeButtonPart, WindowCaptionButtons.MaximizeButtonPart, WindowCaptionButtons.CloseButtonPart })
+            {
+                var button = Button(buttons, part);
+                button.Bounds.Width.ShouldBe(30);
+                button.Bounds.Height.ShouldBe(30);
+                button.CornerRadius.TopLeft.ShouldBeGreaterThan(0);
+            }
+            var minimize = Button(buttons, WindowCaptionButtons.MinimizeButtonPart);
+            var maximize = Button(buttons, WindowCaptionButtons.MaximizeButtonPart);
+            (maximize.TranslatePoint(default, buttons)!.Value.X - minimize.TranslatePoint(default, buttons)!.Value.X).ShouldBe(34);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Rectangle_Buttons_Fill_The_Height_At_The_Token_Width_And_Touch()
+    {
+        var buttons = new WindowCaptionButtons
+        {
+            CaptionButtonVariant = CaptionButtonVariant.Rectangle,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
+        };
+        var host = new Border { Height = 40, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top, Child = buttons };
+        var window = Open(host);
+        try
+        {
+            buttons.Classes.Contains(WindowCaptionButtons.RectanglePseudoClass).ShouldBeTrue();
+            var width = buttons.RectangleButtonWidth;
+            width.ShouldBe(46);
+            var x = 0.0;
+            foreach (var part in new[] { WindowCaptionButtons.MinimizeButtonPart, WindowCaptionButtons.MaximizeButtonPart, WindowCaptionButtons.CloseButtonPart })
+            {
+                var button = Button(buttons, part);
+                button.Bounds.Width.ShouldBe(width);
+                button.Bounds.Height.ShouldBe(40);
+                button.CornerRadius.ShouldBe(default);
+                button.TranslatePoint(default, buttons)!.Value.X.ShouldBe(x);
+                x += width;
+            }
+            buttons.Bounds.Width.ShouldBe(3 * width);
+
+            // The token drives the width; setting the shape back restores the round buttons.
+            buttons.RectangleButtonWidth = 52;
+            Dispatcher.UIThread.RunJobs();
+            Button(buttons, WindowCaptionButtons.CloseButtonPart).Bounds.Width.ShouldBe(52);
+            buttons.CaptionButtonVariant = CaptionButtonVariant.Round;
+            Dispatcher.UIThread.RunJobs();
+            Button(buttons, WindowCaptionButtons.CloseButtonPart).Bounds.Size.ShouldBe(new Size(30, 30));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Rectangle_Close_Is_Solid_Danger_With_A_Readable_Glyph_Under_The_Pointer(bool dark)
+    {
+        var buttons = new WindowCaptionButtons { CaptionButtonVariant = CaptionButtonVariant.Rectangle };
+        var window = Open(new Border { Height = 40, Child = buttons });
+        try
+        {
+            await TestHelpers.ApplyAsync(dark ? TestHelpers.Dark : null);
+            var close = Button(buttons, WindowCaptionButtons.CloseButtonPart);
+            var minimize = Button(buttons, WindowCaptionButtons.MinimizeButtonPart);
+
+            Hover(close, window, true);
+            Dispatcher.UIThread.RunJobs();
+            var fill = ((ISolidColorBrush)close.Background!).Color;
+            var glyph = ((ISolidColorBrush)close.Foreground!).Color;
+            // White on the deep light-mode red; the dark background color on the salmon dark-mode red.
+            if (dark)
+            {
+                glyph.ShouldNotBe(Colors.White);
+                (glyph.R + glyph.G + glyph.B).ShouldBeLessThan(fill.R + fill.G + fill.B);
+            }
+            else
+            {
+                glyph.ShouldBe(Colors.White);
+            }
+            fill.A.ShouldBe((byte)255);
+            // Solid danger: red dominates, unlike the round shape's translucent DangerSubtle.
+            fill.R.ShouldBeGreaterThan(fill.G);
+            fill.R.ShouldBeGreaterThan(fill.B);
+            Hover(close, window, false);
+
+            // Minimize and maximize take the surface hover color, not the danger one.
+            Hover(minimize, window, true);
+            Dispatcher.UIThread.RunJobs();
+            ((ISolidColorBrush)minimize.Background!).Color.ShouldNotBe(fill);
+            Hover(minimize, window, false);
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
+
+    private static void Hover(Control control, Window window, bool over)
+    {
+        var center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(over ? center : new Point(-5, -5));
+        Dispatcher.UIThread.RunJobs();
+    }
 }

@@ -84,6 +84,15 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
         WindowCaptionButtons.UnavailableCaptionButtonsProperty.AddOwner<ArcWindow>();
 
     /// <summary>
+    /// The shape of the drawn caption buttons: <c>Round</c> (the default) or <c>Rectangle</c>, flat buttons as tall as the
+    /// title bar that touch the window's right edge, as on Windows (#230). Inherited by the window's
+    /// <see cref="Arc.TitleBar"/> and any <see cref="WindowCaptionButtons"/> in it. The macOS traffic lights are the
+    /// system's and stay as they are.
+    /// </summary>
+    public static readonly StyledProperty<CaptionButtonVariant> CaptionButtonVariantProperty =
+        WindowCaptionButtons.CaptionButtonVariantProperty.AddOwner<ArcWindow>();
+
+    /// <summary>
     /// An empty theme for the decorations Avalonia draws where the system leaves them to the app (Windows, Linux): it draws
     /// no title bar of its own, so the Arc bar is the only one. The resize grips are not part of the theme and stay.
     /// </summary>
@@ -135,6 +144,13 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
     {
         get => GetValue(UnavailableCaptionButtonsProperty);
         set => SetValue(UnavailableCaptionButtonsProperty, value);
+    }
+
+    /// <inheritdoc cref="CaptionButtonVariantProperty"/>
+    public CaptionButtonVariant CaptionButtonVariant
+    {
+        get => GetValue(CaptionButtonVariantProperty);
+        set => SetValue(CaptionButtonVariantProperty, value);
     }
 
     ArcOverlayHost? IArcContentOverlayWindow.ActiveContentOverlayHost =>

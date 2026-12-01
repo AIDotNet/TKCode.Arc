@@ -120,6 +120,7 @@ public sealed partial class CodeEditor : TemplatedControl
         ContextKeyService = new ContextKeyService();
         Model = CreateModel(string.Empty, LanguageIds.PlaintextLanguageId);
         AttachModel(Model);
+        _onDidChangeCursorSelection.Add(RaiseCursorEvents);
         MarkerService = new MarkerService();
         MarkerDecorationsService = new MarkerDecorationsService(MarkerService, LanguageConfigurationService);
         _markerDecorationsRegistration = MarkerDecorationsService.AddModel(Model);
@@ -403,6 +404,7 @@ public sealed partial class CodeEditor : TemplatedControl
             _syncingText = false;
         }
 
+        UpdateUndoRedoState();
         TextChanged?.Invoke(this, EventArgs.Empty);
     }
 

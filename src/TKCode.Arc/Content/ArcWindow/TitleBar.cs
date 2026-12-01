@@ -42,7 +42,7 @@ public enum TitleBarCaptionButtons
 [TemplatePart(WindowCaptionButtonsPart, typeof(WindowCaptionButtons))]
 [TemplatePart(TopmostButtonPart, typeof(AvaloniaToggleButton))]
 [PseudoClasses(MaximizedPseudoClass, FullScreenPseudoClass, InactivePseudoClass, DrawnButtonsPseudoClass,
-    SystemButtonsPseudoClass, HasRightPseudoClass, TopmostButtonPseudoClass)]
+    SystemButtonsPseudoClass, RectangleButtonsPseudoClass, HasRightPseudoClass, TopmostButtonPseudoClass)]
 public class TitleBar : TemplatedControl
 {
     public const string RootPart = "PART_Root";
@@ -67,6 +67,9 @@ public class TitleBar : TemplatedControl
     public const string InactivePseudoClass = ":inactive";
     public const string DrawnButtonsPseudoClass = ":drawn-buttons";
     public const string SystemButtonsPseudoClass = ":system-buttons";
+
+    /// <summary>Set while the bar draws its caption buttons in the Rectangle shape (<see cref="CaptionButtonVariant"/>).</summary>
+    public const string RectangleButtonsPseudoClass = ":rectangle-buttons";
     public const string HasRightPseudoClass = ":has-right";
     public const string TopmostButtonPseudoClass = ":topmost-button";
 
@@ -128,6 +131,15 @@ public class TitleBar : TemplatedControl
     /// </summary>
     public static readonly StyledProperty<UnavailableCaptionButtonMode> UnavailableCaptionButtonsProperty =
         WindowCaptionButtons.UnavailableCaptionButtonsProperty.AddOwner<TitleBar>();
+
+    /// <summary>
+    /// The shape of the drawn caption buttons: <c>Round</c> (the default) or <c>Rectangle</c>, flat buttons as tall as the
+    /// bar that touch its right edge, as on Windows (#230). Inherited from the window, so <c>CaptionButtonVariant</c> on the
+    /// <see cref="ArcWindow"/> reaches the bar. It applies only while the bar draws the caption buttons
+    /// (<see cref="CaptionButtons"/>).
+    /// </summary>
+    public static readonly StyledProperty<CaptionButtonVariant> CaptionButtonVariantProperty =
+        WindowCaptionButtons.CaptionButtonVariantProperty.AddOwner<TitleBar>();
 
     private AvaloniaWindow? _window;
     private IDisposable? _titleBinding;
@@ -216,6 +228,13 @@ public class TitleBar : TemplatedControl
         set => SetValue(UnavailableCaptionButtonsProperty, value);
     }
 
+    /// <inheritdoc cref="CaptionButtonVariantProperty"/>
+    public CaptionButtonVariant CaptionButtonVariant
+    {
+        get => GetValue(CaptionButtonVariantProperty);
+        set => SetValue(CaptionButtonVariantProperty, value);
+    }
+
     /// <summary>What <see cref="CaptionButtons"/> means on this system: never <see cref="TitleBarCaptionButtons.Auto"/>.</summary>
     public TitleBarCaptionButtons EffectiveCaptionButtons => CaptionButtons == TitleBarCaptionButtons.Auto
         ? OperatingSystem.IsMacOS() ? TitleBarCaptionButtons.System : TitleBarCaptionButtons.Drawn
@@ -270,7 +289,7 @@ public class TitleBar : TemplatedControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == CaptionButtonsProperty)
+        if (change.Property == CaptionButtonsProperty || change.Property == CaptionButtonVariantProperty)
         {
             SyncCaptionButtons();
         }
@@ -415,6 +434,8 @@ public class TitleBar : TemplatedControl
         var effective = EffectiveCaptionButtons;
         PseudoClasses.Set(DrawnButtonsPseudoClass, effective == TitleBarCaptionButtons.Drawn);
         PseudoClasses.Set(SystemButtonsPseudoClass, effective == TitleBarCaptionButtons.System);
+        PseudoClasses.Set(RectangleButtonsPseudoClass,
+            effective == TitleBarCaptionButtons.Drawn && CaptionButtonVariant == CaptionButtonVariant.Rectangle);
         DriveCaptionButtons();
     }
 }

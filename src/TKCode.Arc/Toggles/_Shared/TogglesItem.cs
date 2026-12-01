@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using TKCode.Arc.Primitives;
 
 namespace TKCode.Arc;
@@ -40,7 +41,18 @@ public abstract class TogglesItem : ContentControl
     static TogglesItem()
     {
         FocusableProperty.OverrideDefaultValue<TogglesItem>(true);
+        ForegroundProperty.OverrideMetadata<TogglesItem>(new StyledPropertyMetadata<IBrush?>(
+            coerce: static (item, value) => item is TogglesItem { IsSelected: true } selected ? selected.SelectedForegroundOverride ?? value : value));
     }
+
+    /// <summary>
+    /// A foreground the owning group asks selected items to use instead of the theme's, or null for the theme's. An item
+    /// that offers one calls <see cref="RefreshForeground"/> when it changes.
+    /// </summary>
+    private protected virtual IBrush? SelectedForegroundOverride => null;
+
+    /// <summary>Applies <see cref="SelectedForegroundOverride"/> (coerced, so it holds over every style state).</summary>
+    private protected void RefreshForeground() => CoerceValue(ForegroundProperty);
 
     /// <summary>Only the toggle groups of this library derive item containers from this class.</summary>
     private protected TogglesItem()
@@ -55,6 +67,7 @@ public abstract class TogglesItem : ContentControl
         if (change.Property == IsSelectedProperty)
         {
             PseudoClasses.Set(SelectedPseudoClass, IsSelected);
+            RefreshForeground();
             OnIsSelectedChanged();
         }
         else if (change.Property == IsEffectivelyEnabledProperty && !IsEffectivelyEnabled)

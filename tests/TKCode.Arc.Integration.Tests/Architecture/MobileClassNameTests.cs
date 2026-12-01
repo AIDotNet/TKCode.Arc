@@ -9,7 +9,7 @@ namespace TKCode.Arc.Tests.Architecture;
 public class MobileClassNameTests
 {
     private static readonly string[] s_shared =
-        ["Button", "ButtonVariant", "Checkbox", "Dialog", "RadioCard", "RadioCardOption", "RadioCards", "Switch", "Toast"];
+        ["Button", "ButtonVariant", "Checkbox", "Dialog", "RadioCard", "RadioCardOption", "RadioCards", "SegmentedItem", "Switch", "Toast"];
 
     [Fact]
     public void Mobile_Shares_Only_The_Listed_Class_Names_With_The_Desktop_Packages()

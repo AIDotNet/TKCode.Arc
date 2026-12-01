@@ -25,7 +25,7 @@
                                                   Spring="Morph"
                                                   StrokeThickness="1"
                                                   Stroke="{arc:ArcDesignTokenResource Border}"
-                                                  Fill="{arc:ArcDesignTokenResource Surface}"
+                                                  Fill="{TemplateBinding SelectedItemBackground}"
                                                   BoxShadow="{arc:ArcDesignTokenResource ShadowResting}"
                                                   CornerRadius="{arc:SegmentedControlTokenResource SelectionRadius}" />
                             <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -42,6 +42,7 @@
         <Setter Property="EdgeFade" Value="{arc:SegmentedControlTokenResource EdgeFade}" />
         <Setter Property="ScrollRoom" Value="{arc:SegmentedControlTokenResource ScrollRoom}" />
         <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        <Setter Property="SelectedItemBackground" Value="{arc:ArcDesignTokenResource Surface}" />
         <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
         <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
         <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />
@@ -64,7 +65,7 @@
             <ControlTemplate TargetType="arc:SegmentedItem">
                 <Panel>
                     <Border Name="PART_Segment"
-                            MinHeight="{arc:ArcDesignTokenResource ControlSizeSM}"
+                            MinHeight="{arc:SegmentedItemTokenResource SegmentMinHeight}"
                             CornerRadius="{arc:SegmentedControlTokenResource SegmentRadius}"
                             Padding="{TemplateBinding Padding}"
                             Background="Transparent">

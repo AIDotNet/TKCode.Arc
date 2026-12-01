@@ -47,11 +47,18 @@ internal sealed class TitleBarToken : AbstractControlDesignToken
     /// <summary>The line under the bar.</summary>
     public Thickness BorderThickness { get; set; }
 
+    /// <summary>
+    /// The bar's padding while it draws Rectangle caption buttons: none on the right, so they reach the edge of the window
+    /// (and none above or below, so they fill the bar's height).
+    /// </summary>
+    public Thickness RectangleButtonsPadding { get; set; }
+
     public override void CalculateTokenValues(bool isDarkMode)
     {
         base.CalculateTokenValues(isDarkMode);
         Height = 40;
         Padding = new Thickness(14, 0, 6, 0);
+        RectangleButtonsPadding = new Thickness(14, 0, 0, 0);
         SectionSpacing = 12;
         ItemSpacing = 8;
         ButtonSpacing = 4;
@@ -71,6 +78,7 @@ internal sealed class TitleBarToken : AbstractControlDesignToken
         base.ApplyCompact(isDarkMode);
         Height = 34;
         Padding = new Thickness(10, 0, 4, 0);
+        RectangleButtonsPadding = new Thickness(10, 0, 0, 0);
         SectionSpacing = 8;
         ItemSpacing = 6;
         CaptionButtonSize = 26;

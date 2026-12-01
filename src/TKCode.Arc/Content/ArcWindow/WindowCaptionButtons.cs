@@ -23,6 +23,19 @@ public enum UnavailableCaptionButtonMode
     Hide
 }
 
+/// <summary>The shape of the drawn caption buttons (see <see cref="WindowCaptionButtons.CaptionButtonVariant"/>).</summary>
+public enum CaptionButtonVariant
+{
+    /// <summary>Small rounded buttons with spacing between them, centered in the bar. The default.</summary>
+    Round,
+
+    /// <summary>
+    /// Flat rectangles as on Windows: each button is as tall as its bar, a fixed width, with no spacing or rounding; the
+    /// close button turns solid danger with a white glyph under the pointer.
+    /// </summary>
+    Rectangle
+}
+
 /// <summary>
 /// Minimize, maximize / restore and close for a window whose content reaches the top (an <see cref="ArcWindow"/> with
 /// <c>IsTitleBarVisible="False"</c>), placed wherever the app draws its own header. The buttons drive the window they are
@@ -37,13 +50,16 @@ public enum UnavailableCaptionButtonMode
 [TemplatePart(MaximizeButtonPart, typeof(AvaloniaButton))]
 [TemplatePart(CloseButtonPart, typeof(AvaloniaButton))]
 [TemplatePart(MaximizeGlyphPart, typeof(ArcGlyph))]
-[PseudoClasses(MaximizedPseudoClass)]
+[PseudoClasses(MaximizedPseudoClass, RectanglePseudoClass)]
 public class WindowCaptionButtons : TemplatedControl
 {
     public const string MinimizeButtonPart = "PART_MinimizeButton";
     public const string MaximizeButtonPart = "PART_MaximizeButton";
     public const string CloseButtonPart = "PART_CloseButton";
     public const string MaximizeGlyphPart = "PART_MaximizeGlyph";
+
+    /// <summary>Set while <see cref="CaptionButtonVariant"/> is <c>Rectangle</c>.</summary>
+    public const string RectanglePseudoClass = ":rectangle";
 
     /// <summary>Set while the window is maximized: the maximize button shows restore.</summary>
     public const string MaximizedPseudoClass = ":maximized";
@@ -79,12 +95,35 @@ public class WindowCaptionButtons : TemplatedControl
     public static readonly StyledProperty<bool> IsPreviewProperty =
         AvaloniaProperty.Register<WindowCaptionButtons, bool>(nameof(IsPreview));
 
+    /// <summary>
+    /// The shape of the buttons: <c>Round</c> (the default) draws small rounded buttons with spacing, <c>Rectangle</c> draws
+    /// flat buttons as tall as the control's bar and <c>RectangleButtonWidth</c> wide (46 by default) that touch each other,
+    /// as on Windows. Inherited, so it can be set on the window (<see cref="ArcWindow"/>) or a <see cref="TitleBar"/>.
+    /// </summary>
+    public static readonly StyledProperty<CaptionButtonVariant> CaptionButtonVariantProperty =
+        AvaloniaProperty.Register<WindowCaptionButtons, CaptionButtonVariant>(nameof(CaptionButtonVariant),
+            inherits: true);
+
     // Geometry comes from WindowCaptionButtonsToken; a TitleBar passes its own tokens instead (TitleBarTheme).
     internal static readonly StyledProperty<double> ButtonSizeProperty =
         AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(ButtonSize), 30);
 
     internal static readonly StyledProperty<double> ButtonSpacingProperty =
         AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(ButtonSpacing), 4);
+
+    internal static readonly StyledProperty<double> RectangleButtonWidthProperty =
+        AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(RectangleButtonWidth), 46);
+
+    // What the template binds the buttons' size and spacing to: ButtonSize / ButtonSpacing for Round; the Rectangle width,
+    // the full height (NaN: stretch) and no spacing for Rectangle.
+    internal static readonly StyledProperty<double> ButtonWidthProperty =
+        AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(ButtonWidth), 30);
+
+    internal static readonly StyledProperty<double> ButtonHeightProperty =
+        AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(ButtonHeight), 30);
+
+    internal static readonly StyledProperty<double> ButtonGapProperty =
+        AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(ButtonGap), 4);
 
     internal static readonly StyledProperty<double> GlyphSizeProperty =
         AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(GlyphSize), 15);
@@ -94,6 +133,11 @@ public class WindowCaptionButtons : TemplatedControl
 
     internal static readonly StyledProperty<double> RestoreGlyphSizeProperty =
         AvaloniaProperty.Register<WindowCaptionButtons, double>(nameof(RestoreGlyphSize), 14);
+
+    public WindowCaptionButtons()
+    {
+        SyncShape();
+    }
 
     private AvaloniaWindow? _window;
     private AvaloniaButton? _minimize;
@@ -136,6 +180,25 @@ public class WindowCaptionButtons : TemplatedControl
         get => GetValue(IsPreviewProperty);
         set => SetValue(IsPreviewProperty, value);
     }
+
+    /// <inheritdoc cref="CaptionButtonVariantProperty"/>
+    public CaptionButtonVariant CaptionButtonVariant
+    {
+        get => GetValue(CaptionButtonVariantProperty);
+        set => SetValue(CaptionButtonVariantProperty, value);
+    }
+
+    internal double RectangleButtonWidth
+    {
+        get => GetValue(RectangleButtonWidthProperty);
+        set => SetValue(RectangleButtonWidthProperty, value);
+    }
+
+    internal double ButtonWidth => GetValue(ButtonWidthProperty);
+
+    internal double ButtonHeight => GetValue(ButtonHeightProperty);
+
+    internal double ButtonGap => GetValue(ButtonGapProperty);
 
     internal double ButtonSize
     {
@@ -259,11 +322,29 @@ public class WindowCaptionButtons : TemplatedControl
         {
             SyncState();
         }
+        else if (change.Property == CaptionButtonVariantProperty || change.Property == ButtonSizeProperty
+                 || change.Property == ButtonSpacingProperty || change.Property == RectangleButtonWidthProperty)
+        {
+            SyncShape();
+        }
         else if (change.Property == ShowMinimizeButtonProperty || change.Property == ShowMaximizeButtonProperty
                  || change.Property == UnavailableCaptionButtonsProperty)
         {
             SyncButtons();
         }
+    }
+
+    /// <summary>
+    /// Round buttons are <see cref="ButtonSize"/> squares with <see cref="ButtonSpacing"/> between them; Rectangle buttons
+    /// are <see cref="RectangleButtonWidth"/> wide, as tall as the bar (no height: they stretch) and touch each other.
+    /// </summary>
+    private void SyncShape()
+    {
+        var rectangle = CaptionButtonVariant == CaptionButtonVariant.Rectangle;
+        PseudoClasses.Set(RectanglePseudoClass, rectangle);
+        SetCurrentValue(ButtonWidthProperty, rectangle ? RectangleButtonWidth : ButtonSize);
+        SetCurrentValue(ButtonHeightProperty, rectangle ? double.NaN : ButtonSize);
+        SetCurrentValue(ButtonGapProperty, rectangle ? 0 : ButtonSpacing);
     }
 
     private AvaloniaWindow? FindWindow() => IsPreview ? null : TopLevel.GetTopLevel(this) as AvaloniaWindow;

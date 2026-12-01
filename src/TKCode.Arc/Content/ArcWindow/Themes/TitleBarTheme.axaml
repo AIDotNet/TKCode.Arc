@@ -178,6 +178,22 @@
         <Style Selector="^:drawn-buttons:has-right /template/ Border#PART_CaptionDivider">
             <Setter Property="IsVisible" Value="True" />
         </Style>
+        <!--
+            Rectangle caption buttons (#230) fill the bar's height and touch the window's right edge: the bar drops its right
+            padding, the trailing section and the button row stretch, and the hairline before them goes.
+        -->
+        <Style Selector="^:rectangle-buttons">
+            <Setter Property="Padding" Value="{arc:TitleBarTokenResource RectangleButtonsPadding}" />
+        </Style>
+        <Style Selector="^:rectangle-buttons /template/ StackPanel#PART_Trailing">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="^:rectangle-buttons /template/ StackPanel#PART_CaptionButtons">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="^:rectangle-buttons /template/ Border#PART_CaptionDivider">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="^:system-buttons:not(:fullscreen) /template/ Border#PART_SystemInset">
             <Setter Property="IsVisible" Value="True" />
         </Style>

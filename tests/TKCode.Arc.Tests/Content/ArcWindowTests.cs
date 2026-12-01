@@ -844,4 +844,79 @@ public class ArcWindowTests
             window.Close();
         }
     }
+
+    // Issue #230: CaptionButtonVariant="Rectangle" on the window reaches the bar and its drawn buttons; Round stays the default.
+    [AvaloniaFact]
+    public void CaptionButtonVariant_Defaults_To_Round_And_Reaches_The_Bar()
+    {
+        var window = Open(new ArcWindow());
+        try
+        {
+            window.CaptionButtonVariant.ShouldBe(CaptionButtonVariant.Round);
+            var bar = window.TitleBar.ShouldNotBeNull();
+            bar.CaptionButtons = TitleBarCaptionButtons.Drawn;
+            Dispatcher.UIThread.RunJobs();
+            bar.CaptionButtonVariant.ShouldBe(CaptionButtonVariant.Round);
+            bar.Classes.Contains(TitleBar.RectangleButtonsPseudoClass).ShouldBeFalse();
+            Button(bar, TitleBar.CloseButtonPart).Bounds.Size.ShouldBe(new Size(30, 30));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Rectangle_Caption_Buttons_Fill_The_Bar_And_Touch_The_Right_Edge()
+    {
+        var window = Open(new ArcWindow { CaptionButtonVariant = CaptionButtonVariant.Rectangle });
+        try
+        {
+            var bar = window.TitleBar.ShouldNotBeNull();
+            bar.CaptionButtons = TitleBarCaptionButtons.Drawn;
+            Dispatcher.UIThread.RunJobs();
+            bar.CaptionButtonVariant.ShouldBe(CaptionButtonVariant.Rectangle);
+            bar.Classes.Contains(TitleBar.RectangleButtonsPseudoClass).ShouldBeTrue();
+
+            var buttons = Part<WindowCaptionButtons>(bar, TitleBar.WindowCaptionButtonsPart);
+            buttons.CaptionButtonVariant.ShouldBe(CaptionButtonVariant.Rectangle);
+            var close = Button(bar, TitleBar.CloseButtonPart);
+            // The bar has a 1 px line under it; the buttons fill the rest of the 40 px bar.
+            close.Bounds.Width.ShouldBe(46);
+            close.Bounds.Height.ShouldBe(bar.Bounds.Height - bar.BorderThickness.Bottom);
+            var right = BoundsIn(close, window).Right;
+            right.ShouldBe(window.Bounds.Width);
+            BoundsIn(close, window).Top.ShouldBe(0);
+
+            // Back to Round: the buttons are the small round ones again and the bar gets its padding back.
+            window.CaptionButtonVariant = CaptionButtonVariant.Round;
+            Dispatcher.UIThread.RunJobs();
+            bar.Classes.Contains(TitleBar.RectangleButtonsPseudoClass).ShouldBeFalse();
+            Button(bar, TitleBar.CloseButtonPart).Bounds.Size.ShouldBe(new Size(30, 30));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Rectangle_Applies_Only_While_The_Bar_Draws_The_Buttons()
+    {
+        var window = Open(new ArcWindow { CaptionButtonVariant = CaptionButtonVariant.Rectangle });
+        try
+        {
+            var bar = window.TitleBar.ShouldNotBeNull();
+            bar.CaptionButtons = TitleBarCaptionButtons.System;
+            Dispatcher.UIThread.RunJobs();
+            bar.Classes.Contains(TitleBar.RectangleButtonsPseudoClass).ShouldBeFalse();
+            bar.CaptionButtons = TitleBarCaptionButtons.None;
+            Dispatcher.UIThread.RunJobs();
+            bar.Classes.Contains(TitleBar.RectangleButtonsPseudoClass).ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

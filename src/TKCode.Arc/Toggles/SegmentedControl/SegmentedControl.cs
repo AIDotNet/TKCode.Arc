@@ -53,6 +53,27 @@ public class SegmentedControl : SelectingItemsControl
         remove => RemoveHandler(ItemIntentEvent, value);
     }
 
+    /// <summary>
+    /// The fill of the selection pill that glides under the selected segment. The theme sets it to the surface color; set
+    /// it (or clear it to return to the theme's) when the control sits on a background where the pill is hard to tell
+    /// from the track. The pill keeps its border and shadow.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemBackgroundProperty =
+        AvaloniaProperty.Register<SegmentedControl, IBrush?>(nameof(SelectedItemBackground));
+
+    /// <summary>
+    /// The label and accessory color of the selected segment, or null for the theme's. It holds over hover, focus and
+    /// press. Inherited, so the segments read it from their control.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        AvaloniaProperty.Register<SegmentedControl, IBrush?>(nameof(SelectedItemForeground), inherits: true);
+
+    /// <inheritdoc cref="SelectedItemBackgroundProperty"/>
+    public IBrush? SelectedItemBackground { get => GetValue(SelectedItemBackgroundProperty); set => SetValue(SelectedItemBackgroundProperty, value); }
+
+    /// <inheritdoc cref="SelectedItemForegroundProperty"/>
+    public IBrush? SelectedItemForeground { get => GetValue(SelectedItemForegroundProperty); set => SetValue(SelectedItemForegroundProperty, value); }
+
     internal static readonly StyledProperty<double> EdgeFadeProperty =
         AvaloniaProperty.Register<SegmentedControl, double>(nameof(EdgeFade), 20);
 
