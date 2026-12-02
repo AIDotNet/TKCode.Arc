@@ -10,6 +10,18 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.5 - 2026-12-02
+
+A patch preview adding unit-label visibility and formatting options to `Countdown` and removing the empty top placeholder on collapsed `Sidebar` sections. Install it with `--version 1.3.3-preview.5` (or `--prerelease`).
+
+### Added
+
+- `Countdown` (`TKCode.Arc`): `AreUnitLabelsVisible` (`bool`, default `true`) hides the unit names below the digits (or the `d`/`h`/`m`/`s` suffixes in `Compact`, separating groups with colons instead) and reclaims their height and column padding; `UnitLabelFormatter` (`Func<CountdownUnits, string?>?`, default `null`) allows customizing or localizing each unit label ([#242](https://github.com/AIDotNet/TKCode.Arc/issues/242)).
+
+### Fixed
+
+- `Sidebar` (`TKCode.Arc.Blocks`): when collapsed to the icon rail, the first visible section's heading (which has neither a visible title nor a separator line above it) is now hidden instead of leaving a blank vertical gap above the first icon, and empty titled sections are omitted on the rail ([#243](https://github.com/AIDotNet/TKCode.Arc/issues/243)).
+
 ## 1.3.3-preview.4 - 2026-12-02
 
 A patch preview addressing five reported issues (`ThemeSwitcher` HiDPI transition ghosting, `NumberField` compact height, `SignaturePad` clipping and bounds, `Dock` auto-hide toggle button, and cross-package corner/pixel preset tolerance), with no public API changes. Install it with `--version 1.3.3-preview.4` (or `--prerelease`).
