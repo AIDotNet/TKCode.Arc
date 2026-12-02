@@ -10,6 +10,21 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.4 - 2026-12-02
+
+A patch preview addressing five reported issues (`ThemeSwitcher` HiDPI transition ghosting, `NumberField` compact height, `SignaturePad` clipping and bounds, `Dock` auto-hide toggle button, and cross-package corner/pixel preset tolerance), with no public API changes. Install it with `--version 1.3.3-preview.4` (or `--prerelease`).
+
+### Changed
+
+- `DockGroupView` (`TKCode.Arc.Dock`): docked tool groups now show a direct auto-hide toggle button (`PART_AutoHide`) beside the overflow and menu buttons whenever the active tool pane can auto-hide and the layout is not locked, pairing with the flyout's pin button for one-click toggle in both directions ([#240](https://github.com/AIDotNet/TKCode.Arc/issues/240)).
+
+### Fixed
+
+- `ThemeSwitcher` (`TKCode.Arc`): on displays scaled above 100%, the page-transition snapshot is now captured into a 96-DPI bitmap at physical pixel size via `VisualBrush` scaling instead of a scaled-DPI `RenderTargetBitmap`, avoiding `Avalonia.Skia`'s `_postTransform` double-scaling after `BoxShadow`/clip `RestoreCanvas()` that shifted and enlarged child text during the transition ([#232](https://github.com/AIDotNet/TKCode.Arc/issues/232)).
+- `NumberField` (`TKCode.Arc`): implemented `NumberFieldToken.ApplyCompact` so `Small` / `Medium` / `Large` heights match compact `ControlSize` (`28` / `34` / `40`) alongside `Input` and `Select` ([#238](https://github.com/AIDotNet/TKCode.Arc/issues/238)).
+- `SignaturePad` (`TKCode.Arc`): clipped ink strokes and the clear wipe to the pad's inner rounded border, ignored presses outside the rounded corners, and bounded/split drags that leave the pad at the boundary so off-canvas motion is neither drawn nor exported ([#239](https://github.com/AIDotNet/TKCode.Arc/issues/239)).
+- `TKCode.Arc.Foundation` / `TKCode.Arc.Themes.Corners` / `TKCode.Arc.Themes.Pixel`: built-in cross-package presets (`ArcCornerPresets`, `ArcPixelPresets`) now skip unknown token names on registered controls so pairing a newer theme package with an older control package no longer fails theme startup with `ArcThemeException`, while invalid values for known tokens and user presets remain strictly validated ([#241](https://github.com/AIDotNet/TKCode.Arc/issues/241)).
+
 ## 1.3.3-preview.3 - 2026-12-01
 
 A preview adding the `CodeEditor` cursor, selection, undo/redo and find API, a `Ghost` variant for the select controls, rectangle caption buttons, public `SegmentedItem`, selected-item colors for `ToggleGroup` / `SegmentedControl`, and thumbnail-sized Markdown images (`MarkdownServices.ImageMaxSize`), with fixes for the select trigger states and the code editor's hover card shadow. Install it with `--version 1.3.3-preview.3` (or `--prerelease`).
