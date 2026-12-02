@@ -29,6 +29,8 @@
                                 <arc:CountdownFace Name="PART_Face"
                                                    Variant="{TemplateBinding Variant}"
                                                    DigitFontSize="{TemplateBinding DigitSize}"
+                                                   AreUnitLabelsVisible="{TemplateBinding AreUnitLabelsVisible}"
+                                                   UnitLabelFormatter="{TemplateBinding UnitLabelFormatter}"
                                                    AutomationProperties.AccessibilityView="Raw" />
                             </arc:PresenceHost>
                             <arc:PresenceHost Name="PART_DoneHost"

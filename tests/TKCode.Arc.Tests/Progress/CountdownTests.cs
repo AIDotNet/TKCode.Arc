@@ -142,4 +142,57 @@ public class CountdownTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Unit_Labels_Can_Be_Hidden_Or_Formatted()
+    {
+        var clock = new FakeClock();
+        var countdown = new Countdown
+        {
+            TimeProvider = clock,
+            Target = clock.Now.AddHours(2),
+            Width = 360
+        };
+        var window = TestHelpers.Show(countdown);
+        try
+        {
+            var face = TestHelpers.Descendant<CountdownFace>(countdown);
+            countdown.AreUnitLabelsVisible.ShouldBeTrue();
+            face.LabelText(CountdownUnits.Days, compact: false).ShouldBe("Days");
+            face.LabelText(CountdownUnits.Seconds, compact: true).ShouldBe("s");
+            var heightWithLabels = face.Bounds.Height;
+
+            // Hiding unit labels removes the label row height (#242).
+            countdown.AreUnitLabelsVisible = false;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            face.LabelText(CountdownUnits.Days, compact: false).ShouldBeNull();
+            face.LabelText(CountdownUnits.Seconds, compact: true).ShouldBeNull();
+            face.Bounds.Height.ShouldBeLessThan(heightWithLabels);
+            face.Bounds.Height.ShouldBe(Math.Ceiling(face.DigitFontSize), 0.5);
+
+            // Re-enabling with a custom formatter supports localized labels (e.g. Chinese).
+            countdown.AreUnitLabelsVisible = true;
+            countdown.UnitLabelFormatter = unit => unit switch
+            {
+                CountdownUnits.Days => "天",
+                CountdownUnits.Hours => "时",
+                CountdownUnits.Minutes => "分",
+                _ => "秒"
+            };
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            face.LabelText(CountdownUnits.Days, compact: false).ShouldBe("天");
+            face.LabelText(CountdownUnits.Hours, compact: false).ShouldBe("时");
+            face.LabelText(CountdownUnits.Minutes, compact: false).ShouldBe("分");
+            face.LabelText(CountdownUnits.Seconds, compact: false).ShouldBe("秒");
+            face.Bounds.Height.ShouldBe(heightWithLabels, 0.5);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

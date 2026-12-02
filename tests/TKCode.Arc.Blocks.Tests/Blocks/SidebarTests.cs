@@ -1979,4 +1979,43 @@ public class SidebarTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void First_Titled_Section_Header_Leaves_No_Empty_Placeholder_On_The_Rail()
+    {
+        var s = new Sample();
+        s.Main.Header = "General";
+        var window = Show(s.Sidebar);
+        try
+        {
+            var firstHeader = s.Sidebar.HeaderOf(s.Main).ShouldNotBeNull();
+            var secondHeader = s.Sidebar.HeaderOf(s.Workspace).ShouldNotBeNull();
+            firstHeader.IsVisible.ShouldBeTrue();
+            firstHeader.Bounds.Height.ShouldBeGreaterThan(0);
+            secondHeader.IsVisible.ShouldBeTrue();
+
+            // Collapsed to the rail: the first section has no separator above it, so its heading collapses completely
+            // instead of reserving an empty gap above the first icon (#243); later sections keep their separator row.
+            s.Sidebar.IsCollapsed = true;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            firstHeader.IsVisible.ShouldBeFalse();
+            secondHeader.IsVisible.ShouldBeTrue();
+            secondHeader.Classes.ShouldContain(":gap");
+            secondHeader.Classes.ShouldContain(":rail");
+
+            // Expanding restores the first section heading.
+            s.Sidebar.IsCollapsed = false;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            firstHeader.IsVisible.ShouldBeTrue();
+            firstHeader.Bounds.Height.ShouldBeGreaterThan(0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

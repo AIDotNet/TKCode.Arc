@@ -70,3 +70,9 @@ TKCode.Arc.MultiSelect.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.MultiSelect.Variant.set -> void
 TKCode.Arc.Select.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.Select.Variant.set -> void
+static readonly TKCode.Arc.Countdown.AreUnitLabelsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Countdown.UnitLabelFormatterProperty -> Avalonia.StyledProperty<System.Func<TKCode.Arc.CountdownUnits, string?>?>!
+TKCode.Arc.Countdown.AreUnitLabelsVisible.get -> bool
+TKCode.Arc.Countdown.AreUnitLabelsVisible.set -> void
+TKCode.Arc.Countdown.UnitLabelFormatter.get -> System.Func<TKCode.Arc.CountdownUnits, string?>?
+TKCode.Arc.Countdown.UnitLabelFormatter.set -> void

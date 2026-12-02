@@ -49,6 +49,12 @@ internal sealed class CountdownFace : Control
     public static readonly StyledProperty<IBrush?> MutedForegroundProperty =
         AvaloniaProperty.Register<CountdownFace, IBrush?>(nameof(MutedForeground));
 
+    public static readonly StyledProperty<bool> AreUnitLabelsVisibleProperty =
+        AvaloniaProperty.Register<CountdownFace, bool>(nameof(AreUnitLabelsVisible), true);
+
+    public static readonly StyledProperty<Func<CountdownUnits, string?>?> UnitLabelFormatterProperty =
+        AvaloniaProperty.Register<CountdownFace, Func<CountdownUnits, string?>?>(nameof(UnitLabelFormatter));
+
     public CountdownVariant Variant { get => GetValue(VariantProperty); set => SetValue(VariantProperty, value); }
     public FontFamily DigitFontFamily { get => GetValue(DigitFontFamilyProperty); set => SetValue(DigitFontFamilyProperty, value); }
     public double DigitFontSize { get => GetValue(DigitFontSizeProperty); set => SetValue(DigitFontSizeProperty, value); }
@@ -59,6 +65,8 @@ internal sealed class CountdownFace : Control
     public double Tracking { get => GetValue(TrackingProperty); set => SetValue(TrackingProperty, value); }
     public IBrush? Foreground { get => GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
     public IBrush? MutedForeground { get => GetValue(MutedForegroundProperty); set => SetValue(MutedForegroundProperty, value); }
+    public bool AreUnitLabelsVisible { get => GetValue(AreUnitLabelsVisibleProperty); set => SetValue(AreUnitLabelsVisibleProperty, value); }
+    public Func<CountdownUnits, string?>? UnitLabelFormatter { get => GetValue(UnitLabelFormatterProperty); set => SetValue(UnitLabelFormatterProperty, value); }
 
     private sealed class Wheel
     {
@@ -76,6 +84,7 @@ internal sealed class CountdownFace : Control
         public required CountdownUnits Unit { get; init; }
         public List<Wheel> Wheels { get; } = new();
         public TextLayout? Name { get; set; }
+        public bool NameResolved { get; set; }
         public double Width { get; set; }
     }
 
@@ -93,8 +102,10 @@ internal sealed class CountdownFace : Control
     static CountdownFace()
     {
         AffectsMeasure<CountdownFace>(VariantProperty, DigitFontFamilyProperty, DigitFontSizeProperty, DigitFontWeightProperty,
-            NameFontFamilyProperty, NameFontSizeProperty, NameFontWeightProperty, TrackingProperty);
-        AffectsRender<CountdownFace>(ForegroundProperty, MutedForegroundProperty);
+            NameFontFamilyProperty, NameFontSizeProperty, NameFontWeightProperty, TrackingProperty,
+            AreUnitLabelsVisibleProperty, UnitLabelFormatterProperty);
+        AffectsRender<CountdownFace>(ForegroundProperty, MutedForegroundProperty,
+            AreUnitLabelsVisibleProperty, UnitLabelFormatterProperty);
         IsHitTestVisibleProperty.OverrideDefaultValue<CountdownFace>(false);
     }
 
@@ -105,7 +116,8 @@ internal sealed class CountdownFace : Control
             change.Property == DigitFontFamilyProperty || change.Property == DigitFontSizeProperty ||
             change.Property == DigitFontWeightProperty || change.Property == NameFontFamilyProperty ||
             change.Property == NameFontSizeProperty || change.Property == NameFontWeightProperty ||
-            change.Property == TrackingProperty || change.Property == VariantProperty)
+            change.Property == TrackingProperty || change.Property == VariantProperty ||
+            change.Property == AreUnitLabelsVisibleProperty || change.Property == UnitLabelFormatterProperty)
         {
             ClearTexts();
         }
@@ -125,6 +137,7 @@ internal sealed class CountdownFace : Control
         {
             group.Name?.Dispose();
             group.Name = null;
+            group.NameResolved = false;
         }
     }
 
@@ -270,16 +283,59 @@ internal sealed class CountdownFace : Control
     private TextLayout Colon() => _colon ??= new TextLayout(":",
         new Typeface(DigitFontFamily, FontStyle.Normal, DigitFontWeight), DigitFontSize, MutedForeground ?? Brushes.Gray);
 
-    private TextLayout NameOf(Group group, bool compact) => group.Name ??= new TextLayout(
-        CountdownTime.Name(group.Unit, compact),
-        new Typeface(compact ? DigitFontFamily : NameFontFamily, FontStyle.Normal, NameFontWeight), NameFontSize,
-        MutedForeground ?? Brushes.Gray);
+    internal string? LabelText(CountdownUnits unit, bool compact)
+    {
+        if (!AreUnitLabelsVisible)
+        {
+            return null;
+        }
+        if (UnitLabelFormatter is { } formatter)
+        {
+            var custom = formatter(unit);
+            return string.IsNullOrEmpty(custom) ? null : custom;
+        }
+        return CountdownTime.Name(unit, compact);
+    }
+
+    private TextLayout? NameOf(Group group, bool compact)
+    {
+        if (group.NameResolved)
+        {
+            return group.Name;
+        }
+        group.NameResolved = true;
+        var text = LabelText(group.Unit, compact);
+        if (text is null)
+        {
+            group.Name = null;
+            return null;
+        }
+        group.Name = new TextLayout(
+            text,
+            new Typeface(compact ? DigitFontFamily : NameFontFamily, FontStyle.Normal, NameFontWeight), NameFontSize,
+            MutedForeground ?? Brushes.Gray);
+        return group.Name;
+    }
+
+    private bool HasAnyName(bool compact)
+    {
+        for (var g = 0; g < _groups.Count; g++)
+        {
+            if (NameOf(_groups[g], compact) is not null)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private bool Compact => Variant == CountdownVariant.Compact;
 
     private double LineHeight => Compact ? DigitFontSize * 1.3 : DigitFontSize;
 
     private double ColonWidth => Colon().WidthIncludingTrailingWhitespace + 0.24 * DigitFontSize;
+
+    private double CompactColonWidth => Colon().WidthIncludingTrailingWhitespace + 0.16 * DigitFontSize;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -292,18 +348,20 @@ internal sealed class CountdownFace : Control
         }
         _cell = widest + tracking;
         var compact = Compact;
+        var anyName = HasAnyName(compact);
         var width = 0.0;
         for (var g = 0; g < _groups.Count; g++)
         {
             var group = _groups[g];
             var digits = group.Wheels.Count * _cell;
-            var name = NameOf(group, compact).WidthIncludingTrailingWhitespace;
+            var nameLayout = NameOf(group, compact);
+            var name = nameLayout?.WidthIncludingTrailingWhitespace ?? 0;
             if (compact)
             {
-                group.Width = digits + 1 + name;
-                width += group.Width + (g > 0 ? 6 : 0);
+                group.Width = digits + (nameLayout is not null ? 1 + name : 0);
+                width += group.Width + (g > 0 ? (anyName ? 6 : CompactColonWidth) : 0);
             }
-            else
+            else if (anyName)
             {
                 // On a narrow card the names outgrow the digits; an even column floor keeps the colons evenly spaced.
                 var container = double.IsInfinity(availableSize.Width) ? 4 * 60.0 + 1.6 * DigitFontSize : availableSize.Width;
@@ -311,14 +369,20 @@ internal sealed class CountdownFace : Control
                 group.Width = Math.Max(Math.Max(digits, name), Math.Max(0, floor));
                 width += group.Width + (g > 0 ? ColonWidth : 0);
             }
+            else
+            {
+                group.Width = digits;
+                width += group.Width + (g > 0 ? ColonWidth : 0);
+            }
         }
-        var height = compact ? LineHeight : DigitFontSize + 6 + NameFontSize;
+        var height = compact ? LineHeight : anyName ? DigitFontSize + 6 + NameFontSize : DigitFontSize;
         return new Size(Math.Ceiling(width), Math.Ceiling(height));
     }
 
     public override void Render(DrawingContext context)
     {
         var compact = Compact;
+        var anyName = HasAnyName(compact);
         var size = DigitFontSize;
         var x = 0.0;
         var digitTop = compact ? (LineHeight - size) / 2 : 0;
@@ -327,18 +391,19 @@ internal sealed class CountdownFace : Control
             var group = _groups[g];
             if (g > 0)
             {
-                if (compact)
+                if (compact && anyName)
                 {
                     x += 6;
                 }
                 else
                 {
                     var colon = Colon();
+                    var pad = compact ? 0.08 * size : 0.12 * size;
                     using (context.PushOpacity(0.6))
                     {
-                        colon.Draw(context, new Point(x + 0.12 * size, digitTop + (size - colon.Height) / 2 - 0.06 * size));
+                        colon.Draw(context, new Point(x + pad, digitTop + (size - colon.Height) / 2 - 0.06 * size));
                     }
-                    x += ColonWidth;
+                    x += compact ? CompactColonWidth : ColonWidth;
                 }
             }
             var digitsWidth = group.Wheels.Count * _cell;
@@ -348,15 +413,18 @@ internal sealed class CountdownFace : Control
             {
                 DrawWheel(context, group.Wheels[i], new Rect(digitsX + i * _cell, digitTop, _cell, size));
             }
-            if (compact)
+            if (name is not null)
             {
-                var digitBaseline = digitTop + (size - Digit(0).Height) / 2 + Digit(0).Baseline;
-                name.Draw(context, new Point(digitsX + digitsWidth + 1, digitBaseline - name.Baseline));
-            }
-            else
-            {
-                name.Draw(context, new Point(x + (group.Width - name.WidthIncludingTrailingWhitespace) / 2,
-                    size + 6 + (NameFontSize - name.Height) / 2));
+                if (compact)
+                {
+                    var digitBaseline = digitTop + (size - Digit(0).Height) / 2 + Digit(0).Baseline;
+                    name.Draw(context, new Point(digitsX + digitsWidth + 1, digitBaseline - name.Baseline));
+                }
+                else
+                {
+                    name.Draw(context, new Point(x + (group.Width - name.WidthIncludingTrailingWhitespace) / 2,
+                        size + 6 + (NameFontSize - name.Height) / 2));
+                }
             }
             x += group.Width;
         }

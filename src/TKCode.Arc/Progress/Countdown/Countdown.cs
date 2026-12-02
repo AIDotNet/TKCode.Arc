@@ -43,6 +43,14 @@ public class Countdown : TemplatedControl
     public static readonly StyledProperty<CountdownVariant> VariantProperty =
         AvaloniaProperty.Register<Countdown, CountdownVariant>(nameof(Variant));
 
+    /// <summary>Shows the unit names beneath the digits (or short suffixes in <see cref="CountdownVariant.Compact"/>). Defaults to true.</summary>
+    public static readonly StyledProperty<bool> AreUnitLabelsVisibleProperty =
+        AvaloniaProperty.Register<Countdown, bool>(nameof(AreUnitLabelsVisible), true);
+
+    /// <summary>Formats the label shown for each unit group (for example to localize "Days" / "Hours" / "Minutes" / "Seconds"). Null uses the built-in labels; returning null or empty omits that group's label.</summary>
+    public static readonly StyledProperty<Func<CountdownUnits, string?>?> UnitLabelFormatterProperty =
+        AvaloniaProperty.Register<Countdown, Func<CountdownUnits, string?>?>(nameof(UnitLabelFormatter));
+
     /// <summary>Shown once the countdown reaches zero, beside a pulsing live dot (Arc <c>completeLabel</c>, "Live now").</summary>
     public static readonly StyledProperty<object?> CompleteContentProperty =
         AvaloniaProperty.Register<Countdown, object?>(nameof(CompleteContent), "Live now");
@@ -90,6 +98,12 @@ public class Countdown : TemplatedControl
     public TimeSpan? Duration { get => GetValue(DurationProperty); set => SetValue(DurationProperty, value); }
     public CountdownUnits Units { get => GetValue(UnitsProperty); set => SetValue(UnitsProperty, value); }
     public CountdownVariant Variant { get => GetValue(VariantProperty); set => SetValue(VariantProperty, value); }
+
+    /// <inheritdoc cref="AreUnitLabelsVisibleProperty"/>
+    public bool AreUnitLabelsVisible { get => GetValue(AreUnitLabelsVisibleProperty); set => SetValue(AreUnitLabelsVisibleProperty, value); }
+
+    /// <inheritdoc cref="UnitLabelFormatterProperty"/>
+    public Func<CountdownUnits, string?>? UnitLabelFormatter { get => GetValue(UnitLabelFormatterProperty); set => SetValue(UnitLabelFormatterProperty, value); }
     public object? CompleteContent { get => GetValue(CompleteContentProperty); set => SetValue(CompleteContentProperty, value); }
     public string Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public TimeProvider TimeProvider { get => GetValue(TimeProviderProperty); set => SetValue(TimeProviderProperty, value); }

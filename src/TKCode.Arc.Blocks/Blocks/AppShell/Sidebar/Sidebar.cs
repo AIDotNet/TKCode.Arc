@@ -1441,22 +1441,25 @@ public partial class Sidebar : TemplatedControl
 
             var titled = !string.IsNullOrEmpty(section.Header);
             var collapsible = titled && section.IsCollapsible;
-            sectionNode.IsShown = section.IsVisible && (shown > 0 || (!filtering && sectionNode.SectionItems.Count == 0 && titled));
+            sectionNode.IsShown = section.IsVisible && (shown > 0 || (!filtering && !rail && sectionNode.SectionItems.Count == 0 && titled));
             sectionNode.SectionRoot!.IsVisible = sectionNode.IsShown;
             sectionNode.IsOpen = rail || !collapsible || section.IsExpanded || filtering;
             sectionNode.SectionBody!.IsExpanded = sectionNode.IsOpen;
             sectionNode.SectionBody.Child!.IsHitTestVisible = sectionNode.IsOpen;
             if (sectionNode.Header is { } header)
             {
+                var hasGap = anyShown;
                 // The first section only has a heading when it has a title; later ones always do (the gap above them).
                 sectionNode.HasHeader = titled || sectionNode.Index > 0;
-                header.IsVisible = sectionNode.HasHeader;
+                // On the rail a heading without a gap above it shows neither title nor separator, so collapse it instead
+                // of leaving an empty placeholder above the first icon (#243).
+                header.IsVisible = sectionNode.HasHeader && (!rail || hasGap);
                 header.Title = section.Header;
                 header.IsCollapsible = collapsible;
                 header.IsExpanded = !collapsible || section.IsExpanded || filtering;
                 header.IsRail = rail;
                 // The first visible section needs no gap above it.
-                header.HasGap = anyShown;
+                header.HasGap = hasGap;
             }
             if (!sectionNode.IsShown)
             {
