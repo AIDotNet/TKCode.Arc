@@ -22,6 +22,7 @@ namespace TKCode.Arc;
 [TemplatePart(StripPart, typeof(DockTabStrip))]
 [TemplatePart(ContentPart, typeof(Decorator))]
 [TemplatePart(OverflowPart, typeof(AvaloniaButton))]
+[TemplatePart(AutoHidePart, typeof(AvaloniaButton))]
 [TemplatePart(MorePart, typeof(AvaloniaButton))]
 [PseudoClasses(ActivePseudoClass, DocumentPseudoClass, DropTargetPseudoClass)]
 internal sealed class DockGroupView : TemplatedControl, IDockView
@@ -29,6 +30,7 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
     public const string StripPart = "PART_Strip";
     public const string ContentPart = "PART_Content";
     public const string OverflowPart = "PART_Overflow";
+    public const string AutoHidePart = "PART_AutoHide";
     public const string MorePart = "PART_More";
     public const string ActivePseudoClass = ":active";
     public const string DocumentPseudoClass = ":document";
@@ -38,7 +40,9 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
     private DockTabStrip? _strip;
     private Decorator? _content;
     private AvaloniaButton? _overflow;
+    private AvaloniaButton? _autoHide;
     private AvaloniaButton? _more;
+    private DockPane? _watchedPane;
     private DockDragGesture? _drag;
 
     public DockGroupView(DockLayout layout, DockGroup group)
@@ -57,6 +61,7 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
     {
         Group.Panes.CollectionChanged -= OnPanesChanged;
         Group.PropertyChanged -= OnGroupPropertyChanged;
+        WatchActivePane(null);
         foreach (var tab in _tabs.Values)
         {
             tab.Release();
@@ -105,6 +110,8 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
 
     internal AvaloniaButton? OverflowButton => _overflow;
 
+    internal AvaloniaButton? AutoHideButton => _autoHide;
+
     internal AvaloniaButton? MoreButton => _more;
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -116,6 +123,7 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
             _strip.SetTabs([]);
         }
         _overflow?.Click -= OnOverflowClick;
+        _autoHide?.Click -= OnAutoHideClick;
         _more?.Click -= OnMoreClick;
         _content?.Child = null;
         _drag?.Dispose();
@@ -124,12 +132,20 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
         _drag = _strip is null ? null : new DockDragGesture(_strip, Layout, p => Layout.ResolveStripPress(this, p));
         _content = e.NameScope.Find<Decorator>(ContentPart);
         _overflow = e.NameScope.Find<AvaloniaButton>(OverflowPart);
+        _autoHide = e.NameScope.Find<AvaloniaButton>(AutoHidePart);
         _more = e.NameScope.Find<AvaloniaButton>(MorePart);
         _strip?.OverflowChanged += OnOverflowChanged;
         if (_overflow is not null)
         {
             _overflow.Click += OnOverflowClick;
             AutomationProperties.SetName(_overflow, DockText.Get(DockLangResourceKind.MoreTabs));
+        }
+        if (_autoHide is not null)
+        {
+            _autoHide.Click += OnAutoHideClick;
+            var label = DockText.Get(DockLangResourceKind.AutoHide);
+            AutomationProperties.SetName(_autoHide, label);
+            Tooltip.SetTip(_autoHide, label);
         }
         if (_more is not null)
         {
@@ -139,12 +155,14 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
         SyncTabs();
         UpdateContent();
         UpdateActive();
+        UpdateAutoHide();
     }
 
     private void OnPanesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         SyncTabs();
         UpdateContent();
+        UpdateAutoHide();
     }
 
     private void OnGroupPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -153,10 +171,42 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
         {
             UpdateSelection();
             UpdateContent();
+            UpdateAutoHide();
         }
         else if (e.Property == DockGroup.IsDocumentGroupProperty)
         {
             UpdateDocument();
+            UpdateAutoHide();
+        }
+    }
+
+    private void WatchActivePane(DockPane? pane)
+    {
+        if (ReferenceEquals(_watchedPane, pane))
+        {
+            return;
+        }
+        _watchedPane?.PropertyChanged -= OnActivePanePropertyChanged;
+        _watchedPane = pane;
+        _watchedPane?.PropertyChanged += OnActivePanePropertyChanged;
+    }
+
+    private void OnActivePanePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == DockPane.CanAutoHideProperty)
+        {
+            UpdateAutoHide();
+        }
+    }
+
+    /// <summary>Shows the auto-hide toggle button when the active docked tool pane can auto-hide (#240).</summary>
+    internal void UpdateAutoHide()
+    {
+        var pane = Group.ActivePane;
+        WatchActivePane(pane);
+        if (_autoHide is not null)
+        {
+            _autoHide.IsVisible = pane is not null && !Layout.IsLocked && Layout.CanAutoHideNow(pane);
         }
     }
 
@@ -318,6 +368,15 @@ internal sealed class DockGroupView : TemplatedControl, IDockView
         if (_overflow is not null)
         {
             Layout.ShowTabList(this, _overflow);
+        }
+    }
+
+    private void OnAutoHideClick(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (!Layout.IsLocked && Group.ActivePane is { } pane)
+        {
+            Layout.AutoHide(pane);
         }
     }
 

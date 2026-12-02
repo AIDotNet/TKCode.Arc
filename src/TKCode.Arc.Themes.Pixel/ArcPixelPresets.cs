@@ -32,7 +32,7 @@ public static class ArcPixelPresets
     public static ArcThemePreset Pixel => s_pixel.Value;
 
     // Lazy: the tables below are static fields initialized after this one.
-    private static readonly Lazy<ArcThemePreset> s_pixel = new(() => ArcThemePreset.Create(Name, Define, Slot));
+    private static readonly Lazy<ArcThemePreset> s_pixel = new(() => ArcThemePreset.CreateCrossPackage(Name, Define, Slot));
 
     /// <summary>Makes the preset discoverable through <c>ArcRuntime.Presets</c> (called by the package's <c>UseArcPixelTheme()</c>).</summary>
     /// <param name="package">The package being defined.</param>

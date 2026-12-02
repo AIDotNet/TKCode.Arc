@@ -37,13 +37,10 @@ internal static class ThemeSwitcherTransition
         var offset = layer.TranslatePoint(default, topLevel) ?? default;
         var origin = trigger.TranslatePoint(new Point(trigger.Bounds.Width / 2, trigger.Bounds.Height / 2), layer) ?? default;
         RenderTargetBitmap? snapshot = null;
+        Rect sourceRect;
         try
         {
-            var scaling = topLevel.RenderScaling;
-            var size = topLevel.Bounds.Size;
-            var pixels = new PixelSize(Math.Max(1, (int)Math.Ceiling(size.Width * scaling)), Math.Max(1, (int)Math.Ceiling(size.Height * scaling)));
-            snapshot = new RenderTargetBitmap(pixels, new Vector(96 * scaling, 96 * scaling));
-            snapshot.Render(topLevel);
+            snapshot = CaptureSnapshot(topLevel, topLevel.RenderScaling, out sourceRect);
         }
         catch (Exception)
         {
@@ -52,7 +49,7 @@ internal static class ThemeSwitcherTransition
             await apply();
             return;
         }
-        var overlay = new ThemeSwitcherSnapshot(snapshot, variant, origin, offset, topLevel.Bounds.Size)
+        var overlay = new ThemeSwitcherSnapshot(snapshot, variant, origin, offset, topLevel.Bounds.Size, sourceRect)
         {
             Width = layer.Bounds.Width,
             Height = layer.Bounds.Height
@@ -73,6 +70,60 @@ internal static class ThemeSwitcherTransition
             snapshot.Dispose();
         }
     }
+
+    /// <summary>
+    /// Captures <paramref name="topLevel"/> into a 96-DPI bitmap sized to physical pixels.
+    /// Avalonia.Skia applies a hidden <c>_postTransform</c> whenever a <see cref="RenderTargetBitmap"/> has DPI != 96;
+    /// any <c>RestoreCanvas()</c> (e.g. after <see cref="BoxShadows"/> on the hovered switcher button or a clip) clears
+    /// its cached transform so the next <c>PushTransform</c> reads the already-scaled canvas matrix and applies the DPI
+    /// scale a second time, shifting and enlarging child text (#232). Keeping the target at 96 DPI avoids
+    /// <c>_postTransform</c> completely while a <see cref="VisualBrush"/> rasterizes scaled displays at full resolution.
+    /// </summary>
+    internal static RenderTargetBitmap CaptureSnapshot(TopLevel topLevel, double scaling, out Rect sourceRect)
+    {
+        var effectiveScaling = double.IsFinite(scaling) && scaling > 0 ? scaling : 1.0;
+        var size = topLevel.Bounds.Size;
+        var pixelWidth = Math.Max(1, (int)Math.Ceiling(size.Width * effectiveScaling));
+        var pixelHeight = Math.Max(1, (int)Math.Ceiling(size.Height * effectiveScaling));
+        var snapshot = new RenderTargetBitmap(new PixelSize(pixelWidth, pixelHeight), new Vector(96, 96));
+        try
+        {
+            if (Math.Abs(effectiveScaling - 1.0) <= 0.001)
+            {
+                snapshot.Render(topLevel);
+                sourceRect = new Rect(0, 0, pixelWidth, pixelHeight);
+            }
+            else
+            {
+                using (var context = snapshot.CreateDrawingContext())
+                {
+                    var brush = new VisualBrush(topLevel)
+                    {
+                        Stretch = Stretch.None,
+                        AlignmentX = AlignmentX.Left,
+                        AlignmentY = AlignmentY.Top,
+                        SourceRect = new RelativeRect(0, 0, size.Width, size.Height, RelativeUnit.Absolute),
+                        DestinationRect = new RelativeRect(0, 0, size.Width, size.Height, RelativeUnit.Absolute)
+                    };
+                    using (context.PushTransform(Matrix.CreateScale(effectiveScaling, effectiveScaling)))
+                    {
+                        context.FillRectangle(brush, new Rect(size));
+                    }
+                }
+                sourceRect = new Rect(
+                    0,
+                    0,
+                    Math.Min(pixelWidth, size.Width * effectiveScaling),
+                    Math.Min(pixelHeight, size.Height * effectiveScaling));
+            }
+            return snapshot;
+        }
+        catch
+        {
+            snapshot.Dispose();
+            throw;
+        }
+    }
 }
 
 /// <summary>The old window, drawn over the new one and clipped to the part not yet revealed.</summary>
@@ -83,19 +134,21 @@ internal sealed class ThemeSwitcherSnapshot : Control
     private readonly Point _origin;
     private readonly Point _offset;
     private readonly Size _imageSize;
+    private readonly Rect _sourceRect;
     private readonly RectangleGeometry _bounds = new();
     private readonly EllipseGeometry _disc = new();
     private readonly RectangleGeometry _seam = new();
     private readonly CombinedGeometry _clip;
     private MotionValue<double>? _progress;
 
-    public ThemeSwitcherSnapshot(Bitmap image, ThemeSwitcherVariant variant, Point origin, Point offset, Size imageSize)
+    public ThemeSwitcherSnapshot(Bitmap image, ThemeSwitcherVariant variant, Point origin, Point offset, Size imageSize, Rect? sourceRect = null)
     {
         _image = image;
         _variant = variant;
         _origin = origin;
         _offset = offset;
         _imageSize = imageSize;
+        _sourceRect = sourceRect ?? SourceRect(image);
         IsHitTestVisible = true;
         _clip = new CombinedGeometry(GeometryCombineMode.Exclude, _bounds, variant == ThemeSwitcherVariant.Split ? _seam : _disc);
     }
@@ -171,7 +224,7 @@ internal sealed class ThemeSwitcherSnapshot : Control
     public override void Render(DrawingContext context)
     {
         var dest = new Rect(-_offset.X, -_offset.Y, _imageSize.Width, _imageSize.Height);
-        var source = SourceRect(_image);
+        var source = _sourceRect;
         if (_variant == ThemeSwitcherVariant.Rise)
         {
             if (_riseTop <= 0.5)

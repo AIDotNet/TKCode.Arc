@@ -122,6 +122,10 @@ internal static class ArcTokenCalculator
         {
             if (!descriptor.TrySetToken(token, name, value, out var error))
             {
+                if (preset.SkipUnknownTokens && !descriptor.HasToken(name))
+                {
+                    continue;
+                }
                 errors ??= new List<string>();
                 errors.Add($"Preset '{preset.Name}': " + (error ?? $"Token '{descriptor.Identity}.{name}' rejected '{value}'."));
             }

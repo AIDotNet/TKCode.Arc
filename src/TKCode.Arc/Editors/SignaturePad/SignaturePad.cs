@@ -144,7 +144,11 @@ public class SignaturePad : TemplatedControl
         public SignatureInkColor Color { get; } = color;
         public SignatureInkWidth Width { get; } = width;
         public double At { get; } = at;
-        public List<InkPoint> Points { get; } = new();
+        public List<InkPoint> Points { get; set; } = new();
+        public List<List<InkPoint>> CompletedSegments { get; } = new();
+        public bool IsOutside { get; set; }
+        public Point LastRawPad { get; set; }
+        public double LastTime { get; set; }
     }
 
     static SignaturePad()
@@ -572,6 +576,10 @@ public class SignaturePad : TemplatedControl
         {
             return;
         }
+        if (!pad.ContainsPoint(point.Position))
+        {
+            return;
+        }
         e.Handled = true;
         // Touch and pen draw instead of scrolling the page (Arc's touch-action: none).
         e.PreventGestureRecognition();
@@ -584,7 +592,11 @@ public class SignaturePad : TemplatedControl
         e.Pointer.Capture(pad);
         _counter++;
         var at = pad.ToPad(point.Position);
-        var live = new LiveStroke(e.Pointer, e.Timestamp, $"{_uid}-{_counter}", InkColor, InkWidth, e.Timestamp);
+        var live = new LiveStroke(e.Pointer, e.Timestamp, $"{_uid}-{_counter}", InkColor, InkWidth, e.Timestamp)
+        {
+            LastRawPad = at,
+            LastTime = 0
+        };
         live.Points.Add(new InkPoint(at.X, at.Y, Pressure(e.Pointer, point), 0));
         _live = live;
         pad.SetDrawing(true);
@@ -606,16 +618,56 @@ public class SignaturePad : TemplatedControl
         e.PreventGestureRecognition();
         // Coalesced samples between frames (Arc's getCoalescedEvents); they share the event's time, spread evenly.
         var samples = e.GetIntermediatePoints(pad);
-        var lastTime = live.Points[^1].Time;
+        var lastTime = live.LastTime;
         var now = Math.Max(lastTime, (double)(e.Timestamp - live.Stamp));
+        var changed = false;
         for (var i = 0; i < samples.Count; i++)
         {
             var sample = samples[i];
             var at = pad.ToPad(sample.Position);
-            var time = samples.Count > 1 ? lastTime + (now - lastTime) * (i + 1) / samples.Count : now;
-            live.Points.Add(new InkPoint(at.X, at.Y, Pressure(e.Pointer, sample), Math.Max(live.Points[^1].Time, time)));
+            var time = Math.Max(live.LastTime, samples.Count > 1 ? lastTime + (now - lastTime) * (i + 1) / samples.Count : now);
+            var pressure = Pressure(e.Pointer, sample);
+            var inside = pad.ContainsPadPoint(at);
+            if (inside)
+            {
+                if (live.IsOutside)
+                {
+                    var entry = pad.BoundaryPadPoint(at, live.LastRawPad);
+                    live.Points = new List<InkPoint> { new InkPoint(entry.X, entry.Y, pressure, time) };
+                    if (Math.Abs(entry.X - at.X) > 0.01 || Math.Abs(entry.Y - at.Y) > 0.01)
+                    {
+                        live.Points.Add(new InkPoint(at.X, at.Y, pressure, time));
+                    }
+                    live.IsOutside = false;
+                }
+                else
+                {
+                    live.Points.Add(new InkPoint(at.X, at.Y, pressure, time));
+                }
+                changed = true;
+            }
+            else if (!live.IsOutside)
+            {
+                var exit = pad.BoundaryPadPoint(live.LastRawPad, at);
+                if (live.Points.Count == 0 || Math.Abs(live.Points[^1].X - exit.X) > 0.01 || Math.Abs(live.Points[^1].Y - exit.Y) > 0.01)
+                {
+                    live.Points.Add(new InkPoint(exit.X, exit.Y, pressure, time));
+                }
+                if (live.Points.Count > 0)
+                {
+                    live.CompletedSegments.Add(live.Points);
+                    live.Points = new List<InkPoint>();
+                }
+                live.IsOutside = true;
+                changed = true;
+            }
+            live.LastRawPad = at;
+            live.LastTime = time;
         }
-        PaintLive();
+        if (changed)
+        {
+            PaintLive();
+        }
     }
 
     internal void OnPadPointerReleased(IPointer pointer)
@@ -631,8 +683,39 @@ public class SignaturePad : TemplatedControl
             pointer.Capture(null);
         }
         _pad?.SetDrawing(false);
-        var stroke = new InkStroke(live.Id, live.Points.ToArray(), live.Color, live.Width, live.At);
-        Commit(_strokes.Append(stroke).ToArray(), stroke);
+        var segments = new List<List<InkPoint>>(live.CompletedSegments.Count + 1);
+        segments.AddRange(live.CompletedSegments);
+        if (live.Points.Count > 0)
+        {
+            segments.Add(live.Points);
+        }
+        if (segments.Count == 0)
+        {
+            _pad?.Ink.SetLive(null, live.Color);
+            _pad?.SetHintShown(IsEmpty && !_wiping, animate: true);
+            return;
+        }
+        var added = new InkStroke[segments.Count];
+        for (var i = 0; i < segments.Count; i++)
+        {
+            var seg = segments[i];
+            var origin = seg[0].Time;
+            var points = origin > 0
+                ? seg.Select(p => new InkPoint(p.X, p.Y, p.Pressure, p.Time - origin)).ToArray()
+                : seg.ToArray();
+            var id = i == 0 ? live.Id : $"{live.Id}-{i + 1}";
+            added[i] = new InkStroke(id, points, live.Color, live.Width, live.At + origin);
+        }
+        var next = new InkStroke[_strokes.Count + added.Length];
+        for (var i = 0; i < _strokes.Count; i++)
+        {
+            next[i] = _strokes[i];
+        }
+        for (var i = 0; i < added.Length; i++)
+        {
+            next[_strokes.Count + i] = added[i];
+        }
+        Commit(next, added[^1]);
         _pad?.Ink.SetLive(null, live.Color);
         Announce($"Stroke added. {_strokes.Count} in the signature.");
     }
@@ -643,8 +726,24 @@ public class SignaturePad : TemplatedControl
         {
             return;
         }
-        var outline = SignatureExport.GetStrokeOutline(live.Points, SignatureExport.OptionsFor(live.Width, live.Points, last: false));
-        _pad.Ink.SetLive(SignatureExport.ToGeometry(outline), live.Color);
+        var count = live.CompletedSegments.Count + (live.Points.Count > 0 ? 1 : 0);
+        if (count == 0)
+        {
+            _pad.Ink.SetLive(null, live.Color);
+            return;
+        }
+        var geometries = new List<Geometry>(count);
+        foreach (var segment in live.CompletedSegments)
+        {
+            var outline = SignatureExport.GetStrokeOutline(segment, SignatureExport.OptionsFor(live.Width, segment, last: true));
+            geometries.Add(SignatureExport.ToGeometry(outline));
+        }
+        if (live.Points.Count > 0)
+        {
+            var outline = SignatureExport.GetStrokeOutline(live.Points, SignatureExport.OptionsFor(live.Width, live.Points, last: false));
+            geometries.Add(SignatureExport.ToGeometry(outline));
+        }
+        _pad.Ink.SetLive(geometries, live.Color);
     }
 
     private void Commit(IReadOnlyList<InkStroke> next, InkStroke? fresh)

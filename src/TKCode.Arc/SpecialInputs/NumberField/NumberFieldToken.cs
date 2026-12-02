@@ -91,4 +91,24 @@ internal sealed class NumberFieldToken : AbstractControlDesignToken
         WarnBorderFocus = Oklch.MixOklab(n.Border, n.Warning, 0.80);
         StepPressedFill = Oklch.MixOklab(n.Surface, n.Foreground, 0.10);
     }
+
+    public override void ApplyCompact(bool isDarkMode)
+    {
+        base.ApplyCompact(isDarkMode);
+        ShellWidthSM = 140;
+        ShellWidthMD = 168;
+        ShellWidthLG = 196;
+        ShellPadding = new Thickness(2);
+        ShellPaddingLG = new Thickness(3);
+        StepSizeSM = 22;
+        StepSizeMD = 28;
+        StepSizeLG = 32;
+        StepRadius = new CornerRadius(7);
+        StepRadiusLG = new CornerRadius(6);
+        StepRingRadius = new CornerRadius(11);
+        StepRingRadiusLG = new CornerRadius(10);
+        StepGlyphSize = 14;
+        HeadMargin = new Thickness(0, 0, 0, 6);
+        NoteMargin = new Thickness(8, 0, 0, 0);
+    }
 }

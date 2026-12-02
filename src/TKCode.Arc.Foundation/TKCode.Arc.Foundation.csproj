@@ -23,5 +23,7 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="TKCode.Arc.Foundation.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Themes.Corners" />
+        <InternalsVisibleTo Include="TKCode.Arc.Themes.Pixel" />
     </ItemGroup>
 </Project>

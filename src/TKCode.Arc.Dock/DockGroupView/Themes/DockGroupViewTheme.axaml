@@ -62,7 +62,7 @@
                               DockPanel.Dock="Top"
                               Height="{arc:DockGroupViewTokenResource StripHeight}"
                               Margin="{arc:DockGroupViewTokenResource StripPadding}"
-                              ColumnDefinitions="*,Auto,Auto">
+                              ColumnDefinitions="*,Auto,Auto,Auto">
                             <arc:DockTabStrip Name="PART_Strip" VerticalAlignment="Stretch" />
                             <Button Name="PART_Overflow"
                                     Grid.Column="1"
@@ -70,8 +70,14 @@
                                     IsVisible="False">
                                 <arc:ArcGlyph Data="{x:Static arc:ArcIcons.ChevronDown}" Size="{arc:DockGroupViewTokenResource ActionGlyphSize}" />
                             </Button>
-                            <Button Name="PART_More"
+                            <Button Name="PART_AutoHide"
                                     Grid.Column="2"
+                                    Theme="{StaticResource DockGroupActionButtonTheme}"
+                                    IsVisible="False">
+                                <arc:ArcGlyph Data="{x:Static arc:DockGlyphs.PinOff}" Size="{arc:DockGroupViewTokenResource ActionGlyphSize}" />
+                            </Button>
+                            <Button Name="PART_More"
+                                    Grid.Column="3"
                                     Theme="{StaticResource DockGroupActionButtonTheme}">
                                 <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Ellipsis}" Size="{arc:DockGroupViewTokenResource ActionGlyphSize}" />
                             </Button>

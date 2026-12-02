@@ -295,6 +295,7 @@ public partial class DockLayout : TemplatedControl
                 {
                     tab.Refresh();
                 }
+                view.UpdateAutoHide();
             }
         }
     }

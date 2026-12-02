@@ -106,7 +106,7 @@ public partial class DockLayout
     }
 
     /// <summary>Whether <paramref name="pane"/> is a docked tool of the main layout that may auto-hide.</summary>
-    private bool CanAutoHideNow(DockPane pane)
+    internal bool CanAutoHideNow(DockPane pane)
         => ReferenceEquals(pane.Workspace, _workspace) && !pane.IsDocument && pane.CanAutoHide
            && pane.State == DockPaneState.Docked && pane.Group is { Float: null };
 

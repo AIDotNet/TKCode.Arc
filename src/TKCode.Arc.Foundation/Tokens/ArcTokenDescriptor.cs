@@ -39,6 +39,19 @@ public abstract class ArcTokenDescriptor
     /// <summary>The token names, in <c>XxxTokenKind</c> order.</summary>
     public IReadOnlyList<string> TokenNames => _tokenNames;
 
+    /// <summary>Whether this descriptor defines a token named <paramref name="name"/>.</summary>
+    internal bool HasToken(string name)
+    {
+        for (var i = 0; i < _tokenNames.Length; i++)
+        {
+            if (string.Equals(_tokenNames[i], name, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>The resource keys, in <c>XxxTokenKind</c> order. A key is the boxed <c>XxxTokenKind</c> value.</summary>
     public IReadOnlyList<object> Keys => _keys;
 

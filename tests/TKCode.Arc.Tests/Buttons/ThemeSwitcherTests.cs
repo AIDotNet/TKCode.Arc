@@ -216,4 +216,35 @@ public class ThemeSwitcherTests
             await TestHelpers.ApplyAsync(null);
         }
     }
+
+    [AvaloniaTheory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void CaptureSnapshot_Keeps_96_Dpi_At_Physical_Pixel_Size_On_Scaled_Displays(double scaling)
+    {
+        // Issue #232: non-96 DPI RenderTargetBitmap triggers Avalonia.Skia's _postTransform double-scaling after
+        // RestoreCanvas() (e.g. BoxShadow on the hovered button). CaptureSnapshot keeps 96 DPI and scales via VisualBrush.
+        var switcher = new ThemeSwitcher();
+        var window = TestHelpers.Show(switcher);
+        window.Width = 401;
+        window.Height = 300;
+        window.UpdateLayout();
+        try
+        {
+            using var snapshot = ThemeSwitcherTransition.CaptureSnapshot(window, scaling, out var sourceRect);
+            snapshot.Dpi.ShouldBe(new Vector(96, 96));
+            snapshot.PixelSize.Width.ShouldBe((int)Math.Ceiling(window.Bounds.Width * scaling));
+            snapshot.PixelSize.Height.ShouldBe((int)Math.Ceiling(window.Bounds.Height * scaling));
+            sourceRect.X.ShouldBe(0);
+            sourceRect.Y.ShouldBe(0);
+            sourceRect.Width.ShouldBe(window.Bounds.Width * scaling, 0.01);
+            sourceRect.Height.ShouldBe(window.Bounds.Height * scaling, 0.01);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

@@ -24,7 +24,7 @@ public static class ArcCornerPresets
     /// </summary>
     /// <param name="style">The corner style.</param>
     public static ArcThemePreset Create(ArcCornerStyle style)
-        => ArcThemePreset.Create(NameOf(style), preset => AddTo(preset, style), Slot);
+        => ArcThemePreset.CreateCrossPackage(NameOf(style), preset => AddTo(preset, style), Slot);
 
     /// <summary>Makes <see cref="Square"/> and <see cref="Half"/> discoverable (called by the package's <c>UseArcCorners()</c>).</summary>
     /// <param name="package">The package being defined.</param>

@@ -111,6 +111,34 @@ public class CornerStyleTests
         }
     }
 
+    [AvaloniaFact]
+    public void Every_Registered_Identity_Token_In_Square_Preset_Exists()
+    {
+        // Cross-package presets skip unknown tokens at runtime (#241); keep this check so typos in CornerTable.g.cs
+        // or stale token names are still caught when all packages are built together.
+        var descriptors = ArcTheme.Manager.Descriptors.ToDictionary(d => d.Identity, StringComparer.Ordinal);
+        var unknown = new List<string>();
+        foreach (var (identity, tokens) in ArcCornerPresets.Square.LightTokens)
+        {
+            var resolved = identity == ArcThemePreset.GlobalIdentity
+                ? ArcTheme.Manager.Descriptors.FirstOrDefault(d => d.IsGlobal)
+                : descriptors.GetValueOrDefault(identity);
+            if (resolved is null)
+            {
+                continue;
+            }
+            var known = resolved.TokenNames.ToHashSet(StringComparer.Ordinal);
+            foreach (var name in tokens.Keys)
+            {
+                if (!known.Contains(name))
+                {
+                    unknown.Add($"{resolved.Identity}.{name}");
+                }
+            }
+        }
+        unknown.ShouldBeEmpty();
+    }
+
     /// <summary>
     /// Creates every Arc control of the main package with its default template and walks the visual tree under the square
     /// style. Anything still rounded is listed so it can be added to the table or fixed in the control.

@@ -124,7 +124,7 @@ internal sealed class SignaturePadCanvas : Control
             _hint.FontFamily = FontFamily;
             _signer.FontFamily = FontFamily;
         }
-        else if (change.Property == InkBlackProperty || change.Property == InkBlueProperty || change.Property == InkVioletProperty || change.Property == SweepBrushProperty)
+        else if (change.Property == InkBlackProperty || change.Property == InkBlueProperty || change.Property == InkVioletProperty || change.Property == SweepBrushProperty || change.Property == CornerRadiusProperty)
         {
             Ink.InvalidateVisual();
         }
@@ -285,6 +285,93 @@ internal sealed class SignaturePadCanvas : Control
     public Point ToPad(Point point) => new(
         Bounds.Width > 0 ? point.X / Bounds.Width * SignatureExport.PadWidth : 0,
         Bounds.Height > 0 ? point.Y / Bounds.Height * SignatureExport.PadHeight : 0);
+
+    /// <summary>True when a point in canvas coordinates lies inside the pad's rounded surface.</summary>
+    public bool ContainsPoint(Point point)
+    {
+        var size = Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0)
+        {
+            return false;
+        }
+        return ContainsInRoundedRect(point, size.Width, size.Height, CornerRadius);
+    }
+
+    /// <summary>True when a point in pad units lies inside the pad's rounded surface.</summary>
+    public bool ContainsPadPoint(Point padPoint)
+    {
+        var size = Bounds.Size;
+        var radius = CornerRadius;
+        if (size.Width > 0 && size.Height > 0)
+        {
+            var scale = Math.Min(SignatureExport.PadWidth / size.Width, SignatureExport.PadHeight / size.Height);
+            radius = new CornerRadius(
+                radius.TopLeft * scale,
+                radius.TopRight * scale,
+                radius.BottomRight * scale,
+                radius.BottomLeft * scale);
+        }
+        return ContainsInRoundedRect(padPoint, SignatureExport.PadWidth, SignatureExport.PadHeight, radius);
+    }
+
+    /// <summary>Finds where the segment between an inside point and an outside point crosses the pad's boundary.</summary>
+    public Point BoundaryPadPoint(Point inside, Point outside)
+    {
+        var lo = 0.0;
+        var hi = 1.0;
+        for (var i = 0; i < 16; i++)
+        {
+            var mid = (lo + hi) * 0.5;
+            var candidate = new Point(inside.X + (outside.X - inside.X) * mid, inside.Y + (outside.Y - inside.Y) * mid);
+            if (ContainsPadPoint(candidate))
+            {
+                lo = mid;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
+        return new Point(inside.X + (outside.X - inside.X) * lo, inside.Y + (outside.Y - inside.Y) * lo);
+    }
+
+    private static bool ContainsInRoundedRect(Point p, double width, double height, CornerRadius radius)
+    {
+        if (p.X < 0 || p.X > width || p.Y < 0 || p.Y > height)
+        {
+            return false;
+        }
+        var maxR = Math.Min(width, height) * 0.5;
+        var tl = Math.Clamp(radius.TopLeft, 0, maxR);
+        if (tl > 0 && p.X < tl && p.Y < tl)
+        {
+            var dx = p.X - tl;
+            var dy = p.Y - tl;
+            return dx * dx + dy * dy <= tl * tl;
+        }
+        var tr = Math.Clamp(radius.TopRight, 0, maxR);
+        if (tr > 0 && p.X > width - tr && p.Y < tr)
+        {
+            var dx = p.X - (width - tr);
+            var dy = p.Y - tr;
+            return dx * dx + dy * dy <= tr * tr;
+        }
+        var br = Math.Clamp(radius.BottomRight, 0, maxR);
+        if (br > 0 && p.X > width - br && p.Y > height - br)
+        {
+            var dx = p.X - (width - br);
+            var dy = p.Y - (height - br);
+            return dx * dx + dy * dy <= br * br;
+        }
+        var bl = Math.Clamp(radius.BottomLeft, 0, maxR);
+        if (bl > 0 && p.X < bl && p.Y > height - bl)
+        {
+            var dx = p.X - bl;
+            var dy = p.Y - (height - bl);
+            return dx * dx + dy * dy <= bl * bl;
+        }
+        return true;
+    }
 }
 
 /// <summary>The pad is an image of the signature for assistive technology, named with its stroke count.</summary>
@@ -321,7 +408,7 @@ internal sealed class SignaturePadInkLayer : Control
     private Color _sweepColor;
     private IBrush? _sweepTrail;
     private IBrush? _sweepEdge;
-    private Geometry? _live;
+    private IReadOnlyList<Geometry>? _live;
     private SignatureInkColor _liveColor;
 
     public SignaturePadInkLayer(SignaturePadCanvas canvas)
@@ -397,10 +484,10 @@ internal sealed class SignaturePadInkLayer : Control
         InvalidateVisual();
     }
 
-    /// <summary>Sets the outline of the stroke being drawn (rebuilt per pointer move, not per frame).</summary>
-    public void SetLive(Geometry? geometry, SignatureInkColor color)
+    /// <summary>Sets the outline(s) of the stroke being drawn (rebuilt per pointer move, not per frame).</summary>
+    public void SetLive(IReadOnlyList<Geometry>? geometries, SignatureInkColor color)
     {
-        _live = geometry;
+        _live = geometries;
         _liveColor = color;
         InvalidateVisual();
     }
@@ -422,66 +509,85 @@ internal sealed class SignaturePadInkLayer : Control
         {
             return;
         }
+        // Clip ink and wipe sweep inside the pad's 1px rounded border so strokes never bleed past rounded corners (#239).
+        var radius = _canvas.CornerRadius;
+        var innerRect = new Rect(size).Deflate(1);
+        if (innerRect.Width <= 0 || innerRect.Height <= 0)
+        {
+            return;
+        }
+        var innerRadius = new CornerRadius(
+            Math.Max(0, radius.TopLeft - 1),
+            Math.Max(0, radius.TopRight - 1),
+            Math.Max(0, radius.BottomRight - 1),
+            Math.Max(0, radius.BottomLeft - 1));
         var wipe = Wipe;
         var x0 = wipe is { } w ? size.Width * w : 0;
-        using (context.PushClip(new Rect(x0, 0, Math.Max(0, size.Width - x0), size.Height)))
-        using (context.PushTransform(Matrix.CreateScale(size.Width / SignatureExport.PadWidth, size.Height / SignatureExport.PadHeight)))
+        using (context.PushClip(new RoundedRect(innerRect, innerRadius)))
         {
-            foreach (var stroke in _vanishing)
+            using (context.PushClip(new Rect(x0, 0, Math.Max(0, size.Width - x0), size.Height)))
+            using (context.PushTransform(Matrix.CreateScale(size.Width / SignatureExport.PadWidth, size.Height / SignatureExport.PadHeight)))
             {
-                using (context.PushOpacity(_vanish.Value))
+                foreach (var stroke in _vanishing)
                 {
-                    context.DrawGeometry(_canvas.InkBrush(stroke.Color), null, GeometryOf(stroke));
-                }
-            }
-            InkPoint? nib = null;
-            var nibColor = SignatureInkColor.Black;
-            for (var i = 0; i < _strokes.Count; i++)
-            {
-                var stroke = _strokes[i];
-                var brush = _canvas.InkBrush(stroke.Color);
-                if (Replay is { } replay && stroke.Points.Count > 0)
-                {
-                    var local = replay.At - (i < replay.Offsets.Length ? replay.Offsets[i] : 0);
-                    if (local < 0)
+                    using (context.PushOpacity(_vanish.Value))
                     {
+                        context.DrawGeometry(_canvas.InkBrush(stroke.Color), null, GeometryOf(stroke));
+                    }
+                }
+                InkPoint? nib = null;
+                var nibColor = SignatureInkColor.Black;
+                for (var i = 0; i < _strokes.Count; i++)
+                {
+                    var stroke = _strokes[i];
+                    var brush = _canvas.InkBrush(stroke.Color);
+                    if (Replay is { } replay && stroke.Points.Count > 0)
+                    {
+                        var local = replay.At - (i < replay.Offsets.Length ? replay.Offsets[i] : 0);
+                        if (local < 0)
+                        {
+                            continue;
+                        }
+                        if (local < stroke.Points[^1].Time)
+                        {
+                            var (points, _) = SignatureExport.PointsUpTo(stroke, local);
+                            context.DrawGeometry(brush, null, SignatureExport.ToGeometry(SignatureExport.GetStrokeOutline(points, SignatureExport.OptionsFor(stroke.Width, points, false))));
+                            nib = points.Count > 0 ? points[^1] : stroke.Points[0];
+                            nibColor = stroke.Color;
+                            continue;
+                        }
+                    }
+                    if (_appearing.Contains(stroke) && _appear.Value < 0.999)
+                    {
+                        using (context.PushOpacity(_appear.Value))
+                        {
+                            context.DrawGeometry(brush, null, GeometryOf(stroke));
+                        }
                         continue;
                     }
-                    if (local < stroke.Points[^1].Time)
+                    context.DrawGeometry(brush, null, GeometryOf(stroke));
+                }
+                if (_live is { Count: > 0 } live)
+                {
+                    var liveBrush = _canvas.InkBrush(_liveColor);
+                    for (var i = 0; i < live.Count; i++)
                     {
-                        var (points, _) = SignatureExport.PointsUpTo(stroke, local);
-                        context.DrawGeometry(brush, null, SignatureExport.ToGeometry(SignatureExport.GetStrokeOutline(points, SignatureExport.OptionsFor(stroke.Width, points, false))));
-                        nib = points.Count > 0 ? points[^1] : stroke.Points[0];
-                        nibColor = stroke.Color;
-                        continue;
+                        context.DrawGeometry(liveBrush, null, live[i]);
                     }
                 }
-                if (_appearing.Contains(stroke) && _appear.Value < 0.999)
+                if (nib is { } point)
                 {
-                    using (context.PushOpacity(_appear.Value))
+                    using (context.PushOpacity(0.35))
                     {
-                        context.DrawGeometry(brush, null, GeometryOf(stroke));
+                        var r = NibSize * 0.9;
+                        context.DrawEllipse(_canvas.InkBrush(nibColor), null, new Point(point.X, point.Y), r, r);
                     }
-                    continue;
-                }
-                context.DrawGeometry(brush, null, GeometryOf(stroke));
-            }
-            if (_live is { } live)
-            {
-                context.DrawGeometry(_canvas.InkBrush(_liveColor), null, live);
-            }
-            if (nib is { } point)
-            {
-                using (context.PushOpacity(0.35))
-                {
-                    var r = NibSize * 0.9;
-                    context.DrawEllipse(_canvas.InkBrush(nibColor), null, new Point(point.X, point.Y), r, r);
                 }
             }
-        }
-        if (wipe is { } progress)
-        {
-            DrawSweep(context, size, progress);
+            if (wipe is { } progress)
+            {
+                DrawSweep(context, size, progress);
+            }
         }
     }
 

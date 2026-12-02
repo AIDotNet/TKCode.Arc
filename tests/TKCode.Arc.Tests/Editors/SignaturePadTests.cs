@@ -251,4 +251,99 @@ public class SignaturePadTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Drawing_Outside_Pad_Does_Not_Record_Out_Of_Bounds_Points()
+    {
+        var (pad, window) = Show();
+        try
+        {
+            // Start inside, drag far outside, scribble outside, release outside (#239).
+            Draw(window, pad,
+                new Point(300, 130),
+                new Point(550, 130),
+                new Point(750, 130),
+                new Point(820, 400),
+                new Point(900, -100));
+
+            pad.Strokes.Count.ShouldBe(1);
+            var points = pad.Strokes[0].Points;
+            points.Count.ShouldBe(3);
+            foreach (var p in points)
+            {
+                p.X.ShouldBeInRange(0, SignatureExport.PadWidth);
+                p.Y.ShouldBeInRange(0, SignatureExport.PadHeight);
+                pad.Pad!.ContainsPadPoint(new Point(p.X, p.Y)).ShouldBeTrue();
+            }
+            // The exit point lands on the right edge (600, 130).
+            points[^1].X.ShouldBe(SignatureExport.PadWidth, 0.2);
+            points[^1].Y.ShouldBe(130, 0.2);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Leaving_And_Reentering_Splits_Stroke_And_Undoes_As_One_Step()
+    {
+        var (pad, window) = Show();
+        try
+        {
+            Draw(window, pad,
+                new Point(100, 100),
+                new Point(100, -80),
+                new Point(400, -120),
+                new Point(400, 100));
+
+            pad.Strokes.Count.ShouldBe(2);
+            foreach (var stroke in pad.Strokes)
+            {
+                foreach (var p in stroke.Points)
+                {
+                    p.X.ShouldBeInRange(0, SignatureExport.PadWidth);
+                    p.Y.ShouldBeInRange(0, SignatureExport.PadHeight);
+                }
+            }
+            pad.Strokes[0].Points[^1].Y.ShouldBe(0, 0.2);
+            pad.Strokes[1].Points[0].Y.ShouldBe(0, 0.2);
+
+            // One undo reverts the entire drag.
+            pad.Undo();
+            pad.IsEmpty.ShouldBeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Rounded_Corner_Excludes_Outside_Corner_Triangle()
+    {
+        var (pad, window) = Show();
+        try
+        {
+            // Default RadiusPanel corner radius (24px): (1, 1) is outside the rounded top-left arc.
+            pad.Pad!.CornerRadius.TopLeft.ShouldBeGreaterThan(10);
+            pad.Pad!.ContainsPoint(new Point(1, 1)).ShouldBeFalse();
+
+            // Pressing in the outside corner triangle does not start a stroke.
+            Draw(window, pad, new Point(1, 1), new Point(100, 100));
+            pad.IsEmpty.ShouldBeTrue();
+
+            // Dragging from inside toward the bottom-left corner stops at the rounded corner arc.
+            Draw(window, pad, new Point(60, 200), new Point(0, 260));
+            pad.Strokes.Count.ShouldBe(1);
+            foreach (var p in pad.Strokes[0].Points)
+            {
+                pad.Pad!.ContainsPadPoint(new Point(p.X, p.Y)).ShouldBeTrue();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

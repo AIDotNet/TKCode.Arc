@@ -131,4 +131,25 @@ public class ThemePresetTests
         BrushColor(dark[SampleDesignTokenKind.Surface] as IBrush).ShouldBe(Color.Parse("#1A1C2C"));
         dark[SampleBadgeTokenKind.DotSize].ShouldBe(12d);
     }
+
+    [AvaloniaFact]
+    public void Cross_package_preset_skips_unknown_tokens_but_still_rejects_invalid_values()
+    {
+        // Issue #241: a newer theme package (e.g. Corners) targeting tokens added in a newer control package
+        // must not fail startup when paired with an older control package missing those tokens.
+        var tolerant = ArcThemePreset.CreateCrossPackage("Tolerant", p => p
+            .Token("SampleSwitch", "TrackWidth", "68")
+            .Token("SampleSwitch", "FutureTokenNotYetInControl", "0"));
+        ArcTheme.Apply(t => t.Preset(tolerant));
+        AppResource(SampleSwitchTokenKind.TrackWidth).ShouldBe(68d);
+
+        var badValue = ArcThemePreset.CreateCrossPackage("BadValue", p => p
+            .Token("SampleSwitch", "FutureTokenNotYetInControl", "0")
+            .Token("RadiusControl", "round"));
+        var error = Should.Throw<ArcThemeException>(() => ArcTheme.Apply(t => t.Preset(badValue)));
+        error.Errors.ShouldBe(new[]
+        {
+            "Preset 'BadValue': 'round' is not a valid corner radius (1 or 4 numbers) for token 'SampleDesign.RadiusControl'."
+        });
+    }
 }

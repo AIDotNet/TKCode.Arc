@@ -21,12 +21,13 @@ public sealed class ArcThemePreset
     /// <summary>The identity name under which overrides of the global identity are stored when they name no identity.</summary>
     public const string GlobalIdentity = "";
 
-    private ArcThemePreset(string name, string slot, ArcPresetOverrides light, ArcPresetOverrides dark)
+    private ArcThemePreset(string name, string slot, ArcPresetOverrides light, ArcPresetOverrides dark, bool skipUnknownTokens)
     {
         Name = name;
         Slot = slot;
         LightTokens = light;
         DarkTokens = dark;
+        SkipUnknownTokens = skipUnknownTokens;
     }
 
     /// <summary>The unique name, for example <c>ArcPixel</c> or <c>ArcCornersSquare</c>.</summary>
@@ -37,6 +38,12 @@ public sealed class ArcThemePreset
     /// corner style while a Pixel preset in another slot stays. Defaults to <see cref="Name"/>.
     /// </summary>
     public string Slot { get; }
+
+    /// <summary>
+    /// Built-in cross-package presets (Corners, Pixel) cover control packages they do not depend on directly; skipping
+    /// unknown token names avoids startup failures when an app mixes a newer theme package with an older control package (#241).
+    /// </summary>
+    internal bool SkipUnknownTokens { get; }
 
     /// <summary>The overrides used when the state resolves to light: identity → (token name → value text).</summary>
     public IReadOnlyDictionary<string, ImmutableDictionary<string, string>> LightTokens { get; }
@@ -57,6 +64,13 @@ public sealed class ArcThemePreset
     /// <param name="define">Adds the overrides.</param>
     /// <param name="slot">What the preset replaces in a state; null uses <paramref name="name"/>.</param>
     public static ArcThemePreset Create(string name, Action<ArcThemePresetBuilder> define, string? slot = null)
+        => CreateCore(name, define, slot, skipUnknownTokens: false);
+
+    /// <summary>Defines a built-in cross-package preset that tolerates older control packages lacking newer tokens (#241).</summary>
+    internal static ArcThemePreset CreateCrossPackage(string name, Action<ArcThemePresetBuilder> define, string? slot = null)
+        => CreateCore(name, define, slot, skipUnknownTokens: true);
+
+    private static ArcThemePreset CreateCore(string name, Action<ArcThemePresetBuilder> define, string? slot, bool skipUnknownTokens)
     {
         if (string.IsNullOrEmpty(name))
         {
@@ -68,7 +82,7 @@ public sealed class ArcThemePreset
         }
         var builder = new ArcThemePresetBuilder();
         define(builder);
-        return new ArcThemePreset(name, slot ?? name, builder.Light.ToImmutable(), builder.Dark.ToImmutable());
+        return new ArcThemePreset(name, slot ?? name, builder.Light.ToImmutable(), builder.Dark.ToImmutable(), skipUnknownTokens);
     }
 
     /// <inheritdoc />

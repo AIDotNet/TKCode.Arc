@@ -1035,4 +1035,35 @@ public class NumberFieldTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task Compact_Mode_Matches_Control_Size_Heights()
+    {
+        var sm = new NumberField { Size = ControlSize.Small, IsLabelVisible = false, Value = 1 };
+        var md = new NumberField { Size = ControlSize.Medium, IsLabelVisible = false, Value = 1 };
+        var lg = new NumberField { Size = ControlSize.Large, IsLabelVisible = false, Value = 1 };
+        var inputSm = new Input { Size = ControlSize.Small, IsLabelVisible = false };
+        var inputMd = new Input { Size = ControlSize.Medium, IsLabelVisible = false };
+        var inputLg = new Input { Size = ControlSize.Large, IsLabelVisible = false };
+        var stack = new StackPanel { Children = { sm, md, lg, inputSm, inputMd, inputLg } };
+        var window = TestHelpers.Show(stack);
+        try
+        {
+            await TestHelpers.ApplyAsync(t => t.Compact());
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            TestHelpers.Descendant<FieldFrame>(sm).Bounds.Height.ShouldBe(TestHelpers.Descendant<FieldFrame>(inputSm).Bounds.Height, 0.5);
+            TestHelpers.Descendant<FieldFrame>(md).Bounds.Height.ShouldBe(TestHelpers.Descendant<FieldFrame>(inputMd).Bounds.Height, 0.5);
+            TestHelpers.Descendant<FieldFrame>(lg).Bounds.Height.ShouldBe(TestHelpers.Descendant<FieldFrame>(inputLg).Bounds.Height, 0.5);
+            TestHelpers.Descendant<FieldFrame>(sm).Bounds.Height.ShouldBe(28, 0.5);
+            TestHelpers.Descendant<FieldFrame>(md).Bounds.Height.ShouldBe(34, 0.5);
+            TestHelpers.Descendant<FieldFrame>(lg).Bounds.Height.ShouldBe(40, 0.5);
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
 }

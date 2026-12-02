@@ -551,4 +551,50 @@ public class DockAutoHideTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Docked_Tool_Group_Shows_Auto_Hide_Button_That_Toggles_With_Pin()
+    {
+        var (layout, window) = ShowSpec();
+        try
+        {
+            var explorer = Pane(layout, "explorer");
+            var toolView = DockLayoutViewTests.ViewOf(explorer.Group!);
+            var autoHideButton = toolView.AutoHideButton.ShouldNotBeNull();
+            autoHideButton.IsVisible.ShouldBeTrue();
+
+            // Document groups cannot auto-hide, so the button stays hidden there.
+            var docView = DockLayoutViewTests.ViewOf(Pane(layout, "doc:readme").Group!);
+            docView.AutoHideButton.ShouldNotBeNull().IsVisible.ShouldBeFalse();
+
+            // Locking the layout or disabling CanAutoHide hides the button.
+            layout.IsLocked = true;
+            Settle();
+            autoHideButton.IsVisible.ShouldBeFalse();
+            layout.IsLocked = false;
+            Settle();
+            autoHideButton.IsVisible.ShouldBeTrue();
+
+            explorer.CanAutoHide = false;
+            Settle();
+            autoHideButton.IsVisible.ShouldBeFalse();
+            explorer.CanAutoHide = true;
+            Settle();
+            autoHideButton.IsVisible.ShouldBeTrue();
+
+            // Clicking the button directly auto-hides the active tool pane (#240).
+            Click(window, autoHideButton);
+            explorer.State.ShouldBe(DockPaneState.AutoHidden);
+
+            // Opening the flyout and clicking Pin restores it as a docked pane with the button visible again.
+            Click(window, layout.StripOf(DockSide.Left)!.Buttons.Single());
+            Click(window, layout.Flyout!.Card.PinButton!);
+            explorer.State.ShouldBe(DockPaneState.Docked);
+            DockLayoutViewTests.ViewOf(explorer.Group!).AutoHideButton.ShouldNotBeNull().IsVisible.ShouldBeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
