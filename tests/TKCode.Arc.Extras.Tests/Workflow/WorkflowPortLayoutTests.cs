@@ -194,7 +194,7 @@ public class WorkflowPortLayoutTests
             if (frame is not null && !string.IsNullOrEmpty(dir))
             {
                 Directory.CreateDirectory(dir);
-                frame.Save(Path.Combine(dir, dark ? "port-layout-dark.png" : "port-layout-light.png"));
+                frame.Save(Path.Combine(dir, dark ? "port-layout-dark.png" : "port-layout-light.png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
             }
         }
         finally
