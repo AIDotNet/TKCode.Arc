@@ -19,6 +19,7 @@ internal sealed class PieceTreeBufferResult
         bool containsRtl,
         bool containsUnusualLineTerminators,
         bool isBasicAscii,
+        bool containsSurrogatePair,
         bool normalizeEol)
     {
         PieceTree = pieceTree;
@@ -30,6 +31,7 @@ internal sealed class PieceTreeBufferResult
         ContainsRtl = containsRtl;
         ContainsUnusualLineTerminators = containsUnusualLineTerminators;
         IsBasicAscii = isBasicAscii;
+        ContainsSurrogatePair = containsSurrogatePair;
         NormalizeEol = normalizeEol;
     }
 
@@ -51,6 +53,8 @@ internal sealed class PieceTreeBufferResult
 
     internal bool IsBasicAscii { get; }
 
+    internal bool ContainsSurrogatePair { get; }
+
     internal bool NormalizeEol { get; }
 }
 
@@ -64,6 +68,7 @@ internal sealed class PieceTreeTextBufferFactory
     private readonly bool _containsRtl;
     private readonly bool _containsUnusualLineTerminators;
     private readonly bool _isBasicAscii;
+    private readonly bool _containsSurrogatePair;
     private readonly bool _normalizeEol;
 
     internal PieceTreeTextBufferFactory(
@@ -75,6 +80,7 @@ internal sealed class PieceTreeTextBufferFactory
         bool containsRtl,
         bool containsUnusualLineTerminators,
         bool isBasicAscii,
+        bool containsSurrogatePair,
         bool normalizeEol)
     {
         _chunks = chunks;
@@ -85,6 +91,7 @@ internal sealed class PieceTreeTextBufferFactory
         _containsRtl = containsRtl;
         _containsUnusualLineTerminators = containsUnusualLineTerminators;
         _isBasicAscii = isBasicAscii;
+        _containsSurrogatePair = containsSurrogatePair;
         _normalizeEol = normalizeEol;
     }
 
@@ -137,6 +144,7 @@ internal sealed class PieceTreeTextBufferFactory
             _containsRtl,
             _containsUnusualLineTerminators,
             _isBasicAscii,
+            _containsSurrogatePair,
             _normalizeEol);
     }
 
@@ -162,6 +170,7 @@ internal sealed class PieceTreeTextBufferBuilder
     private bool _containsRtl;
     private bool _containsUnusualLineTerminators;
     private bool _isBasicAscii;
+    private bool _containsSurrogatePair;
 
     internal PieceTreeTextBufferBuilder()
     {
@@ -177,6 +186,7 @@ internal sealed class PieceTreeTextBufferBuilder
         _containsRtl = false;
         _containsUnusualLineTerminators = false;
         _isBasicAscii = true;
+        _containsSurrogatePair = false;
     }
 
     internal void AcceptChunk(string chunk)
@@ -241,6 +251,7 @@ internal sealed class PieceTreeTextBufferBuilder
         _cr += lineStarts.Cr;
         _lf += lineStarts.Lf;
         _crlf += lineStarts.Crlf;
+        _containsSurrogatePair |= lineStarts.ContainsSurrogatePair;
 
         if (!lineStarts.IsBasicAscii)
         {
@@ -270,6 +281,7 @@ internal sealed class PieceTreeTextBufferBuilder
             _containsRtl,
             _containsUnusualLineTerminators,
             _isBasicAscii,
+            _containsSurrogatePair,
             normalizeEol);
     }
 

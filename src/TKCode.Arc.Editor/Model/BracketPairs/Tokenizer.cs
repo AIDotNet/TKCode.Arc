@@ -351,9 +351,56 @@ internal sealed class NonPeekableTextBufferTokenizer(ITokenizerSource textModel,
 
 internal sealed class FastTokenizer : ITokenizer
 {
-    private readonly string _text;
+    private readonly TextModel? _textModel;
+    private readonly string? _text;
     private readonly List<Token> _tokens;
     private int _idx;
+
+    public FastTokenizer(TextModel textModel, BracketTokens brackets)
+    {
+        _textModel = textModel;
+        var tokens = new List<Token>();
+        var lineCount = textModel.GetLineCount();
+        var lastTokenEndLine = 0;
+        var lastTokenEndOffset = 0;
+
+        if (!brackets.IsEmpty)
+        {
+            for (var lineNumber = 1; lineNumber <= lineCount; lineNumber++)
+            {
+                var lineSpan = textModel.GetLineContentSpan(lineNumber);
+                var curLine = lineNumber - 1;
+                var pos = 0;
+                while (pos < lineSpan.Length && brackets.TryFindNextBracket(lineSpan.Slice(pos), out var relativeIndex, out var foundToken))
+                {
+                    var curOffset = pos + relativeIndex;
+                    if (lastTokenEndLine != curLine || lastTokenEndOffset != curOffset)
+                    {
+                        var deltaLines = curLine - lastTokenEndLine;
+                        var colCount = deltaLines == 0 ? curOffset - lastTokenEndOffset : curOffset;
+                        tokens.Add(TextTokenCache.Get(deltaLines, colCount));
+                    }
+
+                    tokens.Add(foundToken!);
+                    pos = curOffset + LengthGetColumnCountIfZeroLineCount(foundToken!.Length);
+                    lastTokenEndOffset = pos;
+                    lastTokenEndLine = curLine;
+                }
+            }
+        }
+
+        var lastLine = lineCount - 1;
+        var lastLineLength = textModel.GetLineLength(lineCount);
+        if (lastTokenEndLine != lastLine || lastTokenEndOffset != lastLineLength)
+        {
+            var deltaLines = lastLine - lastTokenEndLine;
+            var colCount = deltaLines == 0 ? lastLineLength - lastTokenEndOffset : lastLineLength;
+            tokens.Add(TextTokenCache.Get(deltaLines, colCount));
+        }
+
+        Length = ToLength(lastLine, lastLineLength);
+        _tokens = tokens;
+    }
 
     public FastTokenizer(string text, BracketTokens brackets)
     {
@@ -423,5 +470,5 @@ internal sealed class FastTokenizer : ITokenizer
 
     public void Skip(Length length) => throw new NotSupportedException();
 
-    public string GetText() => _text;
+    public string GetText() => _text ?? _textModel!.GetValue();
 }

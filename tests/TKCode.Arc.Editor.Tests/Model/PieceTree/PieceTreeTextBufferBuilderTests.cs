@@ -45,6 +45,24 @@ public sealed class PieceTreeTextBufferBuilderTests
         result.IsBasicAscii.ShouldBeFalse();
         result.ContainsRtl.ShouldBeTrue();
         result.ContainsUnusualLineTerminators.ShouldBeTrue();
+        result.ContainsSurrogatePair.ShouldBeFalse();
+    }
+
+    [Fact(DisplayName = "factory distinguishes BMP unicode from surrogate pairs")]
+    public void FactoryReportsSurrogatePairsSeparatelyFromNonAscii()
+    {
+        var bmp = new PieceTreeTextBufferBuilder();
+        bmp.AcceptChunk("中文文本");
+        bmp.Finish(false).Create(DefaultEndOfLine.LF).ContainsSurrogatePair.ShouldBeFalse();
+
+        var astral = new PieceTreeTextBufferBuilder();
+        astral.AcceptChunk("a" + char.ConvertFromUtf32(0x1F680) + "b");
+        astral.Finish(false).Create(DefaultEndOfLine.LF).ContainsSurrogatePair.ShouldBeTrue();
+
+        var splitAcrossChunks = new PieceTreeTextBufferBuilder();
+        splitAcrossChunks.AcceptChunk("a\uD83D");
+        splitAcrossChunks.AcceptChunk("\uDE80b");
+        splitAcrossChunks.Finish(false).Create(DefaultEndOfLine.LF).ContainsSurrogatePair.ShouldBeTrue();
     }
 
     [Fact(DisplayName = "factory normalizes mixed line endings when asked")]

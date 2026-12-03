@@ -33,7 +33,7 @@ internal static class TextModelSearch
             return _doFindMatchesMultiline(
                 model,
                 searchRange,
-                new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainNonBasicASCII())),
+                new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainSurrogatePairs())),
                 captureMatches,
                 limitResultCount);
         }
@@ -185,7 +185,7 @@ internal static class TextModelSearch
         var resultLen = 0;
         // Upstream makes a searcher for every line; one that is reset for every line finds the same.
         var searcher = new Searcher(
-            searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainNonBasicASCII()));
+            searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainSurrogatePairs()));
 
         // Early case for a search range that starts & stops on the same line number
         if (searchRange.StartLineNumber == searchRange.EndLineNumber)
@@ -314,7 +314,7 @@ internal static class TextModelSearch
             return null;
         }
 
-        var searcher = new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainNonBasicASCII()));
+        var searcher = new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainSurrogatePairs()));
 
         if (searchData.Regex.Multiline)
         {
@@ -425,7 +425,7 @@ internal static class TextModelSearch
             return null;
         }
 
-        var searcher = new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainNonBasicASCII()));
+        var searcher = new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(model.MightContainSurrogatePairs()));
 
         if (searchData.Regex.Multiline)
         {

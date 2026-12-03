@@ -93,18 +93,34 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
         var lineCount = _model.GetLineCount();
         _modelLineProjections = [with(capacity: lineCount)];
-        var lineBreaksComputer = CreateLineBreaksComputer();
-
-        for (var i = 0; i < lineCount; i++)
-        {
-            lineBreaksComputer.AddRequest(i + 1, previousLineBreaks is not null ? previousLineBreaks[i] : null);
-        }
-
-        var linesBreaks = lineBreaksComputer.Finalize();
 
         var values = new int[lineCount];
-
         var hiddenAreas = GetHiddenAreaRanges();
+
+        if (_wrappingColumn <= 0 && !_model.HasInjectedTextDecorations() && hiddenAreas.Count == 0)
+        {
+            System.Runtime.InteropServices.CollectionsMarshal.SetCount(_modelLineProjections, lineCount);
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_modelLineProjections).Fill(IdentityModelLineProjection.Instance);
+            Array.Fill(values, 1);
+            _validModelVersionId = _model.GetVersionId();
+            _projectedModelLineLineCounts = new ConstantTimePrefixSumComputer(values);
+            EnsureAtLeastOneVisibleLine();
+            return;
+        }
+
+        ModelLineProjectionData?[]? linesBreaks = null;
+        if (_wrappingColumn > 0 || _model.HasInjectedTextDecorations())
+        {
+            var lineBreaksComputer = CreateLineBreaksComputer();
+
+            for (var i = 0; i < lineCount; i++)
+            {
+                lineBreaksComputer.AddRequest(i + 1, previousLineBreaks is not null ? previousLineBreaks[i] : null);
+            }
+
+            linesBreaks = lineBreaksComputer.Finalize();
+        }
+
         hiddenAreas.Sort(TextRange.CompareRangesUsingStarts);
         int hiddenAreaStart = 1, hiddenAreaEnd = 0;
         var hiddenAreaIdx = -1;
@@ -123,7 +139,7 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
             }
 
             var isInHiddenArea = lineNumber >= hiddenAreaStart && lineNumber <= hiddenAreaEnd;
-            var line = ModelLineProjections.Create(linesBreaks[i], !isInHiddenArea);
+            var line = ModelLineProjections.Create(linesBreaks?[i], !isInHiddenArea);
             values[i] = line.GetViewLineCount();
             _modelLineProjections.Add(line);
         }
@@ -293,6 +309,7 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
             return false;
         }
 
+        var wasWrapping = _wrappingColumn > 0;
         var onlyWrappingColumnChanged = equalFontInfo && equalWrappingStrategy && !equalWrappingColumn && equalWrappingIndent && equalWordBreak && equalUseTwoCellFullwidthCharacters;
 
         _fontInfo = fontInfo;
@@ -303,7 +320,7 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
         _useTwoCellFullwidthCharacters = useTwoCellFullwidthCharacters;
 
         ModelLineProjectionData?[]? previousLineBreaks = null;
-        if (onlyWrappingColumnChanged)
+        if (onlyWrappingColumnChanged && wasWrapping && _wrappingColumn > 0)
         {
             previousLineBreaks = new ModelLineProjectionData?[_modelLineProjections.Count];
             for (int i = 0, len = _modelLineProjections.Count; i < len; i++)

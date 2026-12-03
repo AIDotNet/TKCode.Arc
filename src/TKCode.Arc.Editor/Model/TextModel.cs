@@ -548,6 +548,8 @@ internal sealed partial class TextModel : IDisposable, IDecorationsTreesHost, IC
 
     public bool MightContainNonBasicASCII() => _buffer.MightContainNonBasicASCII();
 
+    internal bool MightContainSurrogatePairs() => _buffer.MightContainSurrogatePairs();
+
     public int GetAlternativeVersionId()
     {
         AssertNotDisposed();

@@ -31,24 +31,33 @@ internal sealed class PieceTreeTextBuffer
     private bool _mightContainRTL;
     private bool _mightContainUnusualLineTerminators;
     private bool _mightContainNonBasicASCII;
+    private bool _mightContainSurrogatePairs;
 
     public PieceTreeTextBuffer(
         PieceTreeBase pieceTree,
         string bom,
         bool containsRTL,
         bool containsUnusualLineTerminators,
-        bool isBasicASCII)
+        bool isBasicASCII,
+        bool containsSurrogatePairs)
     {
         _pieceTree = pieceTree;
         _bom = bom;
         _mightContainNonBasicASCII = !isBasicASCII;
         _mightContainRTL = containsRTL;
         _mightContainUnusualLineTerminators = containsUnusualLineTerminators;
+        _mightContainSurrogatePairs = containsSurrogatePairs;
     }
 
     /// <summary>Creates a buffer from what the builder's factory produced.</summary>
     public PieceTreeTextBuffer(PieceTreeBufferResult result)
-        : this(result.PieceTree, result.Bom, result.ContainsRtl, result.ContainsUnusualLineTerminators, result.IsBasicAscii)
+        : this(
+            result.PieceTree,
+            result.Bom,
+            result.ContainsRtl,
+            result.ContainsUnusualLineTerminators,
+            result.IsBasicAscii,
+            result.ContainsSurrogatePair)
     {
     }
 
@@ -85,6 +94,9 @@ internal sealed class PieceTreeTextBuffer
     public void ResetMightContainUnusualLineTerminators() => _mightContainUnusualLineTerminators = false;
 
     public bool MightContainNonBasicASCII() => _mightContainNonBasicASCII;
+
+    /// <summary>Whether the buffer may contain astral characters encoded as UTF-16 surrogate pairs.</summary>
+    public bool MightContainSurrogatePairs() => _mightContainSurrogatePairs;
 
     public string GetBOM() => _bom;
 
@@ -237,7 +249,7 @@ internal sealed class PieceTreeTextBuffer
         SearchData searchData,
         bool captureMatches,
         int limitResultCount) =>
-        _pieceTree.FindMatchesLineByLine(searchRange, searchData, captureMatches, limitResultCount, _mightContainNonBasicASCII);
+        _pieceTree.FindMatchesLineByLine(searchRange, searchData, captureMatches, limitResultCount, _mightContainSurrogatePairs);
 
     private string GetEndOfLine(EndOfLinePreference eol) => eol switch
     {
@@ -257,6 +269,7 @@ internal sealed class PieceTreeTextBuffer
         var mightContainRTL = _mightContainRTL;
         var mightContainUnusualLineTerminators = _mightContainUnusualLineTerminators;
         var mightContainNonBasicASCII = _mightContainNonBasicASCII;
+        var mightContainSurrogatePairs = _mightContainSurrogatePairs;
         var canReduceOperations = true;
 
         var operations = new List<ValidatedEditOperation>(rawOperations.Count);
@@ -271,6 +284,11 @@ internal sealed class PieceTreeTextBuffer
             var hasText = !string.IsNullOrEmpty(op.Text);
             if (hasText)
             {
+                if (!mightContainSurrogatePairs)
+                {
+                    mightContainSurrogatePairs = Strings.ContainsSurrogate(op.Text);
+                }
+
                 var textMightContainNonBasicASCII = true;
                 if (!mightContainNonBasicASCII)
                 {
@@ -415,6 +433,7 @@ internal sealed class PieceTreeTextBuffer
         _mightContainRTL = mightContainRTL;
         _mightContainUnusualLineTerminators = mightContainUnusualLineTerminators;
         _mightContainNonBasicASCII = mightContainNonBasicASCII;
+        _mightContainSurrogatePairs = mightContainSurrogatePairs;
 
         var contentChanges = DoApplyEdits(operations);
 

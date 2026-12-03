@@ -348,7 +348,11 @@ internal sealed partial class CodeEditorView : Control
         var editor = _editor!;
         UpdateMinimapLayout();
         var textWidth = Math.Max(0, TextAreaRight - GutterWidth);
-        var viewportColumns = Math.Max(1, (int)Math.Floor(textWidth / _charWidth) - 1);
+        // Before the first layout pass Bounds.Width is 0, so defer word wrap until OnSizeChanged knows the real width
+        // instead of wrapping the whole document at 1 column per line and immediately discarding it.
+        var hasViewportWidth = Bounds.Width > 0 && textWidth > 0;
+        var effectiveWordWrap = editor.WordWrap && hasViewportWidth;
+        var viewportColumns = effectiveWordWrap ? Math.Max(1, (int)Math.Floor(textWidth / _charWidth) - 1) : -1;
         var fontInfo = new FontInfo(
             pixelRatio: 1,
             fontFamily: _typeface.FontFamily.Name,
@@ -381,13 +385,13 @@ internal sealed partial class CodeEditorView : Control
             {
                 LayoutInfo = new ViewLayoutOptions.LayoutInfoOptions(textWidth, Bounds.Height, 0),
                 LineHeight = _lineHeight,
-                WrappingInfo = new ViewLayoutOptions.WrappingInfoOptions(editor.WordWrap),
+                WrappingInfo = new ViewLayoutOptions.WrappingInfoOptions(effectiveWordWrap),
                 SmoothScrolling = editor.SmoothScrolling,
                 FontInfo = new ViewLayoutOptions.FontInfoOptions(_charWidth),
                 Minimap = new ViewLayoutOptions.MinimapOptions(false, "right"),
             },
             FontInfo = fontInfo,
-            WrappingColumn = editor.WordWrap ? viewportColumns : -1,
+            WrappingColumn = viewportColumns,
             StickyScroll = new StickyScrollOptions(editor.StickyScroll, editor.StickyScrollMaxLineCount),
         };
     }

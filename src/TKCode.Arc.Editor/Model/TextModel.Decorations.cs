@@ -164,6 +164,8 @@ internal sealed partial class TextModel
         }
     }
 
+    internal bool HasInjectedTextDecorations() => _decorationsTree.HasInjectedText;
+
     internal TextRange? GetTrackedRange(string id) => GetDecorationRange(id);
 
     /// <summary>

@@ -77,6 +77,53 @@ internal sealed class TokenizerWithStateStoreAndTextModel : TokenizerWithStateSt
         }
     }
 
+    /// <summary>
+    /// Tokenizes contiguous invalid lines until <paramref name="budgetMs"/> expires, keeping the current state in a
+    /// local variable instead of re-querying the invalid-range queue on every line.
+    /// </summary>
+    internal int UpdateTokensForBudget(ContiguousMultilineTokensBuilder builder, IdleStopWatch sw, double budgetMs)
+    {
+        var languageId = TextModel.GetLanguageId();
+        var lineCount = TextModel.GetLineCount();
+        var lastTokenizedLine = 0;
+
+        while (!Store.AllStatesValid() && sw.Elapsed() <= budgetMs)
+        {
+            var first = GetFirstInvalidLine();
+            if (first is not { } line)
+            {
+                break;
+            }
+
+            var curLine = line.LineNumber;
+            var startState = line.StartState;
+            while (curLine <= lineCount)
+            {
+                var text = TextModel.GetLineContent(curLine);
+                var r = SafeTokenize(LanguageIdCodec, languageId, TokenizationSupport, text, true, startState);
+                builder.Add(curLine, r.Tokens);
+                Store.SetEndState(curLine, r.EndState);
+                lastTokenizedLine = curLine;
+
+                if (curLine >= lineCount || sw.Elapsed() > budgetMs)
+                {
+                    break;
+                }
+
+                var nextInvalid = Store.GetFirstInvalidEndStateLineNumber();
+                if (nextInvalid != curLine + 1)
+                {
+                    break;
+                }
+
+                curLine++;
+                startState = r.EndState;
+            }
+        }
+
+        return lastTokenizedLine;
+    }
+
     /// <summary>Assumes state is up to date.</summary>
     public StandardTokenType GetTokenTypeIfInsertingCharacter(TextPosition position, string character)
     {
@@ -426,6 +473,24 @@ internal sealed class RangePriorityQueueImpl
 
     public void Delete(int value)
     {
+        if (_ranges.Count > 0 && _ranges[0].Contains(value))
+        {
+            var first = _ranges[0];
+            if (first.Start == value)
+            {
+                if (first.EndExclusive == value + 1)
+                {
+                    _ranges.RemoveAt(0);
+                }
+                else
+                {
+                    _ranges[0] = new OffsetRange(value + 1, first.EndExclusive);
+                }
+
+                return;
+            }
+        }
+
         var idx = _ranges.FindIndex(r => r.Contains(value));
         if (idx != -1)
         {
@@ -588,49 +653,18 @@ internal sealed class DefaultBackgroundTokenizer : IBackgroundTokenizer
         Execute();
     }
 
-    /// <summary>Tokenize for at least 1ms.</summary>
+    /// <summary>Tokenize for a short idle slice without starving input or flooding token events.</summary>
     private void BackgroundTokenizeForAtLeast1ms()
     {
-        var lineCount = _tokenizerWithStateStore.TextModel.GetLineCount();
         var builder = new ContiguousMultilineTokensBuilder();
         var sw = new IdleStopWatch(_scheduler);
-
-        do
-        {
-            if (sw.Elapsed() > 1)
-            {
-                // the comparison is intentionally > 1 and not >= 1 to ensure that
-                // a full millisecond has elapsed, given how microseconds are rounded
-                // to milliseconds
-                break;
-            }
-
-            var tokenizedLineNumber = TokenizeOneInvalidLine(builder);
-
-            if (tokenizedLineNumber >= lineCount)
-            {
-                break;
-            }
-        }
-        while (HasLinesToTokenize());
+        _tokenizerWithStateStore.UpdateTokensForBudget(builder, sw, budgetMs: 4.0);
 
         _backgroundTokenStore.SetTokens(builder.FinalizeTokens());
         CheckFinished();
     }
 
     private bool HasLinesToTokenize() => !_tokenizerWithStateStore.Store.AllStatesValid();
-
-    private int TokenizeOneInvalidLine(ContiguousMultilineTokensBuilder builder)
-    {
-        var firstInvalidLine = _tokenizerWithStateStore.GetFirstInvalidLine();
-        if (firstInvalidLine is not { } line)
-        {
-            return _tokenizerWithStateStore.TextModel.GetLineCount() + 1;
-        }
-
-        _tokenizerWithStateStore.UpdateTokensUntilLine(builder, line.LineNumber);
-        return line.LineNumber;
-    }
 
     public void CheckFinished()
     {

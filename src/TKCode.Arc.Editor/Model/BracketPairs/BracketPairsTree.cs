@@ -56,7 +56,7 @@ internal sealed class BracketPairsTree : IDisposable
         if (!textModel.Tokenization.HasTokens)
         {
             var brackets = _brackets.GetSingleLanguageBracketTokens(_textModel.GetLanguageId());
-            var tokenizer = new FastTokenizer(_textModel.GetValue(), brackets);
+            var tokenizer = new FastTokenizer(_textModel, brackets);
             _initialAstWithoutTokens = Parser.ParseDocument(tokenizer, [], null, true);
             _astWithTokens = _initialAstWithoutTokens;
         }

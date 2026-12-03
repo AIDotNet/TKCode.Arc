@@ -61,13 +61,14 @@ internal readonly struct IndexResult
 
 internal sealed class LineStarts
 {
-    internal LineStarts(int[] lineStartsArray, int cr, int lf, int crlf, bool isBasicAscii)
+    internal LineStarts(int[] lineStartsArray, int cr, int lf, int crlf, bool isBasicAscii, bool containsSurrogatePair)
     {
         LineStartsArray = lineStartsArray;
         Cr = cr;
         Lf = lf;
         Crlf = crlf;
         IsBasicAscii = isBasicAscii;
+        ContainsSurrogatePair = containsSurrogatePair;
     }
 
     internal int[] LineStartsArray { get; }
@@ -79,6 +80,8 @@ internal sealed class LineStarts
     internal int Crlf { get; }
 
     internal bool IsBasicAscii { get; }
+
+    internal bool ContainsSurrogatePair { get; }
 }
 
 internal readonly struct Piece
@@ -533,6 +536,7 @@ internal sealed partial class PieceTreeBase
         var lf = 0;
         var crlf = 0;
         var isBasicAscii = true;
+        var containsSurrogatePair = false;
 
         for (int i = 0, len = str.Length; i < len; i++)
         {
@@ -564,11 +568,16 @@ internal sealed partial class PieceTreeBase
                 if (chr != '\t' && (chr < 32 || chr > 126))
                 {
                     isBasicAscii = false;
+                    containsSurrogatePair = char.IsSurrogate(chr);
                 }
+            }
+            else if (!containsSurrogatePair && char.IsSurrogate(chr))
+            {
+                containsSurrogatePair = true;
             }
         }
 
-        return new LineStarts(r.ToArray(), cr, lf, crlf, isBasicAscii);
+        return new LineStarts(r.ToArray(), cr, lf, crlf, isBasicAscii, containsSurrogatePair);
     }
 
     private void Create(List<StringBuffer> chunks, string eol, bool eolNormalized)

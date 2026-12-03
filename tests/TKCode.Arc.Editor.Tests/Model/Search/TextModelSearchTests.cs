@@ -87,6 +87,37 @@ public sealed class TextModelSearchTests
         "Again nothing interesting here",
     ];
 
+
+    [Fact]
+    public void Bmp_Unicode_Uses_The_No_Surrogate_Pair_Dot_RegEx_And_Matches_Correctly()
+    {
+        var model = PieceTreeTextBuffer.Create("中文 abc 中文");
+        model.MightContainNonBasicASCII().ShouldBeTrue();
+        model.MightContainSurrogatePairs().ShouldBeFalse();
+
+        var regex = JsRegex.Create("中.", true, false, false);
+        regex.GetRegex(model.MightContainSurrogatePairs()).ShouldNotBeSameAs(regex.Regex);
+
+        AssertFindMatches(
+            "中文 abc 中文",
+            "中.", true, false, null,
+            [
+                (1, 1, 1, 3),
+                (1, 8, 1, 10),
+            ]);
+    }
+
+    [Fact]
+    public void Inserted_Astral_Text_Marks_The_Buffer_As_Possibly_Containing_Surrogate_Pairs()
+    {
+        using var model = new TextModel("ascii", "plaintext", TextModel.DefaultCreationOptions, TestTextModel.CreateUndoRedoService());
+        model.MightContainSurrogatePairs().ShouldBeFalse();
+
+        model.ApplyEdits([EditOperation.Insert(new TextPosition(1, 6), char.ConvertFromUtf32(0x1F680))]);
+
+        model.MightContainSurrogatePairs().ShouldBeTrue();
+    }
+
     [Fact]
     public void Simple_Find()
     {

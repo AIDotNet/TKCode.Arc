@@ -188,15 +188,28 @@ public class EditBenchmarks
 public class FindBenchmarks
 {
     private TextModel _model = null!;
+    private TextModel _bmpUnicodeModel = null!;
+    private TextModel _astralModel = null!;
 
     [Params(20)]
     public int Megabytes { get; set; }
 
     [GlobalSetup]
-    public void Setup() => _model = Documents.Model(Documents.Chunk(Documents.Create(Megabytes)));
+    public void Setup()
+    {
+        _model = Documents.Model(Documents.Chunk(Documents.Create(Megabytes)));
+        var bmpUnicode = Documents.Create(Megabytes).Replace("value", "值值值值值");
+        _bmpUnicodeModel = Documents.Model(Documents.Chunk(bmpUnicode));
+        _astralModel = Documents.Model(Documents.Chunk(char.ConvertFromUtf32(0x1F680) + bmpUnicode));
+    }
 
     [GlobalCleanup]
-    public void Cleanup() => _model.Dispose();
+    public void Cleanup()
+    {
+        _model.Dispose();
+        _bmpUnicodeModel.Dispose();
+        _astralModel.Dispose();
+    }
 
     [Benchmark]
     public int PlainText_NoMatch() => _model.FindMatches("not in the text", false, false, true, null, false, int.MaxValue).Count;
@@ -206,6 +219,13 @@ public class FindBenchmarks
 
     [Benchmark]
     public int Regex_DotStar() => _model.FindMatches("Try.*out", false, true, true, null, false, int.MaxValue).Count;
+
+    /// <summary>BMP unicode without surrogate pairs uses the fast dot; one astral character conservatively uses the general dot.</summary>
+    [Benchmark]
+    public int Regex_Dot_NoMatch_BmpUnicode() => _bmpUnicodeModel.FindMatches(".*zqxnever", false, true, true, null, false, int.MaxValue).Count;
+
+    [Benchmark]
+    public int Regex_Dot_NoMatch_Astral() => _astralModel.FindMatches(".*zqxnever", false, true, true, null, false, int.MaxValue).Count;
 
     [Benchmark]
     public int WholeWord() => _model.FindMatches("key", false, false, true, "`~!@#$%^&*()-=+[{]}\\|;:'\",.<>/?", false, int.MaxValue).Count;

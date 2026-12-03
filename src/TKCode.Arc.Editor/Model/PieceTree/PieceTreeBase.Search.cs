@@ -96,11 +96,11 @@ internal sealed partial class PieceTreeBase
         SearchData searchData,
         bool captureMatches,
         int limitResultCount,
-        bool mightContainNonBasicAscii = true)
+        bool mightContainSurrogatePairs = true)
     {
         var result = new List<FindMatch>();
         var resultLen = 0;
-        var searcher = new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(mightContainNonBasicAscii));
+        var searcher = new Searcher(searchData.WordSeparators, searchData.Regex.GetRegex(mightContainSurrogatePairs));
 
         var startPosition = NodeAt2(searchRange.StartLineNumber, searchRange.StartColumn);
         if (startPosition is null)

@@ -57,4 +57,17 @@ internal static partial class Strings
         }
         return true;
     }
+
+    /// <summary>Whether the text contains a UTF-16 surrogate code unit. Pairs split across edit or chunk boundaries are still detected conservatively.</summary>
+    public static bool ContainsSurrogate(ReadOnlySpan<char> str)
+    {
+        foreach (var chr in str)
+        {
+            if (char.IsSurrogate(chr))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 }

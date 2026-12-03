@@ -164,20 +164,20 @@ public sealed class SearchWithoutCopyTests
     public void Basic_Ascii_Text_Gets_A_Plain_Class_For_The_Dot()
     {
         var withDot = JsRegex.Create("a.c", isRegex: true, matchCase: true, multiline: false);
-        withDot.GetRegex(mightContainNonBasicAscii: true).ShouldBeSameAs(withDot.Regex);
-        withDot.GetRegex(mightContainNonBasicAscii: false).ShouldNotBeSameAs(withDot.Regex);
-        withDot.GetRegex(mightContainNonBasicAscii: false).MatchTimeout.ShouldBe(JsRegex.MatchTimeout);
+        withDot.GetRegex(mightContainSurrogatePairs: true).ShouldBeSameAs(withDot.Regex);
+        withDot.GetRegex(mightContainSurrogatePairs: false).ShouldNotBeSameAs(withDot.Regex);
+        withDot.GetRegex(mightContainSurrogatePairs: false).MatchTimeout.ShouldBe(JsRegex.MatchTimeout);
 
         // nothing to gain without a dot (an escaped one or one in a class is not the dot)
         foreach (var pattern in new[] { "abc", "a\\.c", "a[.]c" })
         {
             var withoutDot = JsRegex.Create(pattern, isRegex: true, matchCase: true, multiline: false);
-            withoutDot.GetRegex(mightContainNonBasicAscii: false).ShouldBeSameAs(withoutDot.Regex);
+            withoutDot.GetRegex(mightContainSurrogatePairs: false).ShouldBeSameAs(withoutDot.Regex);
         }
 
         // on basic ASCII text both find the same; only the general one keeps a surrogate pair whole
         const string ascii = "abc a\tc a\nc a\rc ac";
-        var plain = withDot.GetRegex(mightContainNonBasicAscii: false);
+        var plain = withDot.GetRegex(mightContainSurrogatePairs: false);
         plain.Matches(ascii).Select(m => (m.Index, m.Length))
             .ShouldBe(withDot.Regex.Matches(ascii).Select(m => (m.Index, m.Length)));
         withDot.Regex.Match("a" + Emoji + "c").Success.ShouldBeTrue();

@@ -10,8 +10,8 @@
 //    includes U+0085 and excludes U+FEFF, so neither matches.
 //  - . becomes an indivisible code point that is not a line terminator (JavaScript's u flag makes . match a
 //    surrogate pair as one character; .NET matches one UTF-16 code unit). That costs an alternation per character,
-//    so a second expression with a plain class for . is kept for text that is known to be basic ASCII, where a code
-//    unit is a code point (GetRegex).
+//    so a second expression with a plain class for . is kept for text that is known not to contain surrogate pairs,
+//    where a code unit is a code point (GetRegex).
 //  - $ without the multiline flag becomes \z, because .NET's $ also matches before a final \n.
 //  - \u{...} code point escapes (u flag) become \uXXXX, or a surrogate pair wrapped in an atomic group.
 //  - [] (never matches) and [^] (any code point) are rewritten because .NET rejects both.
@@ -57,15 +57,15 @@ internal sealed class JsRegex
     // JavaScript's empty character class matches nothing; (?!) is the .NET equivalent.
     private const string NeverMatch = "(?!)";
 
-    private readonly Regex _basicAsciiRegex;
+    private readonly Regex _noSurrogatePairRegex;
 
-    private JsRegex(string source, bool matchCase, bool multiline, Regex regex, Regex basicAsciiRegex)
+    private JsRegex(string source, bool matchCase, bool multiline, Regex regex, Regex noSurrogatePairRegex)
     {
         Source = source;
         MatchCase = matchCase;
         Multiline = multiline;
         Regex = regex;
-        _basicAsciiRegex = basicAsciiRegex;
+        _noSurrogatePairRegex = noSurrogatePairRegex;
     }
 
     /// <summary>The JavaScript source after <c>escapeRegExpCharacters</c>, before the .NET translation.</summary>
@@ -81,10 +81,10 @@ internal sealed class JsRegex
     internal Regex Regex { get; }
 
     /// <summary>
-    /// The expression to search a text with. For text that is known to be basic ASCII (a buffer whose
-    /// <c>MightContainNonBasicASCII</c> is false) it is one that finds the same matches faster; pass true when unsure.
+    /// The expression to search a text with. For text that is known not to contain surrogate pairs it is one that
+    /// finds the same matches faster; pass true when unsure.
     /// </summary>
-    internal Regex GetRegex(bool mightContainNonBasicAscii) => mightContainNonBasicAscii ? Regex : _basicAsciiRegex;
+    internal Regex GetRegex(bool mightContainSurrogatePairs) => mightContainSurrogatePairs ? Regex : _noSurrogatePairRegex;
 
     /// <summary>
     /// Builds the regular expression the way <c>strings.createRegExp</c> does. Throws <see cref="ArgumentException"/>
@@ -99,6 +99,10 @@ internal sealed class JsRegex
 
         var source = isRegex ? searchString : SearchHelpers.EscapeRegExpCharacters(searchString);
         var options = RegexOptions.ECMAScript | RegexOptions.CultureInvariant;
+        if (isRegex)
+        {
+            options |= RegexOptions.Compiled;
+        }
         if (!matchCase)
         {
             options |= RegexOptions.IgnoreCase;
@@ -110,10 +114,10 @@ internal sealed class JsRegex
         }
 
         var regex = new Regex(Translate(source, multiline, Dot, out var usesDot), options, MatchTimeout);
-        var basicAsciiRegex = usesDot
+        var noSurrogatePairRegex = usesDot
             ? new Regex(Translate(source, multiline, DotCodeUnit, out _), options, MatchTimeout)
             : regex;
-        return new JsRegex(source, matchCase, multiline, regex, basicAsciiRegex);
+        return new JsRegex(source, matchCase, multiline, regex, noSurrogatePairRegex);
     }
 
     /// <summary>

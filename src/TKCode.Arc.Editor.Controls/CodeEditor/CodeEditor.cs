@@ -77,11 +77,17 @@ public sealed partial class CodeEditor : TemplatedControl
     public static readonly StyledProperty<bool> SmoothScrollingProperty =
         AvaloniaProperty.Register<CodeEditor, bool>(nameof(SmoothScrolling));
 
+    private static readonly MonospaceLineBreaksComputerFactory s_sharedLineBreaksFactory = new(
+        WrappingOptions.WordWrapBreakBeforeCharacters,
+        WrappingOptions.WordWrapBreakAfterCharacters);
+    private const int ImmediateTextSyncLengthLimit = 16_384;
     private static int s_nextEditorId;
 
     private readonly int _editorId = Interlocked.Increment(ref s_nextEditorId);
     private CodeEditorView? _view;
     private bool _syncingText;
+    private bool _textSyncPending;
+    private DispatcherTimer? _textSyncTimer;
     private IAttachedView? _attachedView;
     private readonly IDisposable _markerDecorationsRegistration;
     private readonly CodeEditorModeContext _modeContext;
@@ -131,7 +137,11 @@ public sealed partial class CodeEditor : TemplatedControl
     /// <summary>The text of the document. Setting it replaces the document and clears the undo history.</summary>
     public string Text
     {
-        get => GetValue(TextProperty);
+        get
+        {
+            FlushPendingTextSync();
+            return GetValue(TextProperty);
+        }
         set => SetValue(TextProperty, value);
     }
 
@@ -285,6 +295,7 @@ public sealed partial class CodeEditor : TemplatedControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _textSyncTimer?.Stop();
         DisposeContributions();
     }
 
@@ -299,6 +310,8 @@ public sealed partial class CodeEditor : TemplatedControl
 
         if (change.Property == TextProperty && !_syncingText)
         {
+            _textSyncPending = false;
+            _textSyncTimer?.Stop();
             Model.SetValue(change.GetNewValue<string>() ?? string.Empty);
         }
         else if (change.Property == LanguageIdProperty)
@@ -394,6 +407,26 @@ public sealed partial class CodeEditor : TemplatedControl
 
     private void OnModelContentChanged(ModelContentChangedEvent e)
     {
+        // Small documents keep immediate TextProperty sync; large documents coalesce materialization so rapid typing
+        // does not copy megabytes of text on every keystroke, while the Text getter still flushes synchronously on read.
+        if (Model.GetValueLength() <= ImmediateTextSyncLengthLimit)
+        {
+            SyncTextPropertyFromModel();
+        }
+        else
+        {
+            _textSyncPending = true;
+            SchedulePendingTextSync();
+        }
+
+        UpdateUndoRedoState();
+        TextChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SyncTextPropertyFromModel()
+    {
+        _textSyncPending = false;
+        _textSyncTimer?.Stop();
         _syncingText = true;
         try
         {
@@ -403,9 +436,32 @@ public sealed partial class CodeEditor : TemplatedControl
         {
             _syncingText = false;
         }
+    }
 
-        UpdateUndoRedoState();
-        TextChanged?.Invoke(this, EventArgs.Empty);
+    private void FlushPendingTextSync()
+    {
+        if (_textSyncPending)
+        {
+            SyncTextPropertyFromModel();
+        }
+    }
+
+    private void SchedulePendingTextSync()
+    {
+        if (_textSyncTimer is null)
+        {
+            _textSyncTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) =>
+            {
+                _textSyncTimer?.Stop();
+                FlushPendingTextSync();
+            });
+        }
+        else
+        {
+            _textSyncTimer.Stop();
+        }
+
+        _textSyncTimer.Start();
     }
 
     /// <summary>Creates the view model for the view's layout (called by the view when it knows its size and font).</summary>
@@ -413,9 +469,6 @@ public sealed partial class CodeEditor : TemplatedControl
     {
         DisposeViewModel();
         Configuration = new ViewModelConfiguration(options);
-        var lineBreaks = new MonospaceLineBreaksComputerFactory(
-            WrappingOptions.WordWrapBreakBeforeCharacters,
-            WrappingOptions.WordWrapBreakAfterCharacters);
         // CodeEditorWidget._attachModel: the model learns the view's visible lines through the attached view
         _attachedView = Model.OnBeforeAttached();
         // the bracket pairs part brings the colorized bracket decorations (upstream: created with the model)
@@ -424,8 +477,8 @@ public sealed partial class CodeEditor : TemplatedControl
             _editorId,
             Configuration,
             Model,
-            lineBreaks,
-            lineBreaks,
+            s_sharedLineBreaksFactory,
+            s_sharedLineBreaksFactory,
             scheduleAtNextAnimationFrame,
             LanguageConfigurationService,
             _attachedView);
