@@ -10,6 +10,19 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.8 - 2026-12-03
+
+A patch preview improving LSP semantic highlighting in `CodeEditor` so connected language servers color classes, interfaces, methods, readonly variables and deprecated symbols out of the box. Install it with `--version 1.3.3-preview.8` (or `--prerelease`).
+
+### Added
+
+- `CodeEditor` (`TKCode.Arc.Editor.Controls`): `SemanticHighlighting` (`bool`, default `true`), mirroring Monaco's `semanticHighlighting.enabled` option to toggle semantic token highlighting from connected language servers or registered semantic token providers.
+
+### Fixed
+
+- `TKCode.Arc.Editor`: `StandaloneSemanticTokensTheme` now matches only explicitly defined rules in `TokenTheme` (returning `NoStyling` for unmatched token types and intermediate trie nodes so syntax highlighting is never overwritten with the default foreground), resolves semantic token modifiers regardless of legend order (including wildcard rules such as `*.deprecated`), and falls back along standard LSP and language-server super-types (`class`/`struct`/`interface`/`enum`/`recordClass` → `type`, `method`/`extensionMethod` → `function`, `field` → `property` → `variable`, etc.).
+- `CodeEditor` (`TKCode.Arc.Editor.Controls`): the built-in `arc` light and dark token themes now enable semantic highlighting and include VS Code Light+/Dark+ rules for standard LSP semantic token types and modifiers (`namespace`, `type`, `class`, `struct`, `interface`, `enum`, `typeParameter`, `function`, `method`, `macro`, `variable`, `variable.readonly`, `variable.defaultLibrary`, `parameter`, `property`, `property.readonly`, `enumMember`, `event`, `decorator`, `modifier`, `controlKeyword`, `*.deprecated`), and delayed idle timers safely marshal to the UI thread when triggered from background callbacks.
+
 ## 1.3.3-preview.7 - 2026-12-03
 
 A dependency update preview: Avalonia 12.2.1, Mermaider 0.19.0 and the Svg 5.2.4 managed packages, with no Arc API changes. Install it with `--version 1.3.3-preview.7` (or `--prerelease`).
