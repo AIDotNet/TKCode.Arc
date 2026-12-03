@@ -64,19 +64,222 @@ internal sealed class StandaloneSemanticTokensTheme(IStandaloneTheme theme, bool
 
     public TokenStyle? GetTokenStyleMetadata(string type, IReadOnlyList<string> modifiers, string modelLanguage)
     {
-        // use theme rules match
-        var token = modifiers.Count == 0 ? type : type + "." + string.Join('.', modifiers);
-        var style = theme.TokenTheme.MatchRule(token);
-        var metadata = style.Metadata;
-        var foreground = TokenMetadata.GetForeground(metadata);
-        var fontStyle = TokenMetadata.GetFontStyle(metadata);
+        var tokenTheme = theme.TokenTheme;
+        var defaultRule = tokenTheme.DefaultRule;
+
+        var typeMatch = ResolveTypeStyle(tokenTheme, defaultRule, type, modifiers, modelLanguage);
+
+        // Apply standalone wildcard modifier rules (e.g. `*.deprecated`), which can style any token even if the base
+        // token type has no rule of its own.
+        var hasWildcardModifier = false;
+        var wildcardForeground = ColorId.None;
+        var wildcardFontStyle = FontStyle.None;
+        for (var i = 0; i < modifiers.Count; i++)
+        {
+            if (TryMatchModifierRule(tokenTheme, "*", modifiers[i], modelLanguage, out var modRule))
+            {
+                hasWildcardModifier = true;
+                if (modRule.Foreground != defaultRule.Foreground)
+                {
+                    wildcardForeground = modRule.Foreground;
+                }
+
+                wildcardFontStyle |= modRule.FontStyle;
+            }
+        }
+
+        if (typeMatch is null && !hasWildcardModifier)
+        {
+            return null;
+        }
+
+        if (typeMatch is null)
+        {
+            return new TokenStyle(
+                wildcardForeground != ColorId.None ? (int)wildcardForeground : null,
+                Bold: (wildcardFontStyle & FontStyle.Bold) != 0 ? true : null,
+                Italic: (wildcardFontStyle & FontStyle.Italic) != 0 ? true : null,
+                Underline: (wildcardFontStyle & FontStyle.Underline) != 0 ? true : null,
+                Strikethrough: (wildcardFontStyle & FontStyle.Strikethrough) != 0 ? true : null);
+        }
+
+        var (baseForeground, baseFontStyle, hasExplicitForeground) = typeMatch.Value;
+        var foreground = wildcardForeground != ColorId.None
+            ? (int?)wildcardForeground
+            : hasExplicitForeground
+                ? (int)baseForeground
+                : null;
+        var fontStyle = baseFontStyle | wildcardFontStyle;
+        if (!hasExplicitForeground && wildcardForeground == ColorId.None)
+        {
+            return new TokenStyle(
+                null,
+                Bold: (fontStyle & FontStyle.Bold) != 0 ? true : null,
+                Italic: (fontStyle & FontStyle.Italic) != 0 ? true : null,
+                Underline: (fontStyle & FontStyle.Underline) != 0 ? true : null,
+                Strikethrough: (fontStyle & FontStyle.Strikethrough) != 0 ? true : null);
+        }
+
         return new TokenStyle(
-            (int)foreground,
+            foreground,
             Bold: (fontStyle & FontStyle.Bold) != 0,
             Italic: (fontStyle & FontStyle.Italic) != 0,
             Underline: (fontStyle & FontStyle.Underline) != 0,
             Strikethrough: (fontStyle & FontStyle.Strikethrough) != 0);
     }
+
+    private static (ColorId Foreground, FontStyle FontStyle, bool HasExplicitForeground)? ResolveTypeStyle(
+        TokenTheme tokenTheme,
+        ThemeTrieElementRule defaultRule,
+        string type,
+        IReadOnlyList<string> modifiers,
+        string modelLanguage)
+    {
+        var candidate = type;
+        while (candidate is not null)
+        {
+            if (TryResolveForCandidate(tokenTheme, defaultRule, candidate, modifiers, modelLanguage, out var resolved))
+            {
+                return resolved;
+            }
+
+            candidate = TryGetSuperType(candidate);
+        }
+
+        return null;
+    }
+
+    private static bool TryResolveForCandidate(
+        TokenTheme tokenTheme,
+        ThemeTrieElementRule defaultRule,
+        string candidateType,
+        IReadOnlyList<string> modifiers,
+        string modelLanguage,
+        out (ColorId Foreground, FontStyle FontStyle, bool HasExplicitForeground) resolved)
+    {
+        var typeSegments = CountSegments(candidateType);
+
+        // First check if the full `type.mod1.mod2...` chain has an exact compound rule (most specific).
+        if (modifiers.Count > 1)
+        {
+            var compound = candidateType + "." + string.Join('.', modifiers);
+            var minCompoundDepth = typeSegments + modifiers.Count;
+            if (TryMatchExact(tokenTheme, compound, modelLanguage, minCompoundDepth, out var compoundRule))
+            {
+                resolved = (compoundRule.Foreground, compoundRule.FontStyle, true);
+                return true;
+            }
+        }
+
+        // Check the base type rule (`type` or `type.<language>`).
+        var hasBare = TryMatchExact(tokenTheme, candidateType, modelLanguage, typeSegments, out var bareRule);
+        var inheritedForeground = hasBare ? bareRule.Foreground : defaultRule.Foreground;
+
+        // Check individual modifier rules (`type.<mod>` or `type.<mod>.<language>`) regardless of modifier order.
+        var hasModifier = false;
+        var foreground = hasBare ? bareRule.Foreground : ColorId.None;
+        var fontStyle = hasBare ? bareRule.FontStyle : FontStyle.None;
+        for (var i = 0; i < modifiers.Count; i++)
+        {
+            if (TryMatchModifierRule(tokenTheme, candidateType, modifiers[i], modelLanguage, out var modRule))
+            {
+                hasModifier = true;
+                if (modRule.Foreground != inheritedForeground)
+                {
+                    foreground = modRule.Foreground;
+                }
+
+                fontStyle |= modRule.FontStyle;
+            }
+        }
+
+        if (!hasBare && !hasModifier)
+        {
+            resolved = default;
+            return false;
+        }
+
+        if (hasBare)
+        {
+            resolved = (foreground, fontStyle, true);
+            return true;
+        }
+
+        // Only `type.<mod>` matched (no bare `type` rule): preserve syntax foreground if the modifier only sets font style.
+        resolved = (foreground, fontStyle, foreground != ColorId.None);
+        return true;
+    }
+
+    private static bool TryMatchModifierRule(
+        TokenTheme tokenTheme,
+        string prefix,
+        string modifier,
+        string modelLanguage,
+        out ThemeTrieElementRule rule)
+    {
+        var key = prefix + "." + modifier;
+        var minDepth = CountSegments(prefix) + 1;
+        return TryMatchExact(tokenTheme, key, modelLanguage, minDepth, out rule);
+    }
+
+    private static bool TryMatchExact(
+        TokenTheme tokenTheme,
+        string token,
+        string modelLanguage,
+        int minDepth,
+        out ThemeTrieElementRule rule)
+    {
+        if (!string.IsNullOrEmpty(modelLanguage)
+            && tokenTheme.TryMatchRule(token + "." + modelLanguage, out var langRule, out var langDepth)
+            && langDepth >= minDepth + 1)
+        {
+            rule = langRule;
+            return true;
+        }
+
+        if (tokenTheme.TryMatchRule(token, out var directRule, out var directDepth) && directDepth >= minDepth)
+        {
+            rule = directRule;
+            return true;
+        }
+
+        rule = default!;
+        return false;
+    }
+
+    private static int CountSegments(string token)
+    {
+        var count = 1;
+        for (var i = 0; i < token.Length; i++)
+        {
+            if (token[i] == '.')
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // Standard LSP + common language-server super-type fallback chain (after VS Code's tokenClassificationRegistry):
+    // used only when the active theme has no explicit rule for the more specific token type.
+    private static string? TryGetSuperType(string type) => type switch
+    {
+        "recordClass" => "class",
+        "recordStruct" => "struct",
+        "class" or "struct" or "interface" or "enum" or "typeParameter" or "delegate" or "typeAlias" or "union" or "builtinType" or "concept" or "selfTypeKeyword" => "type",
+        "extensionMethod" => "method",
+        "method" or "macro" => "function",
+        "field" => "property",
+        "property" or "parameter" or "local" or "selfParameter" or "clsParameter" or "selfKeyword" or "constParameter" => "variable",
+        "enumMember" => "constant",
+        "controlKeyword" => "keyword.flow",
+        "keyword.flow" or "modifier" or "preprocessorKeyword" => "keyword",
+        "decorator" or "attribute" or "builtinAttribute" => "annotation",
+        "stringVerbatim" or "stringEscapeCharacter" or "escapeSequence" => "string",
+        "xmlDocCommentName" => "tag",
+        _ => null,
+    };
 }
 
 /// <summary>The standalone theme service as semantic tokens see it.</summary>

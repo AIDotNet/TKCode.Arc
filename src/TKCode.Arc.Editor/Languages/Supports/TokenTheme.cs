@@ -109,7 +109,16 @@ internal sealed class TokenTheme
     /// <summary>Used for testing purposes.</summary>
     public ExternalThemeTrieElement GetThemeTrieElement() => _root.ToExternalThemeTrieElement();
 
+    public ThemeTrieElementRule DefaultRule => _root.MainRule;
+
     public ThemeTrieElementRule MatchRule(string token) => _root.Match(token);
+
+    /// <summary>
+    /// Matches <paramref name="token"/> against explicit rules in the theme trie (excluding the default root rule and
+    /// unstyled intermediate nodes), returning the deepest explicitly defined rule and its segment depth.
+    /// </summary>
+    public bool TryMatchRule(string token, out ThemeTrieElementRule rule, out int matchedDepth) =>
+        _root.TryMatch(token, out rule, out matchedDepth);
 
     /// <summary>The metadata of a token type in a language (upstream's match).</summary>
     public uint Match(LanguageId languageId, string token)
@@ -228,11 +237,14 @@ internal sealed class ThemeTrieElement
 {
     private readonly ThemeTrieElementRule _mainRule;
     private readonly Dictionary<string, ThemeTrieElement> _children = new(StringComparer.Ordinal);
+    private bool _hasExplicitRule;
 
     public ThemeTrieElement(ThemeTrieElementRule mainRule)
     {
         _mainRule = mainRule;
     }
+
+    public ThemeTrieElementRule MainRule => _mainRule;
 
     /// <summary>Used for testing purposes.</summary>
     public ExternalThemeTrieElement ToExternalThemeTrieElement()
@@ -279,12 +291,61 @@ internal sealed class ThemeTrieElement
         }
     }
 
+    public bool TryMatch(string token, out ThemeTrieElementRule rule, out int matchedDepth)
+    {
+        var node = this;
+        var rest = token.AsSpan();
+        var depth = 0;
+        ThemeTrieElementRule? bestRule = null;
+        var bestDepth = 0;
+        while (!rest.IsEmpty)
+        {
+            var dotIndex = rest.IndexOf('.');
+            ReadOnlySpan<char> head;
+            if (dotIndex == -1)
+            {
+                head = rest;
+                rest = default;
+            }
+            else
+            {
+                head = rest[..dotIndex];
+                rest = rest[(dotIndex + 1)..];
+            }
+
+            if (!node.TryGetChild(head, out var child))
+            {
+                break;
+            }
+
+            node = child;
+            depth++;
+            if (node._hasExplicitRule)
+            {
+                bestRule = node._mainRule;
+                bestDepth = depth;
+            }
+        }
+
+        if (bestRule is not null)
+        {
+            rule = bestRule;
+            matchedDepth = bestDepth;
+            return true;
+        }
+
+        rule = _mainRule;
+        matchedDepth = 0;
+        return false;
+    }
+
     public void Insert(string token, FontStyle fontStyle, ColorId foreground, ColorId background)
     {
         if (token.Length == 0)
         {
             // Merge into the main rule
             _mainRule.AcceptOverwrite(fontStyle, foreground, background);
+            _hasExplicitRule = true;
             return;
         }
 

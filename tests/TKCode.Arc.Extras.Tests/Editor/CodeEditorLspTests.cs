@@ -1,11 +1,13 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Shouldly;
 using TKCode.Arc.Editor;
 using TKCode.Arc.Editor.Lsp;
 using TKCode.Arc.Editor.Lsp.Tests;
 using TKCode.Arc.Editor.Platform.Markers;
+using TokenFontStyle = TKCode.Arc.Editor.Tokens.FontStyle;
 
 namespace TKCode.Arc.Tests.Editor;
 
@@ -62,5 +64,78 @@ public class CodeEditorLspTests
         await client.StopAsync();
         editor.MarkerService.Read().ShouldBeEmpty();
         editor.LanguageFeatures.HoverProvider.Has(editor.Model).ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Lsp_semantic_tokens_highlight_classes_methods_and_modifiers_by_default()
+    {
+        const string semanticCapabilities = """
+            {
+              "textDocumentSync": {"openClose": true, "change": 2},
+              "semanticTokensProvider": {
+                "legend": {
+                  "tokenTypes": ["class", "method", "variable", "operator"],
+                  "tokenModifiers": ["declaration", "readonly", "deprecated"]
+                },
+                "full": true
+              }
+            }
+            """;
+
+        // Line 1: "class Foo { readonly int Bar = 1; void Run() {} }"
+        //          0123456789012345678901234567890123456789012345678
+        // Foo: col 6, len 3 (class + declaration)
+        // Bar: col 25, len 3 (variable + declaration|readonly)
+        // =:   col 29, len 1 (operator - unstyled by theme, must keep syntax color)
+        // Run: col 39, len 3 (method + declaration|deprecated)
+        const string source = "class Foo { readonly int Bar = 1; void Run() {} }";
+        var editor = new CodeEditor { Text = source, LanguageId = "csharp", Width = 600, Height = 200 };
+        var window = TestHelpers.Show(editor);
+        Dispatcher.UIThread.RunJobs();
+        window.CaptureRenderedFrame()?.Dispose();
+
+        await using var server = new FakeLanguageServer(semanticCapabilities);
+        server.On("textDocument/semanticTokens/full", _ => """
+            {"data":[0,6,3,0,1, 0,19,3,2,3, 0,4,1,3,0, 0,10,3,1,5]}
+            """);
+        server.Start();
+
+        await using var client = new LanguageClient();
+        await client.StartAsync(server.ClientInput, server.ClientOutput);
+        const string uri = "file:///work/Foo.cs";
+        using var attachment = editor.AttachLanguageClient(client, new Uri(uri));
+
+        await Until(() => editor.Model.Tokenization.HasCompleteSemanticTokens());
+        window.CaptureRenderedFrame()?.Dispose();
+
+        var view = editor.View.ShouldNotBeNull();
+        var colors = view.GetLineColors(1, new TextRange(1, 1, 1, source.Length + 1)).ShouldNotBeNull();
+        var fallback = Brushes.Black;
+
+        // Light theme (default in headless tests): class=#267F99, variable.readonly=#0070C1, method=#795E26 + strikethrough.
+        view.TextCache!.GetBrush(colors.GetForegroundAt(6), fallback).ShouldBeAssignableTo<ISolidColorBrush>()!.Color.ShouldBe(Color.Parse("#267F99"));
+        view.TextCache.GetBrush(colors.GetForegroundAt(25), fallback).ShouldBeAssignableTo<ISolidColorBrush>()!.Color.ShouldBe(Color.Parse("#0070C1"));
+        view.TextCache.GetBrush(colors.GetForegroundAt(39), fallback).ShouldBeAssignableTo<ISolidColorBrush>()!.Color.ShouldBe(Color.Parse("#795E26"));
+
+        // `Run` has `deprecated` modifier -> strikethrough.
+        var runFontStyle = TokenFontStyle.None;
+        for (var i = 0; i < colors.Count; i++)
+        {
+            if (39 < colors.GetEndOffset(i))
+            {
+                runFontStyle = colors.GetFontStyle(i);
+                break;
+            }
+        }
+
+        (runFontStyle & TokenFontStyle.Strikethrough).ShouldBe(TokenFontStyle.Strikethrough);
+
+        // Turning SemanticHighlighting off clears semantic tokens; turning back on restores them.
+        editor.SemanticHighlighting = false;
+        editor.Model.Tokenization.HasSomeSemanticTokens().ShouldBeFalse();
+
+        editor.SemanticHighlighting = true;
+        await Until(() => editor.Model.Tokenization.HasCompleteSemanticTokens());
+        editor.Model.Tokenization.HasCompleteSemanticTokens().ShouldBeTrue();
     }
 }

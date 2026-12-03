@@ -358,8 +358,9 @@ public sealed partial class CodeEditor : TemplatedControl
     }
 
     /// <summary>
-    /// The token colors: Monaco's light or dark theme (vs, vs-dark) after the editor's appearance, with the editor's own
-    /// foreground and background as the default token colors, so that untokenized text matches the rest of Arc.
+    /// The token colors: Monaco's light or dark theme (vs, vs-dark) after the editor's appearance, extended with
+    /// VS Code Light+/Dark+ semantic token rules for connected language servers and the editor's own foreground and
+    /// background as the default token colors, so that untokenized text matches the rest of Arc.
     /// </summary>
     private void UpdateTokenTheme()
     {
@@ -379,12 +380,65 @@ public sealed partial class CodeEditor : TemplatedControl
         themes.DefineTheme(TokenThemeName, new StandaloneThemeData(
             isDark ? StandaloneTheme.VsDarkThemeName : StandaloneTheme.VsLightThemeName,
             Inherit: true,
-            Rules: [],
+            Rules: isDark ? s_darkSemanticTokenRules : s_lightSemanticTokenRules,
             Colors: colors));
         themes.SetTheme(TokenThemeName);
     }
 
     private const string TokenThemeName = "arc";
+
+    // Standard LSP semantic token rules layered over vs-dark / vs (VS Code Dark+ / Light+ palette).
+    private static readonly TokenThemeRule[] s_darkSemanticTokenRules =
+    [
+        new("namespace") { Foreground = "4EC9B0" },
+        new("type") { Foreground = "4EC9B0" },
+        new("class") { Foreground = "4EC9B0" },
+        new("struct") { Foreground = "86C691" },
+        new("interface") { Foreground = "B8D7A3" },
+        new("enum") { Foreground = "B8D7A3" },
+        new("typeParameter") { Foreground = "B8D7A3" },
+        new("function") { Foreground = "DCDCAA" },
+        new("method") { Foreground = "DCDCAA" },
+        new("macro") { Foreground = "569CD6" },
+        new("variable") { Foreground = "9CDCFE" },
+        new("variable.readonly") { Foreground = "4FC1FF" },
+        new("variable.defaultLibrary") { Foreground = "4EC9B0" },
+        new("parameter") { Foreground = "9CDCFE" },
+        new("property") { Foreground = "9CDCFE" },
+        new("property.readonly") { Foreground = "4FC1FF" },
+        new("enumMember") { Foreground = "4FC1FF" },
+        new("event") { Foreground = "DCDCAA" },
+        new("decorator") { Foreground = "DCDCAA" },
+        new("modifier") { Foreground = "569CD6" },
+        new("controlKeyword") { Foreground = "C586C0" },
+        new("*.deprecated") { FontStyle = "strikethrough" },
+    ];
+
+    private static readonly TokenThemeRule[] s_lightSemanticTokenRules =
+    [
+        new("namespace") { Foreground = "267F99" },
+        new("type") { Foreground = "267F99" },
+        new("class") { Foreground = "267F99" },
+        new("struct") { Foreground = "267F99" },
+        new("interface") { Foreground = "267F99" },
+        new("enum") { Foreground = "267F99" },
+        new("typeParameter") { Foreground = "267F99" },
+        new("function") { Foreground = "795E26" },
+        new("method") { Foreground = "795E26" },
+        new("macro") { Foreground = "0000FF" },
+        new("variable") { Foreground = "001080" },
+        new("variable.readonly") { Foreground = "0070C1" },
+        new("variable.defaultLibrary") { Foreground = "267F99" },
+        new("parameter") { Foreground = "001080" },
+        new("property") { Foreground = "001080" },
+        new("property.readonly") { Foreground = "0070C1" },
+        new("enumMember") { Foreground = "0070C1" },
+        new("event") { Foreground = "795E26" },
+        new("decorator") { Foreground = "795E26" },
+        new("modifier") { Foreground = "0000FF" },
+        new("controlKeyword") { Foreground = "AF00DB" },
+        new("*.deprecated") { FontStyle = "strikethrough" },
+    ];
 
     private static string ToHex(Color color) =>
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"#{color.R:x2}{color.G:x2}{color.B:x2}");
@@ -525,13 +579,20 @@ public sealed partial class CodeEditor : TemplatedControl
 
     private static IDisposable PostAfter(TimeSpan delay, Action action)
     {
-        var timer = new DispatcherTimer(delay, DispatcherPriority.Background, (sender, _) =>
+        if (Dispatcher.UIThread.CheckAccess())
         {
-            ((DispatcherTimer)sender!).Stop();
-            action();
-        });
-        timer.Start();
-        return new StopTimer(timer);
+            var timer = new DispatcherTimer(delay, DispatcherPriority.Background, (sender, _) =>
+            {
+                ((DispatcherTimer)sender!).Stop();
+                action();
+            });
+            timer.Start();
+            return new StopTimer(timer);
+        }
+
+        var deferred = new DeferredTimer();
+        Dispatcher.UIThread.Post(() => deferred.Start(delay, action), DispatcherPriority.Background);
+        return deferred;
     }
 
     private sealed class CancelOperation(DispatcherOperation operation) : IDisposable
@@ -542,6 +603,57 @@ public sealed partial class CodeEditor : TemplatedControl
     private sealed class StopTimer(DispatcherTimer timer) : IDisposable
     {
         public void Dispose() => timer.Stop();
+    }
+
+    private sealed class DeferredTimer : IDisposable
+    {
+        private readonly object _gate = new();
+        private DispatcherTimer? _timer;
+        private bool _disposed;
+
+        public void Start(TimeSpan delay, Action action)
+        {
+            DispatcherTimer timer;
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                timer = new DispatcherTimer(delay, DispatcherPriority.Background, (sender, _) =>
+                {
+                    ((DispatcherTimer)sender!).Stop();
+                    action();
+                });
+                _timer = timer;
+            }
+
+            timer.Start();
+        }
+
+        public void Dispose()
+        {
+            DispatcherTimer? timer;
+            lock (_gate)
+            {
+                _disposed = true;
+                timer = _timer;
+                _timer = null;
+            }
+
+            if (timer is not null)
+            {
+                if (Dispatcher.UIThread.CheckAccess())
+                {
+                    timer.Stop();
+                }
+                else
+                {
+                    Dispatcher.UIThread.Post(timer.Stop, DispatcherPriority.Background);
+                }
+            }
+        }
     }
 
     private sealed class NoDialogs : IUndoRedoDialogService

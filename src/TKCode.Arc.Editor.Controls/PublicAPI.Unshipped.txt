@@ -1,6 +1,7 @@
 #nullable enable
 static readonly TKCode.Arc.CodeEditor.CanRedoProperty -> Avalonia.DirectProperty<TKCode.Arc.CodeEditor!, bool>!
 static readonly TKCode.Arc.CodeEditor.CanUndoProperty -> Avalonia.DirectProperty<TKCode.Arc.CodeEditor!, bool>!
+static readonly TKCode.Arc.CodeEditor.SemanticHighlightingProperty -> Avalonia.StyledProperty<bool>!
 TKCode.Arc.CodeEditor.CanRedo.get -> bool
 TKCode.Arc.CodeEditor.CanUndo.get -> bool
 TKCode.Arc.CodeEditor.CloseFind() -> void
@@ -21,6 +22,8 @@ TKCode.Arc.CodeEditor.RevealRange(TKCode.Arc.Editor.TextRange range) -> void
 TKCode.Arc.CodeEditor.RevealRangeAtTop(TKCode.Arc.Editor.TextRange range) -> void
 TKCode.Arc.CodeEditor.RevealRangeInCenter(TKCode.Arc.Editor.TextRange range) -> void
 TKCode.Arc.CodeEditor.RevealRangeInCenterIfOutsideViewport(TKCode.Arc.Editor.TextRange range) -> void
+TKCode.Arc.CodeEditor.SemanticHighlighting.get -> bool
+TKCode.Arc.CodeEditor.SemanticHighlighting.set -> void
 TKCode.Arc.CodeEditor.SetPosition(TKCode.Arc.Editor.TextPosition position, string! source = "api") -> void
 TKCode.Arc.CodeEditor.SetSelection(TKCode.Arc.Editor.TextSelection selection, string! source = "api") -> void
 TKCode.Arc.CodeEditor.SetSelections(System.Collections.Generic.IReadOnlyList<TKCode.Arc.Editor.TextSelection>! selections, string! source = "api") -> void

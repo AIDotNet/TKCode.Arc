@@ -40,6 +40,11 @@ public sealed partial class CodeEditor
     public static readonly StyledProperty<bool> LinkedEditingProperty =
         AvaloniaProperty.Register<CodeEditor, bool>(nameof(LinkedEditing));
 
+    /// <summary>Whether semantic tokens from language providers (such as a connected language server) are highlighted
+    /// over syntax tokens, as Monaco's <c>semanticHighlighting.enabled</c> option (default true).</summary>
+    public static readonly StyledProperty<bool> SemanticHighlightingProperty =
+        AvaloniaProperty.Register<CodeEditor, bool>(nameof(SemanticHighlighting), true);
+
     /// <summary>Whether the lines that start the scopes around the top of the view stick to the top while their scope scrolls.</summary>
     public bool StickyScroll
     {
@@ -80,5 +85,12 @@ public sealed partial class CodeEditor
     {
         get => GetValue(LinkedEditingProperty);
         set => SetValue(LinkedEditingProperty, value);
+    }
+
+    /// <summary>Whether semantic tokens from language providers (such as a connected language server) are highlighted over syntax tokens.</summary>
+    public bool SemanticHighlighting
+    {
+        get => GetValue(SemanticHighlightingProperty);
+        set => SetValue(SemanticHighlightingProperty, value);
     }
 }

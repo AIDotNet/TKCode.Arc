@@ -271,9 +271,12 @@ public class CodeEditorInlineFeaturesTests
     {
         var provider = new SemanticProvider();
         var (editor, view, window) = Show("value = go();", [SemanticTokensContribution.Description], before: e =>
-            e.LanguageFeatures.DocumentSemanticTokensProvider.Register("*", provider));
+        {
+            e.SemanticHighlighting = false;
+            e.LanguageFeatures.DocumentSemanticTokensProvider.Register("*", provider);
+        });
 
-        // the editor's token theme ("arc", over vs) with rules for the semantic token types
+        // the editor's token theme ("arc", over vs) with custom rules for the semantic token types
         editor.LanguageServices.ThemeService.DefineTheme("arc", new TKCode.Arc.Editor.Standalone.StandaloneThemeData(
             "vs", true,
             [
@@ -281,12 +284,12 @@ public class CodeEditorInlineFeaturesTests
                 new TokenThemeRule("function") { Foreground = "00aa00", FontStyle = "bold" },
             ],
             new Dictionary<string, string>()));
-        var contribution = SemanticTokensContribution.Get(editor).ShouldNotBeNull();
+        SemanticTokensContribution.Get(editor).ShouldNotBeNull();
 
-        // the standalone theme does not ask for semantic highlighting: nothing is requested
+        // disabled via CodeEditor.SemanticHighlighting: nothing is requested
         TestHelpers.PumpUntil(() => provider.Calls > 0, 500).ShouldBeFalse();
 
-        contribution.Setting = EditorSemanticHighlighting.Enabled;
+        editor.SemanticHighlighting = true;
         TestHelpers.PumpUntil(() => editor.Model.Tokenization.HasCompleteSemanticTokens(), 3000).ShouldBeTrue();
         Render(window);
 
@@ -297,7 +300,7 @@ public class CodeEditorInlineFeaturesTests
         FontStyleAt(colors, 9).ShouldBe(TKCode.Arc.Editor.Tokens.FontStyle.Bold);
 
         // off again: the semantic tokens go
-        contribution.Setting = EditorSemanticHighlighting.Disabled;
+        editor.SemanticHighlighting = false;
         editor.Model.Tokenization.HasSomeSemanticTokens().ShouldBeFalse();
     }
 }

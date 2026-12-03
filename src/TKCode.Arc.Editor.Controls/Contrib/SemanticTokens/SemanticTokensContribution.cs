@@ -6,6 +6,7 @@
 // highlighting setting is a property here (upstream: editor.semanticHighlighting.enabled per language), and the
 // standalone theme's "semanticHighlighting" (false upstream) can be turned on with ThemeSemanticHighlighting.
 
+using Avalonia;
 using TKCode.Arc.Editor;
 using TKCode.Arc.Editor.Contrib.SemanticTokens;
 using TKCode.Arc.Editor.Model;
@@ -31,9 +32,13 @@ internal sealed class SemanticTokensContribution : ICodeEditorContribution
     private SemanticTokensContribution(CodeEditor editor)
     {
         _editor = editor;
-        _themeService = new StandaloneSemanticTokensThemeService(editor.LanguageServices.ThemeService);
+        _themeService = new StandaloneSemanticTokensThemeService(editor.LanguageServices.ThemeService)
+        {
+            ThemeSemanticHighlighting = true,
+        };
         _stylingService = new SemanticTokensStylingService(_themeService, message => UnexpectedErrors.Report(new InvalidOperationException(message)));
-        _documentFeature = new DocumentSemanticTokensFeature(_stylingService, editor.LanguageFeatures.DocumentSemanticTokensProvider, EditorSemanticHighlighting.ConfiguredByTheme, CodeEditor.IdleScheduler);
+        var initialSetting = editor.SemanticHighlighting ? EditorSemanticHighlighting.ConfiguredByTheme : EditorSemanticHighlighting.Disabled;
+        _documentFeature = new DocumentSemanticTokensFeature(_stylingService, editor.LanguageFeatures.DocumentSemanticTokensProvider, initialSetting, CodeEditor.IdleScheduler);
         _modelRegistration = _documentFeature.AddModel(editor.Model);
         _viewport = new ViewportSemanticTokens(
             () => _editor.Model,
@@ -43,6 +48,7 @@ internal sealed class SemanticTokensContribution : ICodeEditorContribution
             editor.LanguageFeatures.DocumentRangeSemanticTokensProvider,
             CodeEditor.IdleScheduler);
 
+        editor.PropertyChanged += OnEditorPropertyChanged;
         editor.DidScrollChange += OnScroll;
         editor.DidChangeModelContent += OnContentChanged;
         editor.DidChangeModelLanguage += OnLanguageChanged;
@@ -77,6 +83,14 @@ internal sealed class SemanticTokensContribution : ICodeEditorContribution
     /// <summary>The viewport part (for tests).</summary>
     internal ViewportSemanticTokens Viewport => _viewport;
 
+    private void OnEditorPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == CodeEditor.SemanticHighlightingProperty)
+        {
+            Setting = _editor.SemanticHighlighting ? EditorSemanticHighlighting.ConfiguredByTheme : EditorSemanticHighlighting.Disabled;
+        }
+    }
+
     private void OnScroll(TKCode.Arc.Editor.ViewModel.ScrollChangedEvent e) => _viewport.ScheduleTokenizeViewport();
 
     private void OnContentChanged(ModelContentChangedEvent e) => _viewport.HandleContentChanged();
@@ -85,6 +99,7 @@ internal sealed class SemanticTokensContribution : ICodeEditorContribution
 
     public void Dispose()
     {
+        _editor.PropertyChanged -= OnEditorPropertyChanged;
         _editor.DidScrollChange -= OnScroll;
         _editor.DidChangeModelContent -= OnContentChanged;
         _editor.DidChangeModelLanguage -= OnLanguageChanged;

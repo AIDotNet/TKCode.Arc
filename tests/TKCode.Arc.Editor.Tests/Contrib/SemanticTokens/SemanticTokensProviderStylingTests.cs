@@ -229,6 +229,52 @@ public sealed class SemanticTokensProviderStylingTests
     }
 
     [Fact]
+    public void Standalone_theme_leaves_unmatched_tokens_unstyled_and_resolves_modifiers_and_supertypes()
+    {
+        var themeService = new StandaloneThemeService();
+        themeService.DefineTheme("semantic-rules", new StandaloneThemeData(
+            StandaloneTheme.VsDarkThemeName,
+            true,
+            [
+                new TokenThemeRule("type") { Foreground = "4EC9B0" },
+                new TokenThemeRule("variable") { Foreground = "9CDCFE" },
+                new TokenThemeRule("variable.readonly") { Foreground = "4FC1FF" },
+                new TokenThemeRule("variable.static") { FontStyle = "italic" },
+                new TokenThemeRule("*.deprecated") { FontStyle = "strikethrough" },
+            ],
+            new Dictionary<string, string>()));
+        themeService.SetTheme("semantic-rules");
+        using var adapter = new StandaloneSemanticTokensThemeService(themeService);
+        var colorTheme = adapter.GetColorTheme();
+        var colorMap = themeService.GetColorMap();
+
+        // Intermediate node (`operator` has `operator.scss` in vs-dark, no `operator` rule itself): unstyled in C#, styled in SCSS.
+        colorTheme.GetTokenStyleMetadata("operator", [], "csharp").ShouldBeNull();
+        colorTheme.GetTokenStyleMetadata("operator", [], "scss").ShouldNotBeNull();
+        colorTheme.GetTokenStyleMetadata("unknownToken", [], "csharp").ShouldBeNull();
+
+        // Super-type fallback: `class` and Roslyn's `recordClass` fall back to `type`.
+        var classStyle = colorTheme.GetTokenStyleMetadata("class", ["declaration"], "csharp").ShouldNotBeNull();
+        colorMap[classStyle.Foreground!.Value].ShouldBe(RgbaColor.FromHex("#4EC9B0"));
+        var recordStyle = colorTheme.GetTokenStyleMetadata("recordClass", [], "csharp").ShouldNotBeNull();
+        colorMap[recordStyle.Foreground!.Value].ShouldBe(RgbaColor.FromHex("#4EC9B0"));
+
+        // Modifier matching is independent of modifier order and combines non-conflicting styles.
+        var multiMod = colorTheme.GetTokenStyleMetadata("variable", ["declaration", "readonly", "static"], "csharp").ShouldNotBeNull();
+        colorMap[multiMod.Foreground!.Value].ShouldBe(RgbaColor.FromHex("#4FC1FF"));
+        multiMod.Italic.ShouldBe(true);
+
+        // Wildcard `*.deprecated` adds strikethrough to styled types and preserves foreground on unstyled types.
+        var deprecatedClass = colorTheme.GetTokenStyleMetadata("class", ["deprecated"], "csharp").ShouldNotBeNull();
+        colorMap[deprecatedClass.Foreground!.Value].ShouldBe(RgbaColor.FromHex("#4EC9B0"));
+        deprecatedClass.Strikethrough.ShouldBe(true);
+
+        var deprecatedUnknown = colorTheme.GetTokenStyleMetadata("unknownToken", ["deprecated"], "csharp").ShouldNotBeNull();
+        deprecatedUnknown.Foreground.ShouldBeNull();
+        deprecatedUnknown.Strikethrough.ShouldBe(true);
+    }
+
+    [Fact]
     public void Semantic_tokens_are_merged_over_the_syntax_tokens_of_a_line()
     {
         using var model = TestTextModel.Create("let value = 1;");
