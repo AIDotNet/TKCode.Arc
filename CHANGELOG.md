@@ -10,6 +10,24 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.6 - 2026-12-03
+
+A preview that moves code highlighting onto Arc's own Monarch tokenizers (no TextMate any more: 7.7× faster streamed highlighting on average, about a tenth of the allocations, a 6× faster first block and no native libraries), with new grammars for every language TextMate covered, and speeds up large documents in `CodeEditor`. It removes `ArcHighlighting.SharedHighlighter` and `ArcHighlightLanguages` (see Removed). Install it with `--version 1.3.3-preview.6` (or `--prerelease`).
+
+### Changed
+
+- `TKCode.Arc.Highlighting`: `UseArcHighlighting()` now tokenizes code with the Monarch tokenizers of `TKCode.Arc.Editor` (the ones `CodeEditor` uses, pure .NET) instead of TextMate, for `CodeBlock`, the rich text editor's code blocks, Markdown fenced code (`MarkdownHighlightPlugin`) and the blocks that use the same highlighter (`CodeReview`, `CodeMagicMove`, `CodeSuggestion`, `DesignToCode`, `InstallSnippet`, AI answers). The package no longer depends on TextMate (see Removed). The roles and colors are the same nine roles in Arc's palette. Measured on ten languages (`tools/highlighting/Benchmarks`): a streamed 120-line block highlights 7.7× faster (geometric mean; from 1.9× for XML to 24× for JavaScript) with about a tenth of the allocations (32.1 MB → 2.8 MB for the ten), and the first block of each of ten languages in a fresh process is ready after 61 ms instead of 362 ms, with 4.5 MB of managed heap instead of 35 MB (no TextMate registry, grammar JSON or native Oniguruma to load).
+  - Every language name the TextMate engine knew still highlights (checked by the benchmark's `coverage` mode against TextMateSharp's grammars and StreamMark's aliases). The languages Monaco has no grammar for get one in this package: JSON (keys as properties), JSX and TSX (tags, components as types, attributes as properties, `{...}` expressions), Makefile, TOML, LaTeX, BibTeX, AsciiDoc, Typst, Groovy (and Gradle, Jenkinsfile), HLSL, Unity ShaderLab (with its HLSL program highlighted as HLSL), x86 assembly (NASM, MASM, GAS), log files and `.gitignore`-style ignore files.
+  - Monaco's grammars are patched where they colored worse than TextMate's (`MonarchGrammarPatches`, the copies stay in this package): C# type names (declarations, generics, `new`, `is`, `typeof`), Python decorators, f-strings and `#` comments, shell nested quotes inside `$(...)`, YAML block scalars with deeper `#` lines, and TypeScript's primitive types; a generic call (`useState<number>(...)`) takes the function role.
+  - Remaining differences from TextMate: identifiers followed by `(` take the function role in every language, CSS in HTML `<style>` takes CSS's roles, TOML keys are properties (TextMate read TOML with its INI grammar) and assembly registers are types.
+- `CodeEditor` (`TKCode.Arc.Editor.Controls`): large documents edit faster. Above 16 K characters the `Text` property is no longer rebuilt on every keystroke but coalesced (it is still exact whenever it is read, and `TextChanged` still fires per edit); word wrap waits for the first layout instead of wrapping the whole document at one column; the line-break computer is shared between editors.
+- `TKCode.Arc.Editor`: bracket pair colorization reads the model line by line instead of copying the whole text; background tokenization runs in short idle slices and keeps its state between lines; search uses the faster expression for every text without surrogate pairs (not only ASCII text) and compiles regular expressions.
+
+### Removed
+
+- **Breaking, outside the deprecation rule (owner's decision):** `TKCode.Arc.Highlighting` no longer references TextMate. `ArcHighlighting` and its `SharedHighlighter` property (the shared Light+ TextMate engine, shipped since 1.3.2-preview.4 and in 1.3.2) are removed in this minor version instead of going through `[Obsolete]` until 2.0, because the property's type is TextMate's and keeping it would keep TextMateSharp, its 6.7 MB of grammars and the native Oniguruma library in the dependencies of every app that highlights code. Migration: nothing to do for `CodeBlock`, the rich text editor and Markdown (`UseArcHighlighting()` covers them); code that used `SharedHighlighter` references `TKCode.Arc.StreamMark.TextMate` itself and creates its own `TextMateSyntaxHighlighter` (for Markdown, add StreamMark's `TextMatePlugin` to `MarkdownServices.Plugins`).
+- The `ArcHighlightLanguages` MSBuild property and the package's `build` / `buildTransitive` targets are removed: there are no TextMate grammars left to trim. A project that still sets the property builds as before; the setting has no effect.
+
 ## 1.3.3-preview.5 - 2026-12-02
 
 A patch preview adding unit-label visibility and formatting options to `Countdown` and removing the empty top placeholder on collapsed `Sidebar` sections. Install it with `--version 1.3.3-preview.5` (or `--prerelease`).
@@ -2853,6 +2871,13 @@ ArcTheme.Apply(t => t
 
 First preview release.
 
+[1.3.3-preview.6]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.5...v1.3.3-preview.6
+[1.3.3-preview.5]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.4...v1.3.3-preview.5
+[1.3.3-preview.4]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.3...v1.3.3-preview.4
+[1.3.3-preview.3]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.2...v1.3.3-preview.3
+[1.3.3-preview.2]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.1...v1.3.3-preview.2
+[1.3.3-preview.1]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2...v1.3.3-preview.1
+[1.3.2]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.8...v1.3.2
 [1.3.2-preview.8]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.7...v1.3.2-preview.8
 [1.3.2-preview.7]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.6...v1.3.2-preview.7
 [1.3.2-preview.6]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.2-preview.5...v1.3.2-preview.6
