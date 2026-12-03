@@ -14,9 +14,9 @@ public class PackageReferenceTests
         ["TKCode.Arc.Foundation.Generators"] = ["Microsoft.CodeAnalysis.Analyzers", "Microsoft.CodeAnalysis.CSharp"],
         ["TKCode.Arc.Core"] = ["TKCode.Arc.Foundation"],
         ["TKCode.Arc"] = ["TKCode.Arc.Core"],
-        // ADR 0050: StreamMark, Markdig and TextMate come only through these two.
+        // ADR 0050: StreamMark comes only through Markdown; Highlighting uses the code editor's Monarch tokenizers.
         ["TKCode.Arc.Markdown"] = ["TKCode.Arc", "TKCode.Arc.StreamMark"],
-        ["TKCode.Arc.Highlighting"] = ["TKCode.Arc", "TKCode.Arc.StreamMark.TextMate"],
+        ["TKCode.Arc.Highlighting"] = ["TKCode.Arc", "TKCode.Arc.Editor"],
         // StreamMark: a standalone library on Avalonia alone (native incremental Markdown parser, zero Markdig dependency).
         ["TKCode.Arc.StreamMark"] = ["Avalonia"],
         ["TKCode.Arc.StreamMark.TextMate"] = ["TextMateSharp", "TextMateSharp.Grammars", "TKCode.Arc.StreamMark"],

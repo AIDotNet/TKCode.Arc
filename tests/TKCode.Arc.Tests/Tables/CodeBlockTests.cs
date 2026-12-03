@@ -9,12 +9,15 @@ namespace TKCode.Arc.Tests.Tables;
 
 public class CodeBlockTests
 {
-    /// <summary>Highlights <paramref name="code"/> synchronously through a TextMate session, as CodeBlock does.</summary>
+    /// <summary>
+    /// Highlights <paramref name="code"/> synchronously through a session of the highlighter UseArcHighlighting()
+    /// installs (MonarchCodeHighlighterTests covers its grammars).
+    /// </summary>
     private static Highlighted Highlight(string code, string language)
     {
         var spans = new List<CodeBlockSyntaxSpan>();
-        TextMateCodeHighlighter.Shared.SupportsLanguage(language).ShouldBeTrue(language);
-        using var session = TextMateCodeHighlighter.Shared.CreateSession(language);
+        MonarchCodeHighlighter.Shared.SupportsLanguage(language).ShouldBeTrue(language);
+        using var session = MonarchCodeHighlighter.Shared.CreateSession(language);
         CodeBlockHighlighter.AppendSpans(code, session.Update(code), spans);
         return new Highlighted(code, spans);
     }
@@ -164,7 +167,7 @@ public class CodeBlockTests
     public void Xml_Roles()
     {
         var xaml = Highlight("<!-- note -->\n<arc:Button Variant=\"Ghost\" Content=\"Save\" />\n<!--\n  two lines\n-->", "axaml");
-        // TextMateSharp's XML grammar scopes only the delimiters; the whole comment is a comment.
+        // A multi-line comment is a comment from its first line to its last.
         xaml["<!-- note -->"].ShouldBe(CodeBlockSyntaxKind.Comment);
         xaml["two lines"].ShouldBe(CodeBlockSyntaxKind.Comment);
         xaml["Button"].ShouldBe(CodeBlockSyntaxKind.Tag);
@@ -188,15 +191,15 @@ public class CodeBlockTests
         CodeBlockHighlighter.SupportsLanguage("no-such-language").ShouldBeFalse();
         CodeBlockHighlighter.SupportsLanguage("text").ShouldBeFalse();
         CodeBlockHighlighter.CreateSession("no-such-language").ShouldBeNull();
-        TextMateCodeHighlighter.FamilyOf("{.AXAML}").ShouldBe(CodeBlockLanguageFamily.Markup);
-        TextMateCodeHighlighter.FamilyOf("jsonc").ShouldBe(CodeBlockLanguageFamily.Json);
-        TextMateCodeHighlighter.FamilyOf("ts").ShouldBe(CodeBlockLanguageFamily.Code);
+        CodeSyntaxSpans.FamilyOf("{.AXAML}").ShouldBe(CodeBlockLanguageFamily.Markup);
+        CodeSyntaxSpans.FamilyOf("jsonc").ShouldBe(CodeBlockLanguageFamily.Json);
+        CodeSyntaxSpans.FamilyOf("ts").ShouldBe(CodeBlockLanguageFamily.Code);
     }
 
     [AvaloniaFact]
-    public void UseArcHighlighting_Installs_The_TextMate_Highlighter()
+    public void UseArcHighlighting_Installs_The_Monarch_Highlighter()
     {
-        CodeBlockHighlighter.Provider.ShouldBeSameAs(TextMateCodeHighlighter.Shared);
+        CodeBlockHighlighter.Provider.ShouldBeSameAs(MonarchCodeHighlighter.Shared);
         Avalonia.Application.Current!.ShouldNotBeNull();
         ArcRuntime.Current!.Packages.ShouldContain("TKCode.Arc.Highlighting");
     }

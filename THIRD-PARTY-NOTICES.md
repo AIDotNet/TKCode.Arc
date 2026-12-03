@@ -97,9 +97,10 @@ the public domain. Made with Natural Earth. Free vector and raster map data at h
 
 StreamMark is part of this repository (`src/TKCode.Arc.StreamMark*`, moved in from its own repository with its MIT
 license below). `TKCode.Arc.Markdown` references `TKCode.Arc.StreamMark` (which uses a native incremental Markdown
-parser with no Markdig dependency since `1.3.0-preview.4`), and `TKCode.Arc.Highlighting` references
-`TKCode.Arc.StreamMark.TextMate` (and through it TextMateSharp, its grammars and Oniguruma). They render the `Markdown`
-control and tokenize the code of `CodeBlock`; `TKCode.Arc` itself references none of them. The optional
+parser with no Markdig dependency since `1.3.0-preview.4`) to render the `Markdown` control; `TKCode.Arc` itself does
+not reference it. The standalone `TKCode.Arc.StreamMark.TextMate` plugin references TextMateSharp, its grammars and
+Oniguruma; no other Arc package uses it (`TKCode.Arc.Highlighting` tokenizes with the code editor's Monarch tokenizers
+since 1.3.3). The optional
 `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` packages are covered below.
 
 - **remend (vercel/streamdown).** `src/TKCode.Arc.StreamMark/Core/Remend/` is a C# port of `packages/remend` from

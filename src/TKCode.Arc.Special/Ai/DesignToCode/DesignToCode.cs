@@ -121,7 +121,7 @@ public partial class DesignToCode : TemplatedControl
     public static readonly StyledProperty<string> FileNameProperty =
         AvaloniaProperty.Register<DesignToCode, string>(nameof(FileName), string.Empty);
 
-    /// <summary>The language the code is highlighted as (a TextMate grammar name or alias such as tsx, jsx, html or vue).</summary>
+    /// <summary>The language the code is highlighted as (a fence-style language name or alias such as tsx, jsx, html or vue).</summary>
     public static readonly StyledProperty<string> LanguageProperty =
         AvaloniaProperty.Register<DesignToCode, string>(nameof(Language), "tsx");
 

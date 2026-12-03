@@ -243,7 +243,7 @@ internal sealed class AiAnswerCodeBlock : TemplatedControl
 
 /// <summary>
 /// The code of an <see cref="AiAnswerCodeBlock"/>: selectable, one run per highlighted token, new lines fading in as a
-/// batch. Highlighting runs on a worker (a TextMate session per block, one update at a time) and repaints when done.
+/// batch. Highlighting runs on a worker (a highlighter session per block, one update at a time) and repaints when done.
 /// </summary>
 internal sealed class AiAnswerCodeText : SelectableTextBlock
 {

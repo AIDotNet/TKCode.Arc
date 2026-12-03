@@ -17,5 +17,8 @@
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Benchmarks" />
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Lsp" />
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Lsp.Tests" />
+        <!-- Highlighting uses the Monarch tokenizers for CodeBlock and Markdown code. -->
+        <InternalsVisibleTo Include="TKCode.Arc.Highlighting" />
+        <InternalsVisibleTo Include="TKCode.Arc.Highlighting.Benchmarks" />
     </ItemGroup>
 </Project>

@@ -51,6 +51,7 @@
     <Project Path="tools/streammark/CpuHarness/TKCode.Arc.StreamMark.CpuHarness.csproj" />
     <Project Path="tools/streammark/Benchmarks/TKCode.Arc.StreamMark.Benchmarks.csproj" />
     <Project Path="tools/editor/Benchmarks/TKCode.Arc.Editor.Benchmarks.csproj" />
+    <Project Path="tools/highlighting/Benchmarks/TKCode.Arc.Highlighting.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TKCode.Arc.Foundation.Tests/TKCode.Arc.Foundation.Tests.csproj" />

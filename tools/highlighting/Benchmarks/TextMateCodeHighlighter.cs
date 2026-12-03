@@ -7,38 +7,16 @@ using TextMateSharp.Grammars;
 namespace TKCode.Arc;
 
 /// <summary>
-/// Language groups whose TextMate colors mean different roles (an attribute value in XML and a keyword in C# share
-/// Light+'s blue).
+/// The TextMate highlighter that <c>UseArcHighlighting()</c> installed before 1.3.3, kept here only as the reference the
+/// benchmarks compare the Monarch engine with (speed, and the role of every character). Sources are tokenized with
+/// VS Code's Light+ theme and each Light+ token color is read back as one of Arc's nine roles. The role table was built
+/// from <c>light_plus.json</c> + <c>light_vs.json</c> in TextMateSharp.Grammars 2.0.4; a few colors mean different roles
+/// per language family. Arc's punctuation role is restored by character class inside uncolored, keyword, type, function
+/// and tag runs, as the Monarch engine does.
 /// </summary>
-internal enum CodeBlockLanguageFamily : byte
-{
-    Code,
-    Markup,
-    Json,
-    Yaml,
-    Css,
-
-    /// <summary>Unified diffs and patches: whole lines take a role from their first character.</summary>
-    Diff
-}
-
-/// <summary>
-/// The TextMate highlighter <c>UseArcHighlighting()</c> installs for <see cref="CodeBlock"/>, the rich text editor's code
-/// blocks and the Markdown package's fenced code, on StreamMark's TextMate sessions. Sources are always tokenized with
-/// VS Code's Light+ theme (whatever the app's appearance) and each Light+ token color is read back as one of Arc's nine
-/// roles, which are then painted with Arc's own palette. The role table was built from <c>light_plus.json</c> +
-/// <c>light_vs.json</c> in TextMateSharp.Grammars 2.0.4; a few colors mean different roles per language family.
-/// Operators and brackets keep the editor foreground in TextMate themes, so Arc's punctuation role is restored by
-/// character class (Arc's own tokenizer rule) inside uncolored, keyword, type, function and tag runs.
-/// </summary>
-/// <remarks>
-/// A trimmed app that sets <c>ArcHighlightLanguages</c> ships only those grammars. StreamMark still reports the others
-/// as supported (their package.json stays), but their grammar fails to load and the session returns no tokens at all,
-/// which <see cref="Session"/> shows as plain text.
-/// </remarks>
 internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
 {
-    /// <summary>The instance <c>UseArcHighlighting()</c> installs.</summary>
+    /// <summary>The process-wide instance.</summary>
     public static TextMateCodeHighlighter Shared { get; } = new();
 
     private TextMateCodeHighlighter()
@@ -89,11 +67,6 @@ internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
         // Variables (#001080), constants (#0070C1), CSS values (#0451A5), diff headers and invalid text stay plain.
     }.ToFrozenDictionary();
 
-    private static readonly FrozenDictionary<string, CodeBlockLanguageFamily> s_families = BuildFamilies();
-
-    // Arc's punctuation class: [{}[\]();,.<>:=+*/!?|&-]
-    private const string PunctuationCharacters = "{}[]();,.<>:=+*/!?|&-";
-
     private static readonly Lazy<TextMateSyntaxHighlighter> s_engine = new(
         static () => new TextMateSyntaxHighlighter(ThemeName.LightPlus, ThemeName.LightPlus), LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -103,38 +76,8 @@ internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
     /// <summary>The theme every session is created with: the role table belongs to Light+.</summary>
     public const HighlightThemeKind SessionTheme = HighlightThemeKind.Light;
 
-    /// <summary>
-    /// The language family of a fence or <see cref="CodeBlock.Language"/> name, normalized the way StreamMark's
-    /// alias table reads it ("{.xml}", "language-xml", "xml title=a" all mean xml).
-    /// </summary>
-    public static CodeBlockLanguageFamily FamilyOf(string? language)
-    {
-        if (string.IsNullOrWhiteSpace(language))
-        {
-            return CodeBlockLanguageFamily.Code;
-        }
-        var span = language.AsSpan().Trim().TrimStart('{').TrimStart('.');
-        var cut = span.IndexOfAny(" \t{},:;");
-        if (cut >= 0)
-        {
-            span = span[..cut];
-        }
-        if (span.StartsWith("language-", StringComparison.OrdinalIgnoreCase))
-        {
-            span = span["language-".Length..];
-        }
-        if (span.IsEmpty || span.Length > 32)
-        {
-            return CodeBlockLanguageFamily.Code;
-        }
-        Span<char> lower = stackalloc char[span.Length];
-        span.ToLowerInvariant(lower);
-#if NET9_0_OR_GREATER
-        return s_families.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(lower, out var family) ? family : CodeBlockLanguageFamily.Code;
-#else
-        return s_families.TryGetValue(lower.ToString(), out var family) ? family : CodeBlockLanguageFamily.Code;
-#endif
-    }
+    /// <summary>The language family of a fence or <see cref="CodeBlock.Language"/> name (<see cref="CodeSyntaxSpans.FamilyOf"/>).</summary>
+    public static CodeBlockLanguageFamily FamilyOf(string? language) => CodeSyntaxSpans.FamilyOf(language);
 
     /// <summary>The Arc role of a Light+ token color in <paramref name="family"/>; 0 (editor foreground) is plain.</summary>
     public static CodeBlockSyntaxKind RoleOf(uint foreground, CodeBlockLanguageFamily family)
@@ -168,7 +111,7 @@ internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
     {
         if (family == CodeBlockLanguageFamily.Diff)
         {
-            AppendDiffLine(code, lineStart, lineEnd, output);
+            CodeSyntaxSpans.AppendDiffLine(code, lineStart, lineEnd, output);
             return;
         }
         var first = output.Count;
@@ -185,54 +128,22 @@ internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
                 var end = Math.Min(lineEnd, start + token.Length);
                 if (start > position)
                 {
-                    EmitRun(code, position, start, CodeBlockSyntaxKind.None, output);
+                    CodeSyntaxSpans.EmitRun(code, position, start, CodeBlockSyntaxKind.None, output);
                 }
                 if (end > start && start >= position)
                 {
-                    EmitRun(code, start, end, RoleOf(token.Foreground, family), output);
+                    CodeSyntaxSpans.EmitRun(code, start, end, RoleOf(token.Foreground, family), output);
                     position = end;
                 }
             }
         }
         if (lineEnd > position)
         {
-            EmitRun(code, position, lineEnd, CodeBlockSyntaxKind.None, output);
+            CodeSyntaxSpans.EmitRun(code, position, lineEnd, CodeBlockSyntaxKind.None, output);
         }
         if (family == CodeBlockLanguageFamily.Markup)
         {
             MarkMarkupComments(code, lineStart, lineEnd, ref inMarkupComment, output, first);
-        }
-    }
-
-    /// <summary>
-    /// A diff line is one role: <c>+</c> added, <c>-</c> removed, the file and hunk headers (<c>+++</c>, <c>---</c>,
-    /// <c>@@</c>, <c>diff</c>, <c>index</c>) in the punctuation role, context lines plain. TextMate's diff grammar colors
-    /// these by Light+ colors that mean other roles (an added line read as a number), so its tokens are not used.
-    /// </summary>
-    private static void AppendDiffLine(string code, int lineStart, int lineEnd, List<CodeBlockSyntaxSpan> output)
-    {
-        if (lineEnd <= lineStart)
-        {
-            return;
-        }
-        var line = code.AsSpan(lineStart, lineEnd - lineStart);
-        var kind = CodeBlockSyntaxKind.None;
-        if (line.StartsWith("+++") || line.StartsWith("---") || line.StartsWith("@@") || line.StartsWith("diff ") ||
-            line.StartsWith("index ") || line.StartsWith("\\ "))
-        {
-            kind = CodeBlockSyntaxKind.Punctuation;
-        }
-        else if (line[0] == '+')
-        {
-            kind = CodeBlockSyntaxKind.Inserted;
-        }
-        else if (line[0] == '-')
-        {
-            kind = CodeBlockSyntaxKind.Deleted;
-        }
-        if (kind != CodeBlockSyntaxKind.None)
-        {
-            Add(output, lineStart, lineEnd - lineStart, kind);
         }
     }
 
@@ -312,92 +223,6 @@ internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
         output.Insert(at, new CodeBlockSyntaxSpan(start, end - start, kind));
     }
 
-    private static void EmitRun(string code, int start, int end, CodeBlockSyntaxKind kind, List<CodeBlockSyntaxSpan> output)
-    {
-        if (kind is CodeBlockSyntaxKind.Comment or CodeBlockSyntaxKind.String or CodeBlockSyntaxKind.Number or CodeBlockSyntaxKind.Property)
-        {
-            Add(output, start, end - start, kind);
-            return;
-        }
-        var runStart = start;
-        for (var p = start; p < end; p++)
-        {
-            if (!IsPunctuation(code, p))
-            {
-                continue;
-            }
-            if (p > runStart && kind != CodeBlockSyntaxKind.None)
-            {
-                Add(output, runStart, p - runStart, kind);
-            }
-            Add(output, p, 1, CodeBlockSyntaxKind.Punctuation);
-            runStart = p + 1;
-        }
-        if (end > runStart && kind != CodeBlockSyntaxKind.None)
-        {
-            Add(output, runStart, end - runStart, kind);
-        }
-    }
-
-    /// <summary>Arc's punctuation characters; a hyphen inside a word (<c>ease-out</c>, <c>my-element</c>) is not one.</summary>
-    private static bool IsPunctuation(string code, int index)
-    {
-        var c = code[index];
-        if (PunctuationCharacters.IndexOf(c) < 0)
-        {
-            return false;
-        }
-        if (c == '-' && index > 0 && index + 1 < code.Length && char.IsLetterOrDigit(code[index - 1]) && char.IsLetterOrDigit(code[index + 1]))
-        {
-            return false;
-        }
-        return true;
-    }
-
-    private static void Add(List<CodeBlockSyntaxSpan> output, int start, int length, CodeBlockSyntaxKind kind)
-    {
-        if (output.Count > 0)
-        {
-            var last = output[^1];
-            if (last.Kind == kind && last.Start + last.Length == start)
-            {
-                output[^1] = last with { Length = last.Length + length };
-                return;
-            }
-        }
-        output.Add(new CodeBlockSyntaxSpan(start, length, kind));
-    }
-
-    private static FrozenDictionary<string, CodeBlockLanguageFamily> BuildFamilies()
-    {
-        var families = new Dictionary<string, CodeBlockLanguageFamily>(StringComparer.Ordinal);
-        foreach (var name in new[]
-                 {
-                     "xml", "svg", "xaml", "axaml", "xsd", "xsl", "xslt", "plist", "csproj", "fsproj", "vbproj", "props", "targets",
-                     "msbuild", "nuspec", "resx", "rss", "atom", "wsdl", "manifest", "html", "htm", "xhtml", "shtml", "vue", "svelte"
-                 })
-        {
-            families[name] = CodeBlockLanguageFamily.Markup;
-        }
-        foreach (var name in new[] { "json", "jsonc", "json5", "jsonl", "ndjson", "geojson" })
-        {
-            families[name] = CodeBlockLanguageFamily.Json;
-        }
-        foreach (var name in new[] { "yaml", "yml" })
-        {
-            families[name] = CodeBlockLanguageFamily.Yaml;
-        }
-        foreach (var name in new[] { "css", "scss", "less" })
-        {
-            families[name] = CodeBlockLanguageFamily.Css;
-        }
-        foreach (var name in new[] { "diff", "patch" })
-        {
-            families[name] = CodeBlockLanguageFamily.Diff;
-        }
-        return families.ToFrozenDictionary(StringComparer.Ordinal);
-    }
-
     /// <summary>
     /// One TextMate session mapped to Arc roles line by line. A line whose text, TextMate tokens and open markup
     /// comment are unchanged keeps its previous span array, so streaming and edits only map the lines that changed.
@@ -420,7 +245,7 @@ internal sealed class TextMateCodeHighlighter : ICodeSyntaxHighlighter
             if (family != CodeBlockLanguageFamily.Diff && !HasTokens(source) && code.Length > 0 && !string.IsNullOrWhiteSpace(code))
             {
                 // A grammar gives every non-empty line at least one token, so none at all means it did not load (an app
-                // that trims grammars with ArcHighlightLanguages): plain text, without the punctuation role either.
+                // trimmed without that grammar): plain text, without the punctuation role either.
                 _lines = [];
                 _code = string.Empty;
                 var plain = new ImmutableArray<CodeBlockSyntaxSpan>[source.Count];

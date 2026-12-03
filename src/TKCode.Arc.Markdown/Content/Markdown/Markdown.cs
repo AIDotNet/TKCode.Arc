@@ -189,7 +189,7 @@ public class Markdown : TemplatedControl
     #endregion
 
     /// <summary>
-    /// The services used when neither <see cref="Services"/> nor an ancestor sets any: Arc-palette TextMate
+    /// The services used when neither <see cref="Services"/> nor an ancestor sets any: Arc-palette Monarch
     /// highlighting (<see cref="MarkdownHighlightPlugin"/>) and Arc's code block wording (copy only, no download,
     /// long blocks fold to 12 lines with "Show all N lines").
     /// </summary>

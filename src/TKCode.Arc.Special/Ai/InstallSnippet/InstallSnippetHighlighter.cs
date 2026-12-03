@@ -5,7 +5,7 @@ namespace TKCode.Arc;
 
 /// <summary>
 /// Syntax colors for <see cref="InstallSnippet"/> snippets from the library's highlighter (the public
-/// <see cref="CodeTokens.CodeTokenHighlighter"/>: <see cref="CodeBlock"/>'s TextMate grammars painted in Arc's role
+/// <see cref="CodeTokens.CodeTokenHighlighter"/>: <see cref="CodeBlock"/>'s Monarch grammars painted in Arc's role
 /// palette), memoized per snippet. A snippet is highlighted once per language and appearance on a worker; switching back
 /// to a framework, or a new code view for the same snippet during a crossfade, gets its colors at once. Concurrent
 /// requests for one snippet share the work. Snippets are a few lines each, so the cache keeps the latest 64 and then

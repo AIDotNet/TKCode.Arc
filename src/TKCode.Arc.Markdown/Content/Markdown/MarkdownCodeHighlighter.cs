@@ -8,7 +8,7 @@ namespace TKCode.Arc;
 /// StreamMark highlighter for fenced code in <see cref="Markdown"/>: the sessions and role table of the installed code
 /// highlighter (<see cref="CodeBlockHighlighter.Provider"/>, from <c>UseArcHighlighting()</c>), the same ones
 /// <see cref="CodeBlock"/> uses, with each role painted in Arc's palette for the requested appearance instead of a
-/// TextMate theme's colors. Comments are italic, as in CodeBlock. Without an installed highlighter no language is
+/// editor theme's colors. Comments are italic, as in CodeBlock. Without an installed highlighter no language is
 /// supported and StreamMark shows the code plain.
 /// </summary>
 /// <remarks>

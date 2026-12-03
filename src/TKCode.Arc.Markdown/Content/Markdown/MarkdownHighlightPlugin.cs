@@ -5,7 +5,7 @@ namespace TKCode.Arc;
 
 /// <summary>
 /// StreamMark plugin that highlights fenced code in Arc's syntax palette, the same way <see cref="CodeBlock"/> does:
-/// with the TextMate grammars of TKCode.Arc.Highlighting when <c>UseArcHighlighting()</c> is enabled, as plain text
+/// with the Monarch grammars of TKCode.Arc.Highlighting when <c>UseArcHighlighting()</c> is enabled, as plain text
 /// otherwise. <see cref="Markdown.DefaultServices"/> includes it; add it to your own <c>MarkdownServices</c> when you
 /// replace the defaults:
 /// <code>

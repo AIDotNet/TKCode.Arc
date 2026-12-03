@@ -29,7 +29,7 @@ internal readonly record struct CodeBlockSyntaxSpan(int Start, int Length, CodeB
 /// <summary>
 /// A syntax highlighter that <see cref="CodeBlock"/>, the rich text editor's code blocks and the Markdown package's
 /// fenced code read their roles from. TKCode.Arc ships none: <c>UseArcHighlighting()</c> (TKCode.Arc.Highlighting)
-/// installs the TextMate one, and without it code is plain text.
+/// installs the Monarch one (the code editor's tokenizers), and without it code is plain text.
 /// </summary>
 /// <remarks>Implementations are thread safe; a session is used by one thread at a time.</remarks>
 internal interface ICodeSyntaxHighlighter

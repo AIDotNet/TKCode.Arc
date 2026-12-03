@@ -4,7 +4,7 @@ using TKCode.Arc.CodeTokens;
 
 namespace TKCode.Arc;
 
-// Syntax colors: the library's highlighting contract (CodeTokenHighlighter, the TextMate sessions and Arc role palette of
+// Syntax colors: the library's highlighting contract (CodeTokenHighlighter, the highlighter sessions and Arc role palette of
 // CodeBlock) colors each version on a worker; a word takes the color of the role under its first character. Without
 // UseArcHighlighting() every word keeps the plain text color.
 public partial class CodeMagicMove

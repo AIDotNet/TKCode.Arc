@@ -5,7 +5,7 @@ namespace TKCode.Arc;
 
 /// <summary>
 /// Syntax colors for the lines of one diff or suggestion, from the library's highlighting contract
-/// (<see cref="CodeTokenHighlighter"/>: the TextMate grammars that <c>UseArcHighlighting()</c> installs, in
+/// (<see cref="CodeTokenHighlighter"/>: the Monarch grammars that <c>UseArcHighlighting()</c> installs, in
 /// <see cref="CodeBlock"/>'s role palette; without that package every line stays plain). The lines are highlighted as one
 /// text on a worker, one update at a time; a newer text waits for the running one. <see cref="TokensFor"/> hands out a
 /// line's tokens only while its text is the one they were made for.

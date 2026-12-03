@@ -15,7 +15,7 @@ namespace TKCode.Arc;
 
 /// <summary>
 /// The generated code on the output side: line numbers in a gutter, the code in the monospace font, highlighted with the
-/// library's code palette through <see cref="CodeTokens.CodeTokenHighlighter"/> highlighter (on a worker, one TextMate
+/// library's code palette through <see cref="CodeTokens.CodeTokenHighlighter"/> highlighter (on a worker, one highlighter
 /// session per view). Long lines wrap with a hanging indent (continuation lines start a little right of the line's own
 /// indentation), so nothing scrolls sideways. Each line knows the region its first character belongs to: the lines of
 /// the region being written carry a quiet tint and the lines of a highlighted region a stronger one. Each streamed chunk
@@ -163,7 +163,7 @@ internal sealed class DesignToCodeCodeView : Control
         }
     }
 
-    /// <summary>The highlighting language (a TextMate grammar name or alias: tsx, jsx, html, ...).</summary>
+    /// <summary>The highlighting language (a fence-style language name or alias: tsx, jsx, html, ...).</summary>
     public string Language
     {
         get => _language;
