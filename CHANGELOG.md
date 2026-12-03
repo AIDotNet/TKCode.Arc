@@ -10,6 +10,16 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.7 - 2026-12-03
+
+A dependency update preview: Avalonia 12.2.1, Mermaider 0.19.0 and the Svg 5.2.4 managed packages, with no Arc API changes. Install it with `--version 1.3.3-preview.7` (or `--prerelease`).
+
+### Changed
+
+- Avalonia 12.2.0 → 12.2.1. Every package now asks for Avalonia `[12.2.1, 13.0.0)` (was `[12.2.0, 13.0.0)`), so an app that pins Avalonia 12.2.0 moves to 12.2.1 or later with this release.
+- `TKCode.Arc.StreamMark.Mermaid`: Mermaider 0.18.0 → 0.19.0 (and Sugiyama 0.19.0 with it); `Svg.Model`, `Svg.Custom`, `ShimSkiaSharp` and `Svg.SceneGraph` 5.2.3 → 5.2.4. `Svg.Skia` and `Svg.Animation` stay on 5.1.1, because 5.2 needs SkiaSharp 4, which Avalonia 12 does not ship.
+- Unchanged on purpose: Roslyn stays at 5.9 (newer generators would not load in the .NET 10 SDK's compiler), xunit stays on 3.x (Avalonia.Headless.XUnit 12.2.1 is still built on xunit.v3 3.2.2), and TextMateSharp, Shouldly, BenchmarkDotNet and the public API analyzers are already on their latest stable releases.
+
 ## 1.3.3-preview.6 - 2026-12-03
 
 A preview that moves code highlighting onto Arc's own Monarch tokenizers (no TextMate any more: 7.7× faster streamed highlighting on average, about a tenth of the allocations, a 6× faster first block and no native libraries), with new grammars for every language TextMate covered, and speeds up large documents in `CodeEditor`. It removes `ArcHighlighting.SharedHighlighter` and `ArcHighlightLanguages` (see Removed). Install it with `--version 1.3.3-preview.6` (or `--prerelease`).
@@ -2871,6 +2881,7 @@ ArcTheme.Apply(t => t
 
 First preview release.
 
+[1.3.3-preview.7]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.6...v1.3.3-preview.7
 [1.3.3-preview.6]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.5...v1.3.3-preview.6
 [1.3.3-preview.5]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.4...v1.3.3-preview.5
 [1.3.3-preview.4]: https://github.com/AIDotNet/TKCode.Arc/compare/v1.3.3-preview.3...v1.3.3-preview.4
