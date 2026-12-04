@@ -104,6 +104,11 @@ public class Viewport3D : Control
     public static readonly StyledProperty<int> SamplesProperty =
         AvaloniaProperty.Register<Viewport3D, int>(nameof(Samples));
 
+    /// <summary>Caps the display scale factor used to size the 3D render target; 0 (default) uses the window's full
+    /// render scaling. Lowering it reduces read-back cost in software and WebAssembly bitmap presentation.</summary>
+    public static readonly StyledProperty<double> MaxRenderScaleProperty =
+        AvaloniaProperty.Register<Viewport3D, double>(nameof(MaxRenderScale));
+
     /// <summary>True draws on a render thread of the viewport's own where it can: the UI thread then only prepares
     /// each frame (animation, culling, sorting) and the graphics driver's work happens beside it. It applies when the
     /// viewport owns its OpenGL context (<see cref="Viewport3DPresentation.SharedSurface"/> and
@@ -229,6 +234,13 @@ public class Viewport3D : Control
         set => SetValue(SamplesProperty, value);
     }
 
+    /// <inheritdoc cref="MaxRenderScaleProperty"/>
+    public double MaxRenderScale
+    {
+        get => GetValue(MaxRenderScaleProperty);
+        set => SetValue(MaxRenderScaleProperty, value);
+    }
+
     /// <inheritdoc cref="UseRenderThreadProperty"/>
     public bool UseRenderThread
     {
@@ -350,7 +362,7 @@ public class Viewport3D : Control
             RequestRender();
         }
         else if (change.Property == CameraProperty || change.Property == CameraControlsProperty || change.Property == ToneMappingProperty || change.Property == ExposureProperty
-            || change.Property == SamplesProperty || change.Property == ShadowsProperty || change.Property == StageBrushProperty
+            || change.Property == SamplesProperty || change.Property == MaxRenderScaleProperty || change.Property == ShadowsProperty || change.Property == StageBrushProperty
             || change.Property == RenderModeProperty || change.Property == AutoAspectProperty)
         {
             RequestRender();
@@ -852,7 +864,20 @@ public class Viewport3D : Control
     }
 
     /// <summary>The size of the viewport in device pixels.</summary>
-    internal PixelSize PixelSize => PixelSize.FromSize(Bounds.Size, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d);
+    internal PixelSize PixelSize
+    {
+        get
+        {
+            var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
+            var cap = MaxRenderScale;
+            if (cap > 0d && double.IsFinite(cap))
+            {
+                scale = Math.Min(scale, Math.Max(0.25d, cap));
+            }
+
+            return PixelSize.FromSize(Bounds.Size, scale);
+        }
+    }
 
     /// <summary>Draws one frame into a framebuffer of the current context. Called by the presenter.</summary>
     internal void RenderFrame(int fb, PixelSize size)

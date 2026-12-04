@@ -201,9 +201,14 @@ internal sealed unsafe class BitmapPresenter : ViewportPresenter
         using (var locked = _bitmap.Lock())
         {
             var row = size.Width * 4;
-            for (var y = 0; y < size.Height; y++)
+            var destBase = (byte*)locked.Address;
+            var destStride = locked.RowBytes;
+            fixed (byte* srcBase = pixels)
             {
-                Marshal.Copy(pixels, (size.Height - 1 - y) * row, locked.Address + (y * locked.RowBytes), row);
+                for (var y = 0; y < size.Height; y++)
+                {
+                    Buffer.MemoryCopy(srcBase + ((size.Height - 1 - y) * row), destBase + (y * destStride), destStride, row);
+                }
             }
         }
 
