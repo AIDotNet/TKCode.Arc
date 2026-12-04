@@ -76,7 +76,14 @@ public sealed partial class Renderer
         Device.PushDebugGroup("environment");
 
         // 1. The source as a cube with mips, whatever it was (a panorama, a cube without mips).
-        var sourceSize = Math.Min(EnvironmentSourceSize, Device.Capabilities.MaxCubeTextureSize);
+        // Avoid upscaling compact procedural cubemaps (e.g. 32x32 or 64x64 studio rigs) to 512x512.
+        var maxSource = EnvironmentSourceSize;
+        if (texture is CubeTexture cubeTexture && cubeTexture.Faces[0] is { Width: > 0 } face0)
+        {
+            maxSource = Math.Min(maxSource, Math.Max(16, face0.Width));
+        }
+
+        var sourceSize = Math.Min(maxSource, Device.Capabilities.MaxCubeTextureSize);
         var sourceMips = TextureDescriptor.FullMipCount(sourceSize, sourceSize);
         var cube = Device.CreateTexture(TextureDescriptor.Cube(format, sourceSize, sourceMips));
         var isCube = texture.Dimension == TextureDimension.Cube;
@@ -120,7 +127,8 @@ void main() {
         ComputeSphericalHarmonics(cube, sourceSize, sourceMips, b.Sh);
 
         // 3. Specular: one GGX-filtered level per roughness step.
-        var size = Math.Min(EnvironmentSize, sourceSize);
+        var maxEnvSize = OperatingSystem.IsBrowser() ? 64 : EnvironmentSize;
+        var size = Math.Min(maxEnvSize, sourceSize);
         var levels = 1;
         for (var s = size; s > EnvironmentMinSize; s >>= 1)
         {
@@ -175,6 +183,7 @@ void main() {
 }
 """, "u_src");
         var cubeSampler = GetSampler(EnvironmentSampler);
+        var prefilterSamples = OperatingSystem.IsBrowser() ? 32 : 96;
         for (var level = 0; level < levels; level++)
         {
             var levelSize = Math.Max(1, size >> level);
@@ -187,7 +196,7 @@ void main() {
                 });
                 Device.BeginPass(new RenderPassDescriptor { Target = fb, ViewportWidth = levelSize, ViewportHeight = levelSize });
                 Device.SetTexture(0, cube, cubeSampler);
-                p[0] = new Vector4(face, roughness, sourceSize, level == 0 ? 1 : 96);
+                p[0] = new Vector4(face, roughness, sourceSize, level == 0 ? 1 : prefilterSamples);
                 DrawEffect(prefilter, EffectState, p, Matrix4x4.Identity);
                 Device.EndPass();
             }

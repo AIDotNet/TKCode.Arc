@@ -22,6 +22,7 @@ internal sealed unsafe class BitmapPresenter : ViewportPresenter
     private WriteableBitmap? _bitmap;
     private byte[] _pixels = [];
     private PixelSize _size;
+    private bool _bitmapFlippedY;
     private bool _requested;
     private bool _attached;
 
@@ -136,7 +137,17 @@ internal sealed unsafe class BitmapPresenter : ViewportPresenter
     {
         if (_bitmap is not null)
         {
-            context.DrawImage(_bitmap, new Rect(size));
+            if (_bitmapFlippedY)
+            {
+                using (context.PushTransform(new Matrix(1, 0, 0, -1, 0, size.Height)))
+                {
+                    context.DrawImage(_bitmap, new Rect(size));
+                }
+            }
+            else
+            {
+                context.DrawImage(_bitmap, new Rect(size));
+            }
         }
     }
 
@@ -167,25 +178,56 @@ internal sealed unsafe class BitmapPresenter : ViewportPresenter
             return;
         }
 
+        var readDirect = false;
         _context.MakeCurrent();
         try
         {
             _framebuffer.Resize(size.Width, size.Height);
             Owner.RenderFrame((int)_framebuffer.Id, size);
-            var length = size.Width * size.Height * 4;
-            if (_pixels.Length != length)
+
+            if (_bitmap is null || size != _size)
             {
-                _pixels = new byte[length];
+                _bitmap?.Dispose();
+                _bitmap = new WriteableBitmap(size, new Vector(96, 96), PixelFormats.Rgba8888, AlphaFormat.Premul);
+                _size = size;
             }
 
-            _framebuffer.Read(_pixels);
+            // Read OpenGL rows directly into the WriteableBitmap and flip Y on the GPU in Draw(),
+            // eliminating both the intermediate pixel buffer and the per-row CPU copy on WebAssembly.
+            using (var locked = _bitmap.Lock())
+            {
+                if (locked.RowBytes == size.Width * 4)
+                {
+                    _framebuffer.ReadInto(locked.Address);
+                    _bitmapFlippedY = true;
+                    readDirect = true;
+                }
+            }
+
+            if (!readDirect)
+            {
+                var length = size.Width * size.Height * 4;
+                if (_pixels.Length != length)
+                {
+                    _pixels = new byte[length];
+                }
+
+                _framebuffer.Read(_pixels);
+            }
         }
         finally
         {
             _context.Release();
         }
 
-        Show(_pixels, size);
+        if (readDirect)
+        {
+            Owner.InvalidateVisual();
+        }
+        else
+        {
+            Show(_pixels, size);
+        }
     }
 
     private void Show(byte[] pixels, PixelSize size)
@@ -198,6 +240,7 @@ internal sealed unsafe class BitmapPresenter : ViewportPresenter
         }
 
         // OpenGL rows run bottom to top; the bitmap's run top to bottom.
+        _bitmapFlippedY = false;
         using (var locked = _bitmap.Lock())
         {
             var row = size.Width * 4;
@@ -388,15 +431,20 @@ internal sealed unsafe class OffscreenFramebuffer : IDisposable
     /// <summary>Reads the color as RGBA8, rows bottom to top.</summary>
     public void Read(byte[] rgba)
     {
+        fixed (byte* p = rgba)
+        {
+            ReadInto((nint)p);
+        }
+    }
+
+    /// <summary>Reads the color as tightly packed RGBA8 (rows bottom to top) directly into <paramref name="destination"/>.</summary>
+    public void ReadInto(nint destination)
+    {
         _bindFramebuffer(0x8D40, _framebuffer);
 
         // GL_PACK_ALIGNMENT
         _pixelStorei(0xD05, 1);
-        fixed (byte* p = rgba)
-        {
-            _readPixels(0, 0, _width, _height, 0x1908, 0x1401, p);
-        }
-
+        _readPixels(0, 0, _width, _height, 0x1908, 0x1401, (void*)destination);
         _bindFramebuffer(0x8D40, 0);
     }
 
