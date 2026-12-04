@@ -374,6 +374,9 @@ internal sealed unsafe class OffscreenFramebuffer : IDisposable
     /// <summary>The OpenGL name of the framebuffer.</summary>
     public uint Id => _framebuffer;
 
+    /// <summary>The OpenGL name of the RGBA8 color texture attachment.</summary>
+    public uint TextureId => _texture;
+
     /// <summary>Gives the attachments storage of a size. The framebuffer keeps its name, so the name can be handed out
     /// before the size is known.</summary>
     public void Resize(int width, int height)

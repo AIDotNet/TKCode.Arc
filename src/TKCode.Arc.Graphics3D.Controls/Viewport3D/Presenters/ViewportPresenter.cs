@@ -8,9 +8,33 @@ namespace TKCode.Arc;
 /// the renderer and the frame logic; a presenter owns the graphics context and the surface.</summary>
 internal abstract class ViewportPresenter
 {
+    private static Func<Viewport3D, ViewportPresenter?>? s_browserFactory;
+
     protected ViewportPresenter(Viewport3D owner) => Owner = owner;
 
+    protected ViewportPresenter(Viewport3D owner, Viewport3DPresentation presentationKind)
+    {
+        Owner = owner;
+        PresentationKind = presentationKind;
+    }
+
     protected Viewport3D Owner { get; }
+
+    /// <summary>How this presenter delivers pictures to the compositor.</summary>
+    public virtual Viewport3DPresentation PresentationKind { get; } = Viewport3DPresentation.Bitmap;
+
+    /// <summary>Optional zero-readback browser presenter factory registered by <c>TKCode.Arc.Graphics3D.Browser</c>.</summary>
+    internal static Func<Viewport3D, ViewportPresenter?>? BrowserFactory
+    {
+        get => s_browserFactory;
+        set
+        {
+            s_browserFactory = value;
+            BrowserFactoryChanged?.Invoke();
+        }
+    }
+
+    internal static event Action? BrowserFactoryChanged;
 
     /// <summary>Creates the context and visuals. The viewport is attached to a window.</summary>
     public abstract void Attach();
@@ -31,6 +55,12 @@ internal abstract class ViewportPresenter
 
     /// <summary>Draws the presenter's own picture, when it presents through the control's drawing.</summary>
     public virtual void Draw(Avalonia.Media.DrawingContext context, Size size)
+    {
+    }
+
+    /// <summary>Optional hook called right after <see cref="Viewport3D.FrameRendering"/> and right before GPU rendering
+    /// so shared-context browser presenters can flush any Skia work triggered inside <c>FrameRendering</c>.</summary>
+    public virtual void BeforeSceneDraw()
     {
     }
 }

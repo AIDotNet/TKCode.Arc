@@ -12,6 +12,7 @@
         <ArcPublicApi>false</ArcPublicApi>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Avalonia.Skia" />
         <ProjectReference Include="../TKCode.Arc.Graphics3D.Controls/TKCode.Arc.Graphics3D.Controls.csproj" />
     </ItemGroup>
     <ItemGroup>

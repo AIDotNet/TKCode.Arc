@@ -514,14 +514,12 @@ public class Viewport3D : Control
         }
         else if (OperatingSystem.IsBrowser())
         {
-            // Avalonia.Browser draws with WebGL, but an OpenGlControlBase never starts there: its context cannot create a
-            // shared one (WebGlContext.CanCreateSharedContext is false), and nothing registers the context factory the
-            // control asks for next, so it logs an error and stays empty. The viewport draws in a WebGL 2 context of its
-            // own, which TKCode.Arc.Graphics3D.Browser supplies; when that package loads after the viewport was attached,
-            // the viewport tries again.
+            // Prefer zero-readback direct GPU texture presentation on Avalonia's own WebGL 2 context when available
+            // (BrowserSkiaGlPresenter via ViewportPresenter.BrowserFactory), falling back to off-screen BitmapPresenter.
             _onPlatformFactoryChanged ??= OnPlatformFactoryChanged;
             OffscreenContext.PlatformFactoryChanged += _onPlatformFactoryChanged;
-            SetPresenter(BitmapPresenter.TryCreate(this));
+            ViewportPresenter.BrowserFactoryChanged += _onPlatformFactoryChanged;
+            SetPresenter(CreateBrowserPresenter(forceBitmap));
         }
         else if (forceBitmap)
         {
@@ -568,9 +566,29 @@ public class Viewport3D : Control
         }
     }
 
+    private ViewportPresenter? CreateBrowserPresenter(bool forceBitmap)
+    {
+        if (!forceBitmap && ViewportPresenter.BrowserFactory is { } browserFactory && browserFactory(this) is { } direct)
+        {
+            return direct;
+        }
+
+        return BitmapPresenter.TryCreate(this);
+    }
+
     private void OnPlatformFactoryChanged()
     {
         if (_presenter is null && IsAttachedToVisualTreeCore)
+        {
+            var forceBitmap = AppContext.TryGetSwitch("TKCode.Arc.Graphics3D.UseBitmapPresenter", out var bitmap) && bitmap;
+            SetPresenter(CreateBrowserPresenter(forceBitmap));
+        }
+    }
+
+    /// <summary>Falls back to the off-screen bitmap presenter when direct browser GPU sharing is unavailable (e.g. 2D canvas Skia).</summary>
+    internal void FallbackToBitmapPresenter(ViewportPresenter presenter)
+    {
+        if (ReferenceEquals(_presenter, presenter) && IsAttachedToVisualTreeCore)
         {
             SetPresenter(BitmapPresenter.TryCreate(this));
         }
@@ -581,7 +599,8 @@ public class Viewport3D : Control
     {
         if (ReferenceEquals(_presenter, presenter))
         {
-            SetPresenter(BitmapPresenter.TryCreate(this));
+            var forceBitmap = AppContext.TryGetSwitch("TKCode.Arc.Graphics3D.UseBitmapPresenter", out var bitmap) && bitmap;
+            SetPresenter(OperatingSystem.IsBrowser() ? CreateBrowserPresenter(forceBitmap) : BitmapPresenter.TryCreate(this));
         }
     }
 
@@ -592,6 +611,7 @@ public class Viewport3D : Control
         if (_onPlatformFactoryChanged is not null)
         {
             OffscreenContext.PlatformFactoryChanged -= _onPlatformFactoryChanged;
+            ViewportPresenter.BrowserFactoryChanged -= _onPlatformFactoryChanged;
         }
 
         SubscribeScene(null);
@@ -673,7 +693,7 @@ public class Viewport3D : Control
         {
             GlControlPresenter => Viewport3DPresentation.SharedContext,
             MacSurfacePresenter => Viewport3DPresentation.SharedSurface,
-            _ => Viewport3DPresentation.Bitmap,
+            _ => presenter.PresentationKind,
         };
         InvalidateArrange();
         RequestRender();
@@ -943,6 +963,15 @@ public class Viewport3D : Control
             }
 
             FrameRendering?.Invoke(this, args);
+            if (_presenter is { PresentationKind: Viewport3DPresentation.SharedContext } sharedPresenter && OperatingSystem.IsBrowser())
+            {
+                // FrameRendering may rasterize Skia RenderTargetBitmaps on the same WebGL 2 context; flush Skia and
+                // re-invalidate GlDevice's cached GL state right before rendering the 3D scene.
+                sharedPresenter.BeforeSceneDraw();
+                device?.BeginFrame();
+                device?.InvalidateState();
+            }
+
             var scene = Scene;
             var camera = Camera;
             if (scene is null || camera is null)

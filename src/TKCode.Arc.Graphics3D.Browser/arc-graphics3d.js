@@ -51,6 +51,12 @@ export function create() {
     return handle;
 }
 
+// Returns the handle of whichever Emscripten WebGL context is currently active (0 for none).
+export function current() {
+    const gl = emscriptenGl();
+    return gl?.currentContext?.handle ?? 0;
+}
+
 // Makes the context current and returns the handle of the one that was (0 for none), for restore().
 export function makeCurrent(handle) {
     const gl = emscriptenGl();
@@ -66,6 +72,17 @@ export function restore(previous) {
 export function isLost(handle) {
     const state = contexts.get(handle);
     return !state || state.lost || state.context.isContextLost();
+}
+
+// Checks whether an arbitrary Emscripten GL context handle (such as Avalonia's own WebGL 2 context) is gone or lost.
+export function isHandleLost(handle) {
+    if (!handle) {
+        return true;
+    }
+    const gl = emscriptenGl();
+    const entry = gl?.contexts?.[handle];
+    const ctx = entry?.GLctx;
+    return !ctx || (typeof ctx.isContextLost === 'function' && ctx.isContextLost());
 }
 
 // Frees the context now instead of when the canvas is collected: a page may hold only a limited number of WebGL contexts.

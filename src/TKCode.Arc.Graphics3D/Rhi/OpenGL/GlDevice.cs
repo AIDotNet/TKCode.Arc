@@ -37,6 +37,7 @@ public sealed unsafe partial class GlDevice : GraphicsDevice
     private readonly uint[] _unitTexture = new uint[MaxUnits];
     private readonly int[] _unitTarget = new int[MaxUnits];
     private readonly uint[] _unitSampler = new uint[MaxUnits];
+    private uint _touchedSamplerMask;
     private readonly uint[] _slotBuffer = new uint[MaxSlots];
     private readonly int[] _slotOffset = new int[MaxSlots];
     private readonly int[] _slotSize = new int[MaxSlots];
@@ -961,6 +962,10 @@ public sealed unsafe partial class GlDevice : GraphicsDevice
         {
             _gl.BindSampler((uint)unit, s.Id);
             _unitSampler[unit] = s.Id;
+            if ((uint)unit < 32u)
+            {
+                _touchedSamplerMask |= 1u << unit;
+            }
         }
     }
 
@@ -1154,13 +1159,16 @@ public sealed unsafe partial class GlDevice : GraphicsDevice
         _gl.BindVertexArray(0);
         _gl.BindBuffer(ARRAY_BUFFER, 0);
         _gl.BindBuffer(UNIFORM_BUFFER, 0);
-        for (var i = 0; i < _caps.MaxFragmentTextures; i++)
+        var mask = _touchedSamplerMask;
+        for (var i = 0; mask != 0 && i < _caps.MaxFragmentTextures; i++, mask >>= 1)
         {
-            if (_unitSampler[i] != 0)
+            if ((mask & 1u) != 0)
             {
                 _gl.BindSampler((uint)i, 0);
             }
         }
+
+        _touchedSamplerMask = 0;
 
         _gl.ActiveTexture(TEXTURE0);
         _gl.Disable(SCISSOR_TEST);

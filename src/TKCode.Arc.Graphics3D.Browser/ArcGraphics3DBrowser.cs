@@ -26,6 +26,8 @@ public static class ArcGraphics3DBrowser
         try
         {
             await JSHost.ImportAsync(BrowserGraphics3DInterop.Module, ModuleUrl());
+            // Register the zero-readback GPU presenter BEFORE OffscreenContext so already-attached viewports pick it first.
+            ViewportPresenter.BrowserFactory = static owner => new BrowserSkiaGlPresenter(owner);
             OffscreenContext.PlatformFactory = BrowserOffscreenContext.TryCreateShared;
             return true;
         }

@@ -12,6 +12,10 @@ internal static unsafe partial class BrowserGraphics3DInterop
     [JSImport("create", Module)]
     public static partial int Create();
 
+    /// <summary>Returns the handle of whichever Emscripten WebGL context is currently active (0 for none).</summary>
+    [JSImport("current", Module)]
+    public static partial int Current();
+
     /// <summary>Makes a context current and returns the handle of the one that was current (0 for none).</summary>
     [JSImport("makeCurrent", Module)]
     public static partial int MakeCurrent(int handle);
@@ -21,6 +25,10 @@ internal static unsafe partial class BrowserGraphics3DInterop
 
     [JSImport("isLost", Module)]
     public static partial bool IsLost(int handle);
+
+    /// <summary>Checks whether any Emscripten GL context handle (including Avalonia's own canvas context) is lost.</summary>
+    [JSImport("isHandleLost", Module)]
+    public static partial bool IsHandleLost(int handle);
 
     [JSImport("destroy", Module)]
     public static partial void Destroy(int handle);
