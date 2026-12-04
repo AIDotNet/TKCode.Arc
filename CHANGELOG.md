@@ -10,6 +10,20 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.9 - 2026-12-04
+
+A patch preview adding beveled PBR card geometry, a procedural studio softbox environment cubemap, and HiDPI render scaling controls to `TKCode.Arc.Graphics3D` / `Viewport3D`. Install it with `--version 1.3.3-preview.9` (or `--prerelease`).
+
+### Added
+
+- `TKCode.Arc.Graphics3D`: `RoundedCardGeometry` builds a chamfered rounded-rectangle card slab with three material groups (front `+Z`, horizontally mirrored back `-Z` for 180° flips, and smooth-normal metallic rim) plus tangent frames for anisotropic brushed-metal shading.
+- `TKCode.Arc.Graphics3D`: `StudioEnvironment.CreateSoftbox(...)` generates a procedural 6-face sRGB `CubeTexture` studio softbox rig for metallic PBR IBL across OpenGL, OpenGL ES, and WebGL 2.
+- `Viewport3D` (`TKCode.Arc.Graphics3D.Controls`): `MaxRenderScale` (`double`, default `0`, unlimited) caps the internal render scale factor to keep bitmap/WebGL readbacks responsive on high-DPI displays.
+
+### Changed
+
+- `TKCode.Arc.Graphics3D.Controls`: `BitmapPresenter` now flips rendered rows via pinned `Buffer.MemoryCopy` instead of per-row `Marshal.Copy` allocations.
+
 ## 1.3.3-preview.8 - 2026-12-03
 
 A patch preview improving LSP semantic highlighting in `CodeEditor` so connected language servers color classes, interfaces, methods, readonly variables and deprecated symbols out of the box. Install it with `--version 1.3.3-preview.8` (or `--prerelease`).
