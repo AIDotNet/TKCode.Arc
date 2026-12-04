@@ -10,6 +10,16 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.10 - 2026-12-04
+
+A patch preview optimizing WebAssembly and bitmap-presented `Viewport3D` performance (zero-copy GPU Y-flip readback, compact cubemap IBL prefiltering, and LUT-accelerated `StudioEnvironment`). Install it with `--version 1.3.3-preview.10` (or `--prerelease`).
+
+### Changed
+
+- `TKCode.Arc.Graphics3D.Controls`: single-threaded / browser `BitmapPresenter` now reads OpenGL/WebGL framebuffers directly into the locked `WriteableBitmap` via `OffscreenFramebuffer.ReadInto` and flips vertically on the GPU in `Draw()`, eliminating the intermediate pixel buffer allocation and per-row CPU copy loop.
+- `TKCode.Arc.Graphics3D`: `Renderer` no longer upscales compact procedural `CubeTexture` environments (e.g. `32×32` or `64×64`) to `512×512` before IBL prefiltering, and uses `64×64` / 32-sample GGX prefiltering on Browser WebAssembly for faster first paint.
+- `TKCode.Arc.Graphics3D`: `StudioEnvironment.Create` now uses a precomputed sRGB lookup table and multiplication powers instead of per-pixel `MathF.Pow`, tuned to dark studio metallic reflections.
+
 ## 1.3.3-preview.9 - 2026-12-04
 
 A patch preview adding beveled PBR card geometry, a procedural studio softbox environment cubemap, and HiDPI render scaling controls to `TKCode.Arc.Graphics3D` / `Viewport3D`. Install it with `--version 1.3.3-preview.9` (or `--prerelease`).
