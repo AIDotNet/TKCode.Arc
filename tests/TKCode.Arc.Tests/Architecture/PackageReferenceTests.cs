@@ -14,9 +14,11 @@ public class PackageReferenceTests
         ["TKCode.Arc.Foundation.Generators"] = ["Microsoft.CodeAnalysis.Analyzers", "Microsoft.CodeAnalysis.CSharp"],
         ["TKCode.Arc.Core"] = ["TKCode.Arc.Foundation"],
         ["TKCode.Arc"] = ["TKCode.Arc.Core"],
-        // ADR 0050: StreamMark comes only through Markdown; Highlighting uses the code editor's Monarch tokenizers.
+        // ADR 0050 / 0059: StreamMark comes only through Markdown; Highlighting uses Monarch tokenizers without the full editor.
         ["TKCode.Arc.Markdown"] = ["TKCode.Arc", "TKCode.Arc.StreamMark"],
-        ["TKCode.Arc.Highlighting"] = ["TKCode.Arc", "TKCode.Arc.Editor"],
+        ["TKCode.Arc.Monarch"] = [],
+        ["TKCode.Arc.Highlighting"] = ["TKCode.Arc", "TKCode.Arc.Monarch"],
+        ["TKCode.Arc.RichTextEditor"] = ["TKCode.Arc"],
         // StreamMark: a standalone library on Avalonia alone (native incremental Markdown parser, zero Markdig dependency).
         ["TKCode.Arc.StreamMark"] = ["Avalonia"],
         ["TKCode.Arc.StreamMark.TextMate"] = ["TextMateSharp", "TextMateSharp.Grammars", "TKCode.Arc.StreamMark"],
@@ -29,9 +31,17 @@ public class PackageReferenceTests
         ["TKCode.Arc.Themes.Corners"] = ["TKCode.Arc.Core"],
         ["TKCode.Arc.Themes.Pixel"] = ["TKCode.Arc.Core", "TKCode.Arc.Themes.Corners"],
         ["TKCode.Arc.AdvancedCharts"] = ["TKCode.Arc"],
-        // The AI and support blocks render Markdown; code is colored only when the app enables Highlighting (#147).
-        ["TKCode.Arc.Blocks"] = ["TKCode.Arc", "TKCode.Arc.Audio", "TKCode.Arc.Markdown"],
+        ["TKCode.Arc.DataGrid"] = ["TKCode.Arc"],
+        // ADR 0059: domain-split Blocks packages plus the umbrella TKCode.Arc.Blocks package.
+        ["TKCode.Arc.Blocks.Core"] = ["TKCode.Arc"],
+        ["TKCode.Arc.Blocks.App"] = ["TKCode.Arc", "TKCode.Arc.Blocks.Core", "TKCode.Arc.Markdown"],
+        ["TKCode.Arc.Blocks.Ai"] = ["TKCode.Arc", "TKCode.Arc.Blocks.Core", "TKCode.Arc.Markdown"],
+        ["TKCode.Arc.Blocks.Analytics"] = ["TKCode.Arc", "TKCode.Arc.Blocks.Core"],
+        ["TKCode.Arc.Blocks.Screens"] = ["TKCode.Arc", "TKCode.Arc.Blocks.Core", "TKCode.Arc.Markdown"],
+        ["TKCode.Arc.Blocks.Marketing"] = ["TKCode.Arc", "TKCode.Arc.Audio", "TKCode.Arc.Blocks.Core"],
+        ["TKCode.Arc.Blocks"] = ["TKCode.Arc.Blocks.Ai", "TKCode.Arc.Blocks.Analytics", "TKCode.Arc.Blocks.App", "TKCode.Arc.Blocks.Core", "TKCode.Arc.Blocks.Marketing", "TKCode.Arc.Blocks.Screens"],
         ["TKCode.Arc.Special"] = ["TKCode.Arc"],
+        ["TKCode.Arc.Special.Ai"] = ["TKCode.Arc"],
         ["TKCode.Arc.Dock"] = ["TKCode.Arc"],
         ["TKCode.Arc.Ribbon"] = ["TKCode.Arc"],
         ["TKCode.Arc.QrCode"] = ["TKCode.Arc.Core"],
@@ -51,7 +61,7 @@ public class PackageReferenceTests
         ["TKCode.Arc.Pdf.Browser"] = ["TKCode.Arc.Pdf"],
         // ADR 0051: the engine has no dependency at all; only its controls bring Avalonia and Arc.
         // ADR 0056: the code editor engine is pure .NET.
-        ["TKCode.Arc.Editor"] = [],
+        ["TKCode.Arc.Editor"] = ["TKCode.Arc.Monarch"],
         ["TKCode.Arc.Editor.Controls"] = ["TKCode.Arc", "TKCode.Arc.Editor", "TKCode.Arc.Editor.Lsp"],
         // The language server client is pure .NET on the engine (System.Text.Json is part of the framework).
         ["TKCode.Arc.Editor.Lsp"] = ["TKCode.Arc.Editor"],
@@ -59,8 +69,8 @@ public class PackageReferenceTests
         // The WebGPU backend binds wgpu-native itself (function pointers): no package for it, and no native library inside.
         ["TKCode.Arc.Graphics3D.WebGpu"] = ["TKCode.Arc.Graphics3D"],
         ["TKCode.Arc.Graphics3D.Controls"] = ["TKCode.Arc", "TKCode.Arc.Graphics3D"],
-        // The browser backend needs no Avalonia.Browser API: JavaScript interop and the runtime's OpenGL ES layer.
-        ["TKCode.Arc.Graphics3D.Browser"] = ["TKCode.Arc.Graphics3D.Controls"],
+        // The browser backend needs no Avalonia.Browser API: JavaScript interop, Avalonia.Skia zero-readback GL texture presenter and the runtime's OpenGL ES layer.
+        ["TKCode.Arc.Graphics3D.Browser"] = ["Avalonia.Skia", "TKCode.Arc.Graphics3D.Controls"],
     };
 
     [Fact]

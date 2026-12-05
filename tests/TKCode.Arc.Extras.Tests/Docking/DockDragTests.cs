@@ -342,7 +342,7 @@ public class DockDragTests
     public void Dragging_The_Empty_Part_Of_A_Strip_Moves_The_Whole_Group()
     {
         var layout = Spec();
-        var window = Show(layout, 1400, 700);
+        var window = Show(layout, 1800, 700);
         try
         {
             var tools = Pane(layout, "explorer").Group!;
@@ -373,7 +373,7 @@ public class DockDragTests
     public void A_Group_Cannot_Drop_Onto_Itself()
     {
         var layout = Spec();
-        var window = Show(layout, 1400, 700);
+        var window = Show(layout, 1800, 700);
         try
         {
             var strip = View(layout, "explorer").Strip!;
