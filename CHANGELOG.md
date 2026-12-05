@@ -6,13 +6,13 @@ from 1.0.0 on, breaking API changes come only with a new major version. Earlier 
 NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TKCode.Arc.Foundation` (from 0.3.2),
 `TKCode.Arc.Markdown` and `TKCode.Arc.Highlighting` (from 1.1.1), `TKCode.Arc.Fonts`, `TKCode.Arc.Icons.Lucide`, `TKCode.Arc.Blocks`, `TKCode.Arc.AdvancedCharts`, `TKCode.Arc.Special`,
 `TKCode.Arc.Workflow`, `TKCode.Arc.Dock` (from 0.4.0-preview.2), `TKCode.Arc.Themes.Pixel`, `TKCode.Arc.Themes.Corners`, `TKCode.Arc.Mobile`, `TKCode.Arc.Terminal`, `TKCode.Arc.Audio`,
-`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8), `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` (unreleased).
+`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8), `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` (from 1.3.3-preview.11).
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.3-preview.11 - 2026-12-06
 
-Modular package splits, source-generated trim-safe on-demand registration (ADR 0059), and C# 15 / .NET 11 size and performance optimizations.
+A feature preview introducing modular package splits (10 new focused packages), source-generated trim-safe on-demand & auto-registration (`<ArcAutoRegister>true</ArcAutoRegister>` / `UseArcAuto()`), C# 15 / .NET 11 size and performance optimizations, and zero-readback browser Skia GL presentation in Graphics3D. Install it with `--version 1.3.3-preview.11` (or `--prerelease`).
 
 ### Added
 
@@ -34,6 +34,7 @@ Modular package splits, source-generated trim-safe on-demand registration (ADR 0
 - **Compact token descriptor emission (`TKCode.Arc.Foundation` & `TKCode.Arc.Foundation.Generators`)**: `TokenEmitter` now builds descriptors through `ArcTokenDescriptor.Create(...)` and shared `Parse*` helpers instead of emitting one `*TokenDescriptor` subclass per control token (~450 generated classes eliminated, saving ~195 KB across `net8.0`/`net10.0`/`net11.0`).
 - **Native Zstandard in `TKCode.Arc.Graphics3D` (`net11.0`)**: KTX2 supercompression decoding uses `System.IO.Compression.ZstandardDecoder` on `.NET 11+` and excludes the pure-C# fallback decoder from `net11.0` builds (saving ~21 KB and improving decode throughput).
 - **C# 15 language adoption**: marked closed AST hierarchies (`BlockNode`, `ContainerNode` in `StreamMark`; `ShaderNode` in `Graphics3D`) as `closed class` for exhaustive pattern matching, and adopted collection expression capacity arguments (`[with(capacity: ...), ...]`) in `MonarchCodeHighlighter`.
+- **`TKCode.Arc.Graphics3D.Browser`**: added zero-readback `BrowserSkiaGlPresenter` and touched GL sampler tracking for faster WebAssembly 3D rendering.
 
 ### Changed / Migration
 
