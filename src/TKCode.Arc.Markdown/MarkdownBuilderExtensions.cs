@@ -6,7 +6,7 @@ public static class ArcMarkdownBuilderExtensions
 {
     /// <summary>
     /// Enables the Markdown controls (<see cref="Markdown"/>, <see cref="ChatThread"/> and <see cref="ChatComposer"/>).
-    /// Depends on <see cref="ArcBuilderExtensions.UseArcControls"/>. Fenced code is highlighted only when
+    /// Depends on <see cref="ArcBuilderExtensions.UseArcControls(ArcBuilder)"/>. Fenced code is highlighted only when
     /// <c>UseArcHighlighting()</c> (TKCode.Arc.Highlighting) is enabled as well.
     /// </summary>
     public static ArcBuilder UseArcMarkdown(this ArcBuilder builder)

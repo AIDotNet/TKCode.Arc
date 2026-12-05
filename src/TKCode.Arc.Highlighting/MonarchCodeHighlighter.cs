@@ -281,7 +281,7 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
 
         public Engine()
         {
-            Services = new LanguageServices();
+            Services = new MonarchServices();
             foreach (var language in MonarchLanguages.All)
             {
                 language.RegisterPermanent(Services, MaxLineLength);
@@ -293,7 +293,7 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
             {
                 colors[role] = role.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
             }
-            var rules = new List<TokenThemeRule>(s_roleRules.Length + 1) { new("") { Foreground = colors[0], Background = "ffffff" } };
+            List<TokenThemeRule> rules = [with(capacity: s_roleRules.Length + 1), new("") { Foreground = colors[0], Background = "ffffff" }];
             foreach (var (token, role) in s_roleRules)
             {
                 rules.Add(new TokenThemeRule(token) { Foreground = colors[(int)role] });
@@ -311,7 +311,7 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
 
         private readonly LanguageId[] _cssLanguages;
 
-        public LanguageServices Services { get; }
+        public MonarchServices Services { get; }
 
         /// <summary>Whether a token's language is a style sheet language (CSS embedded in HTML included).</summary>
         public bool IsStyleSheet(LanguageId language) => Array.IndexOf(_cssLanguages, language) >= 0;

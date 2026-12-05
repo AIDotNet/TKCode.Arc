@@ -87,7 +87,7 @@ public sealed class ColorPickerSwatchesChangedEventArgs : RoutedEventArgs
 [TemplatePart(TriggerHexPart, typeof(TextBlock))]
 [TemplatePart(PopupPart, typeof(ArcPopup))]
 [PseudoClasses(OpenPseudoClass)]
-public class ColorPicker : TemplatedControl, IPickerAutomation
+public class ColorPicker : TemplatedControl, IPickerAutomation, IFormErrorSource
 {
     public const string TriggerPart = "PART_Trigger";
     /// <summary>The trigger's color chip; the popup header's chip folds onto it.</summary>

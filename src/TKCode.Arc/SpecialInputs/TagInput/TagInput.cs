@@ -56,7 +56,7 @@ public sealed class TagInputValueChangedEventArgs : RoutedEventArgs
 [TemplatePart(PanelPart, typeof(TagInputPanel))]
 [TemplatePart(AnnouncerPart, typeof(TextBlock))]
 [PseudoClasses(InvalidPseudoClass)]
-public class TagInput : TemplatedControl
+public class TagInput : TemplatedControl, IFormErrorSource
 {
     public const string FieldPart = "PART_Field";
     public const string FramePart = "PART_Frame";
@@ -336,6 +336,7 @@ public class TagInput : TemplatedControl
         else if (change.Property == ErrorMessageProperty)
         {
             UpdateEffectiveError();
+            FormFieldHost.NotifyErrorChanged(this);
         }
         else if (change.Property == FormFieldHost.StateProperty)
         {

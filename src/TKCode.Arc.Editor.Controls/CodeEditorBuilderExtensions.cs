@@ -6,7 +6,7 @@ namespace TKCode.Arc;
 public static class ArcCodeEditorBuilderExtensions
 {
     /// <summary>
-    /// Enables the Arc code editor controls (<see cref="CodeEditor"/>). Depends on <see cref="ArcBuilderExtensions.UseArcControls"/>.
+    /// Enables the Arc code editor controls (<see cref="CodeEditor"/>). Depends on <see cref="ArcBuilderExtensions.UseArcControls(ArcBuilder)"/>.
     /// The engine itself (<c>TKCode.Arc.Editor</c>) needs no registration.
     /// </summary>
     public static ArcBuilder UseArcCodeEditor(this ArcBuilder builder)

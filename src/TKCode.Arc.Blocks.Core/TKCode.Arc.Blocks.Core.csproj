@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(ArcTargetFrameworks)</TargetFrameworks>
+        <AssemblyName>TKCode.Arc.Blocks.Core</AssemblyName>
+        <RootNamespace>TKCode.Arc</RootNamespace>
+        <PackageId>TKCode.Arc.Blocks.Core</PackageId>
+        <Description>Shared primitives, catalog metadata and internal building blocks used by the TKCode.Arc.Blocks.* domain packages.</Description>
+        <!-- TKCode.Arc and Core contain generated types with identical names. -->
+        <NoWarn>$(NoWarn);CS0436</NoWarn>
+        <ArcFoundationGenerator>true</ArcFoundationGenerator>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../TKCode.Arc/TKCode.Arc.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.App" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Ai" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Analytics" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Screens" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Marketing" />
+        <InternalsVisibleTo Include="TKCode.Arc.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Special.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Extras.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Integration.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Gallery.Tests" />
+    </ItemGroup>
+</Project>

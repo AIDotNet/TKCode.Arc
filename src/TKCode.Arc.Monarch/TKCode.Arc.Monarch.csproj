@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>$(ArcTargetFrameworks)</TargetFrameworks>
+        <AssemblyName>TKCode.Arc.Monarch</AssemblyName>
+        <RootNamespace>TKCode.Arc.Editor</RootNamespace>
+        <PackageId>TKCode.Arc.Monarch</PackageId>
+        <Description>Pure .NET Monarch syntax tokenizer and built-in language definitions extracted from TKCode.Arc.Editor so syntax highlighting packages can tokenize code without pulling in the full code editor engine.</Description>
+        <PackageTags>monarch;tokenizer;syntax-highlighting;languages;monaco</PackageTags>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="TKCode.Arc.Editor" />
+        <InternalsVisibleTo Include="TKCode.Arc.Editor.Controls" />
+        <InternalsVisibleTo Include="TKCode.Arc.Editor.Lsp" />
+        <InternalsVisibleTo Include="TKCode.Arc.Editor.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Editor.Lsp.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Editor.Benchmarks" />
+        <InternalsVisibleTo Include="TKCode.Arc.Highlighting" />
+        <InternalsVisibleTo Include="TKCode.Arc.Highlighting.Benchmarks" />
+        <InternalsVisibleTo Include="TKCode.Arc.Extras.Tests" />
+        <InternalsVisibleTo Include="TKCode.Arc.Tests" />
+    </ItemGroup>
+</Project>

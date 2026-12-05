@@ -7,7 +7,7 @@ public static class ArcPdfBuilderExtensions
 {
     /// <summary>
     /// Enables <see cref="PdfViewer"/> and its built-in text in en-US, zh-CN and zh-TW. Depends on
-    /// <see cref="ArcBuilderExtensions.UseArcControls"/>. The renderer is chosen separately (<see cref="ArcPdf.Backend"/>;
+    /// <see cref="ArcBuilderExtensions.UseArcControls(ArcBuilder)"/>. The renderer is chosen separately (<see cref="ArcPdf.Backend"/>;
     /// <c>ArcPdfNative.Use()</c> on desktop, <c>ArcPdfBrowser.UseAsync()</c> in a browser).
     /// </summary>
     public static ArcBuilder UseArcPdf(this ArcBuilder builder)

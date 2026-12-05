@@ -58,7 +58,7 @@ public sealed class TimePickerSelectedTimeChangedEventArgs : RoutedEventArgs
 [TemplatePart(PopupPart, typeof(ArcPopup))]
 [TemplatePart(ValuePart, typeof(Control))]
 [PseudoClasses(OpenPseudoClass, PressedPseudoClass)]
-public partial class TimePicker : TemplatedControl, IPickerAutomation
+public partial class TimePicker : TemplatedControl, IPickerAutomation, IFormErrorSource
 {
     public const string FramePart = "PART_Frame";
     public const string PopupPart = "PART_Popup";

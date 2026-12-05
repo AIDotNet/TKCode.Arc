@@ -8,7 +8,7 @@ namespace StreamMark.Core.Parsing;
 internal readonly record struct BlockLineSlice(int Start, int Length, int LineIndex);
 
 /// <summary>内部可变块节点基类：闭合后缓存不可变 <see cref="MarkdownBlock"/>，实现容器内增量复用。</summary>
-internal abstract class BlockNode
+internal closed class BlockNode
 {
     public ContainerNode? Parent;
     public int StartOffset;
@@ -33,7 +33,7 @@ internal abstract class BlockNode
     }
 }
 
-internal abstract class ContainerNode : BlockNode
+internal closed class ContainerNode : BlockNode
 {
     public readonly List<BlockNode> Children = [];
     public bool LastChildEndedWithBlankLine;

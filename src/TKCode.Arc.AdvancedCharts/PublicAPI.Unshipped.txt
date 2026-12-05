@@ -1,1 +1,11 @@
 #nullable enable
+TKCode.Arc.ArcAdvancedChartsBuilder
+TKCode.Arc.ArcAdvancedChartsBuilder.UseAll() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseFunnelChart() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseRaceBarChart() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseRadarChart() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseRealtimeStream() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseSankeyFlow() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseSunburst() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+TKCode.Arc.ArcAdvancedChartsBuilder.UseWindRoseChart() -> TKCode.Arc.ArcAdvancedChartsBuilder!
+static TKCode.Arc.ArcAdvancedChartsBuilderExtensions.UseArcAdvancedCharts(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcAdvancedChartsBuilder!>! configure) -> TKCode.Arc.ArcBuilder!

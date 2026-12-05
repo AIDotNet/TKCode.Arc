@@ -19,4 +19,16 @@
         <AdditionalFiles Remove="@(_ArcFoundationLanguageFile)" />
         <AdditionalFiles Include="@(_ArcFoundationLanguageFile)" />
     </ItemGroup>
+    <!-- Consumer-side auto-registration: set <ArcAutoRegister>true</ArcAutoRegister> to scan XAML and C# for used
+         Arc controls and generate builder.UseArcAuto() with minimal trim-safe registrations. Dynamically created
+         controls can be declared via <ItemGroup><ArcComponent Include="DataGrid;RichTextEditor" /></ItemGroup>. -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="ArcAutoRegister" />
+        <CompilerVisibleProperty Include="_ArcComponentsDeclared" />
+    </ItemGroup>
+    <Target Name="_ArcComponentsCollect" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun">
+        <PropertyGroup>
+            <_ArcComponentsDeclared>@(ArcComponent, ',')</_ArcComponentsDeclared>
+        </PropertyGroup>
+    </Target>
 </Project>

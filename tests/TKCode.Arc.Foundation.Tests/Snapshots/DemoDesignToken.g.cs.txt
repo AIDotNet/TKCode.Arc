@@ -20,11 +20,46 @@ namespace Demo.Controls.DesignTokens
 
         internal static readonly object[] KeyTable = new object[] { DemoDesignTokenKind.Accent, DemoDesignTokenKind.Preset };
 
+        private static readonly global::TKCode.Arc.ArcTokenDescriptor s_descriptor = global::TKCode.Arc.ArcTokenDescriptor.Create(Identity, true, new string[] { "Accent", "Preset" }, KeyTable, CreateToken, Write, TrySetToken);
+
         /// <summary>The resource key of <paramref name="kind"/>: the boxed kind (equal to any other boxing of it), cached.</summary>
         public static object Key(DemoDesignTokenKind kind) => KeyTable[(int)kind];
 
         /// <summary>The generated descriptor (writer and override parser).</summary>
-        public static global::TKCode.Arc.ArcTokenDescriptor Descriptor => DemoDesignTokenDescriptor.Instance;
+        public static global::TKCode.Arc.ArcTokenDescriptor Descriptor => s_descriptor;
+
+        private static global::TKCode.Arc.AbstractControlDesignToken CreateToken() => new global::Demo.Controls.DemoDesignToken();
+
+        private static void Write(global::TKCode.Arc.AbstractControlDesignToken token, object?[] values)
+        {
+            var t = (global::Demo.Controls.DemoDesignToken)token;
+            values[0] = global::TKCode.Arc.ArcTokenValueParser.Brush(t.Accent);
+            values[1] = t.Preset;
+        }
+
+        private static bool TrySetToken(global::TKCode.Arc.ArcTokenDescriptor d, global::TKCode.Arc.AbstractControlDesignToken token, string name, string value, out string? error)
+        {
+            var t = (global::Demo.Controls.DemoDesignToken)token;
+            switch (name)
+            {
+                case "Accent":
+                {
+                    if (!d.ParseColor(name, value, out var parsed, out error))
+                    {
+                        return false;
+                    }
+                    t.Accent = parsed;
+                    return true;
+                }
+                case "Preset":
+                {
+                    t.Preset = value;
+                    error = null;
+                    return true;
+                }
+            }
+            return d.FailUnknown(name, out error);
+        }
     }
 
     /// <summary>Dynamic resource reference to a <c>DemoDesign</c> token, written <c>{arc:DemoDesignTokenResource Name}</c>.</summary>
@@ -47,51 +82,5 @@ namespace Demo.Controls.DesignTokens
         /// <summary>Returns a dynamic resource binding to the token's key (local priority, see <c>ArcResourceReference</c>).</summary>
         public object ProvideValue(global::System.IServiceProvider serviceProvider)
             => global::TKCode.Arc.ArcResourceReference.Create(DemoDesignTokens.Key(Kind), serviceProvider);
-    }
-
-    internal sealed class DemoDesignTokenDescriptor : global::TKCode.Arc.ArcTokenDescriptor
-    {
-        public static readonly DemoDesignTokenDescriptor Instance = new DemoDesignTokenDescriptor();
-
-        private DemoDesignTokenDescriptor()
-            : base(DemoDesignTokens.Identity, true, new string[] { "Accent", "Preset" }, DemoDesignTokens.KeyTable)
-        {
-        }
-
-        public override global::TKCode.Arc.AbstractControlDesignToken CreateToken() => new global::Demo.Controls.DemoDesignToken();
-
-        public override void Write(global::TKCode.Arc.AbstractControlDesignToken token, object?[] values)
-        {
-            var t = (global::Demo.Controls.DemoDesignToken)token;
-            values[0] = global::TKCode.Arc.ArcTokenValueParser.Brush(t.Accent);
-            values[1] = t.Preset;
-        }
-
-        public override bool TrySetToken(global::TKCode.Arc.AbstractControlDesignToken token, string name, string value, out string? error)
-        {
-            var t = (global::Demo.Controls.DemoDesignToken)token;
-            switch (name)
-            {
-                case "Accent":
-                {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseColor(value, out global::Avalonia.Media.Color parsed))
-                    {
-                        t.Accent = parsed;
-                        error = null;
-                        return true;
-                    }
-                    error = InvalidValue(name, "color (#RRGGBB, #AARRGGBB or a name)", value);
-                    return false;
-                }
-                case "Preset":
-                {
-                    t.Preset = value;
-                    error = null;
-                    return true;
-                }
-            }
-            error = UnknownToken(name);
-            return false;
-        }
     }
 }

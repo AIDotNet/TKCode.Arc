@@ -1,22 +1,189 @@
 #nullable enable
-const TKCode.Arc.DesignTokens.SegmentedItemTokens.Identity = "SegmentedControlItem" -> string!
-const TKCode.Arc.TitleBar.RectangleButtonsPseudoClass = ":rectangle-buttons" -> string!
-const TKCode.Arc.WindowCaptionButtons.RectanglePseudoClass = ":rectangle" -> string!
-static readonly TKCode.Arc.ArcWindow.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
-static readonly TKCode.Arc.SegmentedControl.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
-static readonly TKCode.Arc.SegmentedControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
-static readonly TKCode.Arc.SegmentedItem.AccessoryProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.TitleBar.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
-static readonly TKCode.Arc.ToggleGroup.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
-static readonly TKCode.Arc.ToggleGroup.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
-static readonly TKCode.Arc.WindowCaptionButtons.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
-static TKCode.Arc.DesignTokens.SegmentedItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.DesignTokens.SegmentedItemTokens.Key(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> object!
+TKCode.Arc.ArcControlsBuilder
+TKCode.Arc.ArcControlsBuilder.UseAccordion() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseActionButton() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseActionSwap() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseActivity() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseActivityHeatmap() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAlert() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAll() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAnimatedCounter() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAnnouncementBar() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseArcWindow() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAvatar() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAvatarGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAvatarUpload() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseAvatars() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBackToTop() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBadge() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBarChart() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBillingToggle() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBottomSheet() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBreadcrumb() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseBrushChart() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseButton() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseButtonGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseButtons() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCalendar() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCard() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCardStack() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCards() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCarousel() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCascader() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCharts() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCheckbox() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseChipGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCodeBlock() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseColorPicker() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCombobox() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCommentThread() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseConfirmMorph() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseContent() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseContextMenu() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCookieConsent() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCopyButton() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCountdown() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseCyclicPanel() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDataFlow() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDatePicker() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDateRangePicker() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDialog() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDonutChart() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDrawer() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseDropdownMenu() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseEditors() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseElasticSlider() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseEmptyState() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseEnumSelector() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseExpand() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseExpandableCard() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseExpandableText() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseExpandingButtonGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseExpandingSearch() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseFileDropzone() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseFilterToolbar() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseFloatingButtonGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseFluidTabControl() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseForm() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseFormItem() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseForms() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseGauge() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseGestures() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseHoldToConfirm() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseHoverCard() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseIconMorph() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseIllustrations() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseImageCompare() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseInViewTitle() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseInlineEdit() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseJsonViewer() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseLayout() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseLineChart() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMedia() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMentionInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMenus() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMessages() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMetricCard() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMetricTicker() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMoneyInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMorphSelect() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMultiRegionFailover() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseMultiSelect() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseNavigation() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseNumberField() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseNumberFilterBox() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseOnScreenKeyboard() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseOnboardingChecklist() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseOverlays() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePageViewer() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePagination() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePasswordField() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePasswordStrength() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePaymentFlow() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePhoneInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePickers() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePopover() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePresenceStack() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseProgress() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseProgressRing() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UsePropertyGrid() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRadialMenu() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRadioCards() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRadioGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRangeHistogramSlider() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRating() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseReactions() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseReorderableList() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseResizablePanels() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRidgeline() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseRulerSlider() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseScrollArea() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseScrubInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSearchField() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSegmentedControl() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSelect() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSelectItem() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSelects() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseShortcutRecorder() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSignaturePad() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSkeleton() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSlider() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSliders() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSlopeChart() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSlotText() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSparkline() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSpecialInputs() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSplitBar() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSplitButton() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseStepper() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseStreamgraph() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSwipeActions() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSwitch() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTable() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTables() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTabs() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTagInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextEffects() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextFields() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextFilterBox() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextMorph() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextReveal() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextShimmer() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTextarea() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseThemeSwitcher() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTilePanel() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTimePicker() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTimeline() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseToast() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseToastStack() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseToggleGroup() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseToggles() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTokenTextEditor() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTooltip() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTransferBox() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTreeSelect() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTreeTable() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTreeView() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseTreemap() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseUsageMeter() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseUserMenu() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseVectorSearch() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseWaffleChart() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseWaterfallPanel() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcWindow.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.ArcWindow.CaptionButtonVariant.set -> void
 TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.CaptionButtonVariant.Rectangle = 1 -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.CaptionButtonVariant.Round = 0 -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.Combobox.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.Combobox.Variant.set -> void
+TKCode.Arc.Countdown.AreUnitLabelsVisible.get -> bool
+TKCode.Arc.Countdown.AreUnitLabelsVisible.set -> void
+TKCode.Arc.Countdown.UnitLabelFormatter.get -> System.Func<TKCode.Arc.CountdownUnits, string?>?
+TKCode.Arc.Countdown.UnitLabelFormatter.set -> void
+TKCode.Arc.DesignTokens.ComboboxTokenKind.GhostTriggerPadding = 16 -> TKCode.Arc.DesignTokens.ComboboxTokenKind
+TKCode.Arc.DesignTokens.MultiSelectTokenKind.GhostTriggerPadding = 22 -> TKCode.Arc.DesignTokens.MultiSelectTokenKind
 TKCode.Arc.DesignTokens.SegmentedItemTokenKind
 TKCode.Arc.DesignTokens.SegmentedItemTokenKind.SegmentMinHeight = 0 -> TKCode.Arc.DesignTokens.SegmentedItemTokenKind
 TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension
@@ -26,9 +193,16 @@ TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.ProvideValue(System.
 TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.SegmentedItemTokenResourceExtension() -> void
 TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.SegmentedItemTokenResourceExtension(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> void
 TKCode.Arc.DesignTokens.SegmentedItemTokens
+TKCode.Arc.DesignTokens.SelectTokenKind.GhostTriggerPadding = 14 -> TKCode.Arc.DesignTokens.SelectTokenKind
 TKCode.Arc.DesignTokens.TitleBarTokenKind.RectangleButtonsPadding = 14 -> TKCode.Arc.DesignTokens.TitleBarTokenKind
 TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind.RectangleButtonWidth = 5 -> TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind
 TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind.RectangleCloseHoverForeground = 6 -> TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind
+TKCode.Arc.DropdownMenu.Size.get -> TKCode.Arc.ControlSize
+TKCode.Arc.DropdownMenu.Size.set -> void
+TKCode.Arc.DropdownMenu.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.DropdownMenu.Variant.set -> void
+TKCode.Arc.MultiSelect.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.MultiSelect.Variant.set -> void
 TKCode.Arc.SegmentedControl.SelectedItemBackground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.SegmentedControl.SelectedItemBackground.set -> void
 TKCode.Arc.SegmentedControl.SelectedItemForeground.get -> Avalonia.Media.IBrush?
@@ -37,6 +211,8 @@ TKCode.Arc.SegmentedItem
 TKCode.Arc.SegmentedItem.Accessory.get -> object?
 TKCode.Arc.SegmentedItem.Accessory.set -> void
 TKCode.Arc.SegmentedItem.SegmentedItem() -> void
+TKCode.Arc.Select.Variant.get -> TKCode.Arc.FieldVariant
+TKCode.Arc.Select.Variant.set -> void
 TKCode.Arc.TitleBar.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.TitleBar.CaptionButtonVariant.set -> void
 TKCode.Arc.ToggleGroup.SelectedItemBackground.get -> Avalonia.Media.IBrush?
@@ -47,32 +223,29 @@ TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.get -> TKCode.Arc.CaptionBu
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.set -> void
 const TKCode.Arc.Combobox.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.Combobox.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.DesignTokens.SegmentedItemTokens.Identity = "SegmentedControlItem" -> string!
 const TKCode.Arc.DropdownMenu.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.MultiSelect.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.MultiSelect.RaisedPseudoClass = ":raised" -> string!
 const TKCode.Arc.Select.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.Select.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.TitleBar.RectangleButtonsPseudoClass = ":rectangle-buttons" -> string!
+const TKCode.Arc.WindowCaptionButtons.RectanglePseudoClass = ":rectangle" -> string!
+static TKCode.Arc.ArcBuilderExtensions.UseArcControls(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcControlsBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.DesignTokens.SegmentedItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.SegmentedItemTokens.Key(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> object!
+static readonly TKCode.Arc.ArcWindow.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
 static readonly TKCode.Arc.Combobox.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.Countdown.AreUnitLabelsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Countdown.UnitLabelFormatterProperty -> Avalonia.StyledProperty<System.Func<TKCode.Arc.CountdownUnits, string?>?>!
 static readonly TKCode.Arc.DropdownMenu.SizeProperty -> Avalonia.StyledProperty<TKCode.Arc.ControlSize>!
 static readonly TKCode.Arc.DropdownMenu.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
 static readonly TKCode.Arc.MultiSelect.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.SegmentedControl.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.SegmentedControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.SegmentedItem.AccessoryProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Select.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
-TKCode.Arc.Combobox.Variant.get -> TKCode.Arc.FieldVariant
-TKCode.Arc.Combobox.Variant.set -> void
-TKCode.Arc.DesignTokens.ComboboxTokenKind.GhostTriggerPadding = 16 -> TKCode.Arc.DesignTokens.ComboboxTokenKind
-TKCode.Arc.DesignTokens.MultiSelectTokenKind.GhostTriggerPadding = 22 -> TKCode.Arc.DesignTokens.MultiSelectTokenKind
-TKCode.Arc.DesignTokens.SelectTokenKind.GhostTriggerPadding = 14 -> TKCode.Arc.DesignTokens.SelectTokenKind
-TKCode.Arc.DropdownMenu.Size.get -> TKCode.Arc.ControlSize
-TKCode.Arc.DropdownMenu.Size.set -> void
-TKCode.Arc.DropdownMenu.Variant.get -> TKCode.Arc.FieldVariant
-TKCode.Arc.DropdownMenu.Variant.set -> void
-TKCode.Arc.MultiSelect.Variant.get -> TKCode.Arc.FieldVariant
-TKCode.Arc.MultiSelect.Variant.set -> void
-TKCode.Arc.Select.Variant.get -> TKCode.Arc.FieldVariant
-TKCode.Arc.Select.Variant.set -> void
-static readonly TKCode.Arc.Countdown.AreUnitLabelsVisibleProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Countdown.UnitLabelFormatterProperty -> Avalonia.StyledProperty<System.Func<TKCode.Arc.CountdownUnits, string?>?>!
-TKCode.Arc.Countdown.AreUnitLabelsVisible.get -> bool
-TKCode.Arc.Countdown.AreUnitLabelsVisible.set -> void
-TKCode.Arc.Countdown.UnitLabelFormatter.get -> System.Func<TKCode.Arc.CountdownUnits, string?>?
-TKCode.Arc.Countdown.UnitLabelFormatter.set -> void
+static readonly TKCode.Arc.TitleBar.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.ToggleGroup.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.ToggleGroup.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.WindowCaptionButtons.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!

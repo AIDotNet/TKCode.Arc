@@ -36,7 +36,7 @@ switch (mode)
     case "tokens":
         {
             // Raw Monarch token types of one line (debugging the role table).
-            var services = new TKCode.Arc.Editor.Languages.LanguageServices();
+            var services = new TKCode.Arc.Editor.Languages.MonarchServices();
             foreach (var language in TKCode.Arc.Editor.Languages.BuiltIn.BuiltInLanguages.All)
             {
                 language.RegisterPermanent(services);

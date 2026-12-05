@@ -18,7 +18,7 @@ if (!definitionsDir || !repoRoot) {
 	process.exit(2);
 }
 
-const outDir = path.join(repoRoot, 'src/TKCode.Arc.Editor/Languages/BuiltIn');
+const outDir = path.join(repoRoot, 'src/TKCode.Arc.Monarch/Languages/BuiltIn');
 const testDir = path.join(repoRoot, 'tests/TKCode.Arc.Editor.Tests/Languages/BuiltIn/TestData');
 
 const contribution = await import('./shims/contribution.mjs');

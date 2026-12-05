@@ -11,6 +11,9 @@
         <PackageTags>editor;code;text;monaco;piece-tree;syntax</PackageTags>
     </PropertyGroup>
     <ItemGroup>
+        <ProjectReference Include="../TKCode.Arc.Monarch/TKCode.Arc.Monarch.csproj" />
+    </ItemGroup>
+    <ItemGroup>
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Tests" />
         <InternalsVisibleTo Include="TKCode.Arc.Editor.Controls" />
         <InternalsVisibleTo Include="TKCode.Arc.Extras.Tests" />

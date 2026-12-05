@@ -10,7 +10,7 @@ public static class ArcHighlightingBuilderExtensions
     /// TKCode.Arc.Markdown are tokenized by the code editor's Monarch tokenizers (TKCode.Arc.Editor, the ones
     /// <c>CodeEditor</c> uses, pure .NET) and painted in Arc's role palette. Besides Monaco's languages it knows JSX and
     /// TSX, JSON, TOML, Makefile, LaTeX, BibTeX, Groovy, HLSL, ShaderLab, x86 assembly, AsciiDoc, Typst, ignore files and
-    /// logs. Without it code shows as plain text. Depends on <see cref="ArcBuilderExtensions.UseArcControls"/>.
+    /// logs. Without it code shows as plain text. Depends on <see cref="ArcBuilderExtensions.UseArcControls(ArcBuilder)"/>.
     /// </summary>
     public static ArcBuilder UseArcHighlighting(this ArcBuilder builder)
         => builder.UsePackage(PackageId, static package =>

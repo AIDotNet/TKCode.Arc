@@ -20,6 +20,7 @@ namespace TKCode.Arc.Foundation.Generators
         private const string AttributeName = "TKCode.Arc.ControlDesignTokenAttribute";
         private const string FoundationMarker = "TKCode.Arc.ArcTokenDescriptor";
         private const string CatalogAttributeName = "TKCode.Arc.Localization.LanguageCatalogAttribute";
+        private const string RegistryAttributeName = "TKCode.Arc.ArcComponentRegistryAttribute";
 
         /// <inheritdoc />
         public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -30,11 +31,23 @@ namespace TKCode.Arc.Foundation.Generators
                     static (ctx, _) => TokenModel.Create((INamedTypeSymbol)ctx.TargetSymbol, ctx.Attributes[0]))
                 .Collect();
 
+            var registries = context.SyntaxProvider.ForAttributeWithMetadataName(
+                    RegistryAttributeName,
+                    static (node, _) => node is ClassDeclarationSyntax,
+                    static (ctx, _) => RegistryTarget.Create((INamedTypeSymbol)ctx.TargetSymbol, ctx.Attributes[0]))
+                .Where(static t => t is not null)
+                .Select(static (t, _) => t!)
+                .Collect();
+
             var projectDirectory = context.AnalyzerConfigOptionsProvider.Select(static (options, _) =>
             {
                 options.GlobalOptions.TryGetValue("build_property.projectdir", out var directory);
                 options.GlobalOptions.TryGetValue("build_property.rootnamespace", out var rootNamespace);
-                return (Directory: directory, RootNamespace: rootNamespace);
+                options.GlobalOptions.TryGetValue("build_property.arcautoregister", out var autoRegister);
+                options.GlobalOptions.TryGetValue("build_property._arccomponentsdeclared", out var declaredComponents);
+                return (Directory: directory, RootNamespace: rootNamespace,
+                    AutoRegister: string.Equals(autoRegister, "true", StringComparison.OrdinalIgnoreCase),
+                    DeclaredComponents: declaredComponents);
             });
 
             var themes = context.AdditionalTextsProvider
@@ -42,6 +55,11 @@ namespace TKCode.Arc.Foundation.Generators
                 .Combine(projectDirectory)
                 .Select(static (pair, cancellation) => ThemeFile.Parse(pair.Left.Path,
                     ThemeFile.MakeRelative(pair.Left.Path, pair.Right.Directory), pair.Left.GetText(cancellation)))
+                .Collect();
+
+            var consumerXamls = context.AdditionalTextsProvider
+                .Where(static file => ConsumerXamlFile.IsXamlFile(file.Path))
+                .Select(static (file, cancellation) => ConsumerXamlFile.Parse(file.Path, file.GetText(cancellation)))
                 .Collect();
 
             // Language catalogs: [LanguageCatalog] enums and Localization/*.xlf or *.json (LocalizationEmitter).
@@ -58,17 +76,20 @@ namespace TKCode.Arc.Foundation.Generators
                 .Collect();
             var languages = catalogs.Combine(languageFiles);
 
-            var input = tokens.Combine(themes).Combine(projectDirectory).Combine(languages).Combine(context.CompilationProvider);
+            var input = tokens.Combine(themes).Combine(projectDirectory).Combine(languages).Combine(registries.Combine(consumerXamls)).Combine(context.CompilationProvider);
             context.RegisterSourceOutput(input, static (spc, source) =>
             {
-                var ((((tokenModels, themeFiles), project), (catalogModels, langFiles)), compilation) = source;
-                Execute(spc, tokenModels, themeFiles, catalogModels, langFiles, project.RootNamespace, compilation);
+                var (((((tokenModels, themeFiles), project), (catalogModels, langFiles)), (registryTargets, xamlFiles)), compilation) = source;
+                Execute(spc, tokenModels, themeFiles, catalogModels, langFiles, registryTargets, xamlFiles,
+                    project.Directory, project.RootNamespace, project.AutoRegister, project.DeclaredComponents, compilation);
             });
         }
 
         private static void Execute(SourceProductionContext context, ImmutableArray<TokenModel> tokenModels,
                                     ImmutableArray<ThemeFile> themeFiles, ImmutableArray<CatalogModel> catalogModels,
-                                    ImmutableArray<LanguageFile> languageFiles, string? rootNamespace, Compilation compilation)
+                                    ImmutableArray<LanguageFile> languageFiles, ImmutableArray<RegistryTarget> registryTargets,
+                                    ImmutableArray<ConsumerXamlFile> consumerXamls, string? projectDirectory,
+                                    string? rootNamespace, bool autoRegister, string? declaredComponents, Compilation compilation)
         {
             if (compilation.GetTypeByMetadataName(FoundationMarker) is null)
             {
@@ -182,17 +203,39 @@ namespace TKCode.Arc.Foundation.Generators
             // Language catalogs.
             var catalogs = LocalizationEmitter.Execute(context, catalogModels, languageFiles);
 
-            if (validTokens.Count == 0 && assets.Count == 0 && catalogs.Count == 0)
+            if (validTokens.Count > 0 || assets.Count > 0 || catalogs.Count > 0)
             {
-                return;
+                if (assets.Count > 0)
+                {
+                    context.AddSource("ArcGeneratedThemeAssets.g.cs",
+                        SourceText.From(ThemeEmitter.EmitThemeAssets(compilation.AssemblyName ?? "Assembly", assets), Encoding.UTF8));
+                }
+                context.AddSource("ArcGeneratedAssets.g.cs",
+                    SourceText.From(ThemeEmitter.EmitAssets(compilation.AssemblyName ?? "Assembly", validTokens, assets, catalogs), Encoding.UTF8));
+
+                // Library-side selective registration builder(s).
+                foreach (var target in registryTargets)
+                {
+                    var source = RegistrationEmitter.EmitPackageRegistry(
+                        target, compilation.AssemblyName ?? "Assembly", projectDirectory,
+                        validTokens, assets, catalogModels, catalogs, xmlns, compilation);
+                    if (source is not null)
+                    {
+                        context.AddSource(SafeFileName(target.ClassName) + ".Registry.g.cs", SourceText.From(source, Encoding.UTF8));
+                    }
+                }
             }
-            if (assets.Count > 0)
+
+            // Consumer-side automatic trim-safe registration (<ArcAutoRegister>true</ArcAutoRegister>).
+            if (autoRegister)
             {
-                context.AddSource("ArcGeneratedThemeAssets.g.cs",
-                    SourceText.From(ThemeEmitter.EmitThemeAssets(compilation.AssemblyName ?? "Assembly", assets), Encoding.UTF8));
+                var autoSource = RegistrationEmitter.EmitConsumerAutoRegistration(
+                    compilation, consumerXamls, declaredComponents, xmlns);
+                if (autoSource is not null)
+                {
+                    context.AddSource("ArcAutoRegistration.g.cs", SourceText.From(autoSource, Encoding.UTF8));
+                }
             }
-            context.AddSource("ArcGeneratedAssets.g.cs",
-                SourceText.From(ThemeEmitter.EmitAssets(compilation.AssemblyName ?? "Assembly", validTokens, assets, catalogs), Encoding.UTF8));
         }
 
         private static string SafeFileName(string name)

@@ -30,7 +30,7 @@ namespace TKCode.Arc;
 [TemplatePart(ValuePart, typeof(Control))]
 [TemplatePart(PopupPart, typeof(ArcPopup))]
 [PseudoClasses(OpenPseudoClass, EmptyPseudoClass)]
-public class DateRangePicker : TemplatedControl, IPickerAutomation
+public class DateRangePicker : TemplatedControl, IPickerAutomation, IFormErrorSource
 {
     public const string TriggerPart = "PART_Trigger";
     public const string ValuePart = "PART_Value";

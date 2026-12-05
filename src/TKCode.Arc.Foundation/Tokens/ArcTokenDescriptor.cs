@@ -1,6 +1,13 @@
 using System.ComponentModel;
+using Avalonia;
+using Avalonia.Animation.Easings;
+using Avalonia.Media;
 
 namespace TKCode.Arc;
+
+/// <summary>Delegate used by source-generated token descriptors to apply a string override without reflection.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public delegate bool ArcTokenSetter(ArcTokenDescriptor descriptor, AbstractControlDesignToken token, string name, string value, out string? error);
 
 /// <summary>
 /// Generated description of one token class: its identity, token names, resource keys, and reflection-free code that
@@ -87,4 +94,180 @@ public abstract class ArcTokenDescriptor
     /// <param name="value">The value text.</param>
     protected string InvalidValue(string name, string typeName, string value)
         => $"'{value}' is not a valid {typeName} for token '{Identity}.{name}'.";
+
+    /// <summary>Creates a descriptor backed by static generated delegates, avoiding a per-token subclass.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static ArcTokenDescriptor Create(
+        string identity,
+        bool isGlobal,
+        string[] tokenNames,
+        object[] keys,
+        Func<AbstractControlDesignToken> createToken,
+        Action<AbstractControlDesignToken, object?[]> write,
+        ArcTokenSetter trySetToken)
+        => new DelegateArcTokenDescriptor(identity, isGlobal, tokenNames, keys, createToken, write, trySetToken);
+
+    /// <summary>Reports an unknown token error and returns false.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool FailUnknown(string name, out string? error)
+    {
+        error = UnknownToken(name);
+        return false;
+    }
+
+    /// <summary>Reports an invalid token value error and returns false.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool FailInvalid(string name, string typeName, string value, out string? error)
+    {
+        error = InvalidValue(name, typeName, value);
+        return false;
+    }
+
+    /// <summary>Parses a color override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseColor(string name, string value, out Color parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseColor(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "color (#RRGGBB, #AARRGGBB or a name)", value);
+        return false;
+    }
+
+    /// <summary>Parses a double override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseDouble(string name, string value, out double parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseDouble(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "number", value);
+        return false;
+    }
+
+    /// <summary>Parses an integer override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseInt32(string name, string value, out int parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseInt32(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "integer", value);
+        return false;
+    }
+
+    /// <summary>Parses a boolean override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseBoolean(string name, string value, out bool parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseBoolean(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "boolean (true or false)", value);
+        return false;
+    }
+
+    /// <summary>Parses a thickness override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseThickness(string name, string value, out Thickness parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseThickness(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "thickness (1, 2 or 4 numbers)", value);
+        return false;
+    }
+
+    /// <summary>Parses a corner radius override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseCornerRadius(string name, string value, out CornerRadius parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseCornerRadius(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "corner radius (1 or 4 numbers)", value);
+        return false;
+    }
+
+    /// <summary>Parses a box shadows override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseBoxShadows(string name, string value, out BoxShadows parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseBoxShadows(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "box shadow list", value);
+        return false;
+    }
+
+    /// <summary>Parses a font family override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseFontFamily(string name, string value, out FontFamily parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseFontFamily(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "font family", value);
+        return false;
+    }
+
+    /// <summary>Parses a duration override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseTimeSpan(string name, string value, out TimeSpan parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseTimeSpan(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "duration (120ms, 0.2s or 00:00:00.120)", value);
+        return false;
+    }
+
+    /// <summary>Parses an easing override or sets <paramref name="error"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool ParseEasing(string name, string value, out Easing parsed, out string? error)
+    {
+        if (ArcTokenValueParser.TryParseEasing(value, out parsed))
+        {
+            error = null;
+            return true;
+        }
+        error = InvalidValue(name, "easing (x1,y1,x2,y2 or an easing name)", value);
+        return false;
+    }
+
+    private sealed class DelegateArcTokenDescriptor(
+        string identity,
+        bool isGlobal,
+        string[] tokenNames,
+        object[] keys,
+        Func<AbstractControlDesignToken> createToken,
+        Action<AbstractControlDesignToken, object?[]> write,
+        ArcTokenSetter trySetToken)
+        : ArcTokenDescriptor(identity, isGlobal, tokenNames, keys)
+    {
+        public override AbstractControlDesignToken CreateToken() => createToken();
+
+        public override void Write(AbstractControlDesignToken token, object?[] values) => write(token, values);
+
+        public override bool TrySetToken(AbstractControlDesignToken token, string name, string value, out string? error)
+            => trySetToken(this, token, name, value, out error);
+    }
 }

@@ -15,12 +15,15 @@
         <PackageReference Include="Avalonia.Headless.XUnit" />
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" />
         <ProjectReference Include="../../src/TKCode.Arc/TKCode.Arc.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.RichTextEditor/TKCode.Arc.RichTextEditor.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Markdown/TKCode.Arc.Markdown.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Highlighting/TKCode.Arc.Highlighting.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Blocks/TKCode.Arc.Blocks.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Mobile/TKCode.Arc.Mobile.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.AdvancedCharts/TKCode.Arc.AdvancedCharts.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.DataGrid/TKCode.Arc.DataGrid.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Special/TKCode.Arc.Special.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.Special.Ai/TKCode.Arc.Special.Ai.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Workflow/TKCode.Arc.Workflow.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Dock/TKCode.Arc.Dock.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Ribbon/TKCode.Arc.Ribbon.csproj" />

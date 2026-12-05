@@ -26,7 +26,7 @@ namespace TKCode.Arc;
 /// </remarks>
 [TemplatePart(FramePart, typeof(FieldFrame))]
 [PseudoClasses(InvalidPseudoClass, SmallPseudoClass, MediumPseudoClass, LargePseudoClass)]
-public abstract class FieldTextBox : AvaloniaTextBox
+public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
 {
     public const string FramePart = "PART_Frame";
 

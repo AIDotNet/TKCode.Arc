@@ -24,7 +24,7 @@ namespace TKCode.Arc;
 [TemplatePart(DescriptionPart, typeof(FieldMessage))]
 [TemplatePart(ErrorPart, typeof(FieldMessage))]
 [PseudoClasses(InvalidPseudoClass, SmallPseudoClass, LargePseudoClass)]
-public class Field : ContentControl
+public class Field : ContentControl, IFormErrorSource
 {
     public const string LabelPart = "PART_Label";
     public const string DescriptionPart = "PART_Description";

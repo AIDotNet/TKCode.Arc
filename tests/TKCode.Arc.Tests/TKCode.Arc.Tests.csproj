@@ -21,6 +21,7 @@
         <PackageReference Include="Avalonia.Headless.XUnit" />
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" />
         <ProjectReference Include="../../src/TKCode.Arc/TKCode.Arc.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.RichTextEditor/TKCode.Arc.RichTextEditor.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Markdown/TKCode.Arc.Markdown.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Highlighting/TKCode.Arc.Highlighting.csproj" />
         <!-- LucideIconTests and the XAML loaded at run time need the Lucide assembly. -->

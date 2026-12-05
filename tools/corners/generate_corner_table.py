@@ -18,9 +18,21 @@ num = r"-?\d+(?:\.\d+)?"
 token_doc = re.compile(r"/// <summary>Token <c>(\w+)</c> \((CornerRadius|double)\)\.</summary>")
 identity = re.compile(r'public const string Identity = "([^"]+)";')
 classes = json.load(open(os.path.join(here, "double_radii.json"), encoding="utf-8"))
-# ArcDesign is generated in Core but listed with the Controls catalog (its own ArcDesign field). Markdown and ChatThread
-# moved out of TKCode.Arc into TKCode.Arc.Markdown (ADR 0050) and stay in the Controls table.
-catalog_of = {"TKCode.Arc.Core": "TKCode.Arc", "TKCode.Arc.Markdown": "TKCode.Arc"}
+# ArcDesign is generated in Core but listed with the Controls catalog (its own ArcDesign field). Split-out packages
+# (ADR 0050, ADR 0059) map back to their original CornerTable catalog so radius presets stay unchanged.
+catalog_of = {
+    "TKCode.Arc.Core": "TKCode.Arc",
+    "TKCode.Arc.Markdown": "TKCode.Arc",
+    "TKCode.Arc.RichTextEditor": "TKCode.Arc",
+    "TKCode.Arc.DataGrid": "TKCode.Arc.AdvancedCharts",
+    "TKCode.Arc.Special.Ai": "TKCode.Arc.Special",
+    "TKCode.Arc.Blocks.Core": "TKCode.Arc.Blocks",
+    "TKCode.Arc.Blocks.App": "TKCode.Arc.Blocks",
+    "TKCode.Arc.Blocks.Ai": "TKCode.Arc.Blocks",
+    "TKCode.Arc.Blocks.Analytics": "TKCode.Arc.Blocks",
+    "TKCode.Arc.Blocks.Screens": "TKCode.Arc.Blocks",
+    "TKCode.Arc.Blocks.Marketing": "TKCode.Arc.Blocks",
+}
 
 found = collections.defaultdict(dict)  # catalog -> {(control, token): is_double}
 generated = os.path.join(src, "*", "GeneratedFiles", "*", "TKCode.Arc.Foundation.Generators", "*", "*Token.g.cs")

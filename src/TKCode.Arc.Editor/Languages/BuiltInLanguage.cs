@@ -1,7 +1,4 @@
-// The built-in languages (Languages/BuiltIn/*.g.cs, generated from monaco-editor by tools/editor/monarch-convert) and
-// how a host registers them. Modelled on monaco-editor's src/languages/definitions/_.contribution.ts (commit a310cd1,
-// MIT license): a language is known at once (id, extensions, aliases), and its configuration and tokenizer are created
-// the first time a model uses it (upstream: the lazy loader, run on onLanguage).
+// Editor-side language services and registration extensions over TKCode.Arc.Monarch's BuiltInLanguage.
 
 using TKCode.Arc.Editor.Standalone;
 using TKCode.Arc.Editor.Standalone.Monarch;
@@ -34,82 +31,54 @@ internal sealed class LanguageServices : IDisposable
     public void Dispose() => LanguageConfigurationService.Dispose();
 }
 
-/// <summary>A built-in language: its registration, language configuration and Monarch definition.</summary>
-internal sealed class BuiltInLanguage(
-    LanguageExtensionPoint registration,
-    Func<LanguageConfiguration> createConfiguration,
-    Func<MonarchLanguage> createMonarchLanguage)
+/// <summary>Registers <see cref="BuiltInLanguage"/> instances into a full editor <see cref="LanguageServices"/> host.</summary>
+internal static class BuiltInLanguageEditorExtensions
 {
-    private readonly SyncLock _cacheGate = new();
-    private CompiledLexer? _compiledLexer;
-
-    public string Id => Registration.Id;
-
-    public LanguageExtensionPoint Registration { get; } = registration;
-
-    /// <summary>A new copy of the language configuration (brackets, comments, auto-closing pairs, indentation, ...).</summary>
-    public LanguageConfiguration CreateConfiguration() => createConfiguration();
-
-    /// <summary>A new copy of the Monarch definition.</summary>
-    public MonarchLanguage CreateMonarchLanguage() => createMonarchLanguage();
-
-    /// <summary>The immutable compiled lexer, compiled once and shared across editors.</summary>
-    private CompiledLexer GetCompiledLexer()
-    {
-        if (_compiledLexer is { } cached)
-        {
-            return cached;
-        }
-
-        lock (_cacheGate)
-        {
-            return _compiledLexer ??= MonarchCompile.Compile(Id, CreateMonarchLanguage());
-        }
-    }
-
     /// <summary>
     /// Registers the language permanently with <paramref name="services"/> (for an editor's own service set), without
     /// allocating per-language teardown lists or disposable wrappers.
     /// </summary>
-    public void RegisterPermanent(LanguageServices services, int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
+    public static void RegisterPermanent(this BuiltInLanguage language, LanguageServices services,
+                                         int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
     {
-        services.LanguageService.RegisterLanguage(Registration);
+        services.LanguageService.RegisterLanguage(language.Registration);
         var registeredConfig = 0;
         var factory = new LazyTokenizationSupport<ITokenizationSupport>(() =>
         {
             if (Interlocked.Exchange(ref registeredConfig, 1) == 0)
             {
-                services.LanguageConfigurationService.Register(Id, CreateConfiguration());
+                services.LanguageConfigurationService.Register(language.Id, language.CreateConfiguration());
             }
 
             ITokenizationSupport tokenizer = new MonarchTokenizer(
-                services.LanguageService, services.ThemeService, services.TokenizationRegistry, Id, GetCompiledLexer(), maxTokenizationLineLength);
+                services.LanguageService, services.ThemeService, services.TokenizationRegistry, language.Id, language.GetCompiledLexer(), maxTokenizationLineLength);
             return Task.FromResult<ITokenizationSupport?>(tokenizer);
         });
-        services.TokenizationRegistry.RegisterFactory(Id, factory);
+        services.TokenizationRegistry.RegisterFactory(language.Id, factory);
     }
 
     /// <summary>
     /// Registers the language with <paramref name="services"/>: its id, extensions and names at once; its configuration
     /// and its tokenizer when a model first uses it (a lazy tokenization support, which the model resolves).
     /// </summary>
-    public IDisposable Register(LanguageServices services, int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
+    public static IDisposable Register(this BuiltInLanguage language, LanguageServices services,
+                                       int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
     {
-        var registrations = new List<IDisposable>(3) { services.LanguageService.RegisterLanguage(Registration) };
+        var registrations = new List<IDisposable>(3) { services.LanguageService.RegisterLanguage(language.Registration) };
         var gate = new SyncLock();
         IDisposable? configurationRegistration = null;
         var factory = new LazyTokenizationSupport<ITokenizationSupport>(() =>
         {
             lock (gate)
             {
-                configurationRegistration ??= services.LanguageConfigurationService.Register(Id, CreateConfiguration());
+                configurationRegistration ??= services.LanguageConfigurationService.Register(language.Id, language.CreateConfiguration());
             }
 
             ITokenizationSupport tokenizer = new MonarchTokenizer(
-                services.LanguageService, services.ThemeService, services.TokenizationRegistry, Id, GetCompiledLexer(), maxTokenizationLineLength);
+                services.LanguageService, services.ThemeService, services.TokenizationRegistry, language.Id, language.GetCompiledLexer(), maxTokenizationLineLength);
             return Task.FromResult<ITokenizationSupport?>(tokenizer);
         });
-        registrations.Add(services.TokenizationRegistry.RegisterFactory(Id, factory));
+        registrations.Add(services.TokenizationRegistry.RegisterFactory(language.Id, factory));
         registrations.Add(factory);
         return Platform.RegistrationDisposable.ToDisposable(() =>
         {

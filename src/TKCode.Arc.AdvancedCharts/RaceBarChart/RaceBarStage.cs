@@ -187,7 +187,7 @@ internal sealed class RaceBarStage : Control, IChartsBAccessible, Avalonia.Rende
                                      double maxWidth = double.PositiveInfinity, bool tabular = false, IBrush? brush = null)
         => new(text, p.Body(weight), size, brush ?? p.Brush(color), TextAlignment.Left, TextWrapping.NoWrap,
             double.IsInfinity(maxWidth) ? null : TextTrimming.CharacterEllipsis, textDecorations: null, FlowDirection.LeftToRight,
-            maxWidth, double.PositiveInfinity, double.NaN, 0, 1, tabular ? DataGridPalette.TabularNumbers : null);
+            maxWidth, double.PositiveInfinity, double.NaN, 0, 1, tabular ? AdvancedChartTypography.TabularNumbers : null);
 
     // Sizes the columns: names as wide as they need up to the token, values as wide as the largest value in the data.
     private void EnsureText(double width)

@@ -317,17 +317,17 @@ public partial class FunnelChart
             var dropText = i == 0 ? string.Empty : "↓ " + Format(drop);
             if (rebuild || _counts[i].Text != countText)
             {
-                _counts[i].Set(countText, value, Make(countText, p.TypeBase, p.Foreground, FontWeight.Medium, features: DataGridPalette.TabularNumbers), roll && !rebuild);
+                _counts[i].Set(countText, value, Make(countText, p.TypeBase, p.Foreground, FontWeight.Medium, features: AdvancedChartTypography.TabularNumbers), roll && !rebuild);
                 changed = true;
             }
             if (rebuild || _rates[i].Text != rateText)
             {
-                _rates[i].Set(rateText, rate, Make(rateText, p.TypeXS, p.TextSecondary, features: DataGridPalette.TabularNumbers), roll && !rebuild);
+                _rates[i].Set(rateText, rate, Make(rateText, p.TypeXS, p.TextSecondary, features: AdvancedChartTypography.TabularNumbers), roll && !rebuild);
                 changed = true;
             }
             if (rebuild || _drops[i].Text != dropText)
             {
-                _drops[i].Set(dropText, drop, Make(dropText, p.TypeXS, p.TextMuted, features: DataGridPalette.TabularNumbers), roll && !rebuild);
+                _drops[i].Set(dropText, drop, Make(dropText, p.TypeXS, p.TextMuted, features: AdvancedChartTypography.TabularNumbers), roll && !rebuild);
                 changed = true;
             }
         }

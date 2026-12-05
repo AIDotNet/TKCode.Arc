@@ -71,7 +71,7 @@ public static class Corpus
             ["js"] = new("js", Read("src/TKCode.Arc.Video.Browser/arc-video.js")),
             ["python"] = new("python", Read("tools/templates/verify_templates.py")),
             ["json"] = new("json", Read("src/TKCode.Arc.A2UI/Protocol/Schemas/basic_catalog.json")),
-            ["xml"] = new("xml", Read("src/TKCode.Arc.Blocks/Screens/Projects/KanbanBoard/Themes/KanbanBoardTheme.axaml")),
+            ["xml"] = new("xml", Read("src/TKCode.Arc.Blocks.Screens/Screens/Projects/KanbanBoard/Themes/KanbanBoardTheme.axaml")),
             ["yaml"] = new("yaml", Read(".github/workflows/ci.yml")),
             ["bash"] = new("bash", Read("tools/streammark/build-ratex.sh")),
             ["html"] = new("html", Html),

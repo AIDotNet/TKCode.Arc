@@ -24,6 +24,7 @@ public static class TestAppBuilder
         AppBuilder.Configure<TestApplication>()
                   .UseHeadless(new AvaloniaHeadlessPlatformOptions())
                   .UseArc(arc => arc.UseArcControls()
+                                    .UseArcRichTextEditor()
                                     .UseArcMarkdown()
                                     .UseArcHighlighting()
                                     .UseLanguages(LanguageTags.EnUS, [LanguageTags.EnUS, LanguageTags.ZhCN, LanguageTags.ZhTW]));

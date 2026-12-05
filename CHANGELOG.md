@@ -6,9 +6,41 @@ from 1.0.0 on, breaking API changes come only with a new major version. Earlier 
 NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TKCode.Arc.Foundation` (from 0.3.2),
 `TKCode.Arc.Markdown` and `TKCode.Arc.Highlighting` (from 1.1.1), `TKCode.Arc.Fonts`, `TKCode.Arc.Icons.Lucide`, `TKCode.Arc.Blocks`, `TKCode.Arc.AdvancedCharts`, `TKCode.Arc.Special`,
 `TKCode.Arc.Workflow`, `TKCode.Arc.Dock` (from 0.4.0-preview.2), `TKCode.Arc.Themes.Pixel`, `TKCode.Arc.Themes.Corners`, `TKCode.Arc.Mobile`, `TKCode.Arc.Terminal`, `TKCode.Arc.Audio`,
-`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8).
+`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8), `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` (unreleased).
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
+
+## Unreleased
+
+Modular package splits, source-generated trim-safe on-demand registration (ADR 0059), and C# 15 / .NET 11 size and performance optimizations.
+
+### Added
+
+- **Source-generated on-demand registration (`TKCode.Arc.Foundation` & `TKCode.Arc.Foundation.Generators`)**:
+  - `[ArcComponentRegistry]` generates trim-safe, reflection-free per-component (`Use<Component>()`) and per-category (`Use<Category>()`) methods plus automatic same-assembly **and cross-package** semantic XAML/C# dependency resolution without referencing `ArcGeneratedAssets`, enabling ILLink and NativeAOT to strip unused controls, design tokens, localization catalogs and compiled XAML themes.
+  - `ArcBuilder.ConfigurePackage` merges repeated and cross-package selective registrations additively (deduplicating tokens, themes and language catalogs per package).
+  - Enabled on `TKCode.Arc` (`UseArcControls(c => ...)`), `TKCode.Arc.AdvancedCharts` (`UseArcAdvancedCharts(c => ...)`), `TKCode.Arc.DataGrid` (`UseArcDataGrid(c => ...)`), `TKCode.Arc.RichTextEditor` (`UseArcRichTextEditor(c => ...)`), `TKCode.Arc.Mobile` (`UseArcMobile(c => ...)`), `TKCode.Arc.Special` (`UseArcSpecial(c => ...)`), `TKCode.Arc.Special.Ai` (`UseArcSpecialAi(c => ...)`) and all five `TKCode.Arc.Blocks.*` domain packages.
+  - Consumer-side auto-registration: set `<ArcAutoRegister>true</ArcAutoRegister>` (and optional `<ArcComponent Include="..." />` for dynamically constructed controls) to scan the app's `.axaml` and `.cs` sources against assembly-level `[ArcComponentMap]` metadata and generate `arc.UseArcAuto()`. Measured on `osx-arm64` (`net10.0`, `Release`): a minimal `Button + Badge + Switch` app drops from `3,696.5 KB` → `348.5 KB` Arc DLLs (−90.6%, `TKCode.Arc.dll` `3,335.5 KB` → `110.0 KB`) under `PublishTrimmed=true` and `24.47 MiB` → `9.61 MiB` executable (−60.7%) under `PublishAot=true`; a `Sidebar + Input + Button + Badge` app drops from `13.46 MiB` → `773.0 KB` Arc DLLs (−94.4%) under `PublishTrimmed=true` and `56.91 MiB` → `13.31 MiB` executable (−76.6%, −43.60 MiB) under `PublishAot=true`.
+- **New split packages** (keeping existing `TKCode.Arc` namespaces and token identities):
+  - `TKCode.Arc.Monarch`: standalone pure-.NET Monarch tokenizer and 90 built-in language definitions extracted from `TKCode.Arc.Editor`. `TKCode.Arc.Highlighting` now depends on `TKCode.Arc.Monarch` (~953 KB) instead of `TKCode.Arc.Editor` (~3.21 MB).
+  - `TKCode.Arc.DataGrid`: standalone spreadsheet `DataGrid` package (`UseArcDataGrid()`), extracted from `TKCode.Arc.AdvancedCharts`.
+  - `TKCode.Arc.RichTextEditor`: standalone block-based `RichTextEditor` package (`UseArcRichTextEditor()`), extracted from `TKCode.Arc`.
+  - `TKCode.Arc.Special.Ai`: standalone package for the 52 AI special components (`UseArcSpecialAi()`), extracted from `TKCode.Arc.Special`.
+  - `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App` (`UseArcBlocksApp()`), `TKCode.Arc.Blocks.Ai` (`UseArcBlocksAi()`), `TKCode.Arc.Blocks.Analytics` (`UseArcBlocksAnalytics()`), `TKCode.Arc.Blocks.Screens` (`UseArcBlocksScreens()`), `TKCode.Arc.Blocks.Marketing` (`UseArcBlocksMarketing()`): domain-scoped block packages. `TKCode.Arc.Blocks` remains an umbrella package referencing all five so existing `UseArcBlocks()` callers keep working unchanged.
+
+### Performance & Size (C# 15 / .NET 11)
+
+- **Runtime Async on `net11.0`**: enabled `runtime-async=on` for `net11.0` builds across all library packages (opt-out via `<ArcRuntimeAsync>false</ArcRuntimeAsync>`), eliminating compiler-generated async state-machine structs and reducing `net11.0` Release assemblies by up to 5.1% (e.g., `TKCode.Arc.Editor.Controls` −5.1%, `TKCode.Arc.Editor` −3.8%, `TKCode.Arc.Editor.Lsp` −3.0%).
+- **Compact token descriptor emission (`TKCode.Arc.Foundation` & `TKCode.Arc.Foundation.Generators`)**: `TokenEmitter` now builds descriptors through `ArcTokenDescriptor.Create(...)` and shared `Parse*` helpers instead of emitting one `*TokenDescriptor` subclass per control token (~450 generated classes eliminated, saving ~195 KB across `net8.0`/`net10.0`/`net11.0`).
+- **Native Zstandard in `TKCode.Arc.Graphics3D` (`net11.0`)**: KTX2 supercompression decoding uses `System.IO.Compression.ZstandardDecoder` on `.NET 11+` and excludes the pure-C# fallback decoder from `net11.0` builds (saving ~21 KB and improving decode throughput).
+- **C# 15 language adoption**: marked closed AST hierarchies (`BlockNode`, `ContainerNode` in `StreamMark`; `ShaderNode` in `Graphics3D`) as `closed class` for exhaustive pattern matching, and adopted collection expression capacity arguments (`[with(capacity: ...), ...]`) in `MonarchCodeHighlighter`.
+
+### Changed / Migration
+
+- Apps using `DataGrid`: add a package reference to `TKCode.Arc.DataGrid` and call `.UseArcDataGrid()` inside `UseArc(...)`.
+- Apps using `RichTextEditor`: add a package reference to `TKCode.Arc.RichTextEditor` and call `.UseArcRichTextEditor()` inside `UseArc(...)`.
+- Apps using AI components from `TKCode.Arc.Special` (`ToolCall`, `ReasoningBlock`, `AgentPlan`, `ImageReveal`, etc.): add a package reference to `TKCode.Arc.Special.Ai` and call `.UseArcSpecialAi()` inside `UseArc(...)`.
+- Apps using `TKCode.Arc.Blocks` may keep referencing the umbrella `TKCode.Arc.Blocks` package, or switch to individual `TKCode.Arc.Blocks.*` domain packages for up to 70–85% smaller managed footprint.
 
 ## 1.3.3-preview.10 - 2026-12-04
 

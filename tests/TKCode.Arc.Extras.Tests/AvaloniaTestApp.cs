@@ -20,6 +20,7 @@ public static class TestAppBuilder
         return AppBuilder.Configure<TestApplication>()
                          .UseHeadless(new AvaloniaHeadlessPlatformOptions())
                          .UseArc(arc => arc.UseArcAdvancedCharts()
+                                    .UseArcDataGrid()
                                     .UseArcWorkflow()
                                     .UseArcDock()
                                     .UseArcRibbon()

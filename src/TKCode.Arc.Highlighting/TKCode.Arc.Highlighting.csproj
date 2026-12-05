@@ -9,8 +9,8 @@
         <NoWarn>$(NoWarn);CS0436</NoWarn>
     </PropertyGroup>
     <ItemGroup>
-        <!-- The Monarch tokenizers of the code editor engine (pure .NET) highlight every language. -->
-        <ProjectReference Include="../TKCode.Arc.Editor/TKCode.Arc.Editor.csproj" />
+        <!-- The Monarch tokenizers (pure .NET) highlight every language without pulling in the full editor engine. -->
+        <ProjectReference Include="../TKCode.Arc.Monarch/TKCode.Arc.Monarch.csproj" />
         <ProjectReference Include="../TKCode.Arc/TKCode.Arc.csproj" />
     </ItemGroup>
     <ItemGroup>

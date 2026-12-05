@@ -1,3 +1,4 @@
+#if !NET11_0_OR_GREATER
 // Zstandard decompressor (frames, blocks, literals and sequences).
 //
 // Written from RFC 8878, "Zstandard Compression and the 'application/zstd' Media Type", and checked against the
@@ -695,3 +696,5 @@ internal sealed partial class ZstdDecoder
         }
     }
 }
+
+#endif

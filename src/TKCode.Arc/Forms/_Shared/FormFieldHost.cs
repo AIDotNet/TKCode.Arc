@@ -26,23 +26,36 @@ internal enum FormFieldState
     Forced
 }
 
+/// <summary>Implemented by Arc form controls that expose an explicit <see cref="ErrorMessage"/> for <see cref="FormItem"/>.</summary>
+internal interface IFormErrorSource
+{
+    /// <summary>The explicit error message set on the control, if any.</summary>
+    string? ErrorMessage { get; }
+}
+
 /// <summary>Shared plumbing between <see cref="FormItem"/> and the Arc fields it hosts.</summary>
 internal static class FormFieldHost
 {
+    /// <summary>Wired by <see cref="FormItem"/> so controls with their own error property can notify their host without FormItem referencing them.</summary>
+    internal static Action<Control>? OnFieldErrorChanged;
+
+    /// <summary>Notifies the nearest hosting <see cref="FormItem"/> (if loaded) that <paramref name="control"/>'s error changed.</summary>
+    public static void NotifyErrorChanged(Control control) => OnFieldErrorChanged?.Invoke(control);
+
     /// <summary>
     /// The state a form item hands down to the fields inside it (inherited, so it reaches the content of the item and
     /// nothing else needs registering). Only fields that are not part of another control's template take part.
     /// </summary>
     public static readonly AttachedProperty<FormFieldState> StateProperty =
-        AvaloniaProperty.RegisterAttached<FormItem, Control, FormFieldState>("FormFieldState", inherits: true);
+        AvaloniaProperty.RegisterAttached<AvaloniaObject, Control, FormFieldState>("FormFieldState", inherits: true);
 
     /// <summary>The field's own help text (description, value, its own errors), kept so the item's part can be added to it.</summary>
     private static readonly AttachedProperty<string?> OwnHelpTextProperty =
-        AvaloniaProperty.RegisterAttached<FormItem, Control, string?>("FormOwnHelpText");
+        AvaloniaProperty.RegisterAttached<AvaloniaObject, Control, string?>("FormOwnHelpText");
 
     /// <summary>The item's part of the help text: its description and the error it shows.</summary>
     private static readonly AttachedProperty<string?> ItemHelpTextProperty =
-        AvaloniaProperty.RegisterAttached<FormItem, Control, string?>("FormItemHelpText");
+        AvaloniaProperty.RegisterAttached<AvaloniaObject, Control, string?>("FormItemHelpText");
 
     /// <summary>The state that applies to <paramref name="field"/>: <see cref="FormFieldState.None"/> inside a control template.</summary>
     public static FormFieldState StateOf(StyledElement field)

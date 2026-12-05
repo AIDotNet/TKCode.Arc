@@ -167,7 +167,7 @@ public static class TextContextMenu
     private static void Populate(MenuSurface surface, AvaloniaTextBox box, bool canPaste)
     {
         var hasSelection = box.SelectionStart != box.SelectionEnd;
-        var secret = box is PasswordField;
+        var secret = box is ISecretTextField;
         var editable = !box.IsReadOnly;
         var keys = Application.Current?.PlatformSettings?.HotkeyConfiguration;
         surface.Items.Clear();
@@ -269,4 +269,9 @@ public static class TextContextMenu
         public int End;
         public bool Restored;
     }
+}
+
+/// <summary>Marker interface for masked password inputs whose text must not be offered for Cut/Copy in <see cref="TextContextMenu"/>.</summary>
+internal interface ISecretTextField
+{
 }

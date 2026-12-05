@@ -20,13 +20,22 @@
         <InternalsVisibleTo Include="TKCode.Arc.Integration.Tests" />
         <InternalsVisibleTo Include="TKCode.Arc.Gallery.Tests" />
         <InternalsVisibleTo Include="TKCode.Arc.AdvancedCharts" />
+        <InternalsVisibleTo Include="TKCode.Arc.DataGrid" />
+        <InternalsVisibleTo Include="TKCode.Arc.RichTextEditor" />
         <!-- The split-out packages (ADR 0050) use the code-highlighting contract, palettes and shared parts. -->
         <InternalsVisibleTo Include="TKCode.Arc.Markdown" />
         <InternalsVisibleTo Include="TKCode.Arc.Highlighting" />
         <InternalsVisibleTo Include="TKCode.Arc.Highlighting.Benchmarks" />
         <!-- Special colors code through the highlighting contract (CodeTokens.CodeTokenHighlighter) without Markdown (#147). -->
         <InternalsVisibleTo Include="TKCode.Arc.Special" />
+        <InternalsVisibleTo Include="TKCode.Arc.Special.Ai" />
         <!-- Blocks' Code review colors its diff through the same contract (ADR 0053). -->
         <InternalsVisibleTo Include="TKCode.Arc.Blocks" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Core" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.App" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Ai" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Analytics" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Screens" />
+        <InternalsVisibleTo Include="TKCode.Arc.Blocks.Marketing" />
     </ItemGroup>
 </Project>

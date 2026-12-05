@@ -24,11 +24,13 @@ public static class TestAppBuilder
         return AppBuilder.Configure<TestApplication>()
                          .UseHeadless(new AvaloniaHeadlessPlatformOptions())
                          .UseArc(arc => arc.UseArcControls()
+                                    .UseArcRichTextEditor()
                                     .UseArcFonts()
                                     .UseArcMarkdown()
                                     .UseArcHighlighting()
                                     .UseArcBlocks()
                                     .UseArcAdvancedCharts()
+                                    .UseArcDataGrid()
                                     .UseArcWorkflow()
                                     .UseArcDock()
                                     .UseArcRibbon()
@@ -39,6 +41,7 @@ public static class TestAppBuilder
                                     .UseArcPixelTheme()
                                     .UseArcCorners()
                                     .UseArcSpecial()
+                                    .UseArcSpecialAi()
                                     .UseLanguages(LanguageTags.EnUS, [LanguageTags.EnUS, LanguageTags.ZhCN, LanguageTags.ZhTW]));
     }
 }

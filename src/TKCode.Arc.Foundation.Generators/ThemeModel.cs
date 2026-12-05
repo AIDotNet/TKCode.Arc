@@ -42,10 +42,31 @@ namespace TKCode.Arc.Foundation.Generators
         public override int GetHashCode() => Text.GetHashCode();
     }
 
+    /// <summary>A type or token-markup reference found inside a theme file, for transitive dependency discovery.</summary>
+    internal sealed class ThemeTypeRef : IEquatable<ThemeTypeRef>
+    {
+        public ThemeTypeRef(string xmlNamespace, string typeName)
+        {
+            XmlNamespace = xmlNamespace;
+            TypeName = typeName;
+        }
+
+        public string XmlNamespace { get; }
+        public string TypeName { get; }
+
+        public bool Equals(ThemeTypeRef? other)
+            => other is not null && XmlNamespace == other.XmlNamespace && TypeName == other.TypeName;
+
+        public override bool Equals(object? obj) => Equals(obj as ThemeTypeRef);
+
+        public override int GetHashCode() => unchecked(XmlNamespace.GetHashCode() * 31 + TypeName.GetHashCode());
+    }
+
     /// <summary>A parsed <c>Themes/*Theme.axaml</c> file.</summary>
     internal sealed class ThemeFile : IEquatable<ThemeFile>
     {
-        public ThemeFile(string path, string relativePath, string? className, bool isPublic, string? error, EquatableArray<ThemeKey> keys)
+        public ThemeFile(string path, string relativePath, string? className, bool isPublic, string? error,
+                         EquatableArray<ThemeKey> keys, EquatableArray<ThemeTypeRef> referencedTypes)
         {
             Path = path;
             RelativePath = relativePath;
@@ -53,6 +74,7 @@ namespace TKCode.Arc.Foundation.Generators
             IsPublic = isPublic;
             Error = error;
             Keys = keys;
+            ReferencedTypes = referencedTypes;
         }
 
         public string Path { get; }
@@ -70,9 +92,13 @@ namespace TKCode.Arc.Foundation.Generators
 
         public EquatableArray<ThemeKey> Keys { get; }
 
+        /// <summary>Types referenced by element tags, TargetType, {x:Type}, or {*TokenResource} inside the XAML.</summary>
+        public EquatableArray<ThemeTypeRef> ReferencedTypes { get; }
+
         public bool Equals(ThemeFile? other)
             => other is not null && Path == other.Path && RelativePath == other.RelativePath && ClassName == other.ClassName
-               && IsPublic == other.IsPublic && Error == other.Error && Keys.Equals(other.Keys);
+               && IsPublic == other.IsPublic && Error == other.Error && Keys.Equals(other.Keys)
+               && ReferencedTypes.Equals(other.ReferencedTypes);
 
         public override bool Equals(object? obj) => Equals(obj as ThemeFile);
 
@@ -93,7 +119,8 @@ namespace TKCode.Arc.Foundation.Generators
         {
             if (text is null)
             {
-                return new ThemeFile(path, relativePath, null, false, "the file could not be read", EquatableArray<ThemeKey>.Empty);
+                return new ThemeFile(path, relativePath, null, false, "the file could not be read",
+                    EquatableArray<ThemeKey>.Empty, EquatableArray<ThemeTypeRef>.Empty);
             }
             XDocument document;
             try
@@ -102,13 +129,15 @@ namespace TKCode.Arc.Foundation.Generators
             }
             catch (XmlException exception)
             {
-                return new ThemeFile(path, relativePath, null, false, exception.Message, EquatableArray<ThemeKey>.Empty);
+                return new ThemeFile(path, relativePath, null, false, exception.Message,
+                    EquatableArray<ThemeKey>.Empty, EquatableArray<ThemeTypeRef>.Empty);
             }
             var root = document.Root!;
             if (root.Name.LocalName != "ResourceDictionary")
             {
                 return new ThemeFile(path, relativePath, null, false,
-                    $"the root element is '{root.Name.LocalName}', not ResourceDictionary", EquatableArray<ThemeKey>.Empty);
+                    $"the root element is '{root.Name.LocalName}', not ResourceDictionary",
+                    EquatableArray<ThemeKey>.Empty, EquatableArray<ThemeTypeRef>.Empty);
             }
             var className = (string?)root.Attribute(XName.Get("Class", XamlNamespace));
             var modifier = (string?)root.Attribute(XName.Get("ClassModifier", XamlNamespace));
@@ -130,7 +159,111 @@ namespace TKCode.Arc.Foundation.Generators
                 var info = (IXmlLineInfo)key;
                 keys.Add(ParseKey(key.Value, element, info.LineNumber, info.LinePosition));
             }
-            return new ThemeFile(path, relativePath, className, isPublic, null, new EquatableArray<ThemeKey>(keys));
+            var refs = CollectTypeReferences(root);
+            return new ThemeFile(path, relativePath, className, isPublic, null,
+                new EquatableArray<ThemeKey>(keys), new EquatableArray<ThemeTypeRef>(refs));
+        }
+
+        internal static List<ThemeTypeRef> CollectTypeReferences(XElement root)
+        {
+            var seen = new HashSet<ThemeTypeRef>();
+            var list = new List<ThemeTypeRef>();
+
+            void Add(string? xmlNs, string? typeName)
+            {
+                if (string.IsNullOrEmpty(xmlNs) || string.IsNullOrEmpty(typeName))
+                {
+                    return;
+                }
+                var dot = typeName!.IndexOf('.');
+                var clean = dot >= 0 ? typeName.Substring(0, dot) : typeName;
+                if (clean.Length == 0)
+                {
+                    return;
+                }
+                var item = new ThemeTypeRef(xmlNs!, clean);
+                if (seen.Add(item))
+                {
+                    list.Add(item);
+                }
+            }
+
+            void AddPrefixed(string raw, XElement context)
+            {
+                var trimmed = raw.Trim();
+                if (trimmed.Length == 0)
+                {
+                    return;
+                }
+                var colon = trimmed.IndexOf(':');
+                var prefix = colon > 0 ? trimmed.Substring(0, colon) : string.Empty;
+                var name = colon > 0 ? trimmed.Substring(colon + 1) : trimmed;
+                var ns = prefix.Length == 0 ? context.GetDefaultNamespace() : context.GetNamespaceOfPrefix(prefix);
+                Add(ns?.NamespaceName, name);
+            }
+
+            foreach (var element in root.DescendantsAndSelf())
+            {
+                // Element tag (skip Avalonia built-ins in default Avalonia XML namespace).
+                var elemNs = element.Name.NamespaceName;
+                if (elemNs != "https://github.com/avaloniaui" && elemNs != XamlNamespace)
+                {
+                    Add(elemNs, element.Name.LocalName);
+                }
+
+                foreach (var attr in element.Attributes())
+                {
+                    if (attr.IsNamespaceDeclaration)
+                    {
+                        continue;
+                    }
+                    var attrName = attr.Name.LocalName;
+                    var attrValue = attr.Value;
+                    if (attrName == "TargetType" || attrName == "DataType")
+                    {
+                        AddPrefixed(attrValue, element);
+                        continue;
+                    }
+                    // Scan markup extensions like {x:Type arc:Foo} or {arc:FooTokenResource ...}
+                    if (attrValue.IndexOf('{') >= 0)
+                    {
+                        var pos = 0;
+                        while ((pos = attrValue.IndexOf('{', pos)) >= 0)
+                        {
+                            var end = attrValue.IndexOf('}', pos + 1);
+                            if (end < 0)
+                            {
+                                break;
+                            }
+                            var inner = attrValue.Substring(pos + 1, end - pos - 1).Trim();
+                            var space = inner.IndexOf(' ');
+                            var ext = space > 0 ? inner.Substring(0, space) : inner;
+                            if (ext == "x:Type" || ext == "x:TypeExtension")
+                            {
+                                if (space > 0)
+                                {
+                                    var arg = inner.Substring(space + 1).Trim();
+                                    if (arg.StartsWith("TypeName=", StringComparison.Ordinal))
+                                    {
+                                        arg = arg.Substring("TypeName=".Length).Trim();
+                                    }
+                                    AddPrefixed(arg, element);
+                                }
+                            }
+                            else if (ext.EndsWith("TokenResource", StringComparison.Ordinal)
+                                     && ext.Length > "TokenResource".Length)
+                            {
+                                // {arc:FooTokenResource Bar} -> references FooToken
+                                var stem = ext.Substring(0, ext.Length - "Resource".Length);
+                                AddPrefixed(stem, element);
+                            }
+                            pos = end + 1;
+                        }
+                    }
+                }
+            }
+
+            return list;
         }
 
         private static ThemeKey ParseKey(string value, XElement element, int line, int column)

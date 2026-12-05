@@ -1,5 +1,5 @@
 using TKCode.Arc.DesignTokens;
-using TKCode.Arc.Generated.TKCodeArcBlocks;
+using TKCode.Arc.Generated.TKCodeArcBlocksApp;
 using TKCode.Arc.Localization;
 
 namespace TKCode.Arc;
@@ -9,20 +9,22 @@ public static class ArcBlocksBuilderExtensions
     private const string PackageId = "TKCode.Arc.Blocks";
 
     /// <summary>
-    /// Enables all Arc blocks (page-level compositions such as the command palette). Depends on
-    /// <see cref="ArcBuilderExtensions.UseArcControls"/> and <see cref="ArcMarkdownBuilderExtensions.UseArcMarkdown"/> (the
-    /// AI and support blocks render Markdown). Code in those blocks is colored when the app also calls
-    /// <c>UseArcHighlighting()</c> (TKCode.Arc.Highlighting); without it, it is plain text.
+    /// Enables all Arc blocks and screens across every domain package (<c>App</c>, <c>Ai</c>, <c>Analytics</c>,
+    /// <c>Screens</c> and <c>Marketing</c>). For a smaller footprint, reference and call individual
+    /// <c>UseArcBlocksApp</c> / <c>UseArcBlocksAi</c> / <c>UseArcBlocksAnalytics</c> / <c>UseArcBlocksScreens</c> /
+    /// <c>UseArcBlocksMarketing</c> packages directly.
     /// </summary>
     public static ArcBuilder UseArcBlocks(this ArcBuilder builder)
-        => builder.UsePackage(ArcGeneratedAssets.PackageId, static package => ArcGeneratedAssets.AddTo(package
-            .DependsOn(static b => b.UseArcControls().UseArcMarkdown())));
+        => builder
+            .UseArcBlocksApp()
+            .UseArcBlocksAi()
+            .UseArcBlocksAnalytics()
+            .UseArcBlocksScreens()
+            .UseArcBlocksMarketing();
 
     /// <summary>
-    /// Enables only the Arc blocks selected in <paramref name="configure"/>. Unlike the parameterless
-    /// <see cref="UseArcBlocks(ArcBuilder)"/>, this overload never references the assembly-wide asset table unless
-    /// <see cref="ArcBlocksBuilder.UseAll"/> is called, allowing NativeAOT and ILLink trimming to drop unused blocks,
-    /// tokens and compiled XAML theme dictionaries. Depends on <see cref="ArcBuilderExtensions.UseArcControls"/>.
+    /// Enables only the Arc blocks selected in <paramref name="configure"/> without rooting unused blocks, tokens or
+    /// compiled XAML theme dictionaries.
     /// </summary>
     /// <param name="builder">The Arc builder.</param>
     /// <param name="configure">Selects the blocks to register.</param>
@@ -33,7 +35,7 @@ public static class ArcBlocksBuilderExtensions
         return builder.UsePackage(PackageId, package =>
         {
             package.DependsOn(static b => b.UseArcControls());
-            configure(new ArcBlocksBuilder(package));
+            configure(new ArcBlocksBuilder(builder, package));
         });
     }
 }
@@ -44,13 +46,17 @@ public static class ArcBlocksBuilderExtensions
 /// </summary>
 public sealed class ArcBlocksBuilder
 {
+    private readonly ArcBuilder _root;
     private readonly ArcPackageBuilder _package;
+    private readonly ArcBlocksAppBuilder _app;
     private readonly HashSet<string> _registered = new(StringComparer.Ordinal);
     private bool _all;
 
-    internal ArcBlocksBuilder(ArcPackageBuilder package)
+    internal ArcBlocksBuilder(ArcBuilder root, ArcPackageBuilder package)
     {
+        _root = root;
         _package = package;
+        _app = new ArcBlocksAppBuilder(package);
     }
 
     /// <summary>Registers <see cref="SettingsPage"/>, <see cref="SettingsSection"/>, <see cref="SettingsPageNavItem"/>, <see cref="SettingsGroup"/> and <see cref="SettingsRow"/>.</summary>
@@ -62,8 +68,7 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(SettingsPage)))
         {
-            _package.AddTokens([SettingsPageTokens.Descriptor, SettingsPageNavItemTokens.Descriptor, SettingsSectionTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.SettingsPageTheme()]);
+            _app.UseSettingsPage();
         }
         return this;
     }
@@ -95,9 +100,7 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(Sidebar)))
         {
-            _package.AddTokens([SidebarTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.SidebarTheme()])
-                .AddLanguages([SidebarLangResources.Catalog]);
+            _app.UseSidebar();
         }
         return this;
     }
@@ -107,8 +110,7 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(CommandPalette)))
         {
-            _package.AddTokens([CommandPaletteTokens.Descriptor, CommandPaletteDialogTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.CommandPaletteTheme(), ArcGeneratedThemeAssets.CommandPaletteDialogTheme()]);
+            _app.UseCommandPalette();
         }
         return this;
     }
@@ -118,8 +120,7 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(PageHeader)))
         {
-            _package.AddTokens([PageHeaderTokens.Descriptor, PageHeaderTabTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.PageHeaderTheme(), ArcGeneratedThemeAssets.PageHeaderTabTheme()]);
+            _app.UsePageHeader();
         }
         return this;
     }
@@ -129,8 +130,7 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(NotificationCenter)))
         {
-            _package.AddTokens([NotificationCenterTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.NotificationCenterTheme()]);
+            _app.UseNotificationCenter();
         }
         return this;
     }
@@ -140,8 +140,7 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(EmptyStates)))
         {
-            _package.AddTokens([EmptyStatesTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.EmptyStatesTheme()]);
+            _app.UseEmptyStates();
         }
         return this;
     }
@@ -151,13 +150,12 @@ public sealed class ArcBlocksBuilder
     {
         if (!_all && _registered.Add(nameof(SelectionToolbar)))
         {
-            _package.AddTokens([SelectionToolbarTokens.Descriptor])
-                .AddThemes([ArcGeneratedThemeAssets.SelectionToolbarTheme()]);
+            _app.UseSelectionToolbar();
         }
         return this;
     }
 
-    /// <summary>Registers every block in <c>TKCode.Arc.Blocks</c> (equivalent to calling <see cref="ArcBlocksBuilderExtensions.UseArcBlocks(ArcBuilder)"/>).</summary>
+    /// <summary>Registers every block across all <c>TKCode.Arc.Blocks.*</c> domain packages.</summary>
     public ArcBlocksBuilder UseAll()
     {
         if (_all)
@@ -169,8 +167,7 @@ public sealed class ArcBlocksBuilder
             throw new InvalidOperationException("Call UseAll() on its own rather than mixing it with individual block selections.");
         }
         _all = true;
-        _package.DependsOn(static b => b.UseArcMarkdown());
-        ArcGeneratedAssets.AddTo(_package);
+        _package.DependsOn(static b => b.UseArcBlocks());
         return this;
     }
 }

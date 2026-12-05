@@ -4,6 +4,7 @@
     <Project Path="src/TKCode.Arc.Foundation.Generators/TKCode.Arc.Foundation.Generators.csproj" />
     <Project Path="src/TKCode.Arc.Core/TKCode.Arc.Core.csproj" />
     <Project Path="src/TKCode.Arc/TKCode.Arc.csproj" />
+    <Project Path="src/TKCode.Arc.RichTextEditor/TKCode.Arc.RichTextEditor.csproj" />
     <Project Path="src/TKCode.Arc.StreamMark/TKCode.Arc.StreamMark.csproj" />
     <Project Path="src/TKCode.Arc.StreamMark.TextMate/TKCode.Arc.StreamMark.TextMate.csproj" />
     <Project Path="src/TKCode.Arc.StreamMark.RaTeX/TKCode.Arc.StreamMark.RaTeX.csproj" />
@@ -13,10 +14,18 @@
     <Project Path="src/TKCode.Arc.Audio/TKCode.Arc.Audio.csproj" />
     <Project Path="src/TKCode.Arc.Audio.Native/TKCode.Arc.Audio.Native.csproj" />
     <Project Path="src/TKCode.Arc.Audio.Browser/TKCode.Arc.Audio.Browser.csproj" />
+    <Project Path="src/TKCode.Arc.Blocks.Core/TKCode.Arc.Blocks.Core.csproj" />
+    <Project Path="src/TKCode.Arc.Blocks.App/TKCode.Arc.Blocks.App.csproj" />
+    <Project Path="src/TKCode.Arc.Blocks.Ai/TKCode.Arc.Blocks.Ai.csproj" />
+    <Project Path="src/TKCode.Arc.Blocks.Analytics/TKCode.Arc.Blocks.Analytics.csproj" />
+    <Project Path="src/TKCode.Arc.Blocks.Screens/TKCode.Arc.Blocks.Screens.csproj" />
+    <Project Path="src/TKCode.Arc.Blocks.Marketing/TKCode.Arc.Blocks.Marketing.csproj" />
     <Project Path="src/TKCode.Arc.Blocks/TKCode.Arc.Blocks.csproj" />
     <Project Path="src/TKCode.Arc.Special/TKCode.Arc.Special.csproj" />
+    <Project Path="src/TKCode.Arc.Special.Ai/TKCode.Arc.Special.Ai.csproj" />
     <Project Path="src/TKCode.Arc.Terminal/TKCode.Arc.Terminal.csproj" />
     <Project Path="src/TKCode.Arc.AdvancedCharts/TKCode.Arc.AdvancedCharts.csproj" />
+    <Project Path="src/TKCode.Arc.DataGrid/TKCode.Arc.DataGrid.csproj" />
     <Project Path="src/TKCode.Arc.Workflow/TKCode.Arc.Workflow.csproj" />
     <Project Path="src/TKCode.Arc.Dock/TKCode.Arc.Dock.csproj" />
     <Project Path="src/TKCode.Arc.Ribbon/TKCode.Arc.Ribbon.csproj" />
@@ -38,6 +47,7 @@
     <Project Path="src/TKCode.Arc.Graphics3D.WebGpu/TKCode.Arc.Graphics3D.WebGpu.csproj" />
     <Project Path="src/TKCode.Arc.Graphics3D.Controls/TKCode.Arc.Graphics3D.Controls.csproj" />
     <Project Path="src/TKCode.Arc.Graphics3D.Browser/TKCode.Arc.Graphics3D.Browser.csproj" />
+    <Project Path="src/TKCode.Arc.Monarch/TKCode.Arc.Monarch.csproj" />
     <Project Path="src/TKCode.Arc.Editor/TKCode.Arc.Editor.csproj" />
     <Project Path="src/TKCode.Arc.Editor.Controls/TKCode.Arc.Editor.Controls.csproj" />
     <Project Path="src/TKCode.Arc.Editor.Lsp/TKCode.Arc.Editor.Lsp.csproj" />

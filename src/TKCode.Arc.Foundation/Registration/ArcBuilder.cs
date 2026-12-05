@@ -96,17 +96,53 @@ public sealed class ArcBuilder
     public bool IsEnabled(string id) => _byId.ContainsKey(id) || _running?.Contains(id) == true;
 
     /// <summary>
-    /// Enables a package. Idempotent: a package that is already enabled is not defined again, so every package can
-    /// enable its dependencies itself. A dependency cycle throws.
+    /// Enables a package. Idempotent: a package that is already fully enabled is not defined again, so every package can
+    /// enable its dependencies itself. If the package was previously opened selectively through
+    /// <see cref="ConfigurePackage"/>, this merges the full definition into it. A dependency cycle throws.
     /// </summary>
     /// <param name="id">The package id (by convention the assembly name).</param>
     /// <param name="define">Declares the package: dependencies, generated assets, startup callbacks.</param>
     public ArcBuilder UsePackage(string id, Action<ArcPackageBuilder> define)
     {
-        if (IsEnabled(id))
+        if (_byId.TryGetValue(id, out var existing))
+        {
+            if (!existing.IsSelective)
+            {
+                return this;
+            }
+            existing.IsSelective = false;
+            return RunPackageDefinition(id, existing, define, isNew: false);
+        }
+        if (_running?.Contains(id) == true)
         {
             return this;
         }
+        return RunPackageDefinition(id, new ArcPackageBuilder(this, id), define, isNew: true);
+    }
+
+    /// <summary>
+    /// Enables or extends a package with selective component registrations. Repeated calls for the same
+    /// <paramref name="id"/> merge tokens, themes and language catalogs additively without duplicating assets,
+    /// enabling cross-package selective dependencies and multiple <c>UseArc*(b => ...)</c> calls to compose cleanly.
+    /// </summary>
+    /// <param name="id">The package id (by convention the assembly name).</param>
+    /// <param name="configure">Declares the dependencies and selected assets to add.</param>
+    public ArcBuilder ConfigurePackage(string id, Action<ArcPackageBuilder> configure)
+    {
+        if (_byId.TryGetValue(id, out var existing))
+        {
+            return RunPackageDefinition(id, existing, configure, isNew: false);
+        }
+        if (_running?.Contains(id) == true)
+        {
+            return this;
+        }
+        var package = new ArcPackageBuilder(this, id) { IsSelective = true };
+        return RunPackageDefinition(id, package, configure, isNew: true);
+    }
+
+    private ArcBuilder RunPackageDefinition(string id, ArcPackageBuilder package, Action<ArcPackageBuilder> define, bool isNew)
+    {
         var cycleStart = _defining.IndexOf(id);
         if (cycleStart >= 0)
         {
@@ -114,7 +150,6 @@ public sealed class ArcBuilder
                 $"Arc packages depend on each other in a cycle: {string.Join(" → ", _defining.Skip(cycleStart))} → {id}.");
         }
         _defining.Add(id);
-        var package = new ArcPackageBuilder(this, id);
         try
         {
             define(package);
@@ -132,9 +167,12 @@ public sealed class ArcBuilder
             }
             _presets[preset.Name] = preset;
         }
-        // Dependencies enabled by DependsOn were appended while define ran, so this order is a topological one.
-        _byId.Add(id, package);
-        _packages.Add(package);
+        if (isNew)
+        {
+            // Dependencies enabled by DependsOn were appended while define ran, so this order is a topological one.
+            _byId.Add(id, package);
+            _packages.Add(package);
+        }
         return this;
     }
 
@@ -179,12 +217,17 @@ public sealed class ArcPackageBuilder
     private readonly List<ArcThemePreset> _presets = new();
     private readonly List<Action<ArcPackageContext>> _onCommit = new();
     private readonly List<Action<ArcPackageContext>> _onFirstUse = new();
+    private HashSet<string>? _tokenIds;
+    private HashSet<string>? _themeIds;
+    private HashSet<string>? _languageIds;
 
     internal ArcPackageBuilder(ArcBuilder owner, string id)
     {
         _owner = owner;
         Id = id;
     }
+
+    internal bool IsSelective { get; set; }
 
     /// <summary>The package id.</summary>
     public string Id { get; }
@@ -208,7 +251,14 @@ public sealed class ArcPackageBuilder
     /// <param name="tokens">The descriptors.</param>
     public ArcPackageBuilder AddTokens(IEnumerable<ArcTokenDescriptor> tokens)
     {
-        _tokens.AddRange(tokens);
+        _tokenIds ??= new HashSet<string>(StringComparer.Ordinal);
+        foreach (var token in tokens)
+        {
+            if (_tokenIds.Add(token.Identity))
+            {
+                _tokens.Add(token);
+            }
+        }
         return this;
     }
 
@@ -216,7 +266,14 @@ public sealed class ArcPackageBuilder
     /// <param name="themes">The theme files.</param>
     public ArcPackageBuilder AddThemes(IEnumerable<ArcThemeAsset> themes)
     {
-        _themes.AddRange(themes);
+        _themeIds ??= new HashSet<string>(StringComparer.Ordinal);
+        foreach (var theme in themes)
+        {
+            if (_themeIds.Add(theme.Id))
+            {
+                _themes.Add(theme);
+            }
+        }
         return this;
     }
 
@@ -224,7 +281,14 @@ public sealed class ArcPackageBuilder
     /// <param name="catalogs">The catalogs.</param>
     public ArcPackageBuilder AddLanguages(IEnumerable<ArcLanguageCatalog> catalogs)
     {
-        _languages.AddRange(catalogs);
+        _languageIds ??= new HashSet<string>(StringComparer.Ordinal);
+        foreach (var catalog in catalogs)
+        {
+            if (_languageIds.Add(catalog.Id))
+            {
+                _languages.Add(catalog);
+            }
+        }
         return this;
     }
 

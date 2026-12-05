@@ -15,6 +15,7 @@
         <PackageReference Include="Avalonia.Headless.XUnit" />
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" />
         <ProjectReference Include="../../src/TKCode.Arc.AdvancedCharts/TKCode.Arc.AdvancedCharts.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.DataGrid/TKCode.Arc.DataGrid.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Dock/TKCode.Arc.Dock.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Ribbon/TKCode.Arc.Ribbon.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.QrCode/TKCode.Arc.QrCode.csproj" />

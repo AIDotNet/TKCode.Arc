@@ -69,7 +69,7 @@ internal enum ShaderStage
 /// <summary>A node of a material graph: an expression that the engine turns into shader code for whatever shading
 /// language the device uses. Nodes are immutable values; combine them with operators and the functions of
 /// <see cref="Sl"/>. The same node may be used any number of times and is evaluated once per stage.</summary>
-public abstract class ShaderNode
+public closed class ShaderNode
 {
     private protected ShaderNode(ShaderType type) => Type = type;
 

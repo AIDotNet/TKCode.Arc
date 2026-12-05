@@ -42,47 +42,17 @@ namespace Demo.Controls.DesignTokens
 
         internal static readonly object[] KeyTable = new object[] { DemoButtonTokenKind.Fill, DemoButtonTokenKind.Opacity, DemoButtonTokenKind.Steps, DemoButtonTokenKind.IsDense, DemoButtonTokenKind.Label, DemoButtonTokenKind.Inset, DemoButtonTokenKind.Radius, DemoButtonTokenKind.Shadow, DemoButtonTokenKind.Font, DemoButtonTokenKind.Weight, DemoButtonTokenKind.Duration, DemoButtonTokenKind.Ease, DemoButtonTokenKind.Tone };
 
+        private static readonly global::TKCode.Arc.ArcTokenDescriptor s_descriptor = global::TKCode.Arc.ArcTokenDescriptor.Create(Identity, false, new string[] { "Fill", "Opacity", "Steps", "IsDense", "Label", "Inset", "Radius", "Shadow", "Font", "Weight", "Duration", "Ease", "Tone" }, KeyTable, CreateToken, Write, TrySetToken);
+
         /// <summary>The resource key of <paramref name="kind"/>: the boxed kind (equal to any other boxing of it), cached.</summary>
         public static object Key(DemoButtonTokenKind kind) => KeyTable[(int)kind];
 
         /// <summary>The generated descriptor (writer and override parser).</summary>
-        public static global::TKCode.Arc.ArcTokenDescriptor Descriptor => DemoButtonTokenDescriptor.Instance;
-    }
+        public static global::TKCode.Arc.ArcTokenDescriptor Descriptor => s_descriptor;
 
-    /// <summary>Dynamic resource reference to a <c>DemoButton</c> token, written <c>{arc:DemoButtonTokenResource Name}</c>.</summary>
-    public sealed class DemoButtonTokenResourceExtension
-    {
-        /// <summary>Creates the extension; set <see cref="Kind"/>.</summary>
-        public DemoButtonTokenResourceExtension()
-        {
-        }
+        private static global::TKCode.Arc.AbstractControlDesignToken CreateToken() => new global::Demo.Controls.DemoButtonToken();
 
-        /// <summary>Creates the extension for <paramref name="kind"/>.</summary>
-        public DemoButtonTokenResourceExtension(DemoButtonTokenKind kind)
-        {
-            Kind = kind;
-        }
-
-        /// <summary>The token.</summary>
-        public DemoButtonTokenKind Kind { get; set; }
-
-        /// <summary>Returns a dynamic resource binding to the token's key (local priority, see <c>ArcResourceReference</c>).</summary>
-        public object ProvideValue(global::System.IServiceProvider serviceProvider)
-            => global::TKCode.Arc.ArcResourceReference.Create(DemoButtonTokens.Key(Kind), serviceProvider);
-    }
-
-    internal sealed class DemoButtonTokenDescriptor : global::TKCode.Arc.ArcTokenDescriptor
-    {
-        public static readonly DemoButtonTokenDescriptor Instance = new DemoButtonTokenDescriptor();
-
-        private DemoButtonTokenDescriptor()
-            : base(DemoButtonTokens.Identity, false, new string[] { "Fill", "Opacity", "Steps", "IsDense", "Label", "Inset", "Radius", "Shadow", "Font", "Weight", "Duration", "Ease", "Tone" }, DemoButtonTokens.KeyTable)
-        {
-        }
-
-        public override global::TKCode.Arc.AbstractControlDesignToken CreateToken() => new global::Demo.Controls.DemoButtonToken();
-
-        public override void Write(global::TKCode.Arc.AbstractControlDesignToken token, object?[] values)
+        private static void Write(global::TKCode.Arc.AbstractControlDesignToken token, object?[] values)
         {
             var t = (global::Demo.Controls.DemoButtonToken)token;
             values[0] = global::TKCode.Arc.ArcTokenValueParser.Brush(t.Fill);
@@ -100,54 +70,46 @@ namespace Demo.Controls.DesignTokens
             values[12] = t.Tone;
         }
 
-        public override bool TrySetToken(global::TKCode.Arc.AbstractControlDesignToken token, string name, string value, out string? error)
+        private static bool TrySetToken(global::TKCode.Arc.ArcTokenDescriptor d, global::TKCode.Arc.AbstractControlDesignToken token, string name, string value, out string? error)
         {
             var t = (global::Demo.Controls.DemoButtonToken)token;
             switch (name)
             {
                 case "Fill":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseColor(value, out global::Avalonia.Media.Color parsed))
+                    if (!d.ParseColor(name, value, out var parsed, out error))
                     {
-                        t.Fill = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "color (#RRGGBB, #AARRGGBB or a name)", value);
-                    return false;
+                    t.Fill = parsed;
+                    return true;
                 }
                 case "Opacity":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseDouble(value, out double parsed))
+                    if (!d.ParseDouble(name, value, out var parsed, out error))
                     {
-                        t.Opacity = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "number", value);
-                    return false;
+                    t.Opacity = parsed;
+                    return true;
                 }
                 case "Steps":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseInt32(value, out int parsed))
+                    if (!d.ParseInt32(name, value, out var parsed, out error))
                     {
-                        t.Steps = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "integer", value);
-                    return false;
+                    t.Steps = parsed;
+                    return true;
                 }
                 case "IsDense":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseBoolean(value, out bool parsed))
+                    if (!d.ParseBoolean(name, value, out var parsed, out error))
                     {
-                        t.IsDense = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "boolean (true or false)", value);
-                    return false;
+                    t.IsDense = parsed;
+                    return true;
                 }
                 case "Label":
                 {
@@ -157,47 +119,39 @@ namespace Demo.Controls.DesignTokens
                 }
                 case "Inset":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseThickness(value, out global::Avalonia.Thickness parsed))
+                    if (!d.ParseThickness(name, value, out var parsed, out error))
                     {
-                        t.Inset = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "thickness (1, 2 or 4 numbers)", value);
-                    return false;
+                    t.Inset = parsed;
+                    return true;
                 }
                 case "Radius":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseCornerRadius(value, out global::Avalonia.CornerRadius parsed))
+                    if (!d.ParseCornerRadius(name, value, out var parsed, out error))
                     {
-                        t.Radius = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "corner radius (1 or 4 numbers)", value);
-                    return false;
+                    t.Radius = parsed;
+                    return true;
                 }
                 case "Shadow":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseBoxShadows(value, out global::Avalonia.Media.BoxShadows parsed))
+                    if (!d.ParseBoxShadows(name, value, out var parsed, out error))
                     {
-                        t.Shadow = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "box shadow list", value);
-                    return false;
+                    t.Shadow = parsed;
+                    return true;
                 }
                 case "Font":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseFontFamily(value, out global::Avalonia.Media.FontFamily parsed))
+                    if (!d.ParseFontFamily(name, value, out var parsed, out error))
                     {
-                        t.Font = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "font family", value);
-                    return false;
+                    t.Font = parsed;
+                    return true;
                 }
                 case "Weight":
                 {
@@ -207,30 +161,25 @@ namespace Demo.Controls.DesignTokens
                         error = null;
                         return true;
                     }
-                    error = InvalidValue(name, "FontWeight (Thin, ExtraLight, UltraLight, Light, SemiLight, Normal, Regular, Medium, DemiBold, SemiBold, Bold, ExtraBold, UltraBold, Black, Heavy, Solid, ExtraBlack, UltraBlack)", value);
-                    return false;
+                    return d.FailInvalid(name, "FontWeight (Thin, ExtraLight, UltraLight, Light, SemiLight, Normal, Regular, Medium, DemiBold, SemiBold, Bold, ExtraBold, UltraBold, Black, Heavy, Solid, ExtraBlack, UltraBlack)", value, out error);
                 }
                 case "Duration":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseTimeSpan(value, out global::System.TimeSpan parsed))
+                    if (!d.ParseTimeSpan(name, value, out var parsed, out error))
                     {
-                        t.Duration = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "duration (120ms, 0.2s or 00:00:00.120)", value);
-                    return false;
+                    t.Duration = parsed;
+                    return true;
                 }
                 case "Ease":
                 {
-                    if (global::TKCode.Arc.ArcTokenValueParser.TryParseEasing(value, out global::Avalonia.Animation.Easings.Easing parsed))
+                    if (!d.ParseEasing(name, value, out var parsed, out error))
                     {
-                        t.Ease = parsed;
-                        error = null;
-                        return true;
+                        return false;
                     }
-                    error = InvalidValue(name, "easing (x1,y1,x2,y2 or an easing name)", value);
-                    return false;
+                    t.Ease = parsed;
+                    return true;
                 }
                 case "Tone":
                 {
@@ -240,12 +189,10 @@ namespace Demo.Controls.DesignTokens
                         error = null;
                         return true;
                     }
-                    error = InvalidValue(name, "Tone (Soft, Loud)", value);
-                    return false;
+                    return d.FailInvalid(name, "Tone (Soft, Loud)", value, out error);
                 }
             }
-            error = UnknownToken(name);
-            return false;
+            return d.FailUnknown(name, out error);
         }
 
         private static bool TryParseAvalonia_Media_FontWeight(string text, out global::Avalonia.Media.FontWeight value)
@@ -325,5 +272,27 @@ namespace Demo.Controls.DesignTokens
             value = default;
             return false;
         }
+    }
+
+    /// <summary>Dynamic resource reference to a <c>DemoButton</c> token, written <c>{arc:DemoButtonTokenResource Name}</c>.</summary>
+    public sealed class DemoButtonTokenResourceExtension
+    {
+        /// <summary>Creates the extension; set <see cref="Kind"/>.</summary>
+        public DemoButtonTokenResourceExtension()
+        {
+        }
+
+        /// <summary>Creates the extension for <paramref name="kind"/>.</summary>
+        public DemoButtonTokenResourceExtension(DemoButtonTokenKind kind)
+        {
+            Kind = kind;
+        }
+
+        /// <summary>The token.</summary>
+        public DemoButtonTokenKind Kind { get; set; }
+
+        /// <summary>Returns a dynamic resource binding to the token's key (local priority, see <c>ArcResourceReference</c>).</summary>
+        public object ProvideValue(global::System.IServiceProvider serviceProvider)
+            => global::TKCode.Arc.ArcResourceReference.Create(DemoButtonTokens.Key(Kind), serviceProvider);
     }
 }

@@ -187,7 +187,7 @@ public class FormItem : Field
         // One class handler for the whole app: an editor's errors changed, so the nearest item collects again.
         DataValidationErrors.ErrorsProperty.Changed.AddClassHandler<Control>((c, _) => NotifyContainingItem(c));
         Field.ErrorMessageProperty.Changed.AddClassHandler<Control>((c, _) => NotifyContainingItem(c));
-        TagInput.ErrorMessageProperty.Changed.AddClassHandler<TagInput>((c, _) => NotifyContainingItem(c));
+        FormFieldHost.OnFieldErrorChanged = NotifyContainingItem;
     }
 
     /// <summary>Creates an item.</summary>
@@ -344,16 +344,7 @@ public class FormItem : Field
 
     private static string? ExplicitErrorOf(Control control)
     {
-        var text = control switch
-        {
-            FieldTextBox field => field.ErrorMessage,
-            Field field => field.ErrorMessage,
-            TimePicker picker => picker.ErrorMessage,
-            DateRangePicker picker => picker.ErrorMessage,
-            ColorPicker picker => picker.ErrorMessage,
-            TagInput tags => tags.ErrorMessage,
-            _ => null
-        };
+        var text = control is IFormErrorSource source ? source.ErrorMessage : null;
         return string.IsNullOrEmpty(text) ? null : text;
     }
 

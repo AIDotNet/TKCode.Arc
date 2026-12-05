@@ -1,3 +1,4 @@
+#if !NET11_0_OR_GREATER
 // Zstandard entropy coding: FSE tables, Huffman literals and the bit readers they share.
 //
 // Written from RFC 8878 sections 3.1.1.3 (blocks), 4.1 (FSE) and 4.2 (Huffman), and checked against the
@@ -567,3 +568,5 @@ internal sealed partial class ZstdDecoder
         }
     }
 }
+
+#endif

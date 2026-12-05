@@ -21,7 +21,7 @@ namespace TKCode.Arc;
 /// The explicit reveal selection persists across focus changes until the user or caller changes <see cref="IsRevealed"/>.
 /// </summary>
 [TemplatePart(RevealButtonPart, typeof(FieldIconButton))]
-public class PasswordField : FieldTextBox
+public class PasswordField : FieldTextBox, ISecretTextField
 {
     public const string RevealButtonPart = "PART_RevealButton";
 
