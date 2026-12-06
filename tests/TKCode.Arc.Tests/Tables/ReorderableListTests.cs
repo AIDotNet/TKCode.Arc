@@ -1,10 +1,15 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TKCode.Arc.Motion;
@@ -527,4 +532,346 @@ public class ReorderableListTests
         Dispatcher.UIThread.RunJobs();
         return [first, second];
     }
+
+    // #250: the drag preview's VisualBrush must not paint PART_Lift's floating shadow (which _shadow already draws) or
+    // leak PART_Row's resting shadow into sharp bottom-left / bottom-right corner triangles outside the row's rounded rect.
+
+    [AvaloniaFact]
+    public void Drag_Preview_Excludes_Lift_Layer_From_Brush_And_Clips_Image_To_Row_Corners()
+    {
+        var items = Entries();
+        var (list, window) = Show(new ReorderableList { ItemsSource = items });
+        try
+        {
+            var row = (ReorderableListItem)list.ContainerFromIndex(0)!;
+            var partRow = TestHelpers.Descendant<Border>(row, "PART_Row");
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), window)!.Value;
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(start + new Vector(0, 50));
+            Dispatcher.UIThread.RunJobs();
+
+            var preview = list.DragPreview.ShouldNotBeNull();
+            var lift = row.LiftLayer.ShouldNotBeNull();
+            var shadow = preview.Children[0].ShouldBeOfType<Border>();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            var brush = image.Background.ShouldBeOfType<VisualBrush>();
+
+            // The brush targets PART_Row, never PART_Layers / PART_Lift, so ShadowFloating is neither clipped nor doubled.
+            brush.Visual.ShouldBeSameAs(partRow);
+            brush.Visual.ShouldNotBeSameAs(lift);
+            brush.Visual!.GetVisualDescendants().ShouldNotContain(lift);
+
+            // The image border matches PART_Row's rounded corners (clipping any resting shadow spandrels inside the brush)
+            // and draws PART_Row's outer resting shadow unclipped outside those corners.
+            partRow.CornerRadius.TopLeft.ShouldBeGreaterThan(0);
+            image.CornerRadius.ShouldBe(partRow.CornerRadius);
+            image.BoxShadow.ShouldBe(partRow.BoxShadow);
+
+            // The floating shadow border mirrors PART_Lift unclipped at the row's full size.
+            shadow.CornerRadius.ShouldBe(lift.CornerRadius);
+            shadow.BoxShadow.ShouldBe(lift.BoxShadow);
+            shadow.Opacity.ShouldBe(1);
+            shadow.Width.ShouldBe(partRow.Bounds.Width, 0.5);
+            shadow.Height.ShouldBe(partRow.Bounds.Height, 0.5);
+            preview.ClipToBounds.ShouldBeFalse();
+            shadow.ClipToBounds.ShouldBeFalse();
+            image.ClipToBounds.ShouldBeFalse();
+
+            window.MouseUp(start + new Vector(0, 50), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            list.DragPreview.ShouldBeNull();
+            row.Opacity.ShouldBe(1);
+            row.ClipToBounds.ShouldBeFalse();
+            TestHelpers.Descendant<Panel>(row, "PART_Layers").ClipToBounds.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Drag_Preview_Handles_NonUniform_Square_And_Inset_Shadows()
+    {
+        var nonUniform = new CornerRadius(4, 12, 20, 8);
+        var outer = new BoxShadow { OffsetY = 2, Blur = 6, Color = Color.FromArgb(40, 0, 0, 0) };
+        var inset = new BoxShadow { IsInset = true, OffsetY = 1, Blur = 2, Color = Color.FromArgb(30, 0, 0, 0) };
+        var combined = new BoxShadows(outer, [inset]);
+
+        // Non-uniform corners + mixed outer/inset shadows on PART_Row.
+        var nonUniformList = new ReorderableList
+        {
+            ItemsSource = Entries(),
+            ItemContainerTheme = BuildCustomContainerTheme(useLayers: true, useBorderRoot: true, nonUniform, combined)
+        };
+        var (_, nonUniformWindow) = Show(nonUniformList);
+        try
+        {
+            var row = (ReorderableListItem)nonUniformList.ContainerFromIndex(0)!;
+            var partRow = TestHelpers.Descendant<Border>(row, "PART_Row");
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), nonUniformWindow)!.Value;
+            nonUniformWindow.MouseDown(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            var preview = nonUniformList.DragPreview.ShouldNotBeNull();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            var brush = image.Background.ShouldBeOfType<VisualBrush>();
+            brush.Visual.ShouldBeSameAs(partRow);
+            image.CornerRadius.ShouldBe(nonUniform);
+            // Only the outer shadow is lifted onto _image; the inset shadow stays inside the brush so it is not doubled.
+            image.BoxShadow.ShouldBe(new BoxShadows(outer));
+
+            nonUniformWindow.MouseUp(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            nonUniformWindow.Close();
+        }
+
+        // Square corners (as under ArcCornerStyle.Square).
+        var squareList = new ReorderableList
+        {
+            ItemsSource = Entries(),
+            ItemContainerTheme = BuildCustomContainerTheme(useLayers: true, useBorderRoot: true, new CornerRadius(0), default)
+        };
+        var (_, squareWindow) = Show(squareList);
+        try
+        {
+            var row = (ReorderableListItem)squareList.ContainerFromIndex(0)!;
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), squareWindow)!.Value;
+            squareWindow.MouseDown(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            var preview = squareList.DragPreview.ShouldNotBeNull();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            image.CornerRadius.ShouldBe(new CornerRadius(0));
+            image.BoxShadow.ShouldBe(default(BoxShadows));
+
+            squareWindow.MouseUp(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            squareWindow.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Drag_Preview_Handles_Custom_Templates_Without_Layers_Or_Row_Border()
+    {
+        // Root Border without PART_Layers or PART_Lift.
+        var radius = new CornerRadius(10);
+        var shadow = BoxShadows.Parse("0 2 6 0 #22000000");
+        var borderRootList = new ReorderableList
+        {
+            ItemsSource = Entries(),
+            ItemContainerTheme = BuildCustomContainerTheme(useLayers: false, useBorderRoot: true, radius, shadow)
+        };
+        var (_, borderWindow) = Show(borderRootList);
+        try
+        {
+            var row = (ReorderableListItem)borderRootList.ContainerFromIndex(0)!;
+            var rootBorder = row.GetVisualChildren().OfType<Border>().Single();
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), borderWindow)!.Value;
+            borderWindow.MouseDown(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            var preview = borderRootList.DragPreview.ShouldNotBeNull();
+            var liftShadow = preview.Children[0].ShouldBeOfType<Border>();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            var brush = image.Background.ShouldBeOfType<VisualBrush>();
+            row.LiftLayer.ShouldBeNull();
+            liftShadow.Opacity.ShouldBe(0);
+            brush.Visual.ShouldBeSameAs(rootBorder);
+            image.CornerRadius.ShouldBe(radius);
+            image.BoxShadow.ShouldBe(shadow);
+
+            borderWindow.MouseUp(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            borderWindow.Close();
+        }
+
+        // Root Grid without PART_Layers or any outer Border.
+        var items = Entries();
+        var gridRootList = new ReorderableList
+        {
+            ItemsSource = items,
+            ItemContainerTheme = BuildCustomContainerTheme(useLayers: false, useBorderRoot: false, default, default)
+        };
+        var (_, gridWindow) = Show(gridRootList);
+        try
+        {
+            var row = (ReorderableListItem)gridRootList.ContainerFromIndex(0)!;
+            var rootGrid = row.GetVisualChildren().OfType<Grid>().Single();
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), gridWindow)!.Value;
+            gridWindow.MouseDown(start, MouseButton.Left);
+            gridWindow.MouseMove(start + new Vector(0, 80));
+            Dispatcher.UIThread.RunJobs();
+
+            var preview = gridRootList.DragPreview.ShouldNotBeNull();
+            var liftShadow = preview.Children[0].ShouldBeOfType<Border>();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            var brush = image.Background.ShouldBeOfType<VisualBrush>();
+            liftShadow.Opacity.ShouldBe(0);
+            brush.Visual.ShouldBeSameAs(rootGrid);
+            image.CornerRadius.ShouldBe(default(CornerRadius));
+            image.BoxShadow.ShouldBe(default(BoxShadows));
+
+            gridWindow.MouseUp(start + new Vector(0, 80), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Order(items).ShouldBe("bacd");
+        }
+        finally
+        {
+            gridWindow.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Drag_Preview_Sizes_Lift_Shadow_On_First_Frame_And_Preserves_Settle_Fade_Out()
+    {
+        var clock = new ManualFrameClock();
+        using var installed = clock.Install();
+        var list = new ReorderableList { ItemsSource = Entries(), Width = 360 };
+        var window = TestHelpers.Show(list, ArcMotionLevel.Full);
+        window.Width = 500;
+        window.Height = 500;
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var row = (ReorderableListItem)list.ContainerFromIndex(0)!;
+            var partRow = TestHelpers.Descendant<Border>(row, "PART_Row");
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), window)!.Value;
+            // First drag ever creates PART_Lift synchronously before a layout pass; _shadow must still have row size immediately.
+            window.MouseDown(start, MouseButton.Left);
+            var preview = list.DragPreview.ShouldNotBeNull();
+            var shadow = preview.Children[0].ShouldBeOfType<Border>();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            var brush = image.Background.ShouldBeOfType<VisualBrush>();
+            var lift = row.LiftLayer.ShouldNotBeNull();
+
+            shadow.Width.ShouldBe(partRow.Bounds.Width, 0.5);
+            shadow.Height.ShouldBe(partRow.Bounds.Height, 0.5);
+            brush.Visual.ShouldBeSameAs(partRow);
+
+            // Let PART_Lift fade in (ArcDoubleTransition runs on Avalonia's render clock) and verify _shadow tracks it while PART_Lift stays out of the brush.
+            TestHelpers.PumpUntil(() =>
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                clock.Advance(TimeSpan.FromMilliseconds(16));
+                return lift.Opacity > 0.95;
+            }).ShouldBeTrue();
+            lift.IsVisible.ShouldBeTrue();
+            shadow.Opacity.ShouldBe(lift.Opacity, 0.05);
+            brush.Visual.ShouldBeSameAs(partRow);
+
+            // Drop: preview closes and real row takes over with PART_Lift fading back out cleanly.
+            window.MouseUp(start, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            list.DragPreview.ShouldBeNull();
+            row.Opacity.ShouldBe(1);
+            lift.IsVisible.ShouldBeTrue();
+            TestHelpers.PumpUntil(() =>
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                return lift.Opacity < 0.05;
+            }).ShouldBeTrue();
+            lift.Opacity.ShouldBe(0, 0.05);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Drag_Preview_Clips_Row_Corners_In_A_Right_To_Left_Window()
+    {
+        var items = ManyEntries();
+        var (list, _, window) = ShowScrolled(items, offset: 560);
+        window.FlowDirection = FlowDirection.RightToLeft;
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var row = (ReorderableListItem)list.ContainerFromIndex(9)!;
+            var partRow = TestHelpers.Descendant<Border>(row, "PART_Row");
+            var start = row.Handle!.TranslatePoint(new Point(20, 20), window)!.Value;
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(start + new Vector(0, 120));
+            Dispatcher.UIThread.RunJobs();
+
+            var preview = list.DragPreview.ShouldNotBeNull();
+            var image = preview.Children[1].ShouldBeOfType<Border>();
+            var brush = image.Background.ShouldBeOfType<VisualBrush>();
+            brush.Visual.ShouldBeSameAs(partRow);
+            image.CornerRadius.ShouldBe(partRow.CornerRadius);
+            image.BoxShadow.ShouldBe(partRow.BoxShadow);
+
+            var drawn = InWindow(preview, window);
+            var model = InWindow(partRow, window);
+            drawn.Left.ShouldBe(model.Left, 0.5);
+            drawn.Right.ShouldBe(model.Right, 0.5);
+            drawn.Top.ShouldBe(model.Top, 0.5);
+
+            window.MouseUp(start + new Vector(0, 120), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static ControlTheme BuildCustomContainerTheme(bool useLayers, bool useBorderRoot, CornerRadius cornerRadius, BoxShadows boxShadow) =>
+        new(typeof(ReorderableListItem))
+        {
+            Setters =
+            {
+                new Setter(Visual.ClipToBoundsProperty, false),
+                new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<ReorderableListItem>((_, scope) =>
+                {
+                    var grid = new Grid
+                    {
+                        Height = 56,
+                        ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+                        Children =
+                        {
+                            new ReorderableListHandle
+                            {
+                                Name = ReorderableListItem.HandlePart,
+                                Width = 40,
+                                Height = 40,
+                                Background = Brushes.Transparent
+                            }.RegisterInNameScope(scope),
+                            new ContentPresenter
+                            {
+                                [Grid.ColumnProperty] = 1,
+                                [!ContentPresenter.ContentProperty] = new TemplateBinding(ContentControl.ContentProperty),
+                                [!ContentPresenter.ContentTemplateProperty] = new TemplateBinding(ContentControl.ContentTemplateProperty)
+                            }
+                        }
+                    };
+                    Control surface = useBorderRoot
+                        ? new Border
+                        {
+                            Name = "PART_Row",
+                            Background = Brushes.White,
+                            CornerRadius = cornerRadius,
+                            BoxShadow = boxShadow,
+                            Child = grid
+                        }.RegisterInNameScope(scope)
+                        : grid;
+                    if (!useLayers)
+                    {
+                        return surface;
+                    }
+                    var layers = new Panel { Name = "PART_Layers", Children = { surface } }.RegisterInNameScope(scope);
+                    return layers;
+                }))
+            }
+        };
 }
