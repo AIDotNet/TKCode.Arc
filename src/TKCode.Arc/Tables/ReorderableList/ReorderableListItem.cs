@@ -139,6 +139,8 @@ internal sealed class ReorderableListItem : ContentControl
     private Transitions? _liftIn;
     private Transitions? _liftOut;
 
+    internal Panel? Layers => _layers;
+
     internal Border? LiftLayer => _lift;
 
     private void UpdateLift(bool lifted)
