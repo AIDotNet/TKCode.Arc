@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.GooeyMenuTheme">
+
+    <!--
+        The menu takes only the trigger's square in the layout; its stage arranges the liquid drawing surface over the
+        full reach of the budding bubbles and floating label pills without clipping, while hit-testing only the trigger
+        and open action bubbles so clicks outside pass through and close the menu.
+    -->
+    <ControlTheme x:Key="{x:Type arc:GooeyMenu}" TargetType="arc:GooeyMenu">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Size" Value="{arc:GooeyMenuTokenResource TriggerSize}" />
+        <Setter Property="Gap" Value="{arc:GooeyMenuTokenResource Gap}" />
+        <Setter Property="LiquidBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="LiquidHoverBrush" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+        <Setter Property="LiquidForeground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+        <Setter Property="DangerBrush" Value="{arc:ArcDesignTokenResource Danger}" />
+        <Setter Property="DangerForeground" Value="{arc:GooeyMenuTokenResource DangerInk}" />
+        <Setter Property="LabelBackground" Value="{arc:GooeyMenuTokenResource LabelFill}" />
+        <Setter Property="LabelBorderBrush" Value="{arc:GooeyMenuTokenResource LabelBorder}" />
+        <Setter Property="ShortcutBackground" Value="{arc:GooeyMenuTokenResource ShortcutFill}" />
+        <Setter Property="ShortcutForeground" Value="{arc:GooeyMenuTokenResource ShortcutInk}" />
+        <Setter Property="FocusRingBrush" Value="{arc:ArcDesignTokenResource FocusRing}" />
+        <Setter Property="BubbleShadow" Value="{arc:ArcDesignTokenResource ShadowRaised}" />
+        <Setter Property="LabelShadow" Value="{arc:ArcDesignTokenResource ShadowFloating}" />
+        <Setter Property="LabelCornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:GooeyMenu">
+                <arc:GooeyMenuStage Name="PART_Stage" ClipToBounds="False">
+                    <arc:GooeyMenuSurface Name="PART_Surface" />
+                    <TextBlock Name="PART_Status"
+                               Width="1"
+                               Height="1"
+                               Opacity="0"
+                               IsHitTestVisible="False"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               AutomationProperties.LiveSetting="Polite" />
+                </arc:GooeyMenuStage>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

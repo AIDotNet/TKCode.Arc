@@ -2,6 +2,7 @@ using TKCode.Arc.DesignTokens;
 using System.Collections;
 using System.Collections.Specialized;
 using System.Diagnostics;
+using TKCode.Arc.Localization;
 using TKCode.Arc.Motion;
 using TKCode.Arc.Primitives;
 using Avalonia;
@@ -399,6 +400,19 @@ public class Cascader : TemplatedControl, ISelectFieldAutomation, ICascaderColum
     /// <summary>Closes the menu without changing the value.</summary>
     public void Close() => SetCurrentValue(IsOpenProperty, false);
 
+    /// <summary>
+    /// Invalidates cached node labels and disabled states and immediately refreshes the displayed selection text
+    /// (and the open columns, if shown).
+    /// </summary>
+    public void RefreshItems()
+    {
+        UpdateValue(animate: false);
+        if (IsOpen)
+        {
+            RebuildColumns(animate: false, forceNew: true);
+        }
+    }
+
     /// <summary>Clears the selection (the menu does not open).</summary>
     public void Clear()
     {
@@ -467,6 +481,7 @@ public class Cascader : TemplatedControl, ISelectFieldAutomation, ICascaderColum
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ArcLanguage.Changed += OnLanguageChanged;
         if (_rootsNotifier is null)
         {
             Reload();
@@ -475,9 +490,12 @@ public class Cascader : TemplatedControl, ISelectFieldAutomation, ICascaderColum
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        ArcLanguage.Changed -= OnLanguageChanged;
         base.OnDetachedFromVisualTree(e);
         SetCurrentValue(IsOpenProperty, false);
     }
+
+    private void OnLanguageChanged(object? sender, EventArgs e) => RefreshItems();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

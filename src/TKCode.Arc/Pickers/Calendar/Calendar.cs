@@ -69,6 +69,15 @@ public class Calendar : TemplatedControl
     public static readonly StyledProperty<Func<DateOnly, bool>?> DisabledDatesProperty =
         AvaloniaProperty.Register<Calendar, Func<DateOnly, bool>?>(nameof(DisabledDates));
 
+    /// <summary>
+    /// Optional provider that supplies a <see cref="CalendarDayDecoration"/> (subtext such as lunar date or solar term,
+    /// corner badge such as workday/holiday, dot indicator) for any date. Use <see cref="CalendarDayProviders"/> for
+    /// built-in Chinese lunar, workday/holiday and composition helpers, and call <see cref="RefreshDays"/> when backing
+    /// data updates asynchronously.
+    /// </summary>
+    public static readonly StyledProperty<Func<DateOnly, CalendarDayDecoration?>?> DayDecorationProviderProperty =
+        AvaloniaProperty.Register<Calendar, Func<DateOnly, CalendarDayDecoration?>?>(nameof(DayDecorationProvider));
+
     /// <summary>Adds a Today button that slides back to the current month and selects today when it is available.</summary>
     public static readonly StyledProperty<bool> ShowTodayProperty =
         AvaloniaProperty.Register<Calendar, bool>(nameof(ShowToday));
@@ -113,6 +122,22 @@ public class Calendar : TemplatedControl
         AvaloniaProperty.Register<Calendar, IBrush?>(nameof(FocusRingBrush));
     internal static readonly StyledProperty<double> DayFontSizeProperty =
         AvaloniaProperty.Register<Calendar, double>(nameof(DayFontSize), 14);
+    internal static readonly StyledProperty<IBrush?> AccentToneBrushProperty =
+        AvaloniaProperty.Register<Calendar, IBrush?>(nameof(AccentToneBrush));
+    internal static readonly StyledProperty<IBrush?> SuccessToneBrushProperty =
+        AvaloniaProperty.Register<Calendar, IBrush?>(nameof(SuccessToneBrush));
+    internal static readonly StyledProperty<IBrush?> WarningToneBrushProperty =
+        AvaloniaProperty.Register<Calendar, IBrush?>(nameof(WarningToneBrush));
+    internal static readonly StyledProperty<IBrush?> DangerToneBrushProperty =
+        AvaloniaProperty.Register<Calendar, IBrush?>(nameof(DangerToneBrush));
+    internal static readonly StyledProperty<double> SubtextFontSizeProperty =
+        AvaloniaProperty.Register<Calendar, double>(nameof(SubtextFontSize), 10);
+    internal static readonly StyledProperty<double> BadgeFontSizeProperty =
+        AvaloniaProperty.Register<Calendar, double>(nameof(BadgeFontSize), 9);
+    internal static readonly StyledProperty<double> DecoratedCellHeightProperty =
+        AvaloniaProperty.Register<Calendar, double>(nameof(DecoratedCellHeight), 50);
+    internal static readonly StyledProperty<double> DecoratedCornerRadiusProperty =
+        AvaloniaProperty.Register<Calendar, double>(nameof(DecoratedCornerRadius), 10);
 
     internal static readonly DirectProperty<Calendar, string> MonthTitleProperty =
         AvaloniaProperty.RegisterDirect<Calendar, string>(nameof(MonthTitle), o => o.MonthTitle);
@@ -128,6 +153,8 @@ public class Calendar : TemplatedControl
     /// <inheritdoc cref="MaxDateProperty"/>
     public DateOnly? MaxDate { get => GetValue(MaxDateProperty); set => SetValue(MaxDateProperty, value); }
     public Func<DateOnly, bool>? DisabledDates { get => GetValue(DisabledDatesProperty); set => SetValue(DisabledDatesProperty, value); }
+    /// <inheritdoc cref="DayDecorationProviderProperty"/>
+    public Func<DateOnly, CalendarDayDecoration?>? DayDecorationProvider { get => GetValue(DayDecorationProviderProperty); set => SetValue(DayDecorationProviderProperty, value); }
     public bool ShowToday { get => GetValue(ShowTodayProperty); set => SetValue(ShowTodayProperty, value); }
     /// <inheritdoc cref="FirstDayOfWeekProperty"/>
     public DayOfWeek FirstDayOfWeek { get => GetValue(FirstDayOfWeekProperty); set => SetValue(FirstDayOfWeekProperty, value); }
@@ -154,6 +181,14 @@ public class Calendar : TemplatedControl
     internal IBrush? SelectionHoverFill { get => GetValue(SelectionHoverFillProperty); set => SetValue(SelectionHoverFillProperty, value); }
     internal IBrush? FocusRingBrush { get => GetValue(FocusRingBrushProperty); set => SetValue(FocusRingBrushProperty, value); }
     internal double DayFontSize { get => GetValue(DayFontSizeProperty); set => SetValue(DayFontSizeProperty, value); }
+    internal IBrush? AccentToneBrush { get => GetValue(AccentToneBrushProperty); set => SetValue(AccentToneBrushProperty, value); }
+    internal IBrush? SuccessToneBrush { get => GetValue(SuccessToneBrushProperty); set => SetValue(SuccessToneBrushProperty, value); }
+    internal IBrush? WarningToneBrush { get => GetValue(WarningToneBrushProperty); set => SetValue(WarningToneBrushProperty, value); }
+    internal IBrush? DangerToneBrush { get => GetValue(DangerToneBrushProperty); set => SetValue(DangerToneBrushProperty, value); }
+    internal double SubtextFontSize { get => GetValue(SubtextFontSizeProperty); set => SetValue(SubtextFontSizeProperty, value); }
+    internal double BadgeFontSize { get => GetValue(BadgeFontSizeProperty); set => SetValue(BadgeFontSizeProperty, value); }
+    internal double DecoratedCellHeight { get => GetValue(DecoratedCellHeightProperty); set => SetValue(DecoratedCellHeightProperty, value); }
+    internal double DecoratedCornerRadius { get => GetValue(DecoratedCornerRadiusProperty); set => SetValue(DecoratedCornerRadiusProperty, value); }
 
     private string _monthTitle = string.Empty;
     internal string MonthTitle { get => _monthTitle; private set => SetAndRaise(MonthTitleProperty, ref _monthTitle, value); }
@@ -185,6 +220,23 @@ public class Calendar : TemplatedControl
 
     internal bool IsDateDisabled(DateOnly date) =>
         (MinDate is { } min && date < min) || (MaxDate is { } max && date > max) || DisabledDates?.Invoke(date) == true;
+
+    internal CalendarDayDecoration? GetDayDecoration(DateOnly date)
+    {
+        var decoration = DayDecorationProvider?.Invoke(date);
+        return decoration is { IsEmpty: false } d ? d : null;
+    }
+
+    /// <summary>
+    /// Re-evaluates <see cref="DisabledDates"/> and <see cref="DayDecorationProvider"/> for all visible month panes
+    /// and redraws them (for example after holiday data finishes loading asynchronously).
+    /// </summary>
+    public void RefreshDays()
+    {
+        _strip?.Refresh(null);
+        _strip?.InvalidateMeasure();
+        UpdateHeader(direction: 0);
+    }
 
     /// <summary>Roving tab stop: the day last focused, else the selection, else today, else the first open day.</summary>
     internal DateOnly? TabbableDate(DateOnly month)
@@ -290,6 +342,10 @@ public class Calendar : TemplatedControl
             _strip?.Refresh(null);
             UpdateHeader(direction: 0);
         }
+        else if (change.Property == DayDecorationProviderProperty)
+        {
+            RefreshDays();
+        }
         else if (change.Property == FirstDayOfWeekProperty || change.Property == CultureProperty)
         {
             _strip?.Refresh(null);
@@ -304,9 +360,17 @@ public class Calendar : TemplatedControl
                  change.Property == DaySelectedForegroundProperty || change.Property == DayHoverFillProperty ||
                  change.Property == SelectionFillProperty || change.Property == SelectionHoverFillProperty ||
                  change.Property == FocusRingBrushProperty || change.Property == DayFontSizeProperty ||
+                 change.Property == AccentToneBrushProperty || change.Property == SuccessToneBrushProperty ||
+                 change.Property == WarningToneBrushProperty || change.Property == DangerToneBrushProperty ||
+                 change.Property == SubtextFontSizeProperty || change.Property == BadgeFontSizeProperty ||
+                 change.Property == DecoratedCellHeightProperty || change.Property == DecoratedCornerRadiusProperty ||
                  change.Property == FontFamilyProperty || change.Property == FontWeightProperty)
         {
             UpdatePalette();
+            if (change.Property == DecoratedCellHeightProperty)
+            {
+                _strip?.InvalidateMeasure();
+            }
         }
     }
 
@@ -326,8 +390,16 @@ public class Calendar : TemplatedControl
         Palette.SelectionFill = SelectionFill ?? Brushes.Transparent;
         Palette.SelectionHoverFill = SelectionHoverFill ?? Brushes.Transparent;
         Palette.FocusRing = FocusRingBrush is { } ring ? new Pen(ring, 2) : null;
+        Palette.AccentColor = ColorOf(AccentToneBrush);
+        Palette.SuccessColor = ColorOf(SuccessToneBrush);
+        Palette.WarningColor = ColorOf(WarningToneBrush);
+        Palette.DangerColor = ColorOf(DangerToneBrush);
         Palette.FontFamily = FontFamily;
         Palette.FontSize = DayFontSize;
+        Palette.SubtextFontSize = SubtextFontSize;
+        Palette.BadgeFontSize = BadgeFontSize;
+        Palette.DecoratedCellHeight = DecoratedCellHeight;
+        Palette.DecoratedCornerRadius = DecoratedCornerRadius;
         Palette.Version++;
         if (_strip is not null)
         {

@@ -84,6 +84,10 @@ public class DatePicker : FieldTextBox
     public static readonly StyledProperty<Func<DateOnly, bool>?> DisabledDatesProperty =
         Calendar.DisabledDatesProperty.AddOwner<DatePicker>();
 
+    /// <summary>Optional per-day decoration provider (lunar dates, solar terms, holiday/workday badges), passed to the calendar.</summary>
+    public static readonly StyledProperty<Func<DateOnly, CalendarDayDecoration?>?> DayDecorationProviderProperty =
+        Calendar.DayDecorationProviderProperty.AddOwner<DatePicker>();
+
     /// <summary>Culture for formatting, parsing and the calendar (null = current UI culture).</summary>
     public static readonly StyledProperty<CultureInfo?> CultureProperty =
         Calendar.CultureProperty.AddOwner<DatePicker>();
@@ -132,6 +136,8 @@ public class DatePicker : FieldTextBox
 
     /// <summary>Extra disabled days.</summary>
     public Func<DateOnly, bool>? DisabledDates { get => GetValue(DisabledDatesProperty); set => SetValue(DisabledDatesProperty, value); }
+    /// <inheritdoc cref="DayDecorationProviderProperty"/>
+    public Func<DateOnly, CalendarDayDecoration?>? DayDecorationProvider { get => GetValue(DayDecorationProviderProperty); set => SetValue(DayDecorationProviderProperty, value); }
 
     /// <summary>Culture for formatting, parsing and the calendar.</summary>
     public CultureInfo? Culture { get => GetValue(CultureProperty); set => SetValue(CultureProperty, value); }
@@ -193,6 +199,9 @@ public class DatePicker : FieldTextBox
     internal CultureInfo EffectiveCulture => Culture ?? CultureInfo.CurrentUICulture;
 
     internal string EffectivePattern => PickerDateFormat.Effective(DisplayFormat, EffectiveCulture);
+
+    /// <summary>Re-evaluates <see cref="DisabledDates"/> and <see cref="DayDecorationProvider"/> on the popup calendar.</summary>
+    public void RefreshDays() => _panel?.Calendar?.RefreshDays();
 
     /// <summary>The value as shown (empty without a value).</summary>
     public string FormattedValue => _formatted;
@@ -318,7 +327,8 @@ public class DatePicker : FieldTextBox
             SyncPanel();
         }
         else if (change.Property == MinDateProperty || change.Property == MaxDateProperty ||
-                 change.Property == DisabledDatesProperty || change.Property == ShowTodayProperty ||
+                 change.Property == DisabledDatesProperty || change.Property == DayDecorationProviderProperty ||
+                 change.Property == ShowTodayProperty ||
                  change.Property == FirstDayOfWeekProperty)
         {
             SyncPanel();
@@ -523,6 +533,7 @@ public class DatePicker : FieldTextBox
             calendar.MinDate = MinDate;
             calendar.MaxDate = MaxDate;
             calendar.DisabledDates = DisabledDates;
+            calendar.DayDecorationProvider = DayDecorationProvider;
             calendar.ShowToday = ShowToday;
             calendar.FirstDayOfWeek = FirstDayOfWeek;
             calendar.Culture = Culture;

@@ -304,6 +304,16 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     /// <summary>Clears the selection.</summary>
     public void UnselectAll() => Selection.Clear();
 
+    /// <summary>
+    /// Invalidates cached option labels and disabled states and immediately refreshes the selected chips
+    /// (and the open menu, if shown).
+    /// </summary>
+    public void RefreshItems()
+    {
+        _entries.Invalidate();
+        RefreshEntriesDeferred();
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new SelectFieldAutomationPeer(this, this);
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -628,6 +638,10 @@ public class MultiSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
         }
         EnsureMenu();
         EnsureSearch();
+        if (_entries.MarkDirtyIfDynamic())
+        {
+            RefreshEntriesDeferred();
+        }
         UpdateSurfaceWidth();
         SetQuery(string.Empty);
         Refilter();

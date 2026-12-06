@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.DotMatrixLoaderTheme">
+
+    <!-- Drawn and animated in code (DotMatrixLoaderEngine: per-dot springs, continuous pattern loop,
+         progress fill hand-off and damped error shake), so there are no ControlTheme transitions here;
+         the theme supplies geometry tokens, size presets, typography and semantic ink brushes. -->
+    <ControlTheme x:Key="{x:Type arc:DotMatrixLoader}" TargetType="arc:DotMatrixLoader">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <!-- Fixed-size square by default: centered in whatever slot it gets, never stretched. -->
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Size" Value="{arc:DotMatrixLoaderTokenResource DefaultSize}" />
+        <Setter Property="MinDotRadiusRatio" Value="{arc:DotMatrixLoaderTokenResource MinDotRadiusRatio}" />
+        <Setter Property="MaxDotRadiusRatio" Value="{arc:DotMatrixLoaderTokenResource MaxDotRadiusRatio}" />
+        <Setter Property="GlyphDotRadiusRatio" Value="{arc:DotMatrixLoaderTokenResource GlyphDotRadiusRatio}" />
+        <Setter Property="TrackOpacity" Value="{arc:DotMatrixLoaderTokenResource TrackOpacity}" />
+        <Setter Property="LabelGap" Value="{arc:DotMatrixLoaderTokenResource LabelGap}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:DotMatrixLoaderTokenResource LabelFontSize}" />
+        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="AccentBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="SuccessBrush" Value="{arc:ArcDesignTokenResource Success}" />
+        <Setter Property="ErrorBrush" Value="{arc:ArcDesignTokenResource Danger}" />
+
+        <Style Selector="^:size-sm">
+            <Setter Property="Size" Value="{arc:DotMatrixLoaderTokenResource SmallSize}" />
+        </Style>
+        <Style Selector="^:size-lg">
+            <Setter Property="Size" Value="{arc:DotMatrixLoaderTokenResource LargeSize}" />
+        </Style>
+        <Style Selector="^:size-xl">
+            <Setter Property="Size" Value="{arc:DotMatrixLoaderTokenResource ExtraLargeSize}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

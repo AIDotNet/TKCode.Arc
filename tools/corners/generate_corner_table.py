@@ -26,6 +26,7 @@ catalog_of = {
     "TKCode.Arc.RichTextEditor": "TKCode.Arc",
     "TKCode.Arc.DataGrid": "TKCode.Arc.AdvancedCharts",
     "TKCode.Arc.Special.Ai": "TKCode.Arc.Special",
+    "TKCode.Arc.GradientMesh": "TKCode.Arc.Special",
     "TKCode.Arc.Blocks.Core": "TKCode.Arc.Blocks",
     "TKCode.Arc.Blocks.App": "TKCode.Arc.Blocks",
     "TKCode.Arc.Blocks.Ai": "TKCode.Arc.Blocks",

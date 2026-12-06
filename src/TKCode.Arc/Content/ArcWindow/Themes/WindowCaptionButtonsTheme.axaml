@@ -106,6 +106,15 @@
                 <StackPanel Name="PART_Panel"
                             Orientation="Horizontal"
                             Spacing="{TemplateBinding ButtonGap}">
+                    <arc:WindowCaptionButton Name="PART_FullScreenButton"
+                                             Width="{TemplateBinding ButtonWidth}"
+                                             Height="{TemplateBinding ButtonHeight}"
+                                             Variant="{TemplateBinding CaptionButtonVariant}"
+                                             IsVisible="{TemplateBinding ShowFullScreenButton}">
+                        <arc:ArcGlyph Name="PART_FullScreenGlyph"
+                                      Data="{x:Static arc:ArcIcons.Maximize2}"
+                                      Size="{TemplateBinding MaximizeGlyphSize}" />
+                    </arc:WindowCaptionButton>
                     <arc:WindowCaptionButton Name="PART_MinimizeButton"
                                              Width="{TemplateBinding ButtonWidth}"
                                              Height="{TemplateBinding ButtonHeight}"
@@ -141,6 +150,16 @@
         </Style>
         <Style Selector="^:rectangle /template/ StackPanel#PART_Panel">
             <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+
+        <!-- Full screen, or exit full screen while in full screen: always uses Arc tooltips (no native Windows caption tip). -->
+        <Style Selector="^ /template/ arc|WindowCaptionButton#PART_FullScreenButton">
+            <Setter Property="AutomationProperties.Name" Value="{arc:TitleBarLangResource EnterFullScreen}" />
+            <Setter Property="arc:Tooltip.Tip" Value="{arc:TitleBarLangResource EnterFullScreen}" />
+        </Style>
+        <Style Selector="^:fullscreen /template/ arc|WindowCaptionButton#PART_FullScreenButton">
+            <Setter Property="AutomationProperties.Name" Value="{arc:TitleBarLangResource ExitFullScreen}" />
+            <Setter Property="arc:Tooltip.Tip" Value="{arc:TitleBarLangResource ExitFullScreen}" />
         </Style>
 
         <!-- Maximize, or restore while maximized: tooltip and name follow the state (the glyph follows in code). -->

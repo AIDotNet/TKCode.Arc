@@ -1,0 +1,73 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.LensRangeTheme">
+    <ControlTheme x:Key="{x:Type arc:LensRange}" TargetType="arc:LensRange">
+        <!-- The thumbs and preset buttons draw their own focus rings; suppress the window's default focus adorner. -->
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:LensRange">
+                <StackPanel Spacing="{arc:LensRangeTokenResource HeaderGap}">
+                    <TextBlock Name="PART_Label"
+                               Text="{TemplateBinding Label}"
+                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                               LineHeight="{arc:LensRangeTokenResource LabelLineHeight}"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                    <arc:LensRangeSurface Name="PART_Surface"
+                                          DefaultAccentBrush="{arc:ArcDesignTokenResource ControlOn}"
+                                          AccentBrush="{TemplateBinding AccentBrush}"
+                                          TickBrush="{arc:LensRangeTokenResource TickColor}"
+                                          MajorTickBrush="{arc:LensRangeTokenResource MajorTickColor}"
+                                          ThumbBrush="{arc:ArcDesignTokenResource ControlThumb}"
+                                          ThumbBorderBrush="{arc:LensRangeTokenResource ThumbBorderColor}"
+                                          ThumbShadow="{arc:ArcDesignTokenResource ControlThumbShadow}"
+                                          RingBrush="{arc:ArcDesignTokenResource FocusRing}"
+                                          BubbleBackground="{arc:ArcDesignTokenResource Foreground}"
+                                          BubbleForeground="{arc:ArcDesignTokenResource Background}"
+                                          BubbleBorderBrush="{arc:LensRangeTokenResource BubbleBorderColor}"
+                                          BubbleShadow="{arc:ArcDesignTokenResource ShadowRaised}"
+                                          PresetDotBrush="{arc:LensRangeTokenResource PresetDotColor}"
+                                          PresetLabelBrush="{arc:ArcDesignTokenResource TextMuted}"
+                                          PresetLabelHoverBrush="{arc:ArcDesignTokenResource Foreground}"
+                                          PresetLabelActiveBrush="{arc:ArcDesignTokenResource TextSecondary}"
+                                          PillRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                          FocusRingRadius="{arc:ArcDesignTokenResource RadiusStep6}"
+                                          BubbleFontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                          BubbleFontSize="{arc:LensRangeTokenResource BubbleFontSize}"
+                                          PresetFontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                          BubbleHeight="{arc:LensRangeTokenResource BubbleHeight}"
+                                          BubbleLaneHeight="{arc:LensRangeTokenResource BubbleLaneHeight}"
+                                          BubbleHorizontalPadding="{arc:LensRangeTokenResource BubbleHorizontalPadding}"
+                                          ScaleHeight="{arc:LensRangeTokenResource ScaleHeight}"
+                                          MinorTickHeight="{arc:LensRangeTokenResource MinorTickHeight}"
+                                          MajorTickHeight="{arc:LensRangeTokenResource MajorTickHeight}"
+                                          MagnifiedTickHeight="{arc:LensRangeTokenResource MagnifiedTickHeight}"
+                                          TickWidth="{arc:LensRangeTokenResource TickWidth}"
+                                          ThumbWidth="{arc:LensRangeTokenResource ThumbWidth}"
+                                          ThumbRestHeight="{arc:LensRangeTokenResource ThumbRestHeight}"
+                                          ThumbDragHeight="{arc:LensRangeTokenResource ThumbDragHeight}"
+                                          PresetStopDiameter="{arc:LensRangeTokenResource PresetStopDiameter}"
+                                          PresetRowHeight="{arc:LensRangeTokenResource PresetRowHeight}"
+                                          PresetRowTopGap="{arc:LensRangeTokenResource PresetRowTopGap}"
+                                          Cursor="Hand" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:headerless /template/ TextBlock#PART_Label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="{arc:LensRangeTokenResource DisabledOpacity}" />
+            <Style Selector="^ /template/ arc|LensRangeSurface#PART_Surface">
+                <Setter Property="Cursor" Value="No" />
+            </Style>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

@@ -1,0 +1,536 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.OfficesMapTheme">
+
+    <!--
+        OfficesMap: header (heading, subtitle, live open-offices summary pill), rounded world-map stage with daylight
+        dotted canvas, pulsing office beacons, arcs, gliding detail card and subtle legend. Below 620px (:compact)
+        labels hide, markers shrink, and a horizontal gliding city-tab bar drives a docked card below the map.
+    -->
+    <ControlTheme x:Key="{x:Type arc:OfficesMap}" TargetType="arc:OfficesMap">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Background}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+        <Setter Property="Padding" Value="{arc:OfficesMapTokenResource SectionPadding}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Heading, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:OfficesMap">
+                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <StackPanel MaxWidth="{arc:OfficesMapTokenResource ContentMaxWidth}" Spacing="24">
+                        <!-- Header + live open count badge -->
+                        <Grid Name="PART_Header" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="20">
+                            <StackPanel Grid.Row="0"
+                                        Grid.Column="0"
+                                        MaxWidth="{arc:OfficesMapTokenResource HeaderMaxWidth}"
+                                        HorizontalAlignment="Left"
+                                        Spacing="{arc:OfficesMapTokenResource HeaderGap}">
+                                <TextBlock Name="PART_Heading"
+                                           Text="{TemplateBinding Heading}"
+                                           IsVisible="{TemplateBinding Heading, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           AutomationProperties.HeadingLevel="2"
+                                           TextWrapping="Wrap"
+                                           FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                                           FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                           Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                <TextBlock Name="PART_Subtitle"
+                                           Text="{TemplateBinding Subtitle}"
+                                           IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           TextWrapping="Wrap"
+                                           LineHeight="25"
+                                           Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                            </StackPanel>
+
+                            <Border Name="PART_StatusPill"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                    BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                                    Padding="12,7"
+                                    VerticalAlignment="Bottom">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Border Name="PART_SummaryDot"
+                                            Width="{arc:OfficesMapTokenResource StatusDotSize}"
+                                            Height="{arc:OfficesMapTokenResource StatusDotSize}"
+                                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                            VerticalAlignment="Center" />
+                                    <TextBlock Text="{TemplateBinding OpenSummaryText}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Map frame -->
+                        <Border Name="PART_MapFrame"
+                                Background="{arc:OfficesMapTokenResource MapSurfaceBackground}"
+                                BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                CornerRadius="{arc:ArcDesignTokenResource RadiusSurface}"
+                                Padding="{arc:OfficesMapTokenResource MapPadding}">
+                            <Panel>
+                                <arc:OfficesMapStagePanel Name="PART_Stage"
+                                                          AspectRatio="{arc:OfficesMapTokenResource MapAspectRatio}"
+                                                          MinStageHeight="{arc:OfficesMapTokenResource MapMinHeight}"
+                                                          CardWidth="{arc:OfficesMapTokenResource CardWidth}" />
+
+                                <!-- Understated daylight & open-status legend -->
+                                <Border Name="PART_Legend"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Bottom"
+                                        Margin="8,0,0,4"
+                                        Padding="10,5"
+                                        IsHitTestVisible="False"
+                                        CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                        BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                        Background="{arc:OfficesMapTokenResource CardBackground}"
+                                        AutomationProperties.AccessibilityView="Raw">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <StackPanel Name="PART_DaylightLegend" Orientation="Horizontal" Spacing="12">
+                                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                <Border Width="6"
+                                                        Height="6"
+                                                        CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                        Background="{arc:ArcDesignTokenResource TextSecondary}"
+                                                        VerticalAlignment="Center" />
+                                                <TextBlock Text="Daylight"
+                                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                <Border Width="6"
+                                                        Height="6"
+                                                        CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                        Background="{arc:ArcDesignTokenResource BorderStrong}"
+                                                        VerticalAlignment="Center" />
+                                                <TextBlock Text="Night"
+                                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <Border Width="6"
+                                                    Height="6"
+                                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                    Background="{arc:ArcDesignTokenResource Success}"
+                                                    VerticalAlignment="Center" />
+                                            <TextBlock Text="Open"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Panel>
+                        </Border>
+
+                        <!-- Compact (<620px) city tabs + docked detail card -->
+                        <StackPanel Name="PART_CompactStrip" Spacing="12">
+                            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                <arc:GlidingPillBar Name="PART_CityTabs" Look="Quiet" />
+                            </ScrollViewer>
+                            <arc:OfficesMapCard Name="PART_CompactCard" IsCompactMode="True" />
+                        </StackPanel>
+
+                        <arc:SiteAnnouncer Name="PART_Announcer" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Base template-part defaults overridden by responsive/state pseudo-classes -->
+        <Style Selector="^ /template/ TextBlock#PART_Heading">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type3XL}" />
+            <Setter Property="LineHeight" Value="{arc:OfficesMapTokenResource TitleLineHeight}" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Subtitle">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_StatusPill">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_SummaryDot">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        </Style>
+        <Style Selector="^:has-open /template/ Border#PART_SummaryDot">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Success}" />
+        </Style>
+        <Style Selector="^ /template/ StackPanel#PART_DaylightLegend">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:daylight-off /template/ StackPanel#PART_DaylightLegend">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ StackPanel#PART_CompactStrip">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ arc|OfficesMapCard#PART_CompactCard">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_Legend">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <!-- Compact (<620px) responsive rules -->
+        <Style Selector="^:compact">
+            <Setter Property="Padding" Value="{arc:OfficesMapTokenResource CompactSectionPadding}" />
+            <Style Selector="^ /template/ TextBlock#PART_Heading">
+                <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type2XL}" />
+                <Setter Property="LineHeight" Value="{arc:OfficesMapTokenResource CompactTitleLineHeight}" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_Subtitle">
+                <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_StatusPill">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="Margin" Value="0,14,0,0" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_Legend">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ StackPanel#PART_CompactStrip">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+        <Style Selector="^:compact:has-selection /template/ arc|OfficesMapCard#PART_CompactCard">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <!-- Motion transitions -->
+        <Style Selector="^:motion-full /template/ Border#PART_SummaryDot">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Standard" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!-- Gliding (desktop) and docked (compact) office detail card -->
+    <ControlTheme x:Key="{x:Type arc:OfficesMapCard}" TargetType="arc:OfficesMapCard">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:OfficesMapCard">
+                <Border Name="PART_Surface"
+                        Background="{arc:OfficesMapTokenResource CardBackground}"
+                        BorderBrush="{arc:ArcDesignTokenResource Border}"
+                        BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                        CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                        Padding="{arc:OfficesMapTokenResource CardPadding}">
+                    <StackPanel Name="PART_CardContent" Spacing="10">
+                        <!-- City, HQ badge, Country, Close -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <StackPanel Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{TemplateBinding City}"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontSize="{arc:ArcDesignTokenResource TypeLG}"
+                                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                    <Border Name="PART_HqBadge"
+                                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                            Background="{arc:ArcDesignTokenResource AccentSubtle}"
+                                            Padding="7,1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="HQ"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                   Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{TemplateBinding Country}"
+                                           IsVisible="{TemplateBinding Country, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                            </StackPanel>
+                            <arc:OfficesMapIconButton Grid.Column="1"
+                                                      Name="PART_CloseButton"
+                                                      VerticalAlignment="Top"
+                                                      AutomationProperties.Name="Close office details">
+                                <arc:ArcGlyph Data="{x:Static arc:ArcIcons.X}" Size="14" StrokeThickness="1.75" />
+                            </arc:OfficesMapIconButton>
+                        </Grid>
+
+                        <!-- Open / after-hours status pill -->
+                        <Border Name="PART_StatusBadge"
+                                HorizontalAlignment="Left"
+                                CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                Padding="9,4">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Border Name="PART_StatusDot"
+                                        Width="{arc:OfficesMapTokenResource StatusDotSize}"
+                                        Height="{arc:OfficesMapTokenResource StatusDotSize}"
+                                        CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                        VerticalAlignment="Center" />
+                                <TextBlock Name="PART_StatusText"
+                                           Text="{TemplateBinding StatusText}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Live local time -->
+                        <StackPanel Name="PART_TimeRow" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Clock}"
+                                          Size="13"
+                                          StrokeThickness="1.75"
+                                          Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                          VerticalAlignment="Center" />
+                            <TextBlock Text="{TemplateBinding LocalTime}"
+                                       FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{TemplateBinding UtcOffsetLabel}"
+                                       IsVisible="{TemplateBinding UtcOffsetLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Street address -->
+                        <Grid Name="PART_AddressRow" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Pin}"
+                                          Size="13"
+                                          StrokeThickness="1.75"
+                                          Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                          VerticalAlignment="Top"
+                                          Margin="0,3,0,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{TemplateBinding Address}"
+                                       TextWrapping="Wrap"
+                                       LineHeight="19"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                        </Grid>
+
+                        <!-- Office focus / note -->
+                        <TextBlock Name="PART_Note"
+                                   Text="{TemplateBinding Note}"
+                                   TextWrapping="Wrap"
+                                   LineHeight="18"
+                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+
+                        <!-- Team avatars + headcount + action link -->
+                        <Border Margin="0,2,0,0"
+                                Padding="0,12,0,0"
+                                BorderThickness="{arc:ArcDesignTokenResource EdgeThicknessTop}"
+                                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <arc:AvatarGroup Name="PART_AvatarGroup"
+                                                     Size="Small"
+                                                     MaxVisibleCount="4"
+                                                     VerticalAlignment="Center" />
+                                    <TextBlock Text="{TemplateBinding HeadcountText}"
+                                               IsVisible="{TemplateBinding HeadcountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <arc:OfficesMapActionButton Grid.Column="1"
+                                                            Name="PART_ActionButton"
+                                                            VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="{TemplateBinding ActionLabel}"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                   VerticalAlignment="Center" />
+                                        <arc:ArcGlyph Data="{x:Static arc:ArcIcons.ArrowUpRight}"
+                                                      Size="13"
+                                                      StrokeThickness="1.75"
+                                                      VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </arc:OfficesMapActionButton>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Base state defaults -->
+        <Style Selector="^ /template/ Border#PART_Surface">
+            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowRaised}" />
+        </Style>
+        <Style Selector="^:compact /template/ Border#PART_Surface">
+            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowResting}" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_HqBadge">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:hq /template/ Border#PART_HqBadge">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ arc|OfficesMapIconButton#PART_CloseButton">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:compact /template/ arc|OfficesMapIconButton#PART_CloseButton">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_StatusBadge">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <Style Selector="^:open /template/ Border#PART_StatusBadge">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SuccessSubtle}" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_StatusDot">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        </Style>
+        <Style Selector="^:open /template/ Border#PART_StatusDot">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Success}" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        </Style>
+        <Style Selector="^:open /template/ TextBlock#PART_StatusText">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Success}" />
+        </Style>
+        <Style Selector="^ /template/ StackPanel#PART_TimeRow">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:show-time /template/ StackPanel#PART_TimeRow">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ Grid#PART_AddressRow">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:has-address /template/ Grid#PART_AddressRow">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Note">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:has-note /template/ TextBlock#PART_Note">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ arc|AvatarGroup#PART_AvatarGroup">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:has-members /template/ arc|AvatarGroup#PART_AvatarGroup">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <!-- Motion transitions -->
+        <Style Selector="^:motion-full">
+            <Style Selector="^ /template/ Border#PART_StatusBadge">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    </Transitions>
+                </Setter>
+            </Style>
+            <Style Selector="^ /template/ Border#PART_StatusDot">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    </Transitions>
+                </Setter>
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- Transparent accessible hit-target over each office beacon (LazyFocusRing attaches to PART_Root) -->
+    <ControlTheme x:Key="{x:Type arc:OfficesMapMarker}" TargetType="arc:OfficesMapMarker">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:OfficesMapMarker">
+                <Panel Name="PART_Root" Background="Transparent" />
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- Card close button -->
+    <ControlTheme x:Key="{x:Type arc:OfficesMapIconButton}" TargetType="arc:OfficesMapIconButton">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:OfficesMapIconButton">
+                <Panel Name="PART_Root">
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:fine-hover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="Foreground" Tween="Fast" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!-- Card action link button -->
+    <ControlTheme x:Key="{x:Type arc:OfficesMapActionButton}" TargetType="arc:OfficesMapActionButton">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:OfficesMapActionButton">
+                <Panel Name="PART_Root">
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusStep8}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:fine-hover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="Foreground" Tween="Fast" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

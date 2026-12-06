@@ -6,6 +6,16 @@
         <source>Close</source>
       </segment>
     </unit>
+    <unit id="EnterFullScreen">
+      <segment>
+        <source>Enter full screen</source>
+      </segment>
+    </unit>
+    <unit id="ExitFullScreen">
+      <segment>
+        <source>Exit full screen</source>
+      </segment>
+    </unit>
     <unit id="KeepOnTop">
       <segment>
         <source>Keep on top</source>

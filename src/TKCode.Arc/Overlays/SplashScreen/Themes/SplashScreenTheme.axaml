@@ -1,0 +1,103 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.SplashScreenTheme">
+    <ControlTheme x:Key="{x:Type arc:SplashScreen}" TargetType="arc:SplashScreen">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Background}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="Padding" Value="{arc:SplashScreenTokenResource Padding}" />
+        <Setter Property="EnterScale" Value="{arc:SplashScreenTokenResource EnterScale}" />
+        <Setter Property="ExitScale" Value="{arc:SplashScreenTokenResource ExitScale}" />
+        <Setter Property="SlideOffset" Value="{arc:SplashScreenTokenResource SlideOffset}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:SplashScreen">
+                <Border Name="PART_Surface"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <Grid RowDefinitions="*,Auto,*,Auto">
+                        <StackPanel Grid.Row="1"
+                                    Spacing="{arc:SplashScreenTokenResource ContentSpacing}"
+                                    MaxWidth="{arc:SplashScreenTokenResource MaxContentWidth}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            <TextBlock Name="PART_Title"
+                                       Text="{TemplateBinding Title}"
+                                       IsVisible="{TemplateBinding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                       FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXL}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Name="PART_Subtitle"
+                                       Text="{TemplateBinding Subtitle}"
+                                       IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+                            <Panel Name="PART_ProgressHost"
+                                   IsVisible="{TemplateBinding ShowProgress}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,6,0,0">
+                                <arc:ArcSpinner Name="PART_Spinner"
+                                                Width="{arc:SplashScreenTokenResource IndicatorSize}"
+                                                Height="{arc:SplashScreenTokenResource IndicatorSize}"
+                                                Foreground="{arc:ArcDesignTokenResource Accent}"
+                                                IsVisible="{TemplateBinding IsIndeterminate}" />
+                                <arc:ArcRing Name="PART_Ring"
+                                             Width="{arc:SplashScreenTokenResource IndicatorSize}"
+                                             Height="{arc:SplashScreenTokenResource IndicatorSize}"
+                                             Thickness="{arc:SplashScreenTokenResource IndicatorThickness}"
+                                             Foreground="{arc:ArcDesignTokenResource Accent}"
+                                             TrackBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                             Value="{TemplateBinding NormalizedProgress}"
+                                             IsVisible="False" />
+                            </Panel>
+                            <arc:ArcContentSwap Name="PART_StatusSwap"
+                                                Mode="Label"
+                                                Content="{TemplateBinding StatusText}"
+                                                IsVisible="{TemplateBinding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                HorizontalAlignment="Center">
+                                <arc:ArcContentSwap.ContentTemplate>
+                                    <DataTemplate DataType="x:String">
+                                        <TextBlock Text="{Binding}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   TextAlignment="Center" />
+                                    </DataTemplate>
+                                </arc:ArcContentSwap.ContentTemplate>
+                            </arc:ArcContentSwap>
+                        </StackPanel>
+                        <ContentPresenter Name="PART_Footer"
+                                          Grid.Row="3"
+                                          Content="{TemplateBinding Footer}"
+                                          IsVisible="{TemplateBinding Footer, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                          HorizontalAlignment="Center"
+                                          TextElement.Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                          TextElement.FontSize="{arc:ArcDesignTokenResource TypeXS}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:determinate /template/ arc|ArcRing#PART_Ring">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.ChordDiagramTheme">
+    <ControlTheme x:Key="{x:Type arc:ChordDiagram}" TargetType="arc:ChordDiagram">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <!-- The focused arc or ribbon draws its own focus ring; the whole chart is not outlined. -->
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ArcThickness" Value="{arc:ChordDiagramTokenResource ArcThickness}" />
+        <Setter Property="ArcCornerRadius" Value="{arc:ChordDiagramTokenResource ArcCornerRadius}" />
+        <Setter Property="PadAngle" Value="{arc:ChordDiagramTokenResource PadAngle}" />
+        <Setter Property="RibbonInset" Value="{arc:ChordDiagramTokenResource RibbonInset}" />
+        <Setter Property="LabelGap" Value="{arc:ChordDiagramTokenResource LabelGap}" />
+        <Setter Property="FigureGap" Value="{arc:ChordDiagramTokenResource FigureGap}" />
+        <Setter Property="LegendGap" Value="{arc:ChordDiagramTokenResource LegendGap}" />
+        <Setter Property="LegendMinWidth" Value="{arc:ChordDiagramTokenResource LegendMinWidth}" />
+        <Setter Property="LegendMaxWidth" Value="{arc:ChordDiagramTokenResource LegendMaxWidth}" />
+        <Setter Property="LegendRowHeight" Value="{arc:ChordDiagramTokenResource LegendRowHeight}" />
+        <Setter Property="LegendRowRadius" Value="{arc:ChordDiagramTokenResource LegendRowRadius}" />
+    </ControlTheme>
+</ResourceDictionary>

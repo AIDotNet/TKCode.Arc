@@ -1156,6 +1156,45 @@
       "TitleFontSize": "15",
       "TitleLineHeight": "22"
     },
+    "AuroraHero": {
+      "AuroraPrimary": "#FF38BFA7",
+      "AuroraSecondary": "#FF6E9CF8",
+      "AuroraTertiary": "#FFB48BF5",
+      "AuroraWarm": "#FFF4A88B",
+      "BadgePadding": "12,5,12,5",
+      "CompactSectionPadding": "20,60,20,0",
+      "ContentMaxWidth": "820",
+      "DescriptionLineHeight": "27",
+      "DescriptionMaxWidth": "580",
+      "DetailPaneWidth": "296",
+      "GlassBezelPadding": "8,8,8,8",
+      "GlassFrameBorder": "#D9FFFFFF",
+      "GlassFrameFill": "#94FFFFFF",
+      "GlassRimBase": "#C7FFFFFF",
+      "GlassRimPeak": "#FFFFFFFF",
+      "KeycapBorder": "#240B0B0B",
+      "KeycapFill": "#0F0B0B0B",
+      "NarrowSectionPadding": "16,44,16,0",
+      "RowFocusRingMargin": "-2,-2,-2,-2",
+      "RowFocusRingRadius": "10,10,10,10",
+      "RowHeight": "46",
+      "RowHoverFill": "#090B0B0B",
+      "RowSelectedBorder": "#1A0B0B0B",
+      "RowSelectedFill": "#0E0B0B0B",
+      "SectionPadding": "32,76,32,0",
+      "SidebarWidth": "204",
+      "SkyHorizon": "#FFF8EFEA",
+      "SkyMid": "#FFEEF2FB",
+      "SkyTop": "#FFF5F7FC",
+      "TitleLetterSpacing": "-1.2",
+      "WindowChromeFill": "#EBFBFBFB",
+      "WindowDetailFill": "#E6FDFDFD",
+      "WindowLight": "#240B0B0B",
+      "WindowMaxWidth": "1120",
+      "WindowMinHeight": "520",
+      "WindowSidebarFill": "#E0FCFCFC",
+      "WindowSurface": "#F0FFFFFF"
+    },
     "AvailabilityPicker": {
       "AttendeesMargin": "16,0,0,0",
       "BookedGlyphGap": "6",
@@ -1302,6 +1341,17 @@
       "MaxBarWidth": "28",
       "SectionGap": "20",
       "UnitMargin": "0,0,0,6"
+    },
+    "Beeswarm": {
+      "AxisHeight": "28",
+      "BrushHandleWidth": "6",
+      "DotGap": "1.5",
+      "DotRadius": "5",
+      "HeaderGap": "10",
+      "HitRadius": "24",
+      "MinDotRadius": "1.4",
+      "RowGap": "12",
+      "TooltipGap": "12"
     },
     "BillingOverview": {
       "ActionColumnMargin": "4,0,0,0",
@@ -1602,11 +1652,15 @@
       "SolidDividerColor": "#FF333333"
     },
     "Calendar": {
+      "BadgeFontSize": "9",
+      "DecoratedCellHeight": "50",
+      "DecoratedCornerRadius": "10",
       "HeaderMargin": "0,0,0,14",
       "HeaderMinHeight": "34",
       "NavButtonSize": "32",
       "NavDisabledOpacity": "0.36",
       "NavigationMargin": "0,0,-6,0",
+      "SubtextFontSize": "10",
       "TodayButtonPadding": "11,0,11,0",
       "WeekdaysMargin": "0,0,0,6"
     },
@@ -2037,6 +2091,19 @@
     "ChipGroup": {
       "ChipGap": "8",
       "ChipInlinePadding": "14"
+    },
+    "ChordDiagram": {
+      "ArcCornerRadius": "3",
+      "ArcThickness": "14",
+      "FigureGap": "16",
+      "LabelGap": "8",
+      "LegendGap": "24",
+      "LegendMaxWidth": "280",
+      "LegendMinWidth": "200",
+      "LegendRowHeight": "34",
+      "LegendRowRadius": "8",
+      "PadAngle": "0.04",
+      "RibbonInset": "3"
     },
     "ChoroplethExplorer": {
       "BackHeight": "36",
@@ -3236,6 +3303,18 @@
     "DotGrid": {
       "FieldMinHeight": "240"
     },
+    "DotMatrixLoader": {
+      "DefaultSize": "48",
+      "ExtraLargeSize": "96",
+      "GlyphDotRadiusRatio": "0.36",
+      "LabelFontSize": "13",
+      "LabelGap": "8",
+      "LargeSize": "64",
+      "MaxDotRadiusRatio": "0.34",
+      "MinDotRadiusRatio": "0.15",
+      "SmallSize": "32",
+      "TrackOpacity": "0.13"
+    },
     "Drawer": {
       "ScrimColor": "#61030303"
     },
@@ -3737,6 +3816,45 @@
       "InlinePadding": "14,8,14,8",
       "ItemRadius": "24,24,24,24"
     },
+    "FooterMarquee": {
+      "BadgeGap": "6",
+      "BadgePadding": "6,1,6,1",
+      "BodyLetterSpacing": "-0.16",
+      "BottomColumnGap": "24",
+      "BottomPadding": "24,18,24,24",
+      "BottomPaddingNarrow": "20,16,20,20",
+      "BottomRowGap": "12",
+      "BrandGap": "8",
+      "BrandMarkSize": "16",
+      "ColumnColumnGapNarrow": "16",
+      "ColumnGap": "24",
+      "ColumnLinkGap": "8",
+      "ColumnRowGapNarrow": "28",
+      "ColumnTitleGap": "12",
+      "ExternalArrowGap": "3",
+      "ExternalArrowSize": "13",
+      "FocusRingMargin": "-4,-4,-4,-4",
+      "GroupItemGap": "20",
+      "GroupLineGap": "8",
+      "HeadingLetterSpacing": "-0.42",
+      "HeadingLineHeight": "15.4",
+      "InlineItemGap": "16",
+      "InlineLineGap": "4",
+      "IntroGap": "12",
+      "LineHeightBase": "22.4",
+      "LineHeightSM": "19.6",
+      "LinkPadding": "0,2,0,2",
+      "LocationDotSize": "6",
+      "LocationGap": "8",
+      "TaglineMaxWidth": "300",
+      "TopGap": "48",
+      "TopGapStacked": "36",
+      "TopPadding": "24,48,24,40",
+      "TopPaddingNarrow": "20,36,20,28",
+      "UtilityButtonGap": "6",
+      "UtilityButtonPadding": "10,6,10,6",
+      "UtilityGlyphSize": "14"
+    },
     "Form": {
       "AutoLabelMaxWidth": "240",
       "ErrorScrollMargin": "24"
@@ -3744,6 +3862,10 @@
     "FormItem": {
       "LabelColumnGap": "16",
       "RequiredMarkGap": "4"
+    },
+    "FullScreenPanel": {
+      "FullScreenPadding": "0,0,0,0",
+      "OverlayZIndex": "1000"
     },
     "FunnelChart": {
       "DotRadius": "2.5",
@@ -3809,6 +3931,42 @@
       "TableRateWidth": "92",
       "TableRowHeight": "30",
       "TableTokensWidth": "72"
+    },
+    "GestureOnboarding": {
+      "ActionButtonHeight": "36",
+      "ActiveDotWidth": "22",
+      "AutoAdvanceDelay": "1300ms",
+      "CardPadding": "16,16,16,16",
+      "CardPaddingCompact": "12,12,12,12",
+      "CoachBorder": "#470B0B0B",
+      "CoachSurface": "#D6FFFFFF",
+      "CompactWidth": "600",
+      "ContentGap": "24",
+      "ContentGapCompact": "16",
+      "DescriptionFontSize": "14",
+      "DisabledOpacity": "0.45",
+      "DonePillBackground": "#EBFFFFFF",
+      "DonePillPadding": "12,6,12,6",
+      "DonePillShadow": "0 0 0 1 #FFE9E9E9 | 0 8 24 0 #1A000000 | 0 2 6 0 #0C000000",
+      "DotSize": "8",
+      "EyebrowFontSize": "12",
+      "FocusRingMargin": "-3,-3,-3,-3",
+      "IconSize": "16",
+      "IconStroke": "1.75",
+      "PromptFontSize": "13",
+      "StageAspect": "1.1111111111111112",
+      "StageBackground": "#FFFAFAFA",
+      "StageCardBackground": "#FFFFFFFF",
+      "StageCardShadow": "0 0 0 1 #FFE9E9E9 | 0 10 26 0 #18000000 | 0 2 6 0 #0E000000",
+      "StageHighlight": "inset 0 1 0 0 #C7FFFFFF",
+      "StepActiveBackground": "#0F0B0B0B",
+      "StepBadgeSize": "22",
+      "StepHoverBackground": "#0D0B0B0B",
+      "StepLabelFontSize": "13",
+      "StepRowPadding": "10,8,10,8",
+      "TitleFontSize": "22",
+      "TitleFontSizeCompact": "18",
+      "TitleLetterSpacing": "-0.45"
     },
     "GhostMascot": {
       "CompactSize": "56",
@@ -3916,6 +4074,54 @@
       "Padding": "24,24,24,24",
       "TimelineGutter": "200",
       "TimelineRowHeight": "30"
+    },
+    "GooeyMenu": {
+      "BubbleScale": "0.8",
+      "DangerInk": "#FFFFFFFF",
+      "FocusRingOffset": "3",
+      "FocusRingThickness": "2",
+      "Gap": "14",
+      "GlyphStrokeThickness": "1.9",
+      "ItemGlyphSize": "18",
+      "LabelBorder": "#73C4C4C4",
+      "LabelFill": "#F5FFFFFF",
+      "LabelHeight": "28",
+      "LabelMaxWidth": "160",
+      "LabelOffset": "12",
+      "LabelPadding": "11,5,11,5",
+      "ShortcutFill": "#120B0B0B",
+      "ShortcutGap": "6",
+      "ShortcutInk": "#FF7D7D7D",
+      "TriggerFocusRingMargin": "-4,-4,-4,-4",
+      "TriggerGlyphSize": "22",
+      "TriggerSize": "56"
+    },
+    "GradientMesh": {
+      "CanvasMinHeight": "280",
+      "CompactBreakpoint": "640",
+      "FocusRingMargin": "-3,-3,-3,-3",
+      "HandleDiameter": "22",
+      "HandleHitSize": "44",
+      "HandleRingColor": "#F5FFFFFF",
+      "HandleSelectedDiameter": "26",
+      "HandleShadowColor": "#54000000",
+      "HintBackground": "#C7FFFFFF",
+      "HintBorder": "#CDFFFFFF",
+      "HintForeground": "#FF0B0B0B",
+      "HintPadding": "12,6,12,6",
+      "InspectorBlurRadius": "18",
+      "InspectorDivider": "#1F0B0B0B",
+      "InspectorEdgeLight": "#E0FFFFFF",
+      "InspectorEdgeShade": "#240B0B0B",
+      "InspectorGlaze": "#60FFFFFF",
+      "InspectorMargin": "14,14,14,14",
+      "InspectorPadding": "12,8,12,8",
+      "InspectorSolidBackground": "#FFFFFFFF",
+      "InspectorTint": "#ADFFFFFF",
+      "ReachRingColor": "#AAFFFFFF",
+      "ReachRingOuterColor": "#34000000",
+      "SwatchDiameter": "20",
+      "SwatchHitSize": "26"
     },
     "GravityWell": {
       "FocusRingMargin": "-4,-4,-4,-4",
@@ -4163,6 +4369,26 @@
       "BlockMaxWidth": "560",
       "BlockPadding": "20,20,20,20",
       "ListMaxHeight": "520"
+    },
+    "InfiniteMoodboard": {
+      "BackdropColor": "#CC0C0C10",
+      "BoardBlurRadius": "6",
+      "CanvasDotColor": "#140B0B0B",
+      "CanvasSurfaceColor": "#FFF8F8F8",
+      "CaptionBorderColor": "#2EFFFFFF",
+      "CaptionMargin": "20,0,20,14",
+      "CaptionPadding": "16,10,16,10",
+      "CaptionSurfaceColor": "#D4121216",
+      "CaptionTextColor": "#B8FFFFFF",
+      "CaptionTitleColor": "#F5FFFFFF",
+      "ChromePadding": "14,14,14,14",
+      "DefaultCellHeight": "220",
+      "DefaultCellWidth": "200",
+      "DefaultGap": "18",
+      "ExpandedMargin": "56,48,56,76",
+      "ExpandedMarginCompact": "16,52,16,72",
+      "FocusRingMargin": "-3,-3,-3,-3",
+      "TileBorderColor": "#C7E9E9E9"
     },
     "InkFluid": {
       "FieldMinHeight": "240"
@@ -4623,6 +4849,31 @@
       "RingThickness": "6",
       "TableHeight": "440"
     },
+    "LensRange": {
+      "BubbleBorderColor": "#FF262626",
+      "BubbleFontSize": "12",
+      "BubbleHeight": "26",
+      "BubbleHorizontalPadding": "9",
+      "BubbleLaneHeight": "36",
+      "DisabledOpacity": "0.5",
+      "HeaderGap": "10",
+      "LabelLineHeight": "19.6",
+      "MagnifiedTickHeight": "36",
+      "MajorTickColor": "#5C0B0B0B",
+      "MajorTickHeight": "16",
+      "MinorTickHeight": "11",
+      "PresetDotColor": "#4C0B0B0B",
+      "PresetRowHeight": "24",
+      "PresetRowTopGap": "10",
+      "PresetStopDiameter": "5",
+      "ScaleHeight": "44",
+      "ThumbBorderColor": "#240B0B0B",
+      "ThumbDragHeight": "38",
+      "ThumbRestHeight": "28",
+      "ThumbWidth": "7",
+      "TickColor": "#380B0B0B",
+      "TickWidth": "1.5"
+    },
     "LightboxGallery": {
       "ArrowMargin": "16,16,16,16",
       "BackdropColor": "#F00B0B0D",
@@ -4891,6 +5142,27 @@
       "ViewportOutset": "-12,0,-12,0",
       "WideBreakpoint": "1100"
     },
+    "LogoField": {
+      "CaseStudyMaxWidth": "560",
+      "CaseStudyPadding": "28,26,28,26",
+      "CompactCaseStudyPadding": "20,20,20,20",
+      "CompactFieldPadding": "16,20,16,20",
+      "CompactGridGap": "10",
+      "CompactMarkSize": "24",
+      "CompactSectionPadding": "16,44,16,44",
+      "CompactTileHeight": "84",
+      "CompactTitleLineHeight": "34",
+      "ContentMaxWidth": "1120",
+      "FieldPadding": "28,32,28,32",
+      "GridGap": "14",
+      "HeaderGap": "12",
+      "HeaderMargin": "0,0,0,40",
+      "HeaderMaxWidth": "600",
+      "MarkSize": "28",
+      "SectionPadding": "24,64,24,64",
+      "TileHeight": "96",
+      "TitleLineHeight": "42"
+    },
     "LogoMarquee": {
       "DescriptionMaxWidth": "324",
       "IntroInset": "40,40,40,36",
@@ -4922,6 +5194,28 @@
     "MagnifyDock": {
       "ItemFocusRingMargin": "-3,-3,-3,-3",
       "PressedOpacity": "0.8"
+    },
+    "ManifestoScroll": {
+      "CompactRailMaxHeight": "132",
+      "CompactSectionPadding": "20,32,20,32",
+      "CompactWidth": "640",
+      "ContentMaxWidth": "920",
+      "DisplayLineHeightFactor": "1.18",
+      "FocusRingMargin": "-4,-4,-4,-4",
+      "FrameMaxHeight": "760",
+      "FrameMinHeight": "480",
+      "GhostOpacity": "0.24",
+      "MaxDisplayFontSize": "64",
+      "MinDisplayFontSize": "30",
+      "RailMaxHeight": "220",
+      "RailWidth": "44",
+      "SectionPadding": "48,56,48,56",
+      "SignatureHeight": "60",
+      "SignatureStrokeWidth": "2.2",
+      "SignatureTopGap": "36",
+      "SignatureWidth": "220",
+      "WordOffsetY": "14",
+      "WordTiltDegrees": "2.2"
     },
     "Markdown": {
       "BlockGap": "12",
@@ -5911,6 +6205,24 @@
       "OperatorWidth": "84",
       "ValueWidth": "168"
     },
+    "OfficesMap": {
+      "CardBackground": "#F7FFFFFF",
+      "CardPadding": "18,18,18,18",
+      "CardWidth": "316",
+      "CompactSectionPadding": "16,40,16,40",
+      "CompactTitleLineHeight": "34",
+      "ContentMaxWidth": "1120",
+      "HeaderGap": "10",
+      "HeaderMaxWidth": "640",
+      "MapAspectRatio": "2.15",
+      "MapMinHeight": "240",
+      "MapPadding": "16,16,16,16",
+      "MapSurfaceBackground": "#FFFCFCFC",
+      "MarkerHitRadius": "22",
+      "SectionPadding": "24,72,24,72",
+      "StatusDotSize": "7",
+      "TitleLineHeight": "44"
+    },
     "OnScreenKeyboard": {
       "DisabledOpacity": "0.45",
       "FunctionKeyBackground": "#FFE1E1E1",
@@ -6068,6 +6380,45 @@
       "SlotHeightNarrow": "44",
       "SlotWidth": "42",
       "SuccessFill": "#FFEDF6F0"
+    },
+    "PadlockToggle": {
+      "BevelHighlight": "#F0FFFFFF",
+      "BevelShadow": "#3D1C2024",
+      "BodyDark": "#FFBABCBF",
+      "BodyEdge": "#382A2E32",
+      "BodyLight": "#FFEFF0F2",
+      "BodyMid": "#FFD7D9DC",
+      "BodyShadow": "0 10 24 -4 #33101520 | 0 2 7 -1 #24101520",
+      "BrushOpacity": "0.32",
+      "CaptionGap": "14",
+      "ChamferLight": "#CCFFFFFF",
+      "ChamferShadow": "#474A4D51",
+      "CollarDark": "#FF6F7275",
+      "CollarLight": "#FFEDEEF0",
+      "ContactShadow": "#380B0B0B",
+      "DefaultKeyholeAccent": "#FF0075F2",
+      "DefaultSize": "132",
+      "DescriptionFontSize": "13",
+      "DescriptionGap": "4",
+      "DescriptionMaxWidth": "260",
+      "DisabledOpacity": "0.52",
+      "FocusRingMargin": "-6,-6,-6,-6",
+      "FocusRingRadius": "24,24,24,24",
+      "Glint": "#F0FFFFFF",
+      "KeyholeRecessBottom": "#FF323639",
+      "KeyholeRecessTop": "#FF141619",
+      "KeyholeRimHighlight": "#E0FFFFFF",
+      "KeyholeRimShadow": "#700A0E11",
+      "LabelFontSize": "15",
+      "ShackleEdge": "#85303337",
+      "ShackleHigh": "#FFFCFCFD",
+      "ShackleLow": "#FF6C6F72",
+      "ShackleMid": "#FFBFC1C3",
+      "ShackleSpecular": "#EBFFFFFF",
+      "SocketRim": "#C2FFFFFF",
+      "SocketWell": "#FF13161A",
+      "Streak": "#9EFFFFFF",
+      "StreakFocus": "#E6FFFFFF"
     },
     "PageCurl": {
       "ControlsSpacing": "6",
@@ -7485,6 +7836,11 @@
       "UnitPadding": "4,0,4,0",
       "UnitRadius": "12,12,12,12"
     },
+    "SearchBox": {
+      "PopupMaxHeight": "420",
+      "PopupOffset": "6",
+      "PopupPadding": "14,14,14,14"
+    },
     "SearchField": {
       "ClearEnterScale": "0.8",
       "ClearIconSize": "16",
@@ -8537,6 +8893,16 @@
       "LabelBand": "18",
       "SectionGap": "20"
     },
+    "SplashScreen": {
+      "ContentSpacing": "14",
+      "EnterScale": "0.96",
+      "ExitScale": "1.04",
+      "IndicatorSize": "24",
+      "IndicatorThickness": "2.5",
+      "MaxContentWidth": "380",
+      "Padding": "32,32,32,32",
+      "SlideOffset": "24"
+    },
     "SplitBar": {
       "BarHeight": "44",
       "BodyFontSize": "13",
@@ -8596,6 +8962,21 @@
       "StartRingRadius": "42,8,8,42",
       "TriggerExtentPrimary": "38",
       "TriggerExtentSecondary": "32"
+    },
+    "SpoilerDust": {
+      "FocusRingMargin": "-3,-3,-3,-3",
+      "HintBackgroundColor": "#D6FFFFFF",
+      "HintBorderColor": "#59C4C4C4",
+      "HintFontSize": "12",
+      "HintForegroundColor": "#FF0B0B0B",
+      "MediaFocusedMaskTintColor": "#7A2E2E2E",
+      "MediaMaskTintColor": "#613E3E3E",
+      "MediaPadding": "0,0,0,0",
+      "MediaParticleColor": "#FFFFFFFF",
+      "MediaVeilBorderColor": "#38FFFFFF",
+      "TextFocusedMaskTintColor": "#210B0B0B",
+      "TextMaskTintColor": "#110B0B0B",
+      "TextPadding": "4,1,4,1"
     },
     "SpotlightGrid": {
       "CardPadding": "24,24,24,24",
@@ -10030,6 +10411,12 @@
       "MinLaneSize": "200",
       "Spacing": "12"
     },
+    "WaveText": {
+      "DefaultAmplitude": "0.4",
+      "DefaultStagger": "32ms",
+      "HeadingLeading": "1.1",
+      "ParagraphLeading": "1.4"
+    },
     "WebhookTester": {
       "ColumnGap": "20",
       "CompactSectionPadding": "16,16,16,16",
@@ -10269,6 +10656,25 @@
       "FocusRingRadius": "24,24,24,24",
       "ItemGap": "2",
       "ReadoutWidth": "46"
+    },
+    "ZoomIntoUi": {
+      "CaptionBodyLineHeight": "22",
+      "CaptionTitleLineHeight": "28",
+      "CompactDeckPadding": "16,14,16,14",
+      "CompactSectionPadding": "16,40,16,40",
+      "CompactStageHeight": "300",
+      "CompactTitleLineHeight": "34",
+      "ContentMaxWidth": "1120",
+      "DeckPadding": "24,20,24,20",
+      "HeaderGap": "12",
+      "HeaderMargin": "0,0,0,32",
+      "HeaderMaxWidth": "640",
+      "PillGap": "6",
+      "PillPadding": "12,7,12,7",
+      "ProgressTrackHeight": "3",
+      "SectionPadding": "24,64,24,64",
+      "StageHeight": "480",
+      "TitleLineHeight": "44"
     }
   }
 }

@@ -168,11 +168,13 @@ internal sealed class CalendarMonthStrip : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         var width = double.IsInfinity(availableSize.Width) ? Calendar.DefaultWidth : availableSize.Width;
+        var hasDecorations = _owner?.DayDecorationProvider is not null;
+        var decoratedHeight = _owner?.Palette.DecoratedCellHeight ?? 50;
         foreach (var pane in _panes.Values)
         {
             pane.Measure(new Size(width, double.PositiveInfinity));
         }
-        return new Size(width, CalendarMonthPane.HeightFor(width));
+        return new Size(width, CalendarMonthPane.HeightFor(width, hasDecorations, decoratedHeight));
     }
 
     protected override Size ArrangeOverride(Size finalSize)

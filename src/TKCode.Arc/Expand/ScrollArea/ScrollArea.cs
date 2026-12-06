@@ -1,4 +1,5 @@
 using TKCode.Arc.DesignTokens;
+using TKCode.Arc.Gestures;
 using TKCode.Arc.Motion;
 using TKCode.Arc.Primitives;
 using Avalonia;
@@ -488,7 +489,14 @@ public class ScrollArea : ScrollViewer
             var down = e.Delta.Y < 0;
             if (max > 0 && !(down && at >= max - 0.5) && !(!down && at <= 0))
             {
-                Offset = new Vector(Math.Clamp(at - e.Delta.Y * 50, 0, max), Offset.Y);
+                if (ArcSmoothScroll.IsEffectivelyEnabled(this) && WheelRouter.Classify(e.Delta) == WheelDevice.Notched)
+                {
+                    ScrollBy(new Vector(-e.Delta.Y * ArcSmoothScroll.GetStepSize(this), 0));
+                }
+                else
+                {
+                    Offset = new Vector(Math.Clamp(at - e.Delta.Y * 50, 0, max), Offset.Y);
+                }
                 e.Handled = true;
                 return;
             }

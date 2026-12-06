@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.BeeswarmTheme">
+    <ControlTheme x:Key="{x:Type arc:Beeswarm}" TargetType="arc:Beeswarm">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <!-- The focused dot draws its own same-hue ring; the whole chart is not outlined. -->
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="DotRadius" Value="{arc:BeeswarmTokenResource DotRadius}" />
+        <Setter Property="MinDotRadius" Value="{arc:BeeswarmTokenResource MinDotRadius}" />
+        <Setter Property="DotGap" Value="{arc:BeeswarmTokenResource DotGap}" />
+        <Setter Property="HitRadius" Value="{arc:BeeswarmTokenResource HitRadius}" />
+        <Setter Property="RowGap" Value="{arc:BeeswarmTokenResource RowGap}" />
+        <Setter Property="AxisHeight" Value="{arc:BeeswarmTokenResource AxisHeight}" />
+        <Setter Property="HeaderGap" Value="{arc:BeeswarmTokenResource HeaderGap}" />
+        <Setter Property="TooltipGap" Value="{arc:BeeswarmTokenResource TooltipGap}" />
+        <Setter Property="BrushHandleWidth" Value="{arc:BeeswarmTokenResource BrushHandleWidth}" />
+    </ControlTheme>
+</ResourceDictionary>

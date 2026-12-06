@@ -278,6 +278,17 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
     /// <summary>Closes the menu without changing the value.</summary>
     public void Close() => SetCurrentValue(IsOpenProperty, false);
 
+    /// <summary>
+    /// Invalidates cached option labels and disabled states and immediately refreshes the displayed selection text
+    /// (and the open menu, if shown). Use this when labels depend on external state that does not notify through
+    /// <see cref="System.ComponentModel.INotifyPropertyChanged"/> or <see cref="TKCode.Arc.Localization.ArcLanguage.Changed"/>.
+    /// </summary>
+    public void RefreshItems()
+    {
+        _entries.Invalidate();
+        UpdateValue(animate: false);
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new SelectFieldAutomationPeer(this, this);
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -509,6 +520,11 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
         }
         EnsureMenu();
         _typeahead.Reset();
+        if (_entries.MarkDirtyIfDynamic())
+        {
+            _optionsDirty = true;
+            UpdateValue(animate: false);
+        }
         EnsureOptions();
         UpdateSurfaceWidth();
         if (_popup.IsOpen)

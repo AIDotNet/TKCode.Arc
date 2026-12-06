@@ -263,6 +263,16 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
         SetQuery(string.Empty);
     }
 
+    /// <summary>
+    /// Invalidates cached option labels and disabled states and immediately refreshes the displayed selection text
+    /// (and the open menu, if shown).
+    /// </summary>
+    public void RefreshItems()
+    {
+        _entries.Invalidate();
+        RefreshSelectedText();
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new SelectFieldAutomationPeer(this, this);
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -538,6 +548,10 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
             return;
         }
         EnsureMenu();
+        if (_entries.MarkDirtyIfDynamic())
+        {
+            RefreshSelectedText();
+        }
         // Arc positions the popover 8px under the whole field, so it hangs below the description when there is one.
         _popup.PlacementTarget = _description is { IsVisible: true } ? _description : _frame;
         UpdateSurfaceWidth();

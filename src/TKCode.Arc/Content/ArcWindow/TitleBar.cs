@@ -51,6 +51,9 @@ public class TitleBar : TemplatedControl
     public const string RightPresenterPart = "PART_RightPresenter";
     public const string WindowCaptionButtonsPart = "PART_WindowCaptionButtons";
 
+    /// <summary>Full screen toggle, inside the bar's <see cref="WindowCaptionButtons"/>.</summary>
+    public const string FullScreenButtonPart = WindowCaptionButtons.FullScreenButtonPart;
+
     /// <summary>Minimize, inside the bar's <see cref="WindowCaptionButtons"/>.</summary>
     public const string MinimizeButtonPart = WindowCaptionButtons.MinimizeButtonPart;
 
@@ -110,6 +113,10 @@ public class TitleBar : TemplatedControl
     /// </summary>
     public static readonly StyledProperty<bool> ShowTopmostButtonProperty =
         AvaloniaProperty.Register<TitleBar, bool>(nameof(ShowTopmostButton));
+
+    /// <summary>Shows the full-screen toggle button when the bar draws the caption buttons. False by default.</summary>
+    public static readonly StyledProperty<bool> ShowFullScreenButtonProperty =
+        WindowCaptionButtons.ShowFullScreenButtonProperty.AddOwner<TitleBar>();
 
     /// <summary>Shows the minimize button when the bar draws the caption buttons. True by default.</summary>
     public static readonly StyledProperty<bool> ShowMinimizeButtonProperty =
@@ -200,6 +207,13 @@ public class TitleBar : TemplatedControl
         set => SetValue(ShowTopmostButtonProperty, value);
     }
 
+    /// <inheritdoc cref="ShowFullScreenButtonProperty"/>
+    public bool ShowFullScreenButton
+    {
+        get => GetValue(ShowFullScreenButtonProperty);
+        set => SetValue(ShowFullScreenButtonProperty, value);
+    }
+
     /// <inheritdoc cref="ShowMinimizeButtonProperty"/>
     public bool ShowMinimizeButton
     {
@@ -242,6 +256,9 @@ public class TitleBar : TemplatedControl
 
     /// <summary>Maximizes a normal window and restores a maximized one; does nothing when the window cannot be maximized.</summary>
     public void ToggleMaximize() => WindowCaptionButtons.ToggleMaximize(_window);
+
+    /// <summary>Toggles the hosting window between full screen and its previous normal or maximized state.</summary>
+    public void ToggleFullScreen() => WindowCaptionButtons.ToggleFullScreen(_window);
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {

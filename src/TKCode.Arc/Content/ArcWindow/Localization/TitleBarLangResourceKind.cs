@@ -9,5 +9,7 @@ public enum TitleBarLangResourceKind
     Maximize,
     Minimize,
     Restore,
-    StopKeepingOnTop
+    StopKeepingOnTop,
+    EnterFullScreen,
+    ExitFullScreen
 }

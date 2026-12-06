@@ -1,0 +1,312 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.ZoomIntoUiTheme">
+
+    <!--
+        ZoomIntoUi: optional centered heading above a rounded showcase frame holding the interactive live product
+        stage (built-in crisp vector workspace or CustomScreenContent) + spotlight vignette overlay, a thin progress
+        track, and a synchronized caption & step-pill deck. Below CompactWidth (560, :compact) the step pills move
+        above the caption and stretch evenly across.
+    -->
+    <ControlTheme x:Key="{x:Type arc:ZoomIntoUi}" TargetType="arc:ZoomIntoUi">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Background}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+        <Setter Property="Padding" Value="{arc:ZoomIntoUiTokenResource SectionPadding}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:ZoomIntoUi">
+                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <StackPanel MaxWidth="{arc:ZoomIntoUiTokenResource ContentMaxWidth}">
+                        <StackPanel Name="PART_Header"
+                                    HorizontalAlignment="Center"
+                                    MaxWidth="{arc:ZoomIntoUiTokenResource HeaderMaxWidth}"
+                                    Margin="{arc:ZoomIntoUiTokenResource HeaderMargin}"
+                                    Spacing="{arc:ZoomIntoUiTokenResource HeaderGap}">
+                            <TextBlock Name="PART_Heading"
+                                       Text="{TemplateBinding Heading}"
+                                       IsVisible="{TemplateBinding Heading, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       AutomationProperties.HeadingLevel="2"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                            <TextBlock Text="{TemplateBinding Subtitle}"
+                                       IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       FontSize="{arc:ArcDesignTokenResource TypeLG}"
+                                       Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                        </StackPanel>
+
+                        <Panel Name="PART_StageRingHost">
+                            <Border Name="PART_StageRegion"
+                                    Focusable="True"
+                                    FocusAdorner="{x:Null}"
+                                    Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                                    BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                                    BoxShadow="{arc:ArcDesignTokenResource ShadowResting}">
+                                <Border CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}" ClipToBounds="True">
+                                    <StackPanel>
+                                        <Panel Name="PART_Viewport" ClipToBounds="True">
+                                            <arc:ZoomIntoUiStage Name="PART_Stage" />
+                                            <ContentPresenter Name="PART_CustomHost"
+                                                              Content="{TemplateBinding CustomScreenContent}"
+                                                              HorizontalAlignment="Stretch"
+                                                              VerticalAlignment="Stretch" />
+                                            <arc:ZoomIntoUiOverlay Name="PART_Overlay" />
+                                        </Panel>
+
+                                        <Border Height="{arc:ZoomIntoUiTokenResource ProgressTrackHeight}"
+                                                Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                                                ClipToBounds="True">
+                                            <Border Name="PART_ProgressFill"
+                                                    Background="{arc:ArcDesignTokenResource Accent}"
+                                                    HorizontalAlignment="Stretch"
+                                                    VerticalAlignment="Stretch" />
+                                        </Border>
+
+                                        <Border Name="PART_Deck"
+                                                Background="{arc:ArcDesignTokenResource Surface}"
+                                                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                                BorderThickness="{arc:ArcDesignTokenResource EdgeThicknessTop}">
+                                            <Grid Name="PART_DeckGrid"
+                                                  RowDefinitions="Auto,Auto"
+                                                  ColumnDefinitions="*,Auto"
+                                                  ColumnSpacing="20"
+                                                  RowSpacing="14">
+                                                <arc:ArcContentSwap Name="PART_CaptionSwap"
+                                                                    Mode="Roll"
+                                                                    HorizontalContentAlignment="Left"
+                                                                    VerticalContentAlignment="Center" />
+                                                <arc:ZoomIntoUiStepBar Name="PART_Steps"
+                                                                       IsVisible="{TemplateBinding ShowStepControls}"
+                                                                       Spacing="{arc:ZoomIntoUiTokenResource PillGap}" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+                        </Panel>
+
+                        <arc:SiteAnnouncer Name="PART_Announcer" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ TextBlock#PART_Heading">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type3XL}" />
+            <Setter Property="LineHeight" Value="{arc:ZoomIntoUiTokenResource TitleLineHeight}" />
+        </Style>
+        <Style Selector="^ /template/ Panel#PART_Viewport">
+            <Setter Property="Height" Value="{arc:ZoomIntoUiTokenResource StageHeight}" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_Deck">
+            <Setter Property="Padding" Value="{arc:ZoomIntoUiTokenResource DeckPadding}" />
+        </Style>
+        <Style Selector="^ /template/ arc|ZoomIntoUiStage#PART_Stage">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ ContentPresenter#PART_CustomHost">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ arc|ArcContentSwap#PART_CaptionSwap">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+        </Style>
+        <Style Selector="^ /template/ arc|ZoomIntoUiStepBar#PART_Steps">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="^:no-header /template/ StackPanel#PART_Header">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <Style Selector="^:custom-screen">
+            <Style Selector="^ /template/ arc|ZoomIntoUiStage#PART_Stage">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_CustomHost">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+
+        <Style Selector="^:compact">
+            <Setter Property="Padding" Value="{arc:ZoomIntoUiTokenResource CompactSectionPadding}" />
+            <Style Selector="^ /template/ TextBlock#PART_Heading">
+                <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type2XL}" />
+                <Setter Property="LineHeight" Value="{arc:ZoomIntoUiTokenResource CompactTitleLineHeight}" />
+            </Style>
+            <Style Selector="^ /template/ Panel#PART_Viewport">
+                <Setter Property="Height" Value="{arc:ZoomIntoUiTokenResource CompactStageHeight}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_Deck">
+                <Setter Property="Padding" Value="{arc:ZoomIntoUiTokenResource CompactDeckPadding}" />
+            </Style>
+            <Style Selector="^ /template/ arc|ZoomIntoUiStepBar#PART_Steps">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+            <Style Selector="^ /template/ arc|ArcContentSwap#PART_CaptionSwap">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!--
+        One clickable zoom-level step pill: mono stop index + optional magnification badge, pill radius, lazy keyboard
+        focus ring, accent fill while active.
+    -->
+    <ControlTheme x:Key="{x:Type arc:ZoomIntoUiStepPill}" TargetType="arc:ZoomIntoUiStepPill">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="Padding" Value="{arc:ZoomIntoUiTokenResource PillPadding}" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:ZoomIntoUiStepPill">
+                <Panel Name="PART_RingHost">
+                    <Border Name="PART_Face"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                            <TextBlock Name="PART_Number"
+                                       Text="{TemplateBinding StepNumber}"
+                                       FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Name="PART_Badge"
+                                       Text="{TemplateBinding Badge}"
+                                       IsVisible="{TemplateBinding Badge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ TextBlock#PART_Number">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Badge">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        </Style>
+        <Style Selector="^:checked">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+            <Style Selector="^ /template/ TextBlock#PART_Number">
+                <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_Badge">
+                <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+                <Setter Property="Opacity" Value="0.85" />
+            </Style>
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="BorderBrush" Tween="Fast" />
+                    <arc:ArcDoubleTransition Property="Opacity" Tween="Fast" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="^:motion-reduced">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Instant" />
+                    <arc:ArcBrushTransition Property="BorderBrush" Tween="Instant" />
+                    <arc:ArcDoubleTransition Property="Opacity" Tween="Instant" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!--
+        Synchronized stop caption shown inside ArcContentSwap: eyebrow + magnification pill, display headline, and
+        secondary body sentence.
+    -->
+    <ControlTheme x:Key="{x:Type arc:ZoomIntoUiCaptionView}" TargetType="arc:ZoomIntoUiCaptionView">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:ZoomIntoUiCaptionView">
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{TemplateBinding Eyebrow}"
+                                   IsVisible="{TemplateBinding Eyebrow, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                   Foreground="{arc:ArcDesignTokenResource AccentStrong}"
+                                   VerticalAlignment="Center" />
+                        <Border IsVisible="{TemplateBinding Badge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                Padding="7,2"
+                                CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                Background="{arc:ArcDesignTokenResource AccentSubtle}"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{TemplateBinding Badge}"
+                                       FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                       Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{TemplateBinding Title}"
+                               IsVisible="{TemplateBinding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               TextWrapping="Wrap"
+                               FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                               FontSize="{arc:ArcDesignTokenResource TypeXL}"
+                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                               LineHeight="{arc:ZoomIntoUiTokenResource CaptionTitleLineHeight}"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                    <TextBlock Text="{TemplateBinding Description}"
+                               IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               TextWrapping="Wrap"
+                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                               LineHeight="{arc:ZoomIntoUiTokenResource CaptionBodyLineHeight}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

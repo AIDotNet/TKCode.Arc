@@ -7,6 +7,18 @@
         <target state="translated">關閉</target>
       </segment>
     </unit>
+    <unit id="EnterFullScreen">
+      <segment>
+        <source>Enter full screen</source>
+        <target state="translated">全螢幕</target>
+      </segment>
+    </unit>
+    <unit id="ExitFullScreen">
+      <segment>
+        <source>Exit full screen</source>
+        <target state="translated">離開全螢幕</target>
+      </segment>
+    </unit>
     <unit id="KeepOnTop">
       <segment>
         <source>Keep on top</source>

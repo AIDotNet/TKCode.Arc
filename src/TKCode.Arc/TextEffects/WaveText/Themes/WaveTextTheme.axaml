@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.WaveTextTheme">
+    <ControlTheme x:Key="{x:Type arc:WaveText}" TargetType="arc:WaveText">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="WaveForeground" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="Amplitude" Value="{arc:WaveTextTokenResource DefaultAmplitude}" />
+        <Setter Property="Stagger" Value="{arc:WaveTextTokenResource DefaultStagger}" />
+        <!-- Headings: display type, medium weight, display tracking and leading. -->
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource DisplayFontFamily}" />
+        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type3XL}" />
+        <Setter Property="Tracking" Value="{arc:ArcDesignTokenResource TrackingDisplay}" />
+        <Setter Property="Leading" Value="{arc:WaveTextTokenResource HeadingLeading}" />
+        <Style Selector="^:h1">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type4XL}" />
+        </Style>
+        <Style Selector="^:h3">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource Type2XL}" />
+        </Style>
+        <Style Selector="^:paragraph">
+            <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+            <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightRegular}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeLG}" />
+            <Setter Property="Tracking" Value="{arc:ArcDesignTokenResource TrackingBody}" />
+            <Setter Property="Leading" Value="{arc:WaveTextTokenResource ParagraphLeading}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

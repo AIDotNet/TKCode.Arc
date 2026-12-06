@@ -233,6 +233,13 @@ public class ChipGroup : SelectingItemsControl
             MoreText: C(GetValue(ChipTextMutedProperty)));
     }
 
+    /// <summary>Invalidates cached option labels and immediately refreshes the rendered chips.</summary>
+    public void RefreshItems()
+    {
+        _entries.Invalidate();
+        Sync(animate: false);
+    }
+
     /// <summary>Toggles the option at <paramref name="index"/> like a click would.</summary>
     public void Toggle(int index)
     {

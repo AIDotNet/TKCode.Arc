@@ -1,0 +1,625 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.GestureOnboardingTheme">
+
+    <!--
+        Gesture onboarding carousel: a 10:9 interactive practice stage paired with slide copy, prompt/done badge,
+        step progress tabs and Previous/Skip/Next/Replay controls. Wide layouts (>= 600 px) place the stage on the left
+        and copy + labelled step list on the right; compact layouts (< 600 px) stack the stage above copy + dot tabs.
+    -->
+    <ControlTheme x:Key="{x:Type arc:GestureOnboarding}" TargetType="arc:GestureOnboarding">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusStep24}" />
+        <Setter Property="Padding" Value="{arc:GestureOnboardingTokenResource CardPadding}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:GestureOnboarding">
+                <Border Name="PART_Card"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}"
+                        BoxShadow="{arc:ArcDesignTokenResource ShadowResting}">
+                    <Panel>
+                        <TextBlock Name="PART_Status"
+                                   Width="1"
+                                   Height="1"
+                                   Opacity="0"
+                                   ClipToBounds="True"
+                                   IsHitTestVisible="False"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Top" />
+
+                        <Grid Name="PART_LayoutGrid" ColumnDefinitions="1.12*,0.88*" RowDefinitions="Auto,Auto">
+                            <!-- Left (wide) / Top (compact): 10:9 live interactive stage -->
+                            <Border Name="PART_StageFrame"
+                                    VerticalAlignment="Center"
+                                    ClipToBounds="False"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                    Background="{arc:GestureOnboardingTokenResource StageBackground}"
+                                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusStep16}"
+                                    BoxShadow="{arc:GestureOnboardingTokenResource StageHighlight}">
+                                <Panel>
+                                    <arc:GestureOnboardingStageSurface Name="PART_Stage"
+                                                                       Aspect="{arc:GestureOnboardingTokenResource StageAspect}"
+                                                                       AccentBrush="{arc:ArcDesignTokenResource Accent}"
+                                                                       AccentForegroundBrush="{arc:ArcDesignTokenResource AccentForeground}"
+                                                                       CardBrush="{arc:GestureOnboardingTokenResource StageCardBackground}"
+                                                                       CardShadow="{arc:GestureOnboardingTokenResource StageCardShadow}"
+                                                                       CoachSurfaceBrush="{arc:GestureOnboardingTokenResource CoachSurface}"
+                                                                       CoachBorderBrush="{arc:GestureOnboardingTokenResource CoachBorder}"
+                                                                       BorderBrush="{arc:ArcDesignTokenResource Border}"
+                                                                       BorderSubtleBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                                                       SurfaceMutedBrush="{arc:ArcDesignTokenResource SurfaceMuted}"
+                                                                       ForegroundBrush="{arc:ArcDesignTokenResource Foreground}"
+                                                                       TextSecondaryBrush="{arc:ArcDesignTokenResource TextSecondary}"
+                                                                       TextMutedBrush="{arc:ArcDesignTokenResource TextMuted}"
+                                                                       SuccessBrush="{arc:ArcDesignTokenResource Success}"
+                                                                       FontFamily="{TemplateBinding FontFamily}" />
+
+                                    <!-- Celebratory floating done check pill over the stage once the step completes -->
+                                    <Border Name="PART_DonePill"
+                                            IsVisible="False"
+                                            IsHitTestVisible="False"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Top"
+                                            Margin="0,12,0,0"
+                                            Padding="{arc:GestureOnboardingTokenResource DonePillPadding}"
+                                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                            Background="{arc:GestureOnboardingTokenResource DonePillBackground}"
+                                            BoxShadow="{arc:GestureOnboardingTokenResource DonePillShadow}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Check}"
+                                                          Size="14"
+                                                          StrokeThickness="2.1"
+                                                          VerticalAlignment="Center"
+                                                          Foreground="{arc:ArcDesignTokenResource Accent}" />
+                                            <TextBlock Name="PART_DonePillText"
+                                                       FontWeight="Medium"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="{arc:GestureOnboardingTokenResource PromptFontSize}"
+                                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Panel>
+                            </Border>
+
+                            <!-- Right (wide) / Bottom (compact): copy, progress list/dots and footer actions -->
+                            <Grid Name="PART_CopyColumn" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                                <!-- Top: eyebrow counter + completion ring + copy -->
+                                <StackPanel Grid.Row="0" Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                        <TextBlock Name="PART_Eyebrow"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="Medium"
+                                                   LetterSpacing="0.8"
+                                                   FontFeatures="+tnum"
+                                                   FontSize="{arc:GestureOnboardingTokenResource EyebrowFontSize}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                        <arc:ArcRing Name="PART_ProgressRing"
+                                                     Grid.Column="1"
+                                                     Width="20"
+                                                     Height="20"
+                                                     Thickness="2.2"
+                                                     ChaseRate="0.18"
+                                                     TrackBrush="{arc:ArcDesignTokenResource Border}" />
+                                    </Grid>
+
+                                    <!-- Summary completion emblem (shown only when :completed) -->
+                                    <Border Name="PART_SummaryEmblem"
+                                            HorizontalAlignment="Left"
+                                            Width="40"
+                                            Height="40"
+                                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                            Background="{arc:ArcDesignTokenResource AccentSubtle}">
+                                        <arc:StrokeDrawGlyph Name="PART_SummaryGlyph"
+                                                             Data="{x:Static arc:ArcIcons.Check}"
+                                                             Size="20"
+                                                             StrokeThickness="2.25"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center"
+                                                             Foreground="{arc:ArcDesignTokenResource Accent}" />
+                                    </Border>
+
+                                    <TextBlock Name="PART_Title"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               LetterSpacing="{arc:GestureOnboardingTokenResource TitleLetterSpacing}"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                               AutomationProperties.HeadingLevel="2" />
+
+                                    <TextBlock Name="PART_Description"
+                                               TextWrapping="Wrap"
+                                               LineHeight="20"
+                                               FontSize="{arc:GestureOnboardingTokenResource DescriptionFontSize}"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+
+                                    <!-- Prompt cue / completed badge -->
+                                    <Border Name="PART_PromptBadge"
+                                            HorizontalAlignment="Left"
+                                            Padding="10,6"
+                                            BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}">
+                                        <arc:ArcShrinkRow Spacing="6">
+                                            <arc:ArcGlyph Name="PART_PromptGlyph"
+                                                          Data="{x:Static arc:ArcIcons.ArrowLeft}"
+                                                          Size="14"
+                                                          StrokeThickness="2"
+                                                          VerticalAlignment="Center" />
+                                            <TextBlock Name="PART_PromptText"
+                                                       FontWeight="Medium"
+                                                       TextWrapping="Wrap"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="{arc:GestureOnboardingTokenResource PromptFontSize}"
+                                                       arc:ArcShrinkRow.IsShrinkable="True" />
+                                        </arc:ArcShrinkRow>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Middle: labelled step list (wide) or dot indicators (compact) -->
+                                <Panel Grid.Row="1" VerticalAlignment="Center">
+                                    <arc:GestureOnboardingStepStrip Name="PART_StepList"
+                                                                    Orientation="Vertical"
+                                                                    Spacing="4"
+                                                                    AutomationProperties.Name="Onboarding steps" />
+                                    <arc:GestureOnboardingStepStrip Name="PART_StepDots"
+                                                                    Orientation="Horizontal"
+                                                                    Spacing="8"
+                                                                    HorizontalAlignment="Center"
+                                                                    AutomationProperties.Name="Onboarding steps" />
+                                </Panel>
+
+                                <!-- Bottom: Previous / Skip / Next / Replay actions -->
+                                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Bottom">
+                                    <arc:GestureOnboardingActionButton Name="PART_Previous"
+                                                                       Grid.Column="0"
+                                                                       AutomationProperties.Name="Previous step"
+                                                                       ToolTip.Tip="Previous">
+                                        <arc:ArcGlyph Data="{x:Static arc:ArcIcons.ChevronLeft}"
+                                                      Size="{arc:GestureOnboardingTokenResource IconSize}"
+                                                      StrokeThickness="{arc:GestureOnboardingTokenResource IconStroke}" />
+                                    </arc:GestureOnboardingActionButton>
+
+                                    <arc:GestureOnboardingActionButton Name="PART_Skip"
+                                                                       Grid.Column="2"
+                                                                       AutomationProperties.Name="Skip step"
+                                                                       Content="Skip" />
+
+                                    <arc:GestureOnboardingActionButton Name="PART_Next"
+                                                                       Grid.Column="3">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Name="PART_NextText"
+                                                       Text="Next"
+                                                       FontWeight="Medium"
+                                                       VerticalAlignment="Center" />
+                                            <arc:ArcGlyph Name="PART_NextGlyph"
+                                                          Data="{x:Static arc:ArcIcons.ChevronRight}"
+                                                          Size="15"
+                                                          StrokeThickness="{arc:GestureOnboardingTokenResource IconStroke}"
+                                                          VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:GestureOnboardingActionButton>
+
+                                    <arc:GestureOnboardingActionButton Name="PART_Replay"
+                                                                       Grid.Column="3"
+                                                                       IsVisible="False"
+                                                                       AutomationProperties.Name="Replay tour">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <arc:ArcGlyph Data="{x:Static arc:ArcIcons.RotateCcw}"
+                                                          Size="15"
+                                                          StrokeThickness="{arc:GestureOnboardingTokenResource IconStroke}"
+                                                          VerticalAlignment="Center" />
+                                            <TextBlock Text="Replay"
+                                                       FontWeight="Medium"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:GestureOnboardingActionButton>
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Wide layout defaults -->
+        <Style Selector="^ /template/ Grid#PART_LayoutGrid">
+            <Setter Property="ColumnSpacing" Value="{arc:GestureOnboardingTokenResource ContentGap}" />
+            <Setter Property="RowSpacing" Value="0" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_StageFrame">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+        </Style>
+        <Style Selector="^ /template/ Grid#PART_CopyColumn">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Title">
+            <Setter Property="FontSize" Value="{arc:GestureOnboardingTokenResource TitleFontSize}" />
+        </Style>
+        <Style Selector="^ /template/ arc|ArcRing#PART_ProgressRing">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_SummaryEmblem">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_PromptBadge">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+        </Style>
+        <Style Selector="^ /template/ arc|ArcGlyph#PART_PromptGlyph">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_PromptText">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="^ /template/ arc|GestureOnboardingStepStrip#PART_StepList">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ arc|GestureOnboardingStepStrip#PART_StepDots">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- Step done visual highlight (prompt swaps to accent check pill) -->
+        <Style Selector="^:step-done">
+            <Style Selector="^ /template/ Border#PART_PromptBadge">
+                <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+                <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+            </Style>
+            <Style Selector="^ /template/ arc|ArcGlyph#PART_PromptGlyph">
+                <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_PromptText">
+                <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+            </Style>
+        </Style>
+
+        <!-- Completed celebration state -->
+        <Style Selector="^:completed">
+            <Style Selector="^ /template/ Border#PART_SummaryEmblem">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_PromptBadge">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+
+        <!-- Compact layout (< 600 px): stage stacked over copy + dot tabs -->
+        <Style Selector="^:compact">
+            <Setter Property="Padding" Value="{arc:GestureOnboardingTokenResource CardPaddingCompact}" />
+            <Style Selector="^ /template/ Grid#PART_LayoutGrid">
+                <Setter Property="ColumnSpacing" Value="0" />
+                <Setter Property="RowSpacing" Value="{arc:GestureOnboardingTokenResource ContentGapCompact}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_StageFrame">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+            <Style Selector="^ /template/ Grid#PART_CopyColumn">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_Title">
+                <Setter Property="FontSize" Value="{arc:GestureOnboardingTokenResource TitleFontSizeCompact}" />
+            </Style>
+            <Style Selector="^ /template/ arc|GestureOnboardingStepStrip#PART_StepList">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ arc|GestureOnboardingStepStrip#PART_StepDots">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+
+        <!-- Hide all progress indicators when ShowProgress is false -->
+        <Style Selector="^:no-progress">
+            <Style Selector="^ /template/ arc|GestureOnboardingStepStrip#PART_StepList">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ arc|GestureOnboardingStepStrip#PART_StepDots">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+
+        <!-- Motion transitions -->
+        <Style Selector="^:motion-full">
+            <Style Selector="^ /template/ Border#PART_PromptBadge">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <BrushTransition Property="Background" Duration="0:0:0.18" Easing="0.22,1,0.36,1" />
+                        <BrushTransition Property="BorderBrush" Duration="0:0:0.18" Easing="0.22,1,0.36,1" />
+                    </Transitions>
+                </Setter>
+            </Style>
+        </Style>
+        <Style Selector="^:motion-reduced">
+            <Style Selector="^ /template/ Border#PART_PromptBadge">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <BrushTransition Property="Background" Duration="0:0:0.12" Easing="0.22,1,0.36,1" />
+                    </Transitions>
+                </Setter>
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- Action buttons: Previous (icon), Skip (ghost), Next / Finish / Replay (secondary -> primary) -->
+    <ControlTheme x:Key="{x:Type arc:GestureOnboardingActionButton}" TargetType="arc:GestureOnboardingActionButton">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="Height" Value="{arc:GestureOnboardingTokenResource ActionButtonHeight}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+        <Setter Property="FontSize" Value="{arc:GestureOnboardingTokenResource PromptFontSize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:GestureOnboardingActionButton">
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      FontSize="{TemplateBinding FontSize}"
+                                      FontWeight="{TemplateBinding FontWeight}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:secondary:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource ControlTrack}" />
+        </Style>
+
+        <Style Selector="^:primary">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="^:primary:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+        </Style>
+
+        <Style Selector="^:ghost">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style Selector="^:ghost:pointerover">
+            <Setter Property="Background" Value="{arc:GestureOnboardingTokenResource StepHoverBackground}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+
+        <Style Selector="^:icon">
+            <Setter Property="Width" Value="{arc:GestureOnboardingTokenResource ActionButtonHeight}" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="{arc:GestureOnboardingTokenResource DisabledOpacity}" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.15" Easing="0.22,1,0.36,1" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.15" Easing="0.22,1,0.36,1" />
+                    <arc:SpringTransformOperationsTransition Property="RenderTransform" Spring="Snappy" />
+                </Transitions>
+            </Setter>
+            <Style Selector="^:pressed">
+                <Setter Property="RenderTransform" Value="scale(0.95)" />
+            </Style>
+        </Style>
+        <Style Selector="^:motion-reduced">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.12" Easing="0.22,1,0.36,1" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!-- Clickable step tabs: labelled row with check badge on wide layout, expanding dot/check pill on compact -->
+    <ControlTheme x:Key="{x:Type arc:GestureOnboardingStepTab}" TargetType="arc:GestureOnboardingStepTab">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:GestureOnboardingStepTab">
+                <Panel>
+                    <!-- Wide labelled row -->
+                    <Border Name="PART_RowFace"
+                            Padding="{arc:GestureOnboardingTokenResource StepRowPadding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusStep12}">
+                        <arc:ArcShrinkRow Spacing="10">
+                            <Border Name="PART_Badge"
+                                    Width="{arc:GestureOnboardingTokenResource StepBadgeSize}"
+                                    Height="{arc:GestureOnboardingTokenResource StepBadgeSize}"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                    VerticalAlignment="Center">
+                                <Panel>
+                                    <TextBlock Name="PART_Number"
+                                               Text="{TemplateBinding StepNumber}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               FontFeatures="+tnum"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                    <arc:ArcGlyph Name="PART_Check"
+                                                  Data="{x:Static arc:ArcIcons.Check}"
+                                                  Size="12"
+                                                  StrokeThickness="2.2"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                                </Panel>
+                            </Border>
+                            <TextBlock Name="PART_TabLabel"
+                                       Text="{TemplateBinding StepLabel}"
+                                       FontSize="{arc:GestureOnboardingTokenResource StepLabelFontSize}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"
+                                       arc:ArcShrinkRow.IsShrinkable="True" />
+                        </arc:ArcShrinkRow>
+                    </Border>
+
+                    <!-- Compact dot / check pill -->
+                    <Border Name="PART_DotFace"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}">
+                        <arc:ArcGlyph Name="PART_DotCheck"
+                                      Data="{x:Static arc:ArcIcons.Check}"
+                                      Size="10"
+                                      StrokeThickness="2.4"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Row defaults -->
+        <Style Selector="^ /template/ Border#PART_RowFace">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_DotFace">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Width" Value="{arc:GestureOnboardingTokenResource DotSize}" />
+            <Setter Property="Height" Value="{arc:GestureOnboardingTokenResource DotSize}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        </Style>
+        <Style Selector="^ /template/ Border#PART_Badge">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Number">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        </Style>
+        <Style Selector="^ /template/ arc|ArcGlyph#PART_Check">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+        </Style>
+        <Style Selector="^ /template/ arc|ArcGlyph#PART_DotCheck">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- Hover -->
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{arc:GestureOnboardingTokenResource StepHoverBackground}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+
+        <!-- Active step -->
+        <Style Selector="^:active">
+            <Setter Property="Background" Value="{arc:GestureOnboardingTokenResource StepActiveBackground}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+            <Style Selector="^ /template/ TextBlock#PART_TabLabel">
+                <Setter Property="FontWeight" Value="Medium" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_Badge">
+                <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_Number">
+                <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+            </Style>
+        </Style>
+
+        <!-- Completed step: checkmark badge -->
+        <Style Selector="^:done">
+            <Style Selector="^ /template/ Border#PART_Badge">
+                <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+                <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_Number">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ arc|ArcGlyph#PART_Check">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+
+        <!-- Compact dot mode -->
+        <Style Selector="^:dot">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="16" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style Selector="^ /template/ Border#PART_RowFace">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_DotFace">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+        <Style Selector="^:dot:active /template/ Border#PART_DotFace">
+            <Setter Property="Width" Value="{arc:GestureOnboardingTokenResource ActiveDotWidth}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="^:dot:done /template/ Border#PART_DotFace">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+        </Style>
+        <Style Selector="^:dot:done /template/ arc|ArcGlyph#PART_DotCheck">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="{arc:GestureOnboardingTokenResource DisabledOpacity}" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.15" Easing="0.22,1,0.36,1" />
+                    <BrushTransition Property="Foreground" Duration="0:0:0.15" Easing="0.22,1,0.36,1" />
+                </Transitions>
+            </Setter>
+            <Style Selector="^ /template/ Border#PART_DotFace">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <arc:SpringDoubleTransition Property="Width" Spring="Snappy" />
+                        <BrushTransition Property="Background" Duration="0:0:0.15" Easing="0.22,1,0.36,1" />
+                    </Transitions>
+                </Setter>
+            </Style>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

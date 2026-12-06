@@ -8,7 +8,34 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 `TKCode.Arc.Workflow`, `TKCode.Arc.Dock` (from 0.4.0-preview.2), `TKCode.Arc.Themes.Pixel`, `TKCode.Arc.Themes.Corners`, `TKCode.Arc.Mobile`, `TKCode.Arc.Terminal`, `TKCode.Arc.Audio`,
 `TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8), `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` (from 1.3.3-preview.11).
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
-`TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
+`TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3), and `TKCode.Arc.GradientMesh` (from Unreleased).
+
+## Unreleased
+
+### Added
+
+- **New standalone package `TKCode.Arc.GradientMesh`** (`UseArcGradientMesh()`):
+  - `GradientMesh`: live interactive mesh gradient editor and edge-to-edge background renderer with linear-light smoothstep color-point blending, 8 integer-frequency Lissajous drift orbits (seamless 20-second loop), deterministic film grain, draggable & keyboard-accessible color handles (scroll/keys to resize spread, double-click to add), floating frosted-glass inspector (9 curated swatches + HSV/hex picker, grain, drift toggle, smooth randomize morph), CSS export (`radial-gradient` + `@property`/`@keyframes` + SVG noise), and pure-managed RFC 2083 2400×1600 PNG export.
+- **Core components (`TKCode.Arc`)**:
+  - `WaveText` (`TextEffects`): per-grapheme spring travelling wave text effect with `Wave`, `Bounce`, and `Scatter` variants, `Both`/`Hover`/`InView`/`Manual` triggers, `Play()`, and OKLab lift tinting.
+  - `LensRange` (`Sliders`): dual-thumb magnifying fisheye tick range slider with Gaussian dock swell, magnetic preset detents, trailing-spring value bubbles that fuse into a single pill when they meet, and full keyboard/automation support.
+- **Advanced charts (`TKCode.Arc.AdvancedCharts`)**:
+  - `ChordDiagram`: circular flow diagram with planar bilateral cubic-Bézier ribbons, first-reveal ring draw and ribbon pour, spring dataset/period morphing, group isolation, gliding in-ring two-way tooltips, responsive legend, and keyboard navigation.
+  - `Beeswarm`: collision-free circle-packed scatter plot with spring-morphing metric/row transitions, linear/log scales, size encoding, horizontal range brush with resize handles and live summary, reference/median line, and category legend filtering.
+- **Special components (`TKCode.Arc.Special`)**:
+  - `PadlockToggle` (`Loaders`): skeuomorphic brushed-steel padlock privacy switch with 240 Hz shackle push/snap/swivel physics, body bounce, accent keyhole glow with shockwave/glint, rolling Public/Private label, drag/keyboard control, and read-only rattle.
+  - `DotMatrixLoader` (`Loaders`): 6 dot-grid animated patterns (`Wave`, `Spiral`, `Rain`, `Ripple`, `Snake`, `Scan`), pattern-ordered determinate progress fill with frontier highlight, and pixel-art dot check/cross resolution states.
+  - `GooeyMenu` (`DocksTabs`): liquid floating action button menu using analytical tangent-continuous metaball bridges that stretch, pinch, and merge back seamlessly across `Up`/`Down`/`Left`/`Right` directions with floating label pills and shortcuts.
+  - `SpoilerDust` (`Playful`): shimmering drifting particle dust mask for `Text` and `Media` spoilers with radial shockwave reveal from the tap point, mouse/pen parting, and toggleable re-concealment.
+  - `GestureOnboarding` (`Cursor`): 4-slide interactive gesture tutorial carousel (`Swipe`, `PressAndHold`, `DoubleTap`, `PullToRefresh`) with live mini-interfaces, synchronized translucent hand coach overlay, completion summary, and full keyboard alternatives.
+  - `InfiniteMoodboard` (`Galleries`): endless toroidal 2D photo canvas with zero-overlap tiled visual pooling, `DragTracker`/`VelocityTracker` momentum throw, velocity parallax/tilt, and live-tracked spring expansion morph to full frame.
+- **Marketing blocks (`TKCode.Arc.Blocks.Marketing` & `BlockCatalog`)**:
+  - `OfficesMap` (`Content`): dotted Natural Earth Robinson-projection world map shaded by live solar daylight/twilight terminator, pulsing open-office beacons, live local clocks, curved connecting arcs, and a gliding city detail card.
+  - `ManifestoScroll` (`Content`): large display-type scroll manifesto with word-by-word reading-head illumination, `*emphasis*`/`Highlight`/`EmphasisWords` accents, staggered sentence lock press, sticky scroll tracking, and progressive arc-length calligraphic signature drawing.
+  - `ZoomIntoUi` (`Features`): scroll-driven logarithmic zoom camera with inverse-scale non-drifting focus flying from a crisp vector product dashboard (or custom content) down to a single data point with synchronized captions and callouts.
+  - `AuroraHero` (`Heroes`): full-screen hero with rising multi-curtain aurora light ribbons, phase-locked specular glass rim light on a frosted product window, word-by-word headline reveal, and live two-stage automated issue triage routing.
+  - `LogoField` (`SocialProof`): brand-colored customer logo wall that magnetically parts around the pointer on damped springs, snaps back smoothly, and opens an inline/overlay case study card with roving keyboard grid navigation.
+  - `FooterMarquee` (`HeadersFooters`): editorial footer with an oversized continuous wordmark marquee that couples to scroll velocity, leans dynamically via spring skew, scrubs/throws under drag with inertia, and slows smoothly on hover.
 
 ## 1.3.3-preview.11 - 2026-12-06
 

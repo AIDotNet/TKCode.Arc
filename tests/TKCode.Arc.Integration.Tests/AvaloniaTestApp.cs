@@ -42,6 +42,7 @@ public static class TestAppBuilder
                                     .UseArcCorners()
                                     .UseArcSpecial()
                                     .UseArcSpecialAi()
+                                    .UseArcGradientMesh()
                                     .UseLanguages(LanguageTags.EnUS, [LanguageTags.EnUS, LanguageTags.ZhCN, LanguageTags.ZhTW]));
     }
 }

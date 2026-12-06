@@ -292,6 +292,16 @@ public class MorphSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
     /// <summary>True when the open surface shows a search field.</summary>
     public bool IsSearchActive => CanSearch;
 
+    /// <summary>
+    /// Invalidates cached option labels and disabled states and immediately refreshes the displayed selection text
+    /// (and the open surface, if shown).
+    /// </summary>
+    public void RefreshItems()
+    {
+        _entries.Invalidate();
+        UpdateValue(animate: false);
+    }
+
     private bool CanSearch => SearchMode switch
     {
         MorphSelectSearchMode.On => true,
@@ -816,6 +826,10 @@ public class MorphSelect : SelectingItemsControl, ISelectOptionHost, ISelectFiel
             return;
         }
         EnsureSurface();
+        if (_entries.MarkDirtyIfDynamic())
+        {
+            UpdateValue(animate: false);
+        }
         var surface = _surface!;
         if (CanSearch)
         {

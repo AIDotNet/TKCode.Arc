@@ -1,0 +1,118 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.InfiniteMoodboardTheme">
+
+    <!--
+        Infinite 2D moodboard: a clipped rounded frame holding the pooled infinite tile canvas, dimmed backdrop,
+        morphing expanded photo surface and floating detail chrome (close, prev/next, caption pill).
+    -->
+    <ControlTheme x:Key="{x:Type arc:InfiniteMoodboard}" TargetType="arc:InfiniteMoodboard">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="MinHeight" Value="240" />
+        <Setter Property="Background" Value="{arc:InfiniteMoodboardTokenResource CanvasSurfaceColor}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+        <Setter Property="CellWidth" Value="{arc:InfiniteMoodboardTokenResource DefaultCellWidth}" />
+        <Setter Property="CellHeight" Value="{arc:InfiniteMoodboardTokenResource DefaultCellHeight}" />
+        <Setter Property="Gap" Value="{arc:InfiniteMoodboardTokenResource DefaultGap}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:InfiniteMoodboard">
+                <Panel Name="PART_Root">
+                    <Border Name="PART_Frame"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <Panel>
+                            <arc:MoodboardCanvasPanel Name="PART_BoardLayer"
+                                                      RenderTransformOrigin="50%,50%" />
+                            <Border Name="PART_Backdrop"
+                                    Background="{arc:InfiniteMoodboardTokenResource BackdropColor}"
+                                    Opacity="0"
+                                    IsVisible="False"
+                                    IsHitTestVisible="False" />
+                            <arc:MoodboardOverlayPanel Name="PART_OverlayHost"
+                                                       IsVisible="False"
+                                                       IsHitTestVisible="False">
+                                <arc:MoodboardExpandedCard Name="PART_ExpandedPhoto" />
+                                <Panel Name="PART_Chrome"
+                                       Opacity="0"
+                                       IsHitTestVisible="False">
+                                    <arc:PhotosIconButton Name="PART_CloseButton"
+                                                          Glyph="{x:Static arc:ArcIcons.X}"
+                                                          HorizontalAlignment="Right"
+                                                          VerticalAlignment="Top"
+                                                          Margin="{arc:InfiniteMoodboardTokenResource ChromePadding}" />
+                                    <arc:PhotosIconButton Name="PART_PreviousButton"
+                                                          Glyph="{x:Static arc:ArcIcons.ChevronLeft}"
+                                                          HorizontalAlignment="Left"
+                                                          VerticalAlignment="Center"
+                                                          Margin="{arc:InfiniteMoodboardTokenResource ChromePadding}" />
+                                    <arc:PhotosIconButton Name="PART_NextButton"
+                                                          Glyph="{x:Static arc:ArcIcons.ChevronRight}"
+                                                          HorizontalAlignment="Right"
+                                                          VerticalAlignment="Center"
+                                                          Margin="{arc:InfiniteMoodboardTokenResource ChromePadding}" />
+                                    <Border Name="PART_CaptionBar"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Bottom"
+                                            MaxWidth="520"
+                                            Margin="{arc:InfiniteMoodboardTokenResource CaptionMargin}"
+                                            Padding="{arc:InfiniteMoodboardTokenResource CaptionPadding}"
+                                            Background="{arc:InfiniteMoodboardTokenResource CaptionSurfaceColor}"
+                                            BorderBrush="{arc:InfiniteMoodboardTokenResource CaptionBorderColor}"
+                                            BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                            CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
+                                            IsHitTestVisible="False">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Name="PART_CaptionTitle"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                       FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                                       Foreground="{arc:InfiniteMoodboardTokenResource CaptionTitleColor}"
+                                                       TextAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       MaxLines="1" />
+                                            <TextBlock Name="PART_CaptionText"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                                       Foreground="{arc:InfiniteMoodboardTokenResource CaptionTextColor}"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       MaxLines="2" />
+                                        </StackPanel>
+                                    </Border>
+                                </Panel>
+                            </arc:MoodboardOverlayPanel>
+                            <TextBlock Name="PART_Status"
+                                       Width="1"
+                                       Height="1"
+                                       Opacity="0"
+                                       IsHitTestVisible="False"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Top"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </Panel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ Border#PART_Frame">
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="^:dragging /template/ Border#PART_Frame">
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+        <Style Selector="^:open /template/ Border#PART_Frame">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

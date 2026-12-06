@@ -12,6 +12,10 @@ internal sealed class CalendarToken : AbstractControlDesignToken
     public Thickness TodayButtonPadding { get; set; }
     public Thickness WeekdaysMargin { get; set; }
     public double NavDisabledOpacity { get; set; }
+    public double SubtextFontSize { get; set; }
+    public double BadgeFontSize { get; set; }
+    public double DecoratedCellHeight { get; set; }
+    public double DecoratedCornerRadius { get; set; }
 
     public override void CalculateTokenValues(bool isDarkMode)
     {
@@ -23,6 +27,10 @@ internal sealed class CalendarToken : AbstractControlDesignToken
         TodayButtonPadding = new Thickness(11, 0);
         WeekdaysMargin = new Thickness(0, 0, 0, 6);
         NavDisabledOpacity = 0.36;
+        SubtextFontSize = 10;
+        BadgeFontSize = 9;
+        DecoratedCellHeight = 50;
+        DecoratedCornerRadius = 10;
     }
 
     public override void ApplyCompact(bool isDarkMode)
@@ -33,5 +41,9 @@ internal sealed class CalendarToken : AbstractControlDesignToken
         NavButtonSize = 26;
         TodayButtonPadding = new Thickness(8, 0);
         WeekdaysMargin = new Thickness(0, 0, 0, 4);
+        SubtextFontSize = 9;
+        BadgeFontSize = 8;
+        DecoratedCellHeight = 44;
+        DecoratedCornerRadius = 8;
     }
 }

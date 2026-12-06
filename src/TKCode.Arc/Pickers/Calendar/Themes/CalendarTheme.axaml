@@ -81,6 +81,14 @@
         <Setter Property="SelectionFill" Value="{arc:ArcDesignTokenResource Accent}" />
         <Setter Property="SelectionHoverFill" Value="{arc:ArcDesignTokenResource AccentStrong}" />
         <Setter Property="FocusRingBrush" Value="{arc:ArcDesignTokenResource FocusRing}" />
+        <Setter Property="AccentToneBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="SuccessToneBrush" Value="{arc:ArcDesignTokenResource Success}" />
+        <Setter Property="WarningToneBrush" Value="{arc:ArcDesignTokenResource Warning}" />
+        <Setter Property="DangerToneBrush" Value="{arc:ArcDesignTokenResource Danger}" />
+        <Setter Property="SubtextFontSize" Value="{arc:CalendarTokenResource SubtextFontSize}" />
+        <Setter Property="BadgeFontSize" Value="{arc:CalendarTokenResource BadgeFontSize}" />
+        <Setter Property="DecoratedCellHeight" Value="{arc:CalendarTokenResource DecoratedCellHeight}" />
+        <Setter Property="DecoratedCornerRadius" Value="{arc:CalendarTokenResource DecoratedCornerRadius}" />
 
         <Style Selector="^ /template/ arc|Button.calendar-nav">
             <Setter Property="MinHeight" Value="{arc:CalendarTokenResource NavButtonSize}" />

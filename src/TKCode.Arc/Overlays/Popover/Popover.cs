@@ -47,6 +47,21 @@ public enum PopoverTriggerMode
     Manual
 }
 
+/// <summary>How a <see cref="Popover"/> manages keyboard focus when it opens and closes.</summary>
+public enum PopoverFocusPolicy
+{
+    /// <summary>
+    /// Moves focus into the floating surface when opened (except on pointer hover) and returns focus to the anchor on close.
+    /// </summary>
+    MoveIntoSurface,
+
+    /// <summary>
+    /// Leaves keyboard focus on the anchor (such as a search input) when the surface opens and keeps the surface itself
+    /// non-focusable so clicking non-focusable content inside it does not steal focus from the anchor.
+    /// </summary>
+    KeepAnchor
+}
+
 /// <summary>
 /// A small surface anchored to a trigger and opened by a click, for interactive content that should not block the page:
 /// share settings, a small filter form, a picker built from your own controls. Two ways to use it:
@@ -96,6 +111,19 @@ public class Popover : ContentControl
     /// </summary>
     public static readonly StyledProperty<bool> HasShadowProperty =
         AvaloniaProperty.Register<Popover, bool>(nameof(HasShadow), true);
+
+    /// <summary>
+    /// Controls whether opening the popover moves keyboard focus into the floating surface (<see cref="PopoverFocusPolicy.MoveIntoSurface"/>,
+    /// the default) or keeps focus on the anchor (<see cref="PopoverFocusPolicy.KeepAnchor"/>).
+    /// </summary>
+    public static readonly StyledProperty<PopoverFocusPolicy> FocusPolicyProperty =
+        AvaloniaProperty.Register<Popover, PopoverFocusPolicy>(nameof(FocusPolicy), PopoverFocusPolicy.MoveIntoSurface);
+
+    /// <summary>
+    /// When true, the floating surface's minimum width tracks the anchor's rendered width (default false).
+    /// </summary>
+    public static readonly StyledProperty<bool> MatchAnchorWidthProperty =
+        AvaloniaProperty.Register<Popover, bool>(nameof(MatchAnchorWidth));
 
     /// <summary>What on the trigger opens the panel: <see cref="PopoverTriggerMode.Click"/> (default), <see cref="PopoverTriggerMode.Hover"/> or <see cref="PopoverTriggerMode.Manual"/>.</summary>
     public static readonly StyledProperty<PopoverTriggerMode> TriggerModeProperty =
@@ -150,6 +178,12 @@ public class Popover : ContentControl
     /// <inheritdoc cref="HasShadowProperty"/>
     public bool HasShadow { get => GetValue(HasShadowProperty); set => SetValue(HasShadowProperty, value); }
 
+    /// <inheritdoc cref="FocusPolicyProperty"/>
+    public PopoverFocusPolicy FocusPolicy { get => GetValue(FocusPolicyProperty); set => SetValue(FocusPolicyProperty, value); }
+
+    /// <inheritdoc cref="MatchAnchorWidthProperty"/>
+    public bool MatchAnchorWidth { get => GetValue(MatchAnchorWidthProperty); set => SetValue(MatchAnchorWidthProperty, value); }
+
     #endregion
 
     /// <summary>Raised when the popover opens.</summary>
@@ -167,6 +201,7 @@ public class Popover : ContentControl
     private PopoverSurface? _surface;
     private Control? _attachedTarget;
     private Control? _showAnchor;
+    private Control? _observedAnchor;
     private Control? _hookedTrigger;
     private PopoverTriggerMode _hookedMode;
     private DispatcherTimer? _openTimer;
@@ -269,6 +304,14 @@ public class Popover : ContentControl
         else if (change.Property == HasShadowProperty)
         {
             ApplyShadow();
+        }
+        else if (change.Property == FocusPolicyProperty)
+        {
+            ApplyFocusPolicy();
+        }
+        else if (change.Property == MatchAnchorWidthProperty)
+        {
+            SyncAnchorWidth();
         }
         else if (change.Property == TriggerModeProperty)
         {
@@ -582,6 +625,7 @@ public class Popover : ContentControl
         _surface.Bind(ContentTemplateProperty, this.GetObservable(ContentTemplateProperty));
         _surface.PointerEntered += OnSurfacePointerEntered;
         _surface.PointerExited += OnSurfacePointerExited;
+        ApplyFocusPolicy();
         _presence = new OverlayAnchoredPresence(_surface, OverlayAnchoredMotion.Popover);
         ApplyShadow();
         LogicalChildren.Add(_presence.Popup);
@@ -623,6 +667,52 @@ public class Popover : ContentControl
         }
     }
 
+    private void ApplyFocusPolicy()
+    {
+        if (_surface is not null)
+        {
+            _surface.Focusable = FocusPolicy != PopoverFocusPolicy.KeepAnchor;
+        }
+    }
+
+    private void ObserveAnchorSize(Control? anchor)
+    {
+        if (ReferenceEquals(_observedAnchor, anchor))
+        {
+            SyncAnchorWidth();
+            return;
+        }
+        if (_observedAnchor is not null)
+        {
+            _observedAnchor.SizeChanged -= OnAnchorSizeChanged;
+            _observedAnchor = null;
+        }
+        if (anchor is not null && IsOpen)
+        {
+            _observedAnchor = anchor;
+            anchor.SizeChanged += OnAnchorSizeChanged;
+        }
+        SyncAnchorWidth();
+    }
+
+    private void OnAnchorSizeChanged(object? sender, SizeChangedEventArgs e) => SyncAnchorWidth();
+
+    private void SyncAnchorWidth()
+    {
+        if (_surface is null)
+        {
+            return;
+        }
+        if (MatchAnchorWidth && (Anchor ?? this) is { } anchor && anchor.Bounds.Width > 0)
+        {
+            _surface.MinWidth = anchor.Bounds.Width;
+        }
+        else
+        {
+            _surface.ClearValue(MinWidthProperty);
+        }
+    }
+
     private void OpenCore()
     {
         var anchor = Anchor ?? this;
@@ -633,6 +723,8 @@ public class Popover : ContentControl
         }
         _pendingOpen = false;
         EnsurePresence();
+        ApplyFocusPolicy();
+        ObserveAnchorSize(anchor);
         if (Parent is null && _attachedTarget is not null)
         {
             // Attached popovers join their target's logical tree while open (styles, DataContext).
@@ -646,8 +738,9 @@ public class Popover : ContentControl
         _pendingReason = DismissReason.Programmatic;
         ShowPresence();
         UpdateTriggerState();
-        // Focus moves into the panel (first focusable element, or the panel itself); a panel opened by hovering leaves it where it is.
-        if (TriggerMode != PopoverTriggerMode.Hover || _focusOnOpen)
+        // Focus moves into the panel (first focusable element, or the panel itself); a panel opened by hovering
+        // or configured with KeepAnchor leaves keyboard focus where it is.
+        if (FocusPolicy != PopoverFocusPolicy.KeepAnchor && (TriggerMode != PopoverTriggerMode.Hover || _focusOnOpen))
         {
             var target = FocusManager.FindFirstFocusableElement(_surface!) ?? _surface;
             target?.Focus(NavigationMethod.Unspecified);
@@ -685,7 +778,10 @@ public class Popover : ContentControl
         // The content is the popover's logical child, shown inside the surface: focus on it counts through the visual tree.
         var focusInside = _surface is not null && TopLevel.GetTopLevel(_surface)?.FocusManager?.GetFocusedElement() is Visual focused &&
                           (ReferenceEquals(focused, _surface) || _surface.IsLogicalAncestorOf(focused) || _surface.IsVisualAncestorOf(focused));
-        if (anchor is not null && (focusInside || reason == DismissReason.Escape))
+        var restoreFocus = FocusPolicy == PopoverFocusPolicy.KeepAnchor
+            ? focusInside
+            : focusInside || reason == DismissReason.Escape;
+        if (anchor is not null && restoreFocus)
         {
             // Escape, or a key that pressed a closing button inside, gives the anchor its keyboard ring; a click does
             // not. Before the panel goes: hiding it with focus inside puts focus back by itself, without the ring, and
@@ -693,6 +789,7 @@ public class Popover : ContentControl
             var keyboard = reason == DismissReason.Escape || FocusModality.LastWasPointer(anchor) == false;
             anchor.Focus(keyboard ? NavigationMethod.Tab : NavigationMethod.Unspecified);
         }
+        ObserveAnchorSize(null);
         _presence?.Hide();
         UpdateTriggerState();
         _showAnchor = null;

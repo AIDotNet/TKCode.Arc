@@ -1,0 +1,297 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.AuroraHeroTheme">
+
+    <!--
+        Aurora hero: seven slow rising aurora light ribbons behind a word-revealing centered headline, primary/secondary
+        actions (with inline shortcut keycap) and an in-place confirmation footnote, falling across the luminous specular
+        top rim of a frosted glass product window with a live auto-routing triage inbox. Dark mode renders a deep midnight
+        aurora sky; light mode swaps to an airy dawn palette.
+    -->
+    <ControlTheme x:Key="{x:Type arc:AuroraHero}" TargetType="arc:AuroraHero">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Background}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+        <Setter Property="Padding" Value="{arc:AuroraHeroTokenResource SectionPadding}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:AuroraHero">
+                <Panel Background="{TemplateBinding Background}">
+                    <arc:AuroraHeroBackdrop Name="PART_Backdrop"
+                                            SkyTop="{arc:AuroraHeroTokenResource SkyTop}"
+                                            SkyMid="{arc:AuroraHeroTokenResource SkyMid}"
+                                            SkyHorizon="{arc:AuroraHeroTokenResource SkyHorizon}"
+                                            AuroraPrimary="{arc:AuroraHeroTokenResource AuroraPrimary}"
+                                            AuroraSecondary="{arc:AuroraHeroTokenResource AuroraSecondary}"
+                                            AuroraTertiary="{arc:AuroraHeroTokenResource AuroraTertiary}"
+                                            AuroraWarm="{arc:AuroraHeroTokenResource AuroraWarm}"
+                                            AccentBrush="{arc:ArcDesignTokenResource Accent}"
+                                            Series1Brush="{arc:ArcDesignTokenResource Series1}"
+                                            Series2Brush="{arc:ArcDesignTokenResource Series2}"
+                                            Series3Brush="{arc:ArcDesignTokenResource Series3}"
+                                            Series4Brush="{arc:ArcDesignTokenResource Series4}"
+                                            IsAnimated="{TemplateBinding IsAuroraAnimated}"
+                                            Intensity="{TemplateBinding AuroraIntensity}" />
+                    <Border Padding="{TemplateBinding Padding}">
+                        <Grid Name="PART_MainGrid" RowDefinitions="Auto,*">
+                            <StackPanel Name="PART_Copy"
+                                        MaxWidth="{arc:AuroraHeroTokenResource ContentMaxWidth}"
+                                        HorizontalAlignment="Center"
+                                        Spacing="16">
+                                <Border Name="PART_Badge"
+                                        IsVisible="{TemplateBinding BadgeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        HorizontalAlignment="Center"
+                                        Padding="{arc:AuroraHeroTokenResource BadgePadding}"
+                                        CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                        BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                        BorderBrush="{arc:AuroraHeroTokenResource GlassFrameBorder}"
+                                        Background="{arc:AuroraHeroTokenResource GlassFrameFill}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Ellipse Width="6"
+                                                 Height="6"
+                                                 VerticalAlignment="Center"
+                                                 Fill="{arc:ArcDesignTokenResource Accent}" />
+                                        <TextBlock Text="{TemplateBinding BadgeText}"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                                <arc:AuroraHeadlineView Name="PART_Headline"
+                                                        Text="{TemplateBinding Title}"
+                                                        IsVisible="{TemplateBinding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                        HorizontalAlignment="Center"
+                                                        FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                                                        FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                        FontSize="{arc:ArcDesignTokenResource Type4XL}"
+                                                        Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                                <TextBlock Name="PART_Description"
+                                           Text="{TemplateBinding Description}"
+                                           IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           MaxWidth="{arc:AuroraHeroTokenResource DescriptionMaxWidth}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           LineHeight="{arc:AuroraHeroTokenResource DescriptionLineHeight}"
+                                           Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                <StackPanel Name="PART_Actions"
+                                            Spacing="12"
+                                            Margin="0,8,0,0">
+                                    <arc:Button Name="PART_PrimaryAction"
+                                                Variant="Primary"
+                                                Size="Medium"
+                                                LabelSwapMode="Label"
+                                                LabelSpring="Quick" />
+                                    <arc:Button Name="PART_SecondaryAction"
+                                                Variant="Secondary"
+                                                Size="Medium" />
+                                </StackPanel>
+                                <arc:ArcContentSwap Name="PART_FootnoteSwap"
+                                                    Mode="Label"
+                                                    HorizontalAlignment="Center"
+                                                    HorizontalContentAlignment="Center"
+                                                    VerticalContentAlignment="Center"
+                                                    MinHeight="20" />
+                            </StackPanel>
+                            <arc:AuroraHeroWindowStage Name="PART_WindowStage"
+                                                       Grid.Row="1"
+                                                       MaxWidth="{arc:AuroraHeroTokenResource WindowMaxWidth}"
+                                                       HorizontalAlignment="Stretch"
+                                                       VerticalAlignment="Top" />
+                            <arc:SiteAnnouncer Name="PART_Announcer" />
+                        </Grid>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Base template geometry setters so responsive pseudo-classes override cleanly. -->
+        <Style Selector="^ /template/ Grid#PART_MainGrid">
+            <Setter Property="RowSpacing" Value="40" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#PART_Description">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeLG}" />
+        </Style>
+        <Style Selector="^ /template/ StackPanel#PART_Actions">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button#PART_PrimaryAction">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button#PART_SecondaryAction">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Below 760 px: tighter gutters and stepped description size. -->
+        <Style Selector="^:compact">
+            <Setter Property="Padding" Value="{arc:AuroraHeroTokenResource CompactSectionPadding}" />
+            <Style Selector="^ /template/ Grid#PART_MainGrid">
+                <Setter Property="RowSpacing" Value="32" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#PART_Description">
+                <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+            </Style>
+        </Style>
+
+        <!-- Below 560 px: mobile gutters and tighter vertical rhythm. -->
+        <Style Selector="^:narrow">
+            <Setter Property="Padding" Value="{arc:AuroraHeroTokenResource NarrowSectionPadding}" />
+            <Style Selector="^ /template/ Grid#PART_MainGrid">
+                <Setter Property="RowSpacing" Value="24" />
+            </Style>
+        </Style>
+
+        <!-- Below 360 px: stack the two calls to action full width. -->
+        <Style Selector="^:stack-actions">
+            <Style Selector="^ /template/ StackPanel#PART_Actions">
+                <Setter Property="Orientation" Value="Vertical" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+            <Style Selector="^ /template/ arc|Button#PART_PrimaryAction">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+            <Style Selector="^ /template/ arc|Button#PART_SecondaryAction">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- One live triage inbox row inside the frosted glass product window. -->
+    <ControlTheme x:Key="{x:Type arc:AuroraTriageRow}" TargetType="arc:AuroraTriageRow">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="{arc:AuroraHeroTokenResource RowHeight}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:AuroraTriageRow">
+                <Panel Name="PART_Root">
+                    <Border Name="PART_Surface"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusStep10}"
+                            Padding="10,7">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                            <Panel MinWidth="74" VerticalAlignment="Center">
+                                <TextBlock Name="PART_KeyText"
+                                           Text="{TemplateBinding IssueKey}"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                <arc:TextShimmer Name="PART_RoutingShimmer"
+                                                 Text="Routing..."
+                                                 IsActive="{TemplateBinding IsRouting}"
+                                                 VerticalAlignment="Center"
+                                                 FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                 FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                 Foreground="{arc:ArcDesignTokenResource Accent}" />
+                            </Panel>
+                            <TextBlock Name="PART_Title"
+                                       Grid.Column="1"
+                                       Text="{TemplateBinding IssueTitle}"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                       Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                            <StackPanel Name="PART_Meta"
+                                        Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Border Padding="8,3"
+                                        VerticalAlignment="Center"
+                                        CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                        Background="{arc:ArcDesignTokenResource Surface}"
+                                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                        BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Border Width="7"
+                                                Height="7"
+                                                VerticalAlignment="Center"
+                                                CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                Background="{TemplateBinding TeamDotBrush}" />
+                                        <TextBlock Text="{TemplateBinding TeamName}"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                                    </StackPanel>
+                                </Border>
+                                <arc:Badge Name="PART_Priority"
+                                           Size="Small"
+                                           Tone="{TemplateBinding PriorityTone}"
+                                           Content="{TemplateBinding PriorityLabel}"
+                                           VerticalAlignment="Center" />
+                                <arc:Avatar Name="PART_Avatar"
+                                            Size="Small"
+                                            DisplayName="{TemplateBinding AssigneeDisplayName}"
+                                            VerticalAlignment="Center" />
+                                <TextBlock Name="PART_Timestamp"
+                                           Text="{TemplateBinding Timestamp}"
+                                           Width="48"
+                                           TextAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ TextBlock#PART_KeyText">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ arc|TextShimmer#PART_RoutingShimmer">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ StackPanel#PART_Meta">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ arc|Avatar#PART_Avatar">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <Style Selector="^:interactive:pointerover">
+            <Setter Property="Background" Value="{arc:AuroraHeroTokenResource RowHoverFill}" />
+        </Style>
+        <Style Selector="^:routing /template/ TextBlock#PART_KeyText">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:routing /template/ arc|TextShimmer#PART_RoutingShimmer">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:routing /template/ arc|Avatar#PART_Avatar">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="^:compact /template/ StackPanel#PART_Meta">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="^:motion-reduced">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Background" Tween="Instant" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

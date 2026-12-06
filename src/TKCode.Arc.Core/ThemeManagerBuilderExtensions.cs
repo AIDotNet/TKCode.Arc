@@ -1,4 +1,5 @@
 using TKCode.Arc.Generated.TKCodeArcCore;
+using TKCode.Arc.Motion;
 
 namespace TKCode.Arc;
 
@@ -16,5 +17,17 @@ public static class ArcCoreBuilderExtensions
             {
                 ArcBaseTheme.TryRegister(context.Application);
                 FocusModality.Watch();
+                ArcSmoothScroll.EnsureInitialized();
             }));
+
+    /// <summary>
+    /// Configures global smooth mouse-wheel scrolling (<see cref="ArcSmoothScroll.DefaultEnabled"/>) for
+    /// <c>ScrollViewer</c> and controls backed by it across all themes. Individual subtrees or viewers can still
+    /// override this with <see cref="ArcSmoothScroll.IsEnabledProperty"/>.
+    /// </summary>
+    public static ArcBuilder UseArcSmoothScrolling(this ArcBuilder builder, bool enabled = true)
+    {
+        ArcSmoothScroll.DefaultEnabled = enabled;
+        return builder;
+    }
 }

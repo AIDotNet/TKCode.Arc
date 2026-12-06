@@ -67,6 +67,7 @@ TKCode.Arc.ArcControlsBuilder.UseFluidTabControl() -> TKCode.Arc.ArcControlsBuil
 TKCode.Arc.ArcControlsBuilder.UseForm() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseFormItem() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseForms() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseFullScreenPanel() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseGauge() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseGestures() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseHoldToConfirm() -> TKCode.Arc.ArcControlsBuilder!
@@ -79,6 +80,7 @@ TKCode.Arc.ArcControlsBuilder.UseInlineEdit() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseInput() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseJsonViewer() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseLayout() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseLensRange() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseLineChart() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseMedia() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseMentionInput() -> TKCode.Arc.ArcControlsBuilder!
@@ -120,6 +122,7 @@ TKCode.Arc.ArcControlsBuilder.UseRidgeline() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseRulerSlider() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseScrollArea() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseScrubInput() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSearchBox() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSearchField() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSegmentedControl() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSelect() -> TKCode.Arc.ArcControlsBuilder!
@@ -134,6 +137,7 @@ TKCode.Arc.ArcControlsBuilder.UseSlopeChart() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSlotText() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSparkline() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSpecialInputs() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseSplashScreen() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSplitBar() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseSplitButton() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseStepper() -> TKCode.Arc.ArcControlsBuilder!
@@ -171,19 +175,111 @@ TKCode.Arc.ArcControlsBuilder.UseUserMenu() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseVectorSearch() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseWaffleChart() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcControlsBuilder.UseWaterfallPanel() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseWaveText() -> TKCode.Arc.ArcControlsBuilder!
 TKCode.Arc.ArcWindow.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.ArcWindow.CaptionButtonVariant.set -> void
+TKCode.Arc.ArcWindow.ToggleFullScreen() -> void
+TKCode.Arc.Calendar.DayDecorationProvider.get -> System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>?
+TKCode.Arc.Calendar.DayDecorationProvider.set -> void
+TKCode.Arc.Calendar.RefreshDays() -> void
+TKCode.Arc.CalendarDayDecoration
+TKCode.Arc.CalendarDayDecoration.Badge.get -> string?
+TKCode.Arc.CalendarDayDecoration.Badge.init -> void
+TKCode.Arc.CalendarDayDecoration.BadgeTone.get -> TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayDecoration.BadgeTone.init -> void
+TKCode.Arc.CalendarDayDecoration.CalendarDayDecoration() -> void
+TKCode.Arc.CalendarDayDecoration.CalendarDayDecoration(string? Subtext = null, string? Badge = null, TKCode.Arc.CalendarDayTone BadgeTone = TKCode.Arc.CalendarDayTone.Neutral, TKCode.Arc.CalendarDayTone SubtextTone = TKCode.Arc.CalendarDayTone.Neutral, bool HasDot = false, string? Description = null) -> void
+TKCode.Arc.CalendarDayDecoration.Deconstruct(out string? Subtext, out string? Badge, out TKCode.Arc.CalendarDayTone BadgeTone, out TKCode.Arc.CalendarDayTone SubtextTone, out bool HasDot, out string? Description) -> void
+TKCode.Arc.CalendarDayDecoration.Description.get -> string?
+TKCode.Arc.CalendarDayDecoration.Description.init -> void
+TKCode.Arc.CalendarDayDecoration.Equals(TKCode.Arc.CalendarDayDecoration other) -> bool
+TKCode.Arc.CalendarDayDecoration.HasDot.get -> bool
+TKCode.Arc.CalendarDayDecoration.HasDot.init -> void
+TKCode.Arc.CalendarDayDecoration.IsEmpty.get -> bool
+TKCode.Arc.CalendarDayDecoration.Subtext.get -> string?
+TKCode.Arc.CalendarDayDecoration.Subtext.init -> void
+TKCode.Arc.CalendarDayDecoration.SubtextTone.get -> TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayDecoration.SubtextTone.init -> void
+TKCode.Arc.CalendarDayProviders
+TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayTone.Accent = 1 -> TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayTone.Danger = 4 -> TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayTone.Neutral = 0 -> TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayTone.Success = 2 -> TKCode.Arc.CalendarDayTone
+TKCode.Arc.CalendarDayTone.Warning = 3 -> TKCode.Arc.CalendarDayTone
 TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.CaptionButtonVariant.Rectangle = 1 -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.CaptionButtonVariant.Round = 0 -> TKCode.Arc.CaptionButtonVariant
+TKCode.Arc.Cascader.RefreshItems() -> void
+TKCode.Arc.ChipGroup.RefreshItems() -> void
+TKCode.Arc.Combobox.RefreshItems() -> void
 TKCode.Arc.Combobox.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.Combobox.Variant.set -> void
 TKCode.Arc.Countdown.AreUnitLabelsVisible.get -> bool
 TKCode.Arc.Countdown.AreUnitLabelsVisible.set -> void
 TKCode.Arc.Countdown.UnitLabelFormatter.get -> System.Func<TKCode.Arc.CountdownUnits, string?>?
 TKCode.Arc.Countdown.UnitLabelFormatter.set -> void
+TKCode.Arc.DatePicker.DayDecorationProvider.get -> System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>?
+TKCode.Arc.DatePicker.DayDecorationProvider.set -> void
+TKCode.Arc.DatePicker.RefreshDays() -> void
+TKCode.Arc.DesignTokens.CalendarTokenKind.BadgeFontSize = 8 -> TKCode.Arc.DesignTokens.CalendarTokenKind
+TKCode.Arc.DesignTokens.CalendarTokenKind.DecoratedCellHeight = 9 -> TKCode.Arc.DesignTokens.CalendarTokenKind
+TKCode.Arc.DesignTokens.CalendarTokenKind.DecoratedCornerRadius = 10 -> TKCode.Arc.DesignTokens.CalendarTokenKind
+TKCode.Arc.DesignTokens.CalendarTokenKind.SubtextFontSize = 7 -> TKCode.Arc.DesignTokens.CalendarTokenKind
 TKCode.Arc.DesignTokens.ComboboxTokenKind.GhostTriggerPadding = 16 -> TKCode.Arc.DesignTokens.ComboboxTokenKind
+TKCode.Arc.DesignTokens.FullScreenPanelTokenKind
+TKCode.Arc.DesignTokens.FullScreenPanelTokenKind.FullScreenPadding = 0 -> TKCode.Arc.DesignTokens.FullScreenPanelTokenKind
+TKCode.Arc.DesignTokens.FullScreenPanelTokenKind.OverlayZIndex = 1 -> TKCode.Arc.DesignTokens.FullScreenPanelTokenKind
+TKCode.Arc.DesignTokens.FullScreenPanelTokenResourceExtension
+TKCode.Arc.DesignTokens.FullScreenPanelTokenResourceExtension.FullScreenPanelTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.FullScreenPanelTokenResourceExtension.FullScreenPanelTokenResourceExtension(TKCode.Arc.DesignTokens.FullScreenPanelTokenKind kind) -> void
+TKCode.Arc.DesignTokens.FullScreenPanelTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.FullScreenPanelTokenKind
+TKCode.Arc.DesignTokens.FullScreenPanelTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.FullScreenPanelTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.FullScreenPanelTokens
+TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.BubbleBorderColor = 6 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.BubbleFontSize = 5 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.BubbleHeight = 2 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.BubbleHorizontalPadding = 4 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.BubbleLaneHeight = 3 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.DisabledOpacity = 22 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.HeaderGap = 0 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.LabelLineHeight = 1 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.MagnifiedTickHeight = 10 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.MajorTickColor = 13 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.MajorTickHeight = 9 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.MinorTickHeight = 8 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.PresetDotColor = 19 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.PresetRowHeight = 21 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.PresetRowTopGap = 20 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.PresetStopDiameter = 18 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.ScaleHeight = 7 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.ThumbBorderColor = 17 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.ThumbDragHeight = 16 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.ThumbRestHeight = 15 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.ThumbWidth = 14 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.TickColor = 12 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenKind.TickWidth = 11 -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenResourceExtension
+TKCode.Arc.DesignTokens.LensRangeTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.LensRangeTokenKind
+TKCode.Arc.DesignTokens.LensRangeTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.LensRangeTokenResourceExtension.LensRangeTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.LensRangeTokenResourceExtension.LensRangeTokenResourceExtension(TKCode.Arc.DesignTokens.LensRangeTokenKind kind) -> void
+TKCode.Arc.DesignTokens.LensRangeTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.LensRangeTokens
 TKCode.Arc.DesignTokens.MultiSelectTokenKind.GhostTriggerPadding = 22 -> TKCode.Arc.DesignTokens.MultiSelectTokenKind
+TKCode.Arc.DesignTokens.SearchBoxTokenKind
+TKCode.Arc.DesignTokens.SearchBoxTokenKind.PopupMaxHeight = 2 -> TKCode.Arc.DesignTokens.SearchBoxTokenKind
+TKCode.Arc.DesignTokens.SearchBoxTokenKind.PopupOffset = 0 -> TKCode.Arc.DesignTokens.SearchBoxTokenKind
+TKCode.Arc.DesignTokens.SearchBoxTokenKind.PopupPadding = 1 -> TKCode.Arc.DesignTokens.SearchBoxTokenKind
+TKCode.Arc.DesignTokens.SearchBoxTokenResourceExtension
+TKCode.Arc.DesignTokens.SearchBoxTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.SearchBoxTokenKind
+TKCode.Arc.DesignTokens.SearchBoxTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.SearchBoxTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.SearchBoxTokenResourceExtension.SearchBoxTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.SearchBoxTokenResourceExtension.SearchBoxTokenResourceExtension(TKCode.Arc.DesignTokens.SearchBoxTokenKind kind) -> void
+TKCode.Arc.DesignTokens.SearchBoxTokens
 TKCode.Arc.DesignTokens.SegmentedItemTokenKind
 TKCode.Arc.DesignTokens.SegmentedItemTokenKind.SegmentMinHeight = 0 -> TKCode.Arc.DesignTokens.SegmentedItemTokenKind
 TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension
@@ -194,15 +290,167 @@ TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.SegmentedItemTokenRe
 TKCode.Arc.DesignTokens.SegmentedItemTokenResourceExtension.SegmentedItemTokenResourceExtension(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> void
 TKCode.Arc.DesignTokens.SegmentedItemTokens
 TKCode.Arc.DesignTokens.SelectTokenKind.GhostTriggerPadding = 14 -> TKCode.Arc.DesignTokens.SelectTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.ContentSpacing = 1 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.EnterScale = 5 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.ExitScale = 6 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.IndicatorSize = 3 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.IndicatorThickness = 4 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.MaxContentWidth = 2 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.Padding = 0 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenKind.SlideOffset = 7 -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenResourceExtension
+TKCode.Arc.DesignTokens.SplashScreenTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.SplashScreenTokenKind
+TKCode.Arc.DesignTokens.SplashScreenTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.SplashScreenTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.SplashScreenTokenResourceExtension.SplashScreenTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.SplashScreenTokenResourceExtension.SplashScreenTokenResourceExtension(TKCode.Arc.DesignTokens.SplashScreenTokenKind kind) -> void
+TKCode.Arc.DesignTokens.SplashScreenTokens
 TKCode.Arc.DesignTokens.TitleBarTokenKind.RectangleButtonsPadding = 14 -> TKCode.Arc.DesignTokens.TitleBarTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenKind.DefaultAmplitude = 2 -> TKCode.Arc.DesignTokens.WaveTextTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenKind.DefaultStagger = 3 -> TKCode.Arc.DesignTokens.WaveTextTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenKind.HeadingLeading = 0 -> TKCode.Arc.DesignTokens.WaveTextTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenKind.ParagraphLeading = 1 -> TKCode.Arc.DesignTokens.WaveTextTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenResourceExtension
+TKCode.Arc.DesignTokens.WaveTextTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.WaveTextTokenKind
+TKCode.Arc.DesignTokens.WaveTextTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.WaveTextTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.WaveTextTokenResourceExtension.WaveTextTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.WaveTextTokenResourceExtension.WaveTextTokenResourceExtension(TKCode.Arc.DesignTokens.WaveTextTokenKind kind) -> void
+TKCode.Arc.DesignTokens.WaveTextTokens
 TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind.RectangleButtonWidth = 5 -> TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind
 TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind.RectangleCloseHoverForeground = 6 -> TKCode.Arc.DesignTokens.WindowCaptionButtonsTokenKind
 TKCode.Arc.DropdownMenu.Size.get -> TKCode.Arc.ControlSize
 TKCode.Arc.DropdownMenu.Size.set -> void
 TKCode.Arc.DropdownMenu.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.DropdownMenu.Variant.set -> void
+TKCode.Arc.FullScreenMode
+TKCode.Arc.FullScreenMode.Content = 0 -> TKCode.Arc.FullScreenMode
+TKCode.Arc.FullScreenMode.System = 2 -> TKCode.Arc.FullScreenMode
+TKCode.Arc.FullScreenMode.Window = 1 -> TKCode.Arc.FullScreenMode
+TKCode.Arc.FullScreenPanel
+TKCode.Arc.FullScreenPanel.EnterFullScreen() -> void
+TKCode.Arc.FullScreenPanel.ExitFullScreen() -> void
+TKCode.Arc.FullScreenPanel.ExitOnEscape.get -> bool
+TKCode.Arc.FullScreenPanel.ExitOnEscape.set -> void
+TKCode.Arc.FullScreenPanel.FullScreenBackground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.FullScreenPanel.FullScreenBackground.set -> void
+TKCode.Arc.FullScreenPanel.FullScreenChanged -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.FullScreenPanel.FullScreenPadding.get -> Avalonia.Thickness
+TKCode.Arc.FullScreenPanel.FullScreenPadding.set -> void
+TKCode.Arc.FullScreenPanel.FullScreenPanel() -> void
+TKCode.Arc.FullScreenPanel.IsFullScreen.get -> bool
+TKCode.Arc.FullScreenPanel.IsFullScreen.set -> void
+TKCode.Arc.FullScreenPanel.Mode.get -> TKCode.Arc.FullScreenMode
+TKCode.Arc.FullScreenPanel.Mode.set -> void
+TKCode.Arc.FullScreenPanel.ToggleFullScreen() -> void
+TKCode.Arc.FullScreenPanel.ToggleFullScreenCommand.get -> System.Windows.Input.ICommand!
+TKCode.Arc.LensRange
+TKCode.Arc.LensRange.AccentBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.LensRange.AccentBrush.set -> void
+TKCode.Arc.LensRange.Label.get -> string?
+TKCode.Arc.LensRange.Label.set -> void
+TKCode.Arc.LensRange.LargeStep.get -> double?
+TKCode.Arc.LensRange.LargeStep.set -> void
+TKCode.Arc.LensRange.LensRange() -> void
+TKCode.Arc.LensRange.MagnetRadius.get -> double
+TKCode.Arc.LensRange.MagnetRadius.set -> void
+TKCode.Arc.LensRange.MaxThumbLabel.get -> string?
+TKCode.Arc.LensRange.MaxThumbLabel.set -> void
+TKCode.Arc.LensRange.Maximum.get -> double
+TKCode.Arc.LensRange.Maximum.set -> void
+TKCode.Arc.LensRange.MinStepsBetweenThumbs.get -> int
+TKCode.Arc.LensRange.MinStepsBetweenThumbs.set -> void
+TKCode.Arc.LensRange.MinThumbLabel.get -> string?
+TKCode.Arc.LensRange.MinThumbLabel.set -> void
+TKCode.Arc.LensRange.Minimum.get -> double
+TKCode.Arc.LensRange.Minimum.set -> void
+TKCode.Arc.LensRange.Presets.get -> System.Collections.Generic.IList<TKCode.Arc.LensRangePreset!>?
+TKCode.Arc.LensRange.Presets.set -> void
+TKCode.Arc.LensRange.RangeEnd.get -> double
+TKCode.Arc.LensRange.RangeEnd.set -> void
+TKCode.Arc.LensRange.RangeStart.get -> double
+TKCode.Arc.LensRange.RangeStart.set -> void
+TKCode.Arc.LensRange.SetRange(double start, double end) -> void
+TKCode.Arc.LensRange.Step.get -> double
+TKCode.Arc.LensRange.Step.set -> void
+TKCode.Arc.LensRange.ValueChanged -> System.EventHandler<TKCode.Arc.LensRangeValueChangedEventArgs!>?
+TKCode.Arc.LensRange.ValueCommitted -> System.EventHandler<TKCode.Arc.LensRangeValueCommittedEventArgs!>?
+TKCode.Arc.LensRange.ValueFormatter.get -> System.Func<double, string!>?
+TKCode.Arc.LensRange.ValueFormatter.set -> void
+TKCode.Arc.LensRangePreset
+TKCode.Arc.LensRangePreset.Label.get -> string!
+TKCode.Arc.LensRangePreset.Label.set -> void
+TKCode.Arc.LensRangePreset.LensRangePreset() -> void
+TKCode.Arc.LensRangePreset.LensRangePreset(double value, string! label) -> void
+TKCode.Arc.LensRangePreset.Value.get -> double
+TKCode.Arc.LensRangePreset.Value.set -> void
+TKCode.Arc.LensRangeValueChangedEventArgs
+TKCode.Arc.LensRangeValueChangedEventArgs.LensRangeValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, double oldStart, double oldEnd, double newStart, double newEnd) -> void
+TKCode.Arc.LensRangeValueChangedEventArgs.NewEnd.get -> double
+TKCode.Arc.LensRangeValueChangedEventArgs.NewStart.get -> double
+TKCode.Arc.LensRangeValueChangedEventArgs.OldEnd.get -> double
+TKCode.Arc.LensRangeValueChangedEventArgs.OldStart.get -> double
+TKCode.Arc.LensRangeValueCommittedEventArgs
+TKCode.Arc.LensRangeValueCommittedEventArgs.LensRangeValueCommittedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, double rangeStart, double rangeEnd) -> void
+TKCode.Arc.LensRangeValueCommittedEventArgs.RangeEnd.get -> double
+TKCode.Arc.LensRangeValueCommittedEventArgs.RangeStart.get -> double
+TKCode.Arc.Localization.TitleBarLangResourceKind.EnterFullScreen = 6 -> TKCode.Arc.Localization.TitleBarLangResourceKind
+TKCode.Arc.Localization.TitleBarLangResourceKind.ExitFullScreen = 7 -> TKCode.Arc.Localization.TitleBarLangResourceKind
+TKCode.Arc.MorphSelect.RefreshItems() -> void
+TKCode.Arc.MultiSelect.RefreshItems() -> void
 TKCode.Arc.MultiSelect.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.MultiSelect.Variant.set -> void
+TKCode.Arc.Popover.FocusPolicy.get -> TKCode.Arc.PopoverFocusPolicy
+TKCode.Arc.Popover.FocusPolicy.set -> void
+TKCode.Arc.Popover.MatchAnchorWidth.get -> bool
+TKCode.Arc.Popover.MatchAnchorWidth.set -> void
+TKCode.Arc.PopoverFocusPolicy
+TKCode.Arc.PopoverFocusPolicy.KeepAnchor = 1 -> TKCode.Arc.PopoverFocusPolicy
+TKCode.Arc.PopoverFocusPolicy.MoveIntoSurface = 0 -> TKCode.Arc.PopoverFocusPolicy
+TKCode.Arc.SearchBox
+TKCode.Arc.SearchBox.CloseOnEscape.get -> bool
+TKCode.Arc.SearchBox.CloseOnEscape.set -> void
+TKCode.Arc.SearchBox.CloseOnOutsidePress.get -> bool
+TKCode.Arc.SearchBox.CloseOnOutsidePress.set -> void
+TKCode.Arc.SearchBox.ClosePopup() -> void
+TKCode.Arc.SearchBox.HasPopupShadow.get -> bool
+TKCode.Arc.SearchBox.HasPopupShadow.set -> void
+TKCode.Arc.SearchBox.IsPopupOpen.get -> bool
+TKCode.Arc.SearchBox.IsPopupOpen.set -> void
+TKCode.Arc.SearchBox.MatchAnchorWidth.get -> bool
+TKCode.Arc.SearchBox.MatchAnchorWidth.set -> void
+TKCode.Arc.SearchBox.OpenOnFocus.get -> bool
+TKCode.Arc.SearchBox.OpenOnFocus.set -> void
+TKCode.Arc.SearchBox.OpenOnInput.get -> bool
+TKCode.Arc.SearchBox.OpenOnInput.set -> void
+TKCode.Arc.SearchBox.OpenPopup() -> void
+TKCode.Arc.SearchBox.Popup.get -> TKCode.Arc.Primitives.ArcPopup?
+TKCode.Arc.SearchBox.PopupAlignment.get -> TKCode.Arc.PopoverAlignment
+TKCode.Arc.SearchBox.PopupAlignment.set -> void
+TKCode.Arc.SearchBox.PopupClosed -> System.EventHandler<TKCode.Arc.OverlayClosedEventArgs!>?
+TKCode.Arc.SearchBox.PopupContent.get -> object?
+TKCode.Arc.SearchBox.PopupContent.set -> void
+TKCode.Arc.SearchBox.PopupContentTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.SearchBox.PopupContentTemplate.set -> void
+TKCode.Arc.SearchBox.PopupMaxHeight.get -> double
+TKCode.Arc.SearchBox.PopupMaxHeight.set -> void
+TKCode.Arc.SearchBox.PopupMaxWidth.get -> double
+TKCode.Arc.SearchBox.PopupMaxWidth.set -> void
+TKCode.Arc.SearchBox.PopupMinWidth.get -> double
+TKCode.Arc.SearchBox.PopupMinWidth.set -> void
+TKCode.Arc.SearchBox.PopupOffset.get -> double
+TKCode.Arc.SearchBox.PopupOffset.set -> void
+TKCode.Arc.SearchBox.PopupOpened -> System.EventHandler?
+TKCode.Arc.SearchBox.PopupPadding.get -> Avalonia.Thickness
+TKCode.Arc.SearchBox.PopupPadding.set -> void
+TKCode.Arc.SearchBox.PopupPlacement.get -> TKCode.Arc.PopoverPlacement
+TKCode.Arc.SearchBox.PopupPlacement.set -> void
+TKCode.Arc.SearchBox.PopupWidth.get -> double
+TKCode.Arc.SearchBox.PopupWidth.set -> void
+TKCode.Arc.SearchBox.SearchBox() -> void
+TKCode.Arc.SearchBox.Surface.get -> TKCode.Arc.PopoverSurface?
 TKCode.Arc.SegmentedControl.SelectedItemBackground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.SegmentedControl.SelectedItemBackground.set -> void
 TKCode.Arc.SegmentedControl.SelectedItemForeground.get -> Avalonia.Media.IBrush?
@@ -211,14 +459,59 @@ TKCode.Arc.SegmentedItem
 TKCode.Arc.SegmentedItem.Accessory.get -> object?
 TKCode.Arc.SegmentedItem.Accessory.set -> void
 TKCode.Arc.SegmentedItem.SegmentedItem() -> void
+TKCode.Arc.Select.RefreshItems() -> void
 TKCode.Arc.Select.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.Select.Variant.set -> void
+TKCode.Arc.SplashScreen
+TKCode.Arc.SplashScreen.AutoCloseAfter.get -> System.TimeSpan?
+TKCode.Arc.SplashScreen.AutoCloseAfter.set -> void
+TKCode.Arc.SplashScreen.BlocksInput.get -> bool
+TKCode.Arc.SplashScreen.BlocksInput.set -> void
+TKCode.Arc.SplashScreen.Close() -> void
+TKCode.Arc.SplashScreen.Closed -> System.EventHandler?
+TKCode.Arc.SplashScreen.Closing -> System.EventHandler?
+TKCode.Arc.SplashScreen.DismissWhenAsync(System.Threading.Tasks.Task! initializationTask) -> System.Threading.Tasks.Task!
+TKCode.Arc.SplashScreen.EnterDuration.get -> System.TimeSpan
+TKCode.Arc.SplashScreen.EnterDuration.set -> void
+TKCode.Arc.SplashScreen.EnterTransition.get -> TKCode.Arc.SplashTransition
+TKCode.Arc.SplashScreen.EnterTransition.set -> void
+TKCode.Arc.SplashScreen.ExitDuration.get -> System.TimeSpan
+TKCode.Arc.SplashScreen.ExitDuration.set -> void
+TKCode.Arc.SplashScreen.ExitTransition.get -> TKCode.Arc.SplashTransition
+TKCode.Arc.SplashScreen.ExitTransition.set -> void
+TKCode.Arc.SplashScreen.Footer.get -> object?
+TKCode.Arc.SplashScreen.Footer.set -> void
+TKCode.Arc.SplashScreen.IsOpen.get -> bool
+TKCode.Arc.SplashScreen.IsOpen.set -> void
+TKCode.Arc.SplashScreen.MinimumDuration.get -> System.TimeSpan
+TKCode.Arc.SplashScreen.MinimumDuration.set -> void
+TKCode.Arc.SplashScreen.Opened -> System.EventHandler?
+TKCode.Arc.SplashScreen.Progress.get -> double?
+TKCode.Arc.SplashScreen.Progress.set -> void
+TKCode.Arc.SplashScreen.Show() -> void
+TKCode.Arc.SplashScreen.ShowProgress.get -> bool
+TKCode.Arc.SplashScreen.ShowProgress.set -> void
+TKCode.Arc.SplashScreen.SplashScreen() -> void
+TKCode.Arc.SplashScreen.StatusText.get -> string?
+TKCode.Arc.SplashScreen.StatusText.set -> void
+TKCode.Arc.SplashScreen.Subtitle.get -> string?
+TKCode.Arc.SplashScreen.Subtitle.set -> void
+TKCode.Arc.SplashScreen.Title.get -> string?
+TKCode.Arc.SplashScreen.Title.set -> void
+TKCode.Arc.SplashTransition
+TKCode.Arc.SplashTransition.Fade = 1 -> TKCode.Arc.SplashTransition
+TKCode.Arc.SplashTransition.None = 0 -> TKCode.Arc.SplashTransition
+TKCode.Arc.SplashTransition.ScaleFade = 2 -> TKCode.Arc.SplashTransition
+TKCode.Arc.SplashTransition.SlideUp = 3 -> TKCode.Arc.SplashTransition
 TKCode.Arc.Tabs.SelectedItemBackground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.Tabs.SelectedItemBackground.set -> void
 TKCode.Arc.Tabs.SelectedItemForeground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.Tabs.SelectedItemForeground.set -> void
 TKCode.Arc.TitleBar.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.TitleBar.CaptionButtonVariant.set -> void
+TKCode.Arc.TitleBar.ShowFullScreenButton.get -> bool
+TKCode.Arc.TitleBar.ShowFullScreenButton.set -> void
+TKCode.Arc.TitleBar.ToggleFullScreen() -> void
 TKCode.Arc.ToggleGroup.SelectedItemBackground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.ToggleGroup.SelectedItemBackground.set -> void
 TKCode.Arc.ToggleGroup.SelectedItemForeground.get -> Avalonia.Media.IBrush?
@@ -227,37 +520,241 @@ TKCode.Arc.TreeView.SelectedItemBackground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.TreeView.SelectedItemBackground.set -> void
 TKCode.Arc.TreeView.SelectedItemForeground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.TreeView.SelectedItemForeground.set -> void
+TKCode.Arc.WaveText
+TKCode.Arc.WaveText.Amplitude.get -> double
+TKCode.Arc.WaveText.Amplitude.set -> void
+TKCode.Arc.WaveText.Delay.get -> System.TimeSpan
+TKCode.Arc.WaveText.Delay.set -> void
+TKCode.Arc.WaveText.FontFamily.get -> Avalonia.Media.FontFamily!
+TKCode.Arc.WaveText.FontFamily.set -> void
+TKCode.Arc.WaveText.FontSize.get -> double
+TKCode.Arc.WaveText.FontSize.set -> void
+TKCode.Arc.WaveText.FontWeight.get -> Avalonia.Media.FontWeight
+TKCode.Arc.WaveText.FontWeight.set -> void
+TKCode.Arc.WaveText.Foreground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.WaveText.Foreground.set -> void
+TKCode.Arc.WaveText.IsPlaying.get -> bool
+TKCode.Arc.WaveText.Leading.get -> double
+TKCode.Arc.WaveText.Leading.set -> void
+TKCode.Arc.WaveText.Level.get -> TKCode.Arc.TextLevel
+TKCode.Arc.WaveText.Level.set -> void
+TKCode.Arc.WaveText.MaxWidthInChars.get -> double
+TKCode.Arc.WaveText.MaxWidthInChars.set -> void
+TKCode.Arc.WaveText.Play() -> void
+TKCode.Arc.WaveText.Play(int from) -> void
+TKCode.Arc.WaveText.Stagger.get -> System.TimeSpan
+TKCode.Arc.WaveText.Stagger.set -> void
+TKCode.Arc.WaveText.Text.get -> string?
+TKCode.Arc.WaveText.Text.set -> void
+TKCode.Arc.WaveText.Tracking.get -> double
+TKCode.Arc.WaveText.Tracking.set -> void
+TKCode.Arc.WaveText.Trigger.get -> TKCode.Arc.WaveTextTrigger
+TKCode.Arc.WaveText.Trigger.set -> void
+TKCode.Arc.WaveText.Variant.get -> TKCode.Arc.WaveTextVariant
+TKCode.Arc.WaveText.Variant.set -> void
+TKCode.Arc.WaveText.WaveForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.WaveText.WaveForeground.set -> void
+TKCode.Arc.WaveText.WaveText() -> void
+TKCode.Arc.WaveTextTrigger
+TKCode.Arc.WaveTextTrigger.Both = 0 -> TKCode.Arc.WaveTextTrigger
+TKCode.Arc.WaveTextTrigger.Hover = 1 -> TKCode.Arc.WaveTextTrigger
+TKCode.Arc.WaveTextTrigger.InView = 2 -> TKCode.Arc.WaveTextTrigger
+TKCode.Arc.WaveTextTrigger.Manual = 3 -> TKCode.Arc.WaveTextTrigger
+TKCode.Arc.WaveTextVariant
+TKCode.Arc.WaveTextVariant.Bounce = 1 -> TKCode.Arc.WaveTextVariant
+TKCode.Arc.WaveTextVariant.Scatter = 2 -> TKCode.Arc.WaveTextVariant
+TKCode.Arc.WaveTextVariant.Wave = 0 -> TKCode.Arc.WaveTextVariant
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.set -> void
+TKCode.Arc.WindowCaptionButtons.ShowFullScreenButton.get -> bool
+TKCode.Arc.WindowCaptionButtons.ShowFullScreenButton.set -> void
 const TKCode.Arc.Combobox.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.Combobox.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.DesignTokens.FullScreenPanelTokens.Identity = "FullScreenPanel" -> string!
+const TKCode.Arc.DesignTokens.LensRangeTokens.Identity = "LensRange" -> string!
+const TKCode.Arc.DesignTokens.SearchBoxTokens.Identity = "SearchBox" -> string!
 const TKCode.Arc.DesignTokens.SegmentedItemTokens.Identity = "SegmentedControlItem" -> string!
+const TKCode.Arc.DesignTokens.SplashScreenTokens.Identity = "SplashScreen" -> string!
+const TKCode.Arc.DesignTokens.WaveTextTokens.Identity = "WaveText" -> string!
 const TKCode.Arc.DropdownMenu.GhostPseudoClass = ":ghost" -> string!
+const TKCode.Arc.FullScreenPanel.FullScreenPseudoClass = ":fullscreen" -> string!
+const TKCode.Arc.FullScreenPanel.SlotPart = "PART_Slot" -> string!
+const TKCode.Arc.FullScreenPanel.StagePart = "PART_Stage" -> string!
+const TKCode.Arc.LensRange.DraggingPseudoClass = ":dragging" -> string!
+const TKCode.Arc.LensRange.FusedPseudoClass = ":fused" -> string!
+const TKCode.Arc.LensRange.HeaderlessPseudoClass = ":headerless" -> string!
+const TKCode.Arc.LensRange.PresetsPseudoClass = ":presets" -> string!
+const TKCode.Arc.LensRange.SurfacePart = "PART_Surface" -> string!
 const TKCode.Arc.MultiSelect.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.MultiSelect.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.SearchBox.OpenPseudoClass = ":open" -> string!
 const TKCode.Arc.Select.GhostPseudoClass = ":ghost" -> string!
 const TKCode.Arc.Select.RaisedPseudoClass = ":raised" -> string!
+const TKCode.Arc.SplashScreen.ClosingPseudoClass = ":closing" -> string!
+const TKCode.Arc.SplashScreen.DeterminatePseudoClass = ":determinate" -> string!
+const TKCode.Arc.SplashScreen.OpenPseudoClass = ":open" -> string!
+const TKCode.Arc.SplashScreen.SurfacePart = "PART_Surface" -> string!
+const TKCode.Arc.TitleBar.FullScreenButtonPart = "PART_FullScreenButton" -> string!
 const TKCode.Arc.TitleBar.RectangleButtonsPseudoClass = ":rectangle-buttons" -> string!
+const TKCode.Arc.WaveText.H1PseudoClass = ":h1" -> string!
+const TKCode.Arc.WaveText.H2PseudoClass = ":h2" -> string!
+const TKCode.Arc.WaveText.H3PseudoClass = ":h3" -> string!
+const TKCode.Arc.WaveText.ParagraphPseudoClass = ":paragraph" -> string!
+const TKCode.Arc.WindowCaptionButtons.FullScreenButtonPart = "PART_FullScreenButton" -> string!
+const TKCode.Arc.WindowCaptionButtons.FullScreenGlyphPart = "PART_FullScreenGlyph" -> string!
+const TKCode.Arc.WindowCaptionButtons.FullScreenPseudoClass = ":fullscreen" -> string!
 const TKCode.Arc.WindowCaptionButtons.RectanglePseudoClass = ":rectangle" -> string!
+override TKCode.Arc.CalendarDayDecoration.GetHashCode() -> int
+override TKCode.Arc.FullScreenPanel.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.FullScreenPanel.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.FullScreenPanel.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.FullScreenPanel.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.LensRange.BeginInit() -> void
+override TKCode.Arc.LensRange.EndInit() -> void
+override TKCode.Arc.LensRange.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.LensRange.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.LensRange.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.LensRange.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.LensRange.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.LensRange.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.LensRangePreset.ToString() -> string!
+override TKCode.Arc.SearchBox.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.SearchBox.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.SearchBox.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.SearchBox.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.SearchBox.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.SearchBox.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.SearchBox.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.SearchBox.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.SplashScreen.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.SplashScreen.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.SplashScreen.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.SplashScreen.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.WaveText.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.WaveText.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnPointerEntered(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnPointerMoved(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
+override TKCode.Arc.WaveText.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.WaveText.Render(Avalonia.Media.DrawingContext! context) -> void
 static TKCode.Arc.ArcBuilderExtensions.UseArcControls(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcControlsBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.CalendarDayDecoration.operator !=(TKCode.Arc.CalendarDayDecoration left, TKCode.Arc.CalendarDayDecoration right) -> bool
+static TKCode.Arc.CalendarDayDecoration.operator ==(TKCode.Arc.CalendarDayDecoration left, TKCode.Arc.CalendarDayDecoration right) -> bool
+static TKCode.Arc.CalendarDayProviders.ChineseLunar(bool includeSolarTerms = true) -> System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>!
+static TKCode.Arc.CalendarDayProviders.Compose(params System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>![]! providers) -> System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>!
+static TKCode.Arc.CalendarDayProviders.GetSolarTerm(System.DateOnly date) -> string?
+static TKCode.Arc.CalendarDayProviders.WorkdaysAndHolidays(System.Collections.Generic.IReadOnlySet<System.DateOnly>? holidays = null, System.Collections.Generic.IReadOnlySet<System.DateOnly>? workdays = null, string! holidayBadge = "休", string! workdayBadge = "班", TKCode.Arc.CalendarDayTone holidayTone = TKCode.Arc.CalendarDayTone.Success, TKCode.Arc.CalendarDayTone workdayTone = TKCode.Arc.CalendarDayTone.Danger) -> System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>!
+static TKCode.Arc.DesignTokens.FullScreenPanelTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.FullScreenPanelTokens.Key(TKCode.Arc.DesignTokens.FullScreenPanelTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.LensRangeTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.LensRangeTokens.Key(TKCode.Arc.DesignTokens.LensRangeTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.SearchBoxTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.SearchBoxTokens.Key(TKCode.Arc.DesignTokens.SearchBoxTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.SegmentedItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.SegmentedItemTokens.Key(TKCode.Arc.DesignTokens.SegmentedItemTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.SplashScreenTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.SplashScreenTokens.Key(TKCode.Arc.DesignTokens.SplashScreenTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.WaveTextTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.WaveTextTokens.Key(TKCode.Arc.DesignTokens.WaveTextTokenKind kind) -> object!
+static TKCode.Arc.FullScreenPanel.FindAncestor(Avalonia.Visual! visual) -> TKCode.Arc.FullScreenPanel?
 static readonly TKCode.Arc.ArcWindow.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.Calendar.DayDecorationProviderProperty -> Avalonia.StyledProperty<System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>?>!
 static readonly TKCode.Arc.Combobox.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
 static readonly TKCode.Arc.Countdown.AreUnitLabelsVisibleProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Countdown.UnitLabelFormatterProperty -> Avalonia.StyledProperty<System.Func<TKCode.Arc.CountdownUnits, string?>?>!
+static readonly TKCode.Arc.DatePicker.DayDecorationProviderProperty -> Avalonia.StyledProperty<System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>?>!
 static readonly TKCode.Arc.DropdownMenu.SizeProperty -> Avalonia.StyledProperty<TKCode.Arc.ControlSize>!
 static readonly TKCode.Arc.DropdownMenu.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.FullScreenPanel.ExitOnEscapeProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FullScreenPanel.FullScreenBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.FullScreenPanel.FullScreenChangedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.FullScreenPanel.FullScreenPaddingProperty -> Avalonia.StyledProperty<Avalonia.Thickness>!
+static readonly TKCode.Arc.FullScreenPanel.IsFullScreenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FullScreenPanel.ModeProperty -> Avalonia.StyledProperty<TKCode.Arc.FullScreenMode>!
+static readonly TKCode.Arc.LensRange.AccentBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.LensRange.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LensRange.LargeStepProperty -> Avalonia.StyledProperty<double?>!
+static readonly TKCode.Arc.LensRange.MagnetRadiusProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LensRange.MaxThumbLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LensRange.MaximumProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LensRange.MinStepsBetweenThumbsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.LensRange.MinThumbLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LensRange.MinimumProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LensRange.PresetsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.LensRangePreset!>?>!
+static readonly TKCode.Arc.LensRange.RangeEndProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LensRange.RangeStartProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LensRange.StepProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LensRange.ValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LensRangeValueChangedEventArgs!>!
+static readonly TKCode.Arc.LensRange.ValueCommittedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LensRangeValueCommittedEventArgs!>!
+static readonly TKCode.Arc.LensRange.ValueFormatterProperty -> Avalonia.StyledProperty<System.Func<double, string!>?>!
+static readonly TKCode.Arc.LensRangePreset.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.LensRangePreset.ValueProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.MultiSelect.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.Popover.FocusPolicyProperty -> Avalonia.StyledProperty<TKCode.Arc.PopoverFocusPolicy>!
+static readonly TKCode.Arc.Popover.MatchAnchorWidthProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.CloseOnEscapeProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.CloseOnOutsidePressProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.HasPopupShadowProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.IsPopupOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.MatchAnchorWidthProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.OpenOnFocusProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.OpenOnInputProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SearchBox.PopupAlignmentProperty -> Avalonia.StyledProperty<TKCode.Arc.PopoverAlignment>!
+static readonly TKCode.Arc.SearchBox.PopupContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.SearchBox.PopupContentTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.SearchBox.PopupMaxHeightProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.SearchBox.PopupMaxWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.SearchBox.PopupMinWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.SearchBox.PopupOffsetProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.SearchBox.PopupPaddingProperty -> Avalonia.StyledProperty<Avalonia.Thickness>!
+static readonly TKCode.Arc.SearchBox.PopupPlacementProperty -> Avalonia.StyledProperty<TKCode.Arc.PopoverPlacement>!
+static readonly TKCode.Arc.SearchBox.PopupWidthProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.SegmentedControl.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.SegmentedControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.SegmentedItem.AccessoryProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Select.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.SplashScreen.AutoCloseAfterProperty -> Avalonia.StyledProperty<System.TimeSpan?>!
+static readonly TKCode.Arc.SplashScreen.BlocksInputProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SplashScreen.EnterDurationProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.SplashScreen.EnterTransitionProperty -> Avalonia.StyledProperty<TKCode.Arc.SplashTransition>!
+static readonly TKCode.Arc.SplashScreen.ExitDurationProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.SplashScreen.ExitTransitionProperty -> Avalonia.StyledProperty<TKCode.Arc.SplashTransition>!
+static readonly TKCode.Arc.SplashScreen.FooterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.SplashScreen.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SplashScreen.MinimumDurationProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.SplashScreen.ProgressProperty -> Avalonia.StyledProperty<double?>!
+static readonly TKCode.Arc.SplashScreen.ShowProgressProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SplashScreen.StatusTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.SplashScreen.SubtitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.SplashScreen.TitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Tabs.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.Tabs.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.TitleBar.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.TitleBar.ShowFullScreenButtonProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.ToggleGroup.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.ToggleGroup.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.TreeView.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.TreeView.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.WaveText.AmplitudeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.WaveText.DelayProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.WaveText.FontFamilyProperty -> Avalonia.StyledProperty<Avalonia.Media.FontFamily!>!
+static readonly TKCode.Arc.WaveText.FontSizeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.WaveText.FontWeightProperty -> Avalonia.StyledProperty<Avalonia.Media.FontWeight>!
+static readonly TKCode.Arc.WaveText.ForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.WaveText.IsPlayingProperty -> Avalonia.DirectProperty<TKCode.Arc.WaveText!, bool>!
+static readonly TKCode.Arc.WaveText.LeadingProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.WaveText.LevelProperty -> Avalonia.StyledProperty<TKCode.Arc.TextLevel>!
+static readonly TKCode.Arc.WaveText.MaxWidthInCharsProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.WaveText.StaggerProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.WaveText.TextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.WaveText.TrackingProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.WaveText.TriggerProperty -> Avalonia.StyledProperty<TKCode.Arc.WaveTextTrigger>!
+static readonly TKCode.Arc.WaveText.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.WaveTextVariant>!
+static readonly TKCode.Arc.WaveText.WaveForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.WindowCaptionButtons.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.WindowCaptionButtons.ShowFullScreenButtonProperty -> Avalonia.StyledProperty<bool>!
+~override TKCode.Arc.CalendarDayDecoration.Equals(object obj) -> bool
+~override TKCode.Arc.CalendarDayDecoration.ToString() -> string

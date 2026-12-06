@@ -1,0 +1,369 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.GradientMeshTheme">
+
+    <ControlTheme x:Key="{x:Type arc:GradientMesh}" TargetType="arc:GradientMesh">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="AccentBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:GradientMesh">
+                <Grid Name="PART_Layout" RowDefinitions="*,Auto">
+                    <Border Name="PART_Frame"
+                            Grid.Row="0"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <arc:GradientMeshStagePanel Name="PART_Stage">
+                            <arc:GradientMeshCanvas Name="PART_Canvas" />
+                            <arc:GradientMeshHandlesLayer Name="PART_Handles" />
+                            <Border Name="PART_Hint"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Top"
+                                    Margin="14"
+                                    IsHitTestVisible="False"
+                                    Padding="{arc:GradientMeshTokenResource HintPadding}"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                    Background="{arc:GradientMeshTokenResource HintBackground}"
+                                    BorderBrush="{arc:GradientMeshTokenResource HintBorder}"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}"
+                                    BoxShadow="{arc:ArcDesignTokenResource ShadowResting}">
+                                <TextBlock Name="PART_HintText"
+                                           Text="{TemplateBinding Hint}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                           Foreground="{arc:GradientMeshTokenResource HintForeground}" />
+                            </Border>
+                            <Panel Name="PART_FloatingInspectorHost"
+                                   VerticalAlignment="Bottom"
+                                   HorizontalAlignment="Center"
+                                   Margin="{arc:GradientMeshTokenResource InspectorMargin}" />
+                        </arc:GradientMeshStagePanel>
+                    </Border>
+                    <Panel Name="PART_DockedInspectorHost"
+                           Grid.Row="1"
+                           Margin="0,10,0,0" />
+                    <arc:GradientMeshLiveRegion Name="PART_LiveRegion" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- State-sensitive template properties live in styles so pseudo-class styles override them cleanly. -->
+        <Style Selector="^ /template/ Border#PART_Frame">
+            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowResting}" />
+        </Style>
+
+        <Style Selector="^ /template/ arc|GradientMeshHandlesLayer#PART_Handles">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^ /template/ Border#PART_Hint">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <Style Selector="^:hint-hidden /template/ Border#PART_Hint">
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+
+        <Style Selector="^:background">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Style Selector="^ /template/ Border#PART_Frame">
+                <Setter Property="BoxShadow" Value="none" />
+            </Style>
+            <Style Selector="^ /template/ arc|GradientMeshHandlesLayer#PART_Handles">
+                <Setter Property="IsVisible" Value="False" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_Hint">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ Panel#PART_FloatingInspectorHost">
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ Panel#PART_DockedInspectorHost">
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+        </Style>
+
+        <Style Selector="^:motion-full /template/ Border#PART_Hint">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcDoubleTransition Property="Opacity" Tween="Fast" />
+                </Transitions>
+            </Setter>
+        </Style>
+
+        <Style Selector="^:motion-reduced /template/ Border#PART_Hint">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcDoubleTransition Property="Opacity" Tween="Instant" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!-- Floating frosted-glass inspector bar (docks cleanly underneath canvas on compact widths with swatches on their own row). -->
+    <ControlTheme x:Key="{x:Type arc:GradientMeshInspector}" TargetType="arc:GradientMeshInspector">
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:GradientMeshInspector">
+                <Panel ClipToBounds="False">
+                    <arc:GradientMeshGlassSurface Name="PART_Glass"
+                                                  CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                                                  BlurRadius="{arc:GradientMeshTokenResource InspectorBlurRadius}"
+                                                  ReduceTransparency="{arc:ArcDesignTokenResource ReduceTransparency}"
+                                                  Tint="{arc:GradientMeshTokenResource InspectorTint}"
+                                                  SolidFill="{arc:GradientMeshTokenResource InspectorSolidBackground}"
+                                                  SolidBorder="{arc:ArcDesignTokenResource Border}"
+                                                  EdgeLight="{arc:GradientMeshTokenResource InspectorEdgeLight}"
+                                                  EdgeShade="{arc:GradientMeshTokenResource InspectorEdgeShade}"
+                                                  Glaze="{arc:GradientMeshTokenResource InspectorGlaze}" />
+
+                    <Border Padding="{arc:GradientMeshTokenResource InspectorPadding}" ClipToBounds="False">
+                        <StackPanel Spacing="8" ClipToBounds="False">
+                            <!-- Row 1: Target indicator, 9-swatch radiogroup (drops to own row in :compact), custom color picker, remove -->
+                            <Grid Name="PART_ColorGrid"
+                                  ColumnDefinitions="Auto,*,Auto"
+                                  RowDefinitions="Auto,Auto"
+                                  ClipToBounds="False">
+                                <arc:Button Name="PART_TargetButton"
+                                            Grid.Row="0"
+                                            Grid.Column="0"
+                                            Variant="Ghost"
+                                            Size="Small"
+                                            Padding="8,0"
+                                            MinHeight="28"
+                                            Height="28"
+                                            VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Border Name="PART_TargetChip"
+                                                Width="12"
+                                                Height="12"
+                                                CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                                BorderBrush="{arc:ArcDesignTokenResource BorderStrong}"
+                                                BorderThickness="{arc:ArcDesignTokenResource EdgeThickness}" />
+                                        <TextBlock Name="PART_TargetLabel"
+                                                   Text="Point 1"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </arc:Button>
+
+                                <arc:GradientMeshSwatchBar Name="PART_Swatches" VerticalAlignment="Center" />
+
+                                <StackPanel Grid.Row="0"
+                                            Grid.Column="2"
+                                            Orientation="Horizontal"
+                                            Spacing="4"
+                                            VerticalAlignment="Center">
+                                    <Panel VerticalAlignment="Center">
+                                        <arc:Button Name="PART_CustomColorButton"
+                                                    Variant="Ghost"
+                                                    Size="Small"
+                                                    IsPressScaleEnabled="False"
+                                                    Padding="6,0"
+                                                    MinHeight="28"
+                                                    Height="28">
+                                            <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Palette}" Size="15" />
+                                        </arc:Button>
+                                        <arc:ArcPopup Name="PART_ColorPopup" />
+                                    </Panel>
+
+                                    <arc:Button Name="PART_RemoveButton"
+                                                Variant="Ghost"
+                                                Size="Small"
+                                                Padding="6,0"
+                                                MinHeight="28"
+                                                Height="28">
+                                        <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Trash2}" Size="15" />
+                                    </arc:Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Height="1"
+                                    Background="{arc:GradientMeshTokenResource InspectorDivider}"
+                                    IsHitTestVisible="False" />
+
+                            <!-- Row 2: Spread slider, Grain slider, Drift switch, Randomize, Copy CSS, Save PNG -->
+                            <WrapPanel Name="PART_ActionRow"
+                                       Orientation="Horizontal"
+                                       ItemSpacing="10"
+                                       LineSpacing="6"
+                                       VerticalAlignment="Center">
+                                <StackPanel Name="PART_SpreadGroup"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="Spread"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                               VerticalAlignment="Center" />
+                                    <arc:Slider Name="PART_SpreadSlider"
+                                                Width="72"
+                                                MaxHeight="26"
+                                                Minimum="0.15"
+                                                Maximum="1.2"
+                                                SmallChange="0.05"
+                                                LargeChange="0.15"
+                                                IsValueVisible="False"
+                                                IsBubbleVisible="False"
+                                                ThumbDiameter="14"
+                                                TrackThickness="4"
+                                                VerticalAlignment="Center" />
+                                    <TextBlock Name="PART_SpreadValue"
+                                               Text="62%"
+                                               Width="32"
+                                               FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel Name="PART_GrainGroup"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="Grain"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                               VerticalAlignment="Center" />
+                                    <arc:Slider Name="PART_GrainSlider"
+                                                Width="72"
+                                                MaxHeight="26"
+                                                Minimum="0"
+                                                Maximum="1"
+                                                SmallChange="0.05"
+                                                LargeChange="0.15"
+                                                IsValueVisible="False"
+                                                IsBubbleVisible="False"
+                                                ThumbDiameter="14"
+                                                TrackThickness="4"
+                                                VerticalAlignment="Center" />
+                                    <TextBlock Name="PART_GrainValue"
+                                               Text="30%"
+                                               Width="32"
+                                               FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="Drift"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                               VerticalAlignment="Center" />
+                                    <arc:Switch Name="PART_AnimateSwitch" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <arc:Button Name="PART_RandomizeButton"
+                                                Variant="Ghost"
+                                                Size="Small"
+                                                Padding="8,0"
+                                                MinHeight="28"
+                                                Height="28">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Sparkles}" Size="14" />
+                                            <TextBlock Text="Randomize"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:Button>
+
+                                    <arc:Button Name="PART_CopyCssButton"
+                                                Variant="Ghost"
+                                                Size="Small"
+                                                Padding="8,0"
+                                                MinHeight="28"
+                                                Height="28">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <arc:ArcGlyph Name="PART_CopyCssGlyph"
+                                                          Data="{x:Static arc:ArcIcons.Copy}"
+                                                          Size="14" />
+                                            <TextBlock Name="PART_CopyCssLabel"
+                                                       Text="Copy CSS"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:Button>
+
+                                    <arc:Button Name="PART_SavePngButton"
+                                                Variant="Secondary"
+                                                Size="Small"
+                                                Padding="8,0"
+                                                MinHeight="28"
+                                                Height="28">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                            <arc:ArcGlyph Name="PART_SavePngGlyph"
+                                                          Data="{x:Static arc:ArcIcons.Download}"
+                                                          Size="14" />
+                                            <TextBlock Name="PART_SavePngLabel"
+                                                       Text="Save PNG"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:Button>
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^ /template/ arc|GradientMeshGlassSurface#PART_Glass">
+            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowFloating}" />
+        </Style>
+
+        <Style Selector="^ /template/ arc|GradientMeshSwatchBar#PART_Swatches">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+            <Setter Property="Margin" Value="8,0" />
+        </Style>
+
+        <Style Selector="^:compact">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Style Selector="^ /template/ arc|GradientMeshGlassSurface#PART_Glass">
+                <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowResting}" />
+            </Style>
+            <Style Selector="^ /template/ arc|GradientMeshSwatchBar#PART_Swatches">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+                <Setter Property="Margin" Value="0,8,0,0" />
+            </Style>
+        </Style>
+    </ControlTheme>
+
+</ResourceDictionary>

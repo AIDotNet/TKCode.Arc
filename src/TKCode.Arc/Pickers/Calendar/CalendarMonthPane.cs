@@ -89,7 +89,7 @@ internal sealed class CalendarMonthPane : Avalonia.Controls.Control
                 }
             }
             _cells[i].Configure(date, !CalendarMath.SameMonth(date, Month), _owner.IsDateDisabled(date), date == today,
-                isSelected, tabbable == date, culture, delay);
+                isSelected, tabbable == date, culture, delay, _owner.GetDayDecoration(date));
         }
         var cellIndex = selected is { } s ? s.DayNumber - start.DayNumber : -1;
         UpdateDisc(cellIndex is >= 0 and < Cells ? cellIndex : -1, animate: !monthChanged);
@@ -167,27 +167,42 @@ internal sealed class CalendarMonthPane : Avalonia.Controls.Control
 
     public static double CellSize(double width) => Math.Max(0, (width - Gap * 6) / 7);
 
+    public static double CellHeightFor(double width, bool hasDecorations, double decoratedCellHeight)
+    {
+        var square = CellSize(width);
+        return hasDecorations ? Math.Max(square, decoratedCellHeight) : square;
+    }
+
     public static double HeightFor(double width) => CellSize(width) * 6 + Gap * 5;
+
+    public static double HeightFor(double width, bool hasDecorations, double decoratedCellHeight) =>
+        CellHeightFor(width, hasDecorations, decoratedCellHeight) * 6 + Gap * 5;
+
+    private bool HasDecorations => _owner.DayDecorationProvider is not null;
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var width = double.IsInfinity(availableSize.Width) ? Calendar.DefaultWidth : availableSize.Width;
-        var cell = CellSize(width);
+        var cellWidth = CellSize(width);
+        var hasDecorations = HasDecorations;
+        var cellHeight = CellHeightFor(width, hasDecorations, Palette?.DecoratedCellHeight ?? 50);
         foreach (var c in _cells)
         {
-            c.Measure(new Size(cell, cell));
+            c.Measure(new Size(cellWidth, cellHeight));
         }
-        return new Size(width, HeightFor(width));
+        return new Size(width, cellHeight * 6 + Gap * 5);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var cell = CellSize(finalSize.Width);
+        var cellWidth = CellSize(finalSize.Width);
+        var hasDecorations = HasDecorations;
+        var cellHeight = CellHeightFor(finalSize.Width, hasDecorations, Palette?.DecoratedCellHeight ?? 50);
         for (var i = 0; i < Cells; i++)
         {
             var col = i % 7;
             var row = i / 7;
-            _cells[i].Arrange(new Rect(col * (cell + Gap), row * (cell + Gap), cell, cell));
+            _cells[i].Arrange(new Rect(col * (cellWidth + Gap), row * (cellHeight + Gap), cellWidth, cellHeight));
         }
         return finalSize;
     }
@@ -199,20 +214,41 @@ internal sealed class CalendarMonthPane : Avalonia.Controls.Control
         {
             return;
         }
-        var cell = CellSize(Bounds.Width);
+        var cellWidth = CellSize(Bounds.Width);
+        var hasDecorations = HasDecorations;
+        var cellHeight = CellHeightFor(Bounds.Width, hasDecorations, palette.DecoratedCellHeight);
         var position = _disc.Value;
-        var center = new Point(position.X * (cell + Gap) + cell / 2, position.Y * (cell + Gap) + cell / 2);
-        var radius = cell / 2 * (_discScale?.Value ?? 1) * (_discPress?.Value ?? 1);
+        var center = new Point(position.X * (cellWidth + Gap) + cellWidth / 2, position.Y * (cellHeight + Gap) + cellHeight / 2);
+        var scale = (_discScale?.Value ?? 1) * (_discPress?.Value ?? 1);
         var selected = _discCell >= 0 ? _cells[_discCell] : null;
         var hover = selected?.HoverProgress ?? 0;
         using (context.PushOpacity(Math.Clamp(_discOpacity.Value, 0, 1)))
         {
-            context.DrawEllipse(palette.SelectionFill, null, center, radius, radius);
-            if (hover > 0.001)
+            if (hasDecorations)
             {
-                using (context.PushOpacity(hover))
+                var w = cellWidth * scale;
+                var h = cellHeight * scale;
+                var rect = new Rect(center.X - w / 2, center.Y - h / 2, w, h);
+                var radius = palette.DecoratedCornerRadius * scale;
+                context.DrawRectangle(palette.SelectionFill, null, rect, radius, radius);
+                if (hover > 0.001)
                 {
-                    context.DrawEllipse(palette.SelectionHoverFill, null, center, radius, radius);
+                    using (context.PushOpacity(hover))
+                    {
+                        context.DrawRectangle(palette.SelectionHoverFill, null, rect, radius, radius);
+                    }
+                }
+            }
+            else
+            {
+                var radius = cellWidth / 2 * scale;
+                context.DrawEllipse(palette.SelectionFill, null, center, radius, radius);
+                if (hover > 0.001)
+                {
+                    using (context.PushOpacity(hover))
+                    {
+                        context.DrawEllipse(palette.SelectionHoverFill, null, center, radius, radius);
+                    }
                 }
             }
         }

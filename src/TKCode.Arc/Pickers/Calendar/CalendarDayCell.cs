@@ -28,6 +28,16 @@ internal sealed class CalendarDayCell : Control
     private int _textDay;
     private bool _textBold;
     private Color _textColor;
+    private TextLayout? _subtextLayout;
+    private string? _subtextValue;
+    private Color _subtextColor;
+    private int _subtextVersion = -1;
+    private ImmutableSolidColorBrush? _subtextBrush;
+    private TextLayout? _badgeLayout;
+    private string? _badgeValue;
+    private Color _badgeColor;
+    private int _badgeVersion = -1;
+    private ImmutableSolidColorBrush? _badgeBrush;
     private MotionValue<double>? _selectedness;
     private MotionValue<double>? _hover;
     private MotionValue<double>? _press;
@@ -48,6 +58,7 @@ internal sealed class CalendarDayCell : Control
     public bool IsDisabled { get; private set; }
     public bool IsToday { get; private set; }
     public bool IsSelected { get; private set; }
+    public CalendarDayDecoration? Decoration { get; private set; }
 
     /// <summary>0 = resting number color, 1 = selected number color.</summary>
     private double Selectedness => _selectedness?.Value ?? (IsSelected ? 1 : 0);
@@ -55,16 +66,18 @@ internal sealed class CalendarDayCell : Control
     public double HoverProgress => _hover?.Value ?? 0;
 
     public void Configure(DateOnly date, bool outside, bool disabled, bool today, bool selected, bool tabStop,
-                          CultureInfo culture, TimeSpan? selectionDelay)
+                          CultureInfo culture, TimeSpan? selectionDelay, CalendarDayDecoration? decoration = null)
     {
         var dateChanged = date != Date;
+        var decorationChanged = !Equals(decoration, Decoration);
         // Only a change of what is drawn redraws the cell: a refresh of the month (selection, focus move) used to
         // redraw all 42 days.
         var changed = !_configured || dateChanged || outside != IsOutside || disabled != IsDisabled || today != IsToday ||
-                      selected != IsSelected;
+                      selected != IsSelected || decorationChanged;
         _configured = true;
         Date = date;
         IsOutside = outside;
+        Decoration = decoration;
         if (disabled != IsDisabled)
         {
             IsDisabled = disabled;
@@ -92,8 +105,13 @@ internal sealed class CalendarDayCell : Control
                 _selectedness?.Jump(selected ? 1 : 0);
             }
         }
-        AutomationProperties.SetHelpText(this, selected ? PickerLangResources.Get(PickerLangResourceKind.SelectedDay)
-            : today ? PickerLangResources.Get(PickerLangResourceKind.TodayStatus) : string.Empty);
+        var status = selected ? PickerLangResources.Get(PickerLangResourceKind.SelectedDay)
+            : today ? PickerLangResources.Get(PickerLangResourceKind.TodayStatus) : string.Empty;
+        var extra = decoration?.Description ?? decoration?.Subtext ?? decoration?.Badge;
+        var help = string.IsNullOrEmpty(status) ? extra ?? string.Empty
+            : string.IsNullOrEmpty(extra) ? status
+            : $"{status}, {extra}";
+        AutomationProperties.SetHelpText(this, help);
         if (changed)
         {
             InvalidateVisual();
@@ -209,6 +227,7 @@ internal sealed class CalendarDayCell : Control
         var size = Bounds.Size;
         var center = new Point(size.Width / 2, size.Height / 2);
         var radius = Math.Min(size.Width, size.Height) / 2;
+        var decoratedShape = Math.Abs(size.Height - size.Width) > 0.5 || Decoration is not null;
         var scale = _press?.Value ?? 1;
         using var transform = context.PushTransform(
             Matrix.CreateTranslation(-center.X, -center.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(center.X, center.Y));
@@ -217,12 +236,21 @@ internal sealed class CalendarDayCell : Control
         {
             using (context.PushOpacity(hover))
             {
-                context.DrawEllipse(palette.HoverFill, null, center, radius, radius);
+                if (decoratedShape)
+                {
+                    var corner = palette.DecoratedCornerRadius;
+                    context.DrawRectangle(palette.HoverFill, null, new Rect(size), corner, corner);
+                }
+                else
+                {
+                    context.DrawEllipse(palette.HoverFill, null, center, radius, radius);
+                }
             }
         }
+        var selectedness = Math.Clamp(Selectedness, 0, 1);
         var bold = IsSelected || IsToday;
         var rest = IsOutside || IsDisabled ? palette.MutedColor : palette.ForegroundColor;
-        var color = Lerp(rest, palette.SelectedForegroundColor, Math.Clamp(Selectedness, 0, 1));
+        var color = Lerp(rest, palette.SelectedForegroundColor, selectedness);
         // The number color only changes while selection fades, so the brush is rebuilt per color, not per frame.
         var brush = PickerDrawing.Brush(ref _brush, color);
         EnsureText(palette, bold, brush);
@@ -230,21 +258,71 @@ internal sealed class CalendarDayCell : Control
         {
             return;
         }
+        var decoration = Decoration;
+        var hasSubtext = decoration is { Subtext.Length: > 0 };
+        var hasBadge = decoration is { Badge.Length: > 0 };
         var opacity = IsDisabled ? (IsOutside ? 0.3 : 0.42) : IsOutside && !IsSelected ? 0.8 : 1;
-        var origin = new Point(center.X - _text.Width / 2, center.Y - _text.Height / 2);
         using (context.PushOpacity(opacity))
         {
-            _text.Draw(context, origin);
-            if (IsToday)
+            if (hasSubtext && decoration is { } d)
             {
-                // A 4px dot 4px under the number's line box, in the number's color.
-                var lineBottom = center.Y + palette.FontSize / 2;
-                context.DrawEllipse(brush, null, new Point(center.X, lineBottom + 4 + 2), 2, 2);
+                var subRest = IsOutside || IsDisabled ? palette.MutedColor : palette.ResolveTone(d.SubtextTone);
+                var subColor = Lerp(subRest, palette.SelectedForegroundColor, selectedness);
+                var subBrush = PickerDrawing.Brush(ref _subtextBrush, subColor);
+                EnsureSubtext(palette, d.Subtext!, subBrush);
+                var subHeight = _subtextLayout?.Height ?? 0;
+                const double lineGap = 1;
+                var totalHeight = _text.Height + lineGap + subHeight;
+                var topY = center.Y - totalHeight / 2;
+                _text.Draw(context, new Point(center.X - _text.Width / 2, topY));
+                if (_subtextLayout is not null)
+                {
+                    _subtextLayout.Draw(context, new Point(center.X - _subtextLayout.Width / 2, topY + _text.Height + lineGap));
+                }
+                if (IsToday || d.HasDot)
+                {
+                    var dotY = Math.Min(size.Height - 3, topY + totalHeight + 3);
+                    context.DrawEllipse(IsToday ? brush : subBrush, null, new Point(center.X, dotY), 1.8, 1.8);
+                }
+            }
+            else
+            {
+                var origin = new Point(center.X - _text.Width / 2, center.Y - _text.Height / 2);
+                _text.Draw(context, origin);
+                if (IsToday || decoration is { HasDot: true })
+                {
+                    // A 4px dot 4px under the number's line box, in the number's color.
+                    var lineBottom = center.Y + palette.FontSize / 2;
+                    var dotBrush = IsToday ? brush
+                        : PickerDrawing.Brush(ref _subtextBrush, Lerp(palette.AccentColor, palette.SelectedForegroundColor, selectedness));
+                    context.DrawEllipse(dotBrush, null, new Point(center.X, lineBottom + 4 + 2), 2, 2);
+                }
+            }
+
+            if (hasBadge && decoration is { } bd)
+            {
+                var badgeRest = IsOutside || IsDisabled ? palette.MutedColor : palette.ResolveTone(bd.BadgeTone);
+                var badgeColor = Lerp(badgeRest, palette.SelectedForegroundColor, selectedness);
+                var badgeBrush = PickerDrawing.Brush(ref _badgeBrush, badgeColor);
+                EnsureBadge(palette, bd.Badge!, badgeBrush);
+                if (_badgeLayout is not null)
+                {
+                    var bx = Math.Max(2, size.Width - _badgeLayout.Width - 3);
+                    _badgeLayout.Draw(context, new Point(bx, 2));
+                }
             }
         }
         if (IsFocused && Classes.Contains(":focus-visible") && palette.FocusRing is { } ring)
         {
-            context.DrawEllipse(null, ring, center, radius + 2, radius + 2);
+            if (decoratedShape)
+            {
+                var corner = palette.DecoratedCornerRadius + 2;
+                context.DrawRectangle(null, ring, new Rect(-2, -2, size.Width + 4, size.Height + 4), corner, corner);
+            }
+            else
+            {
+                context.DrawEllipse(null, ring, center, radius + 2, radius + 2);
+            }
         }
     }
 
@@ -263,6 +341,34 @@ internal sealed class CalendarDayCell : Control
         _text = new TextLayout(Date.Day.ToString(CultureInfo.InvariantCulture), typeface, palette.FontSize, brush);
     }
 
+    private void EnsureSubtext(CalendarPalette palette, string text, ImmutableSolidColorBrush brush)
+    {
+        if (_subtextLayout is not null && _subtextValue == text && palette.Version == _subtextVersion && _subtextColor == brush.Color)
+        {
+            return;
+        }
+        _subtextValue = text;
+        _subtextVersion = palette.Version;
+        _subtextColor = brush.Color;
+        var typeface = new Typeface(palette.FontFamily, FontStyle.Normal, palette.RegularWeight);
+        _subtextLayout?.Dispose();
+        _subtextLayout = new TextLayout(text, typeface, palette.SubtextFontSize, brush);
+    }
+
+    private void EnsureBadge(CalendarPalette palette, string text, ImmutableSolidColorBrush brush)
+    {
+        if (_badgeLayout is not null && _badgeValue == text && palette.Version == _badgeVersion && _badgeColor == brush.Color)
+        {
+            return;
+        }
+        _badgeValue = text;
+        _badgeVersion = palette.Version;
+        _badgeColor = brush.Color;
+        var typeface = new Typeface(palette.FontFamily, FontStyle.Normal, palette.BoldWeight);
+        _badgeLayout?.Dispose();
+        _badgeLayout = new TextLayout(text, typeface, palette.BadgeFontSize, brush);
+    }
+
     private int _textVersion = -1;
     private ImmutableSolidColorBrush? _brush;
 
@@ -279,11 +385,28 @@ internal sealed class CalendarPalette
     public Color ForegroundColor { get; set; }
     public Color MutedColor { get; set; }
     public Color SelectedForegroundColor { get; set; }
+    public Color AccentColor { get; set; }
+    public Color SuccessColor { get; set; }
+    public Color WarningColor { get; set; }
+    public Color DangerColor { get; set; }
     public IBrush SelectionFill { get; set; } = Brushes.Transparent;
     public IBrush SelectionHoverFill { get; set; } = Brushes.Transparent;
     public IPen? FocusRing { get; set; }
     public FontFamily FontFamily { get; set; } = FontFamily.Default;
     public double FontSize { get; set; } = 14;
+    public double SubtextFontSize { get; set; } = 10;
+    public double BadgeFontSize { get; set; } = 9;
+    public double DecoratedCellHeight { get; set; } = 50;
+    public double DecoratedCornerRadius { get; set; } = 10;
     public FontWeight RegularWeight { get; set; } = FontWeight.Normal;
     public FontWeight BoldWeight { get; set; } = FontWeight.Medium;
+
+    public Color ResolveTone(CalendarDayTone tone) => tone switch
+    {
+        CalendarDayTone.Accent => AccentColor.A > 0 ? AccentColor : ForegroundColor,
+        CalendarDayTone.Success => SuccessColor.A > 0 ? SuccessColor : ForegroundColor,
+        CalendarDayTone.Warning => WarningColor.A > 0 ? WarningColor : ForegroundColor,
+        CalendarDayTone.Danger => DangerColor.A > 0 ? DangerColor : ForegroundColor,
+        _ => MutedColor.A > 0 ? MutedColor : ForegroundColor
+    };
 }

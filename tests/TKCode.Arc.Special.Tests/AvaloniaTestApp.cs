@@ -21,6 +21,7 @@ public static class TestAppBuilder
                          .UseHeadless(new AvaloniaHeadlessPlatformOptions())
                          .UseArc(arc => arc.UseArcSpecial()
                                     .UseArcSpecialAi()
+                                    .UseArcGradientMesh()
                                     .UseArcHighlighting()
                                     .UseLanguages(LanguageTags.EnUS, [LanguageTags.EnUS, LanguageTags.ZhCN, LanguageTags.ZhTW]));
     }

@@ -153,6 +153,9 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
         set => SetValue(CaptionButtonVariantProperty, value);
     }
 
+    /// <summary>Toggles the window between <see cref="WindowState.FullScreen"/> and its previous non-full-screen state.</summary>
+    public void ToggleFullScreen() => WindowCaptionButtons.ToggleFullScreen(this);
+
     ArcOverlayHost? IArcContentOverlayWindow.ActiveContentOverlayHost =>
         ShouldHostModalsInContent ? _contentOverlayHost : null;
 
@@ -203,6 +206,7 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
         }
         else if (change.Property == WindowStateProperty || change.Property == OffScreenMarginProperty)
         {
+            WindowCaptionButtons.RecordNonFullScreenState(this);
             SyncEdges();
             SyncOffScreenMargin();
             // The platform reports the off-screen margin of a maximized window after the state change.

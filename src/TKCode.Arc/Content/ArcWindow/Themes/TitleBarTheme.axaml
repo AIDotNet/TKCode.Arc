@@ -141,6 +141,7 @@
                                         VerticalAlignment="Center"
                                         IsVisible="False">
                                 <arc:WindowCaptionButtons Name="PART_WindowCaptionButtons"
+                                                          ShowFullScreenButton="{TemplateBinding ShowFullScreenButton}"
                                                           ShowMinimizeButton="{TemplateBinding ShowMinimizeButton}"
                                                           ShowMaximizeButton="{TemplateBinding ShowMaximizeButton}"
                                                           ShowCloseButton="{TemplateBinding ShowCloseButton}"

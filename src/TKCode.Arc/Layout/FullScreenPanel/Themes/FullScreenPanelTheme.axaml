@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.FullScreenPanelTheme">
+    <ControlTheme x:Key="{x:Type arc:FullScreenPanel}" TargetType="arc:FullScreenPanel">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FullScreenBackground" Value="{arc:ArcDesignTokenResource Background}" />
+        <Setter Property="FullScreenPadding" Value="{arc:FullScreenPanelTokenResource FullScreenPadding}" />
+        <Setter Property="OverlayZIndex" Value="{arc:FullScreenPanelTokenResource OverlayZIndex}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FullScreenPanel">
+                <Panel Name="PART_Slot">
+                    <Border Name="PART_Stage"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

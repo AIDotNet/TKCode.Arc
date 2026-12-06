@@ -24,6 +24,7 @@
         <ProjectReference Include="../../src/TKCode.Arc.DataGrid/TKCode.Arc.DataGrid.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Special/TKCode.Arc.Special.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Special.Ai/TKCode.Arc.Special.Ai.csproj" />
+        <ProjectReference Include="../../src/TKCode.Arc.GradientMesh/TKCode.Arc.GradientMesh.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Workflow/TKCode.Arc.Workflow.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Dock/TKCode.Arc.Dock.csproj" />
         <ProjectReference Include="../../src/TKCode.Arc.Ribbon/TKCode.Arc.Ribbon.csproj" />

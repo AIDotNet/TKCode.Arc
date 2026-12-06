@@ -1,0 +1,460 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.FooterMarqueeTheme">
+    <!--
+        Editorial closing marketing footer:
+        1. Top section: brand star + wordmark heading, tagline, optional headquarters live local clock on the left,
+           beside four equal-width link columns (1* : 2*); stacks at <= 880 (:stacked), two columns at <= 560 (:narrow).
+        2. Full-bleed kinetic wordmark marquee band clipped cleanly at the footer edges between subtle hairlines.
+        3. Bottom legal & utility bar: copyright + legal links at start, Pause/Play toggle + Back to top at end.
+    -->
+    <ControlTheme x:Key="{x:Type arc:FooterMarquee}" TargetType="arc:FooterMarquee">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Background}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThicknessTop}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FooterMarquee">
+                <Panel>
+                    <Border Name="PART_Root"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <StackPanel>
+                            <!-- 1. Brand intro and navigation columns -->
+                            <Border Name="PART_TopSection"
+                                    Padding="{arc:FooterMarqueeTokenResource TopPadding}">
+                                <Grid Name="PART_Top"
+                                      ColumnDefinitions="*,2*"
+                                      RowDefinitions="Auto,Auto">
+                                    <StackPanel Name="PART_Intro"
+                                                Spacing="{arc:FooterMarqueeTokenResource IntroGap}">
+                                        <StackPanel Name="PART_BrandRow"
+                                                    Orientation="Horizontal"
+                                                    Spacing="{arc:FooterMarqueeTokenResource BrandGap}"
+                                                    VerticalAlignment="Center">
+                                            <arc:FooterMarqueeStarMark Width="{arc:FooterMarqueeTokenResource BrandMarkSize}"
+                                                                       Height="{arc:FooterMarqueeTokenResource BrandMarkSize}"
+                                                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                                       VerticalAlignment="Center" />
+                                            <TextBlock Name="PART_BrandName"
+                                                       Text="{TemplateBinding Wordmark}"
+                                                       FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                                       LineHeight="{arc:FooterMarqueeTokenResource LineHeightBase}"
+                                                       LetterSpacing="{arc:FooterMarqueeTokenResource HeadingLetterSpacing}"
+                                                       Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                       AutomationProperties.HeadingLevel="2"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+
+                                        <TextBlock Name="PART_Tagline"
+                                                   Text="{TemplateBinding Tagline}"
+                                                   IsVisible="{TemplateBinding HasTagline}"
+                                                   MaxWidth="{arc:FooterMarqueeTokenResource TaglineMaxWidth}"
+                                                   HorizontalAlignment="Left"
+                                                   TextWrapping="Wrap"
+                                                   FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   LineHeight="{arc:FooterMarqueeTokenResource LineHeightSM}"
+                                                   LetterSpacing="{arc:FooterMarqueeTokenResource BodyLetterSpacing}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+
+                                        <StackPanel Name="PART_LocationRow"
+                                                    Orientation="Horizontal"
+                                                    Spacing="{arc:FooterMarqueeTokenResource LocationGap}"
+                                                    IsVisible="{TemplateBinding HasLocation}"
+                                                    VerticalAlignment="Center">
+                                            <Ellipse Width="{arc:FooterMarqueeTokenResource LocationDotSize}"
+                                                     Height="{arc:FooterMarqueeTokenResource LocationDotSize}"
+                                                     Fill="{arc:ArcDesignTokenResource Success}"
+                                                     VerticalAlignment="Center" />
+                                            <TextBlock Name="PART_LocationText"
+                                                       Text="{TemplateBinding LocationSummary}"
+                                                       FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                                       FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <arc:FooterMarqueeColumnGrid Name="PART_Columns"
+                                                                 Columns="{TemplateBinding ColumnCount}"
+                                                                 AutomationProperties.Name="{TemplateBinding NavigationLabel}" />
+                                </Grid>
+                            </Border>
+
+                            <!-- 2. Full-bleed oversized editorial wordmark marquee -->
+                            <Border Name="PART_MarqueeBand"
+                                    ClipToBounds="True"
+                                    Background="Transparent"
+                                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThicknessTop}">
+                                <arc:FooterMarqueeStrip Name="PART_Strip"
+                                                        Wordmark="{TemplateBinding Wordmark}"
+                                                        SeparatorText="{TemplateBinding SeparatorText}"
+                                                        BaseSpeed="{TemplateBinding BaseSpeed}"
+                                                        HoverSpeedFactor="{TemplateBinding HoverSpeedFactor}"
+                                                        MaxSkewDegrees="{TemplateBinding MaxSkewDegrees}"
+                                                        ScrollBoost="{TemplateBinding ScrollBoost}"
+                                                        IsDraggable="{TemplateBinding IsDraggable}"
+                                                        IsPaused="{TemplateBinding IsPaused}" />
+                            </Border>
+
+                            <!-- 3. Bottom legal & utility row -->
+                            <Border Name="PART_Bottom"
+                                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                    BorderThickness="{arc:ArcDesignTokenResource EdgeThicknessTop}"
+                                    Padding="{arc:FooterMarqueeTokenResource BottomPadding}">
+                                <arc:FooterMarqueeSplitRow Name="PART_BottomRow"
+                                                           IsStacked="{TemplateBinding IsNarrow}">
+                                    <WrapPanel Name="PART_BottomStart" VerticalAlignment="Center">
+                                        <TextBlock Name="PART_Copyright"
+                                                   Text="{TemplateBinding EffectiveCopyright}"
+                                                   IsVisible="{TemplateBinding HasCopyright}"
+                                                   FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                   LineHeight="{arc:FooterMarqueeTokenResource LineHeightSM}"
+                                                   LetterSpacing="{arc:FooterMarqueeTokenResource BodyLetterSpacing}"
+                                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                   VerticalAlignment="Center" />
+                                        <WrapPanel Name="PART_Legal"
+                                                   IsVisible="{TemplateBinding HasLegal}"
+                                                   VerticalAlignment="Center" />
+                                    </WrapPanel>
+
+                                    <WrapPanel Name="PART_BottomEnd" VerticalAlignment="Center">
+                                        <arc:FooterMarqueePauseButton Name="PART_PauseButton"
+                                                                      IsVisible="{TemplateBinding IsPauseButtonVisible}"
+                                                                      VerticalAlignment="Center" />
+                                        <arc:FooterMarqueeBackToTopButton Name="PART_BackToTopButton"
+                                                                          Label="{TemplateBinding BackToTopLabel}"
+                                                                          IsVisible="{TemplateBinding IsBackToTopVisible}"
+                                                                          VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                </arc:FooterMarqueeSplitRow>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                    <arc:SiteAnnouncer Name="PART_Announcer" />
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Wide top layout: brand left, four columns right -->
+        <Style Selector="^ /template/ Grid#PART_Top">
+            <Setter Property="ColumnSpacing" Value="{arc:FooterMarqueeTokenResource TopGap}" />
+        </Style>
+        <Style Selector="^ /template/ StackPanel#PART_Intro">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="0" />
+        </Style>
+        <Style Selector="^ /template/ arc|FooterMarqueeColumnGrid#PART_Columns">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="ColumnGap" Value="{arc:FooterMarqueeTokenResource ColumnGap}" />
+            <Setter Property="RowGap" Value="{arc:FooterMarqueeTokenResource ColumnGap}" />
+        </Style>
+
+        <!-- Stacked (<= 880 px): intro sits above the link columns -->
+        <Style Selector="^:stacked">
+            <Style Selector="^ /template/ Grid#PART_Top">
+                <Setter Property="ColumnSpacing" Value="0" />
+                <Setter Property="RowSpacing" Value="{arc:FooterMarqueeTokenResource TopGapStacked}" />
+            </Style>
+            <Style Selector="^ /template/ StackPanel#PART_Intro">
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+            <Style Selector="^ /template/ arc|FooterMarqueeColumnGrid#PART_Columns">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+            </Style>
+        </Style>
+
+        <!-- Narrow (<= 560 px): tighter padding and two-column link grid -->
+        <Style Selector="^:narrow">
+            <Style Selector="^ /template/ Border#PART_TopSection">
+                <Setter Property="Padding" Value="{arc:FooterMarqueeTokenResource TopPaddingNarrow}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_Bottom">
+                <Setter Property="Padding" Value="{arc:FooterMarqueeTokenResource BottomPaddingNarrow}" />
+            </Style>
+            <Style Selector="^ /template/ arc|FooterMarqueeColumnGrid#PART_Columns">
+                <Setter Property="ColumnGap" Value="{arc:FooterMarqueeTokenResource ColumnColumnGapNarrow}" />
+                <Setter Property="RowGap" Value="{arc:FooterMarqueeTokenResource ColumnRowGapNarrow}" />
+            </Style>
+        </Style>
+
+        <!-- Bottom split row and inline groups -->
+        <Style Selector="^ /template/ arc|FooterMarqueeSplitRow#PART_BottomRow">
+            <Setter Property="MinimumGap" Value="{arc:FooterMarqueeTokenResource BottomColumnGap}" />
+            <Setter Property="LineGap" Value="{arc:FooterMarqueeTokenResource BottomRowGap}" />
+        </Style>
+        <Style Selector="^ /template/ WrapPanel#PART_BottomStart, ^ /template/ WrapPanel#PART_BottomEnd">
+            <Setter Property="ItemSpacing" Value="{arc:FooterMarqueeTokenResource GroupItemGap}" />
+            <Setter Property="LineSpacing" Value="{arc:FooterMarqueeTokenResource GroupLineGap}" />
+        </Style>
+        <Style Selector="^ /template/ WrapPanel#PART_Legal">
+            <Setter Property="ItemSpacing" Value="{arc:FooterMarqueeTokenResource InlineItemGap}" />
+            <Setter Property="LineSpacing" Value="{arc:FooterMarqueeTokenResource InlineLineGap}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Oversized editorial wordmark marquee strip -->
+    <ControlTheme x:Key="{x:Type arc:FooterMarqueeStrip}" TargetType="arc:FooterMarqueeStrip">
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource DisplayFontFamily}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="SeparatorBrush" Value="{arc:ArcDesignTokenResource TextMuted}" />
+        <Setter Property="ClipToBounds" Value="False" />
+    </ControlTheme>
+
+    <!-- One navigation column: display heading above a vertical stack of links -->
+    <ControlTheme x:Key="{x:Type arc:FooterMarqueeColumnView}" TargetType="arc:FooterMarqueeColumnView">
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FooterMarqueeColumnView">
+                <StackPanel Spacing="{arc:FooterMarqueeTokenResource ColumnTitleGap}">
+                    <TextBlock Name="PART_Title"
+                               Text="{TemplateBinding Title}"
+                               FontFamily="{arc:ArcDesignTokenResource DisplayFontFamily}"
+                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                               FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                               LineHeight="{arc:FooterMarqueeTokenResource HeadingLineHeight}"
+                               LetterSpacing="{arc:FooterMarqueeTokenResource HeadingLetterSpacing}"
+                               Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                    <StackPanel Name="PART_Links"
+                                Spacing="{arc:FooterMarqueeTokenResource ColumnLinkGap}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- One footer link: label, optional pill badge, optional outward arrow for external links -->
+    <ControlTheme x:Key="{x:Type arc:FooterMarqueeLinkButton}" TargetType="arc:FooterMarqueeLinkButton">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Padding" Value="{arc:FooterMarqueeTokenResource LinkPadding}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FooterMarqueeLinkButton">
+                <Panel Name="PART_Root">
+                    <Border Name="PART_Frame"
+                            Background="Transparent"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Name="PART_Text"
+                                       Text="{TemplateBinding Label}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontFamily="{TemplateBinding FontFamily}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       FontWeight="{TemplateBinding FontWeight}"
+                                       LineHeight="{arc:FooterMarqueeTokenResource LineHeightSM}"
+                                       LetterSpacing="{arc:FooterMarqueeTokenResource BodyLetterSpacing}"
+                                       VerticalAlignment="Center" />
+                            <Border Name="PART_Badge"
+                                    IsVisible="{TemplateBinding HasBadge}"
+                                    Margin="6,0,0,0"
+                                    Padding="{arc:FooterMarqueeTokenResource BadgePadding}"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                    Background="{arc:ArcDesignTokenResource AccentSubtle}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Name="PART_BadgeText"
+                                           Text="{TemplateBinding Badge}"
+                                           FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                           FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                           FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                           Foreground="{arc:ArcDesignTokenResource Accent}"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                            <arc:ArcGlyph Name="PART_Arrow"
+                                          IsVisible="{TemplateBinding IsExternal}"
+                                          Data="{x:Static arc:ArcIcons.ArrowUpRight}"
+                                          Size="{arc:FooterMarqueeTokenResource ExternalArrowSize}"
+                                          StrokeThickness="2"
+                                          Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                          Margin="3,0,0,0"
+                                          RenderTransform="none"
+                                          VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:hover, ^:pressed, ^:focus-visible">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+        <Style Selector="^:hover /template/ arc|ArcGlyph#PART_Arrow">
+            <Setter Property="RenderTransform" Value="translate(1px, -1px)" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Foreground" Tween="Fast" />
+                </Transitions>
+            </Setter>
+            <Style Selector="^ /template/ arc|ArcGlyph#PART_Arrow">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <arc:ArcTransformOperationsTransition Property="RenderTransform" Tween="Fast" />
+                    </Transitions>
+                </Setter>
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- Motion Pause/Play toggle pill in the bottom utility bar -->
+    <ControlTheme x:Key="{x:Type arc:FooterMarqueePauseButton}" TargetType="arc:FooterMarqueePauseButton">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+        <Setter Property="Padding" Value="{arc:FooterMarqueeTokenResource UtilityButtonPadding}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FooterMarqueePauseButton">
+                <Panel Name="PART_Root">
+                    <Border Name="PART_Frame"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="{arc:FooterMarqueeTokenResource UtilityButtonGap}"
+                                    VerticalAlignment="Center">
+                            <arc:ArcGlyph Name="PART_Glyph"
+                                          Data="{TemplateBinding Glyph}"
+                                          Size="{arc:FooterMarqueeTokenResource UtilityGlyphSize}"
+                                          StrokeThickness="1.75"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          VerticalAlignment="Center" />
+                            <TextBlock Name="PART_Label"
+                                       Text="{TemplateBinding Label}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontFamily="{TemplateBinding FontFamily}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       FontWeight="{TemplateBinding FontWeight}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:hover, ^:pressed, ^:focus-visible">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        </Style>
+        <Style Selector="^:checked">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Foreground" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="BorderBrush" Tween="Fast" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!-- Quiet Back to top pill button in the bottom utility bar -->
+    <ControlTheme x:Key="{x:Type arc:FooterMarqueeBackToTopButton}" TargetType="arc:FooterMarqueeBackToTopButton">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+        <Setter Property="Padding" Value="{arc:FooterMarqueeTokenResource UtilityButtonPadding}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FooterMarqueeBackToTopButton">
+                <Panel Name="PART_Root">
+                    <Border Name="PART_Frame"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="{arc:FooterMarqueeTokenResource UtilityButtonGap}"
+                                    VerticalAlignment="Center">
+                            <TextBlock Name="PART_Label"
+                                       Text="{TemplateBinding Label}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontFamily="{TemplateBinding FontFamily}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       FontWeight="{TemplateBinding FontWeight}"
+                                       VerticalAlignment="Center" />
+                            <arc:ArcGlyph Name="PART_Arrow"
+                                          Data="{x:Static arc:ArcIcons.ArrowUp}"
+                                          Size="{arc:FooterMarqueeTokenResource UtilityGlyphSize}"
+                                          StrokeThickness="1.75"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          RenderTransform="none"
+                                          VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:hover, ^:pressed, ^:focus-visible">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        </Style>
+        <Style Selector="^:hover /template/ arc|ArcGlyph#PART_Arrow">
+            <Setter Property="RenderTransform" Value="translate(0px, -2px)" />
+        </Style>
+        <Style Selector="^:motion-full">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcBrushTransition Property="Foreground" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="Background" Tween="Fast" />
+                    <arc:ArcBrushTransition Property="BorderBrush" Tween="Fast" />
+                </Transitions>
+            </Setter>
+            <Style Selector="^ /template/ arc|ArcGlyph#PART_Arrow">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <arc:ArcTransformOperationsTransition Property="RenderTransform" Tween="Fast" />
+                    </Transitions>
+                </Setter>
+            </Style>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

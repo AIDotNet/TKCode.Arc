@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.ManifestoScrollTheme">
+
+    <!--
+        Editorial manifesto scroll block: large fluid display typography whose words slide into place and illuminate
+        sentence by sentence with scroll or scrubbing, locking completed sentences into crisp foreground ink while marked
+        phrases hold the Series1 highlight, culminating in a self-drawing calligraphic signature and rising signatory
+        byline. All colors, fonts and radii come from ArcDesign tokens; word motion and stroke drawing run in code.
+    -->
+    <ControlTheme x:Key="{x:Type arc:ManifestoScroll}" TargetType="arc:ManifestoScroll">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        <Setter Property="Padding" Value="{arc:ManifestoScrollTokenResource SectionPadding}" />
+        <Setter Property="HighlightInk" Value="{arc:ArcDesignTokenResource Series1}" />
+        <Setter Property="MutedInk" Value="{arc:ArcDesignTokenResource TextMuted}" />
+        <Setter Property="SecondaryInk" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="RailTrackInk" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+        <Setter Property="RuleInk" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+        <Setter Property="DisplayFontFamily" Value="{arc:ArcDesignTokenResource DisplayFontFamily}" />
+        <Setter Property="MonoFontFamily" Value="{arc:ArcDesignTokenResource MonoFontFamily}" />
+        <Setter Property="EyebrowFontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="AuthorNameFontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+        <Setter Property="AuthorRoleFontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="CounterFontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="ContentMaxWidth" Value="{arc:ManifestoScrollTokenResource ContentMaxWidth}" />
+        <Setter Property="CompactWidth" Value="{arc:ManifestoScrollTokenResource CompactWidth}" />
+        <Setter Property="FrameMinHeight" Value="{arc:ManifestoScrollTokenResource FrameMinHeight}" />
+        <Setter Property="FrameMaxHeight" Value="{arc:ManifestoScrollTokenResource FrameMaxHeight}" />
+        <Setter Property="MinDisplayFontSize" Value="{arc:ManifestoScrollTokenResource MinDisplayFontSize}" />
+        <Setter Property="MaxDisplayFontSize" Value="{arc:ManifestoScrollTokenResource MaxDisplayFontSize}" />
+        <Setter Property="DisplayLineHeightFactor" Value="{arc:ManifestoScrollTokenResource DisplayLineHeightFactor}" />
+        <Setter Property="GhostOpacity" Value="{arc:ManifestoScrollTokenResource GhostOpacity}" />
+        <Setter Property="WordOffsetY" Value="{arc:ManifestoScrollTokenResource WordOffsetY}" />
+        <Setter Property="WordTiltDegrees" Value="{arc:ManifestoScrollTokenResource WordTiltDegrees}" />
+        <Setter Property="SignatureWidth" Value="{arc:ManifestoScrollTokenResource SignatureWidth}" />
+        <Setter Property="SignatureHeight" Value="{arc:ManifestoScrollTokenResource SignatureHeight}" />
+        <Setter Property="SignatureStrokeWidth" Value="{arc:ManifestoScrollTokenResource SignatureStrokeWidth}" />
+        <Setter Property="SignatureTopGap" Value="{arc:ManifestoScrollTokenResource SignatureTopGap}" />
+        <Setter Property="RailWidth" Value="{arc:ManifestoScrollTokenResource RailWidth}" />
+        <Setter Property="RailMaxHeight" Value="{arc:ManifestoScrollTokenResource RailMaxHeight}" />
+        <Setter Property="CompactRailMaxHeight" Value="{arc:ManifestoScrollTokenResource CompactRailMaxHeight}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:ManifestoScroll">
+                <Panel Name="PART_Root" ClipToBounds="False">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            ClipToBounds="True">
+                        <arc:ManifestoScrollSurface Name="PART_Surface" />
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:compact">
+            <Setter Property="Padding" Value="{arc:ManifestoScrollTokenResource CompactSectionPadding}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

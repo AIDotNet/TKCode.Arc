@@ -1,6 +1,7 @@
 #nullable enable
 TKCode.Arc.ArcBlocksMarketingBuilder
 TKCode.Arc.ArcBlocksMarketingBuilder.UseAll() -> TKCode.Arc.ArcBlocksMarketingBuilder!
+TKCode.Arc.ArcBlocksMarketingBuilder.UseAuroraHero() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseBlogGrid() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseCartDrawer() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseChangelogFeed() -> TKCode.Arc.ArcBlocksMarketingBuilder!
@@ -16,15 +17,19 @@ TKCode.Arc.ArcBlocksMarketingBuilder.UseFaqSection() -> TKCode.Arc.ArcBlocksMark
 TKCode.Arc.ArcBlocksMarketingBuilder.UseFeatureBento() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseFeatures() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseFileUpload() -> TKCode.Arc.ArcBlocksMarketingBuilder!
+TKCode.Arc.ArcBlocksMarketingBuilder.UseFooterMarquee() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseHeadersFooters() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseHeroSection() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseHeroSignup() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseHeroes() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseLiveCheckout() -> TKCode.Arc.ArcBlocksMarketingBuilder!
+TKCode.Arc.ArcBlocksMarketingBuilder.UseLogoField() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseLogoMarquee() -> TKCode.Arc.ArcBlocksMarketingBuilder!
+TKCode.Arc.ArcBlocksMarketingBuilder.UseManifestoScroll() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseMedia() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseMediaPlayer() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseNewsletterSignup() -> TKCode.Arc.ArcBlocksMarketingBuilder!
+TKCode.Arc.ArcBlocksMarketingBuilder.UseOfficesMap() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UsePlanComparison() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UsePricing() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UsePricingCalculator() -> TKCode.Arc.ArcBlocksMarketingBuilder!
@@ -40,7 +45,89 @@ TKCode.Arc.ArcBlocksMarketingBuilder.UseStudioPerspectives() -> TKCode.Arc.ArcBl
 TKCode.Arc.ArcBlocksMarketingBuilder.UseTeamShowcase() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseUsagePricing() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilder.UseWalletCard() -> TKCode.Arc.ArcBlocksMarketingBuilder!
+TKCode.Arc.ArcBlocksMarketingBuilder.UseZoomIntoUi() -> TKCode.Arc.ArcBlocksMarketingBuilder!
 TKCode.Arc.ArcBlocksMarketingBuilderExtensions
+TKCode.Arc.AuroraHero
+TKCode.Arc.AuroraHero.AuroraHero() -> void
+TKCode.Arc.AuroraHero.AuroraIntensity.get -> double
+TKCode.Arc.AuroraHero.AuroraIntensity.set -> void
+TKCode.Arc.AuroraHero.BadgeText.get -> string?
+TKCode.Arc.AuroraHero.BadgeText.set -> void
+TKCode.Arc.AuroraHero.Description.get -> string?
+TKCode.Arc.AuroraHero.Description.set -> void
+TKCode.Arc.AuroraHero.Footnote.get -> string?
+TKCode.Arc.AuroraHero.Footnote.set -> void
+TKCode.Arc.AuroraHero.IsAuroraAnimated.get -> bool
+TKCode.Arc.AuroraHero.IsAuroraAnimated.set -> void
+TKCode.Arc.AuroraHero.IsPrimaryCompleted.get -> bool
+TKCode.Arc.AuroraHero.IsTriageLive.get -> bool
+TKCode.Arc.AuroraHero.IsTriageLive.set -> void
+TKCode.Arc.AuroraHero.IsTriagePaused.get -> bool
+TKCode.Arc.AuroraHero.Label.get -> string?
+TKCode.Arc.AuroraHero.Label.set -> void
+TKCode.Arc.AuroraHero.PrimaryActionCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.AuroraHero.PrimaryActionCommand.set -> void
+TKCode.Arc.AuroraHero.PrimaryActionInvoked -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.AuroraHero.PrimaryActionLabel.get -> string?
+TKCode.Arc.AuroraHero.PrimaryActionLabel.set -> void
+TKCode.Arc.AuroraHero.PrimaryDoneLabel.get -> string?
+TKCode.Arc.AuroraHero.PrimaryDoneLabel.set -> void
+TKCode.Arc.AuroraHero.ResetTriage() -> void
+TKCode.Arc.AuroraHero.RouteDelay.get -> System.TimeSpan
+TKCode.Arc.AuroraHero.RouteDelay.set -> void
+TKCode.Arc.AuroraHero.RouteNextItem() -> void
+TKCode.Arc.AuroraHero.RoutedCount.get -> int
+TKCode.Arc.AuroraHero.RoutedToday.get -> int
+TKCode.Arc.AuroraHero.RoutedToday.set -> void
+TKCode.Arc.AuroraHero.SecondaryActionCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.AuroraHero.SecondaryActionCommand.set -> void
+TKCode.Arc.AuroraHero.SecondaryActionInvoked -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.AuroraHero.SecondaryActionLabel.get -> string?
+TKCode.Arc.AuroraHero.SecondaryActionLabel.set -> void
+TKCode.Arc.AuroraHero.SelectedItem.get -> TKCode.Arc.AuroraHeroTriageItem?
+TKCode.Arc.AuroraHero.ShortcutKey.get -> string?
+TKCode.Arc.AuroraHero.ShortcutKey.set -> void
+TKCode.Arc.AuroraHero.Title.get -> string?
+TKCode.Arc.AuroraHero.Title.set -> void
+TKCode.Arc.AuroraHero.TriageInterval.get -> System.TimeSpan
+TKCode.Arc.AuroraHero.TriageInterval.set -> void
+TKCode.Arc.AuroraHero.TriageItemRouted -> System.EventHandler<TKCode.Arc.AuroraHeroRoutedEventArgs!>?
+TKCode.Arc.AuroraHero.TriageItems.get -> System.Collections.Generic.IList<TKCode.Arc.AuroraHeroTriageItem!>?
+TKCode.Arc.AuroraHero.TriageItems.set -> void
+TKCode.Arc.AuroraHero.WindowTitle.get -> string?
+TKCode.Arc.AuroraHero.WindowTitle.set -> void
+TKCode.Arc.AuroraHero.WorkspaceName.get -> string?
+TKCode.Arc.AuroraHero.WorkspaceName.set -> void
+TKCode.Arc.AuroraHeroRoutedEventArgs
+TKCode.Arc.AuroraHeroRoutedEventArgs.AuroraHeroRoutedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.AuroraHeroTriageItem! item, int routedCount) -> void
+TKCode.Arc.AuroraHeroRoutedEventArgs.Item.get -> TKCode.Arc.AuroraHeroTriageItem!
+TKCode.Arc.AuroraHeroRoutedEventArgs.RoutedCount.get -> int
+TKCode.Arc.AuroraHeroTriageItem
+TKCode.Arc.AuroraHeroTriageItem.AssigneeInitials.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.AssigneeInitials.set -> void
+TKCode.Arc.AuroraHeroTriageItem.AssigneeName.get -> string?
+TKCode.Arc.AuroraHeroTriageItem.AssigneeName.set -> void
+TKCode.Arc.AuroraHeroTriageItem.AuroraHeroTriageItem() -> void
+TKCode.Arc.AuroraHeroTriageItem.Id.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Id.set -> void
+TKCode.Arc.AuroraHeroTriageItem.IsRouted.get -> bool
+TKCode.Arc.AuroraHeroTriageItem.IsRouted.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Key.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Key.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Priority.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Priority.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Reasons.get -> System.Collections.Generic.IList<string!>?
+TKCode.Arc.AuroraHeroTriageItem.Reasons.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Status.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Status.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Team.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Team.set -> void
+TKCode.Arc.AuroraHeroTriageItem.TeamKey.get -> string?
+TKCode.Arc.AuroraHeroTriageItem.TeamKey.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Timestamp.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Timestamp.set -> void
+TKCode.Arc.AuroraHeroTriageItem.Title.get -> string!
+TKCode.Arc.AuroraHeroTriageItem.Title.set -> void
 TKCode.Arc.BlogAuthor
 TKCode.Arc.BlogAuthor.Avatar.get -> Avalonia.Media.IImage?
 TKCode.Arc.BlogAuthor.Avatar.set -> void
@@ -1137,6 +1224,51 @@ TKCode.Arc.DeliveryTrackerLabels.StepsName.init -> void
 TKCode.Arc.DeliveryTrackerLabels.Time.get -> System.Func<System.DateTimeOffset, System.DateTime, string!>!
 TKCode.Arc.DeliveryTrackerLabels.Time.init -> void
 TKCode.Arc.DeliveryTrackerSamples
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.AuroraPrimary = 19 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.AuroraSecondary = 20 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.AuroraTertiary = 21 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.AuroraWarm = 22 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.BadgePadding = 10 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.CompactSectionPadding = 1 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.ContentMaxWidth = 3 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.DescriptionLineHeight = 15 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.DescriptionMaxWidth = 4 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.DetailPaneWidth = 8 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.GlassBezelPadding = 11 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.GlassFrameBorder = 24 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.GlassFrameFill = 23 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.GlassRimBase = 25 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.GlassRimPeak = 26 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.KeycapBorder = 36 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.KeycapFill = 35 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.NarrowSectionPadding = 2 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.RowFocusRingMargin = 12 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.RowFocusRingRadius = 13 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.RowHeight = 9 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.RowHoverFill = 32 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.RowSelectedBorder = 34 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.RowSelectedFill = 33 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.SectionPadding = 0 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.SidebarWidth = 7 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.SkyHorizon = 18 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.SkyMid = 17 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.SkyTop = 16 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.TitleLetterSpacing = 14 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowChromeFill = 28 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowDetailFill = 30 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowLight = 31 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowMaxWidth = 5 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowMinHeight = 6 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowSidebarFill = 29 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenKind.WindowSurface = 27 -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenResourceExtension
+TKCode.Arc.DesignTokens.AuroraHeroTokenResourceExtension.AuroraHeroTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.AuroraHeroTokenResourceExtension.AuroraHeroTokenResourceExtension(TKCode.Arc.DesignTokens.AuroraHeroTokenKind kind) -> void
+TKCode.Arc.DesignTokens.AuroraHeroTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.AuroraHeroTokenKind
+TKCode.Arc.DesignTokens.AuroraHeroTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.AuroraHeroTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.AuroraHeroTokens
 TKCode.Arc.DesignTokens.BlogGridTokenKind
 TKCode.Arc.DesignTokens.BlogGridTokenKind.AvatarSize = 4 -> TKCode.Arc.DesignTokens.BlogGridTokenKind
 TKCode.Arc.DesignTokens.BlogGridTokenKind.ContentInset = 2 -> TKCode.Arc.DesignTokens.BlogGridTokenKind
@@ -1456,6 +1588,51 @@ TKCode.Arc.DesignTokens.FileUploadTokenResourceExtension.Kind.get -> TKCode.Arc.
 TKCode.Arc.DesignTokens.FileUploadTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.FileUploadTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.FileUploadTokens
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BadgeGap = 18 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BadgePadding = 19 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BodyLetterSpacing = 23 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BottomColumnGap = 28 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BottomPadding = 25 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BottomPaddingNarrow = 26 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BottomRowGap = 27 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BrandGap = 10 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.BrandMarkSize = 11 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ColumnColumnGapNarrow = 6 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ColumnGap = 4 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ColumnLinkGap = 8 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ColumnRowGapNarrow = 5 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ColumnTitleGap = 7 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ExternalArrowGap = 17 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.ExternalArrowSize = 16 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.FocusRingMargin = 36 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.GroupItemGap = 30 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.GroupLineGap = 29 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.HeadingLetterSpacing = 24 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.HeadingLineHeight = 22 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.InlineItemGap = 32 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.InlineLineGap = 31 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.IntroGap = 9 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.LineHeightBase = 21 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.LineHeightSM = 20 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.LinkPadding = 15 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.LocationDotSize = 13 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.LocationGap = 14 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.TaglineMaxWidth = 12 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.TopGap = 2 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.TopGapStacked = 3 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.TopPadding = 0 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.TopPaddingNarrow = 1 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.UtilityButtonGap = 34 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.UtilityButtonPadding = 33 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenKind.UtilityGlyphSize = 35 -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenResourceExtension
+TKCode.Arc.DesignTokens.FooterMarqueeTokenResourceExtension.FooterMarqueeTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.FooterMarqueeTokenResourceExtension.FooterMarqueeTokenResourceExtension(TKCode.Arc.DesignTokens.FooterMarqueeTokenKind kind) -> void
+TKCode.Arc.DesignTokens.FooterMarqueeTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.FooterMarqueeTokenKind
+TKCode.Arc.DesignTokens.FooterMarqueeTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.FooterMarqueeTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.FooterMarqueeTokens
 TKCode.Arc.DesignTokens.HeroSectionTokenKind
 TKCode.Arc.DesignTokens.HeroSectionTokenKind.CanvasDot = 2 -> TKCode.Arc.DesignTokens.HeroSectionTokenKind
 TKCode.Arc.DesignTokens.HeroSectionTokenKind.CanvasWire = 3 -> TKCode.Arc.DesignTokens.HeroSectionTokenKind
@@ -1550,6 +1727,33 @@ TKCode.Arc.DesignTokens.LiveCheckoutTokenResourceExtension.LiveCheckoutTokenReso
 TKCode.Arc.DesignTokens.LiveCheckoutTokenResourceExtension.LiveCheckoutTokenResourceExtension(TKCode.Arc.DesignTokens.LiveCheckoutTokenKind kind) -> void
 TKCode.Arc.DesignTokens.LiveCheckoutTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.LiveCheckoutTokens
+TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CaseStudyMaxWidth = 14 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CaseStudyPadding = 15 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactCaseStudyPadding = 16 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactFieldPadding = 7 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactGridGap = 9 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactMarkSize = 13 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactSectionPadding = 1 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactTileHeight = 11 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.CompactTitleLineHeight = 18 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.ContentMaxWidth = 2 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.FieldPadding = 6 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.GridGap = 8 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.HeaderGap = 5 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.HeaderMargin = 4 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.HeaderMaxWidth = 3 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.MarkSize = 12 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.SectionPadding = 0 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.TileHeight = 10 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenKind.TitleLineHeight = 17 -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenResourceExtension
+TKCode.Arc.DesignTokens.LogoFieldTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.LogoFieldTokenKind
+TKCode.Arc.DesignTokens.LogoFieldTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.LogoFieldTokenResourceExtension.LogoFieldTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.LogoFieldTokenResourceExtension.LogoFieldTokenResourceExtension(TKCode.Arc.DesignTokens.LogoFieldTokenKind kind) -> void
+TKCode.Arc.DesignTokens.LogoFieldTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.LogoFieldTokens
 TKCode.Arc.DesignTokens.LogoMarqueeTokenKind
 TKCode.Arc.DesignTokens.LogoMarqueeTokenKind.DescriptionMaxWidth = 7 -> TKCode.Arc.DesignTokens.LogoMarqueeTokenKind
 TKCode.Arc.DesignTokens.LogoMarqueeTokenKind.IntroInset = 8 -> TKCode.Arc.DesignTokens.LogoMarqueeTokenKind
@@ -1568,6 +1772,34 @@ TKCode.Arc.DesignTokens.LogoMarqueeTokenResourceExtension.LogoMarqueeTokenResour
 TKCode.Arc.DesignTokens.LogoMarqueeTokenResourceExtension.LogoMarqueeTokenResourceExtension(TKCode.Arc.DesignTokens.LogoMarqueeTokenKind kind) -> void
 TKCode.Arc.DesignTokens.LogoMarqueeTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.LogoMarqueeTokens
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.CompactRailMaxHeight = 18 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.CompactSectionPadding = 1 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.CompactWidth = 3 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.ContentMaxWidth = 2 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.DisplayLineHeightFactor = 8 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.FocusRingMargin = 19 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.FrameMaxHeight = 5 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.FrameMinHeight = 4 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.GhostOpacity = 9 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.MaxDisplayFontSize = 7 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.MinDisplayFontSize = 6 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.RailMaxHeight = 17 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.RailWidth = 16 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.SectionPadding = 0 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.SignatureHeight = 13 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.SignatureStrokeWidth = 14 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.SignatureTopGap = 15 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.SignatureWidth = 12 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.WordOffsetY = 10 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenKind.WordTiltDegrees = 11 -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenResourceExtension
+TKCode.Arc.DesignTokens.ManifestoScrollTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.ManifestoScrollTokenKind
+TKCode.Arc.DesignTokens.ManifestoScrollTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.ManifestoScrollTokenResourceExtension.ManifestoScrollTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.ManifestoScrollTokenResourceExtension.ManifestoScrollTokenResourceExtension(TKCode.Arc.DesignTokens.ManifestoScrollTokenKind kind) -> void
+TKCode.Arc.DesignTokens.ManifestoScrollTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.ManifestoScrollTokens
 TKCode.Arc.DesignTokens.MediaPlayerTokenKind
 TKCode.Arc.DesignTokens.MediaPlayerTokenKind.BarGap = 45 -> TKCode.Arc.DesignTokens.MediaPlayerTokenKind
 TKCode.Arc.DesignTokens.MediaPlayerTokenKind.BarHeight = 44 -> TKCode.Arc.DesignTokens.MediaPlayerTokenKind
@@ -1667,6 +1899,30 @@ TKCode.Arc.DesignTokens.NewsletterSignupTokenResourceExtension.NewsletterSignupT
 TKCode.Arc.DesignTokens.NewsletterSignupTokenResourceExtension.NewsletterSignupTokenResourceExtension(TKCode.Arc.DesignTokens.NewsletterSignupTokenKind kind) -> void
 TKCode.Arc.DesignTokens.NewsletterSignupTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.NewsletterSignupTokens
+TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.CardBackground = 12 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.CardPadding = 11 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.CardWidth = 10 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.CompactSectionPadding = 1 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.CompactTitleLineHeight = 6 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.ContentMaxWidth = 2 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.HeaderGap = 4 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.HeaderMaxWidth = 3 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.MapAspectRatio = 8 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.MapMinHeight = 9 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.MapPadding = 7 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.MapSurfaceBackground = 13 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.MarkerHitRadius = 15 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.SectionPadding = 0 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.StatusDotSize = 14 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenKind.TitleLineHeight = 5 -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenResourceExtension
+TKCode.Arc.DesignTokens.OfficesMapTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.OfficesMapTokenKind
+TKCode.Arc.DesignTokens.OfficesMapTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.OfficesMapTokenResourceExtension.OfficesMapTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.OfficesMapTokenResourceExtension.OfficesMapTokenResourceExtension(TKCode.Arc.DesignTokens.OfficesMapTokenKind kind) -> void
+TKCode.Arc.DesignTokens.OfficesMapTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.OfficesMapTokens
 TKCode.Arc.DesignTokens.PlanComparisonTokenKind
 TKCode.Arc.DesignTokens.PlanComparisonTokenKind.BillingGap = 9 -> TKCode.Arc.DesignTokens.PlanComparisonTokenKind
 TKCode.Arc.DesignTokens.PlanComparisonTokenKind.BillingMargin = 7 -> TKCode.Arc.DesignTokens.PlanComparisonTokenKind
@@ -2124,6 +2380,31 @@ TKCode.Arc.DesignTokens.WalletCardTokenResourceExtension.ProvideValue(System.ISe
 TKCode.Arc.DesignTokens.WalletCardTokenResourceExtension.WalletCardTokenResourceExtension() -> void
 TKCode.Arc.DesignTokens.WalletCardTokenResourceExtension.WalletCardTokenResourceExtension(TKCode.Arc.DesignTokens.WalletCardTokenKind kind) -> void
 TKCode.Arc.DesignTokens.WalletCardTokens
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.CaptionBodyLineHeight = 13 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.CaptionTitleLineHeight = 12 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.CompactDeckPadding = 11 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.CompactSectionPadding = 1 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.CompactStageHeight = 9 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.CompactTitleLineHeight = 7 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.ContentMaxWidth = 2 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.DeckPadding = 10 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.HeaderGap = 4 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.HeaderMargin = 5 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.HeaderMaxWidth = 3 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.PillGap = 15 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.PillPadding = 14 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.ProgressTrackHeight = 16 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.SectionPadding = 0 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.StageHeight = 8 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind.TitleLineHeight = 6 -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenResourceExtension
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenResourceExtension.ZoomIntoUiTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.ZoomIntoUiTokenResourceExtension.ZoomIntoUiTokenResourceExtension(TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind kind) -> void
+TKCode.Arc.DesignTokens.ZoomIntoUiTokens
 TKCode.Arc.FaqContact
 TKCode.Arc.FaqContact.Command.get -> System.Windows.Input.ICommand?
 TKCode.Arc.FaqContact.Command.set -> void
@@ -2287,6 +2568,114 @@ TKCode.Arc.FileUploadStatus.Done = 2 -> TKCode.Arc.FileUploadStatus
 TKCode.Arc.FileUploadStatus.Failed = 3 -> TKCode.Arc.FileUploadStatus
 TKCode.Arc.FileUploadStatus.None = 0 -> TKCode.Arc.FileUploadStatus
 TKCode.Arc.FileUploadStatus.Uploading = 1 -> TKCode.Arc.FileUploadStatus
+TKCode.Arc.FooterMarquee
+TKCode.Arc.FooterMarquee.ApplyScrollImpulse(double deltaY) -> void
+TKCode.Arc.FooterMarquee.BackToTopLabel.get -> string!
+TKCode.Arc.FooterMarquee.BackToTopLabel.set -> void
+TKCode.Arc.FooterMarquee.BackToTopRequested -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.FooterMarquee.BaseSpeed.get -> double
+TKCode.Arc.FooterMarquee.BaseSpeed.set -> void
+TKCode.Arc.FooterMarquee.Columns.get -> System.Collections.Generic.IList<TKCode.Arc.FooterMarqueeColumn!>?
+TKCode.Arc.FooterMarquee.Columns.set -> void
+TKCode.Arc.FooterMarquee.Company.get -> string?
+TKCode.Arc.FooterMarquee.Company.set -> void
+TKCode.Arc.FooterMarquee.Copyright.get -> string?
+TKCode.Arc.FooterMarquee.Copyright.set -> void
+TKCode.Arc.FooterMarquee.Fling(double velocityX) -> void
+TKCode.Arc.FooterMarquee.FooterMarquee() -> void
+TKCode.Arc.FooterMarquee.HoverSpeedFactor.get -> double
+TKCode.Arc.FooterMarquee.HoverSpeedFactor.set -> void
+TKCode.Arc.FooterMarquee.IsBackToTopVisible.get -> bool
+TKCode.Arc.FooterMarquee.IsBackToTopVisible.set -> void
+TKCode.Arc.FooterMarquee.IsDraggable.get -> bool
+TKCode.Arc.FooterMarquee.IsDraggable.set -> void
+TKCode.Arc.FooterMarquee.IsPaused.get -> bool
+TKCode.Arc.FooterMarquee.IsPaused.set -> void
+TKCode.Arc.FooterMarquee.Label.get -> string!
+TKCode.Arc.FooterMarquee.Label.set -> void
+TKCode.Arc.FooterMarquee.LegalLabel.get -> string!
+TKCode.Arc.FooterMarquee.LegalLabel.set -> void
+TKCode.Arc.FooterMarquee.LegalLinks.get -> System.Collections.Generic.IList<TKCode.Arc.FooterMarqueeLink!>?
+TKCode.Arc.FooterMarquee.LegalLinks.set -> void
+TKCode.Arc.FooterMarquee.LinkCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.FooterMarquee.LinkCommand.set -> void
+TKCode.Arc.FooterMarquee.LinkInvoked -> System.EventHandler<TKCode.Arc.FooterMarqueeLinkInvokedEventArgs!>?
+TKCode.Arc.FooterMarquee.Location.get -> TKCode.Arc.FooterMarqueeLocation?
+TKCode.Arc.FooterMarquee.Location.set -> void
+TKCode.Arc.FooterMarquee.MaxSkewDegrees.get -> double
+TKCode.Arc.FooterMarquee.MaxSkewDegrees.set -> void
+TKCode.Arc.FooterMarquee.NavigationLabel.get -> string!
+TKCode.Arc.FooterMarquee.NavigationLabel.set -> void
+TKCode.Arc.FooterMarquee.PauseActionName.get -> string!
+TKCode.Arc.FooterMarquee.PauseActionName.set -> void
+TKCode.Arc.FooterMarquee.PauseLabel.get -> string!
+TKCode.Arc.FooterMarquee.PauseLabel.set -> void
+TKCode.Arc.FooterMarquee.PausedAnnouncement.get -> string!
+TKCode.Arc.FooterMarquee.PausedAnnouncement.set -> void
+TKCode.Arc.FooterMarquee.PlayActionName.get -> string!
+TKCode.Arc.FooterMarquee.PlayActionName.set -> void
+TKCode.Arc.FooterMarquee.PlayLabel.get -> string!
+TKCode.Arc.FooterMarquee.PlayLabel.set -> void
+TKCode.Arc.FooterMarquee.ResumedAnnouncement.get -> string!
+TKCode.Arc.FooterMarquee.ResumedAnnouncement.set -> void
+TKCode.Arc.FooterMarquee.ScrollBoost.get -> double
+TKCode.Arc.FooterMarquee.ScrollBoost.set -> void
+TKCode.Arc.FooterMarquee.ScrollContainer.get -> Avalonia.Controls.ScrollViewer?
+TKCode.Arc.FooterMarquee.ScrollContainer.set -> void
+TKCode.Arc.FooterMarquee.SeparatorText.get -> string?
+TKCode.Arc.FooterMarquee.SeparatorText.set -> void
+TKCode.Arc.FooterMarquee.Tagline.get -> string?
+TKCode.Arc.FooterMarquee.Tagline.set -> void
+TKCode.Arc.FooterMarquee.TogglePause() -> void
+TKCode.Arc.FooterMarquee.Wordmark.get -> string!
+TKCode.Arc.FooterMarquee.Wordmark.set -> void
+TKCode.Arc.FooterMarquee.Year.get -> int?
+TKCode.Arc.FooterMarquee.Year.set -> void
+TKCode.Arc.FooterMarqueeColumn
+TKCode.Arc.FooterMarqueeColumn.FooterMarqueeColumn() -> void
+TKCode.Arc.FooterMarqueeColumn.FooterMarqueeColumn(string! title, params TKCode.Arc.FooterMarqueeLink![]! links) -> void
+TKCode.Arc.FooterMarqueeColumn.IsEnabled.get -> bool
+TKCode.Arc.FooterMarqueeColumn.IsEnabled.set -> void
+TKCode.Arc.FooterMarqueeColumn.IsVisible.get -> bool
+TKCode.Arc.FooterMarqueeColumn.IsVisible.set -> void
+TKCode.Arc.FooterMarqueeColumn.Links.get -> System.Collections.Generic.IList<TKCode.Arc.FooterMarqueeLink!>!
+TKCode.Arc.FooterMarqueeColumn.Links.set -> void
+TKCode.Arc.FooterMarqueeColumn.Title.get -> string!
+TKCode.Arc.FooterMarqueeColumn.Title.set -> void
+TKCode.Arc.FooterMarqueeLink
+TKCode.Arc.FooterMarqueeLink.Badge.get -> string?
+TKCode.Arc.FooterMarqueeLink.Badge.set -> void
+TKCode.Arc.FooterMarqueeLink.Command.get -> System.Windows.Input.ICommand?
+TKCode.Arc.FooterMarqueeLink.Command.set -> void
+TKCode.Arc.FooterMarqueeLink.CommandParameter.get -> object?
+TKCode.Arc.FooterMarqueeLink.CommandParameter.set -> void
+TKCode.Arc.FooterMarqueeLink.FooterMarqueeLink() -> void
+TKCode.Arc.FooterMarqueeLink.FooterMarqueeLink(string! label, string? href = null, bool isExternal = false, string? badge = null) -> void
+TKCode.Arc.FooterMarqueeLink.Href.get -> string?
+TKCode.Arc.FooterMarqueeLink.Href.set -> void
+TKCode.Arc.FooterMarqueeLink.IsEnabled.get -> bool
+TKCode.Arc.FooterMarqueeLink.IsEnabled.set -> void
+TKCode.Arc.FooterMarqueeLink.IsExternal.get -> bool
+TKCode.Arc.FooterMarqueeLink.IsExternal.set -> void
+TKCode.Arc.FooterMarqueeLink.IsVisible.get -> bool
+TKCode.Arc.FooterMarqueeLink.IsVisible.set -> void
+TKCode.Arc.FooterMarqueeLink.Label.get -> string!
+TKCode.Arc.FooterMarqueeLink.Label.set -> void
+TKCode.Arc.FooterMarqueeLinkInvokedEventArgs
+TKCode.Arc.FooterMarqueeLinkInvokedEventArgs.Column.get -> TKCode.Arc.FooterMarqueeColumn?
+TKCode.Arc.FooterMarqueeLinkInvokedEventArgs.FooterMarqueeLinkInvokedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object? source, TKCode.Arc.FooterMarqueeLink! link, TKCode.Arc.FooterMarqueeColumn? column = null, TKCode.Arc.FooterMarqueeLinkKind kind = TKCode.Arc.FooterMarqueeLinkKind.Column) -> void
+TKCode.Arc.FooterMarqueeLinkInvokedEventArgs.Kind.get -> TKCode.Arc.FooterMarqueeLinkKind
+TKCode.Arc.FooterMarqueeLinkInvokedEventArgs.Link.get -> TKCode.Arc.FooterMarqueeLink!
+TKCode.Arc.FooterMarqueeLinkKind
+TKCode.Arc.FooterMarqueeLinkKind.Column = 0 -> TKCode.Arc.FooterMarqueeLinkKind
+TKCode.Arc.FooterMarqueeLinkKind.Legal = 1 -> TKCode.Arc.FooterMarqueeLinkKind
+TKCode.Arc.FooterMarqueeLocation
+TKCode.Arc.FooterMarqueeLocation.City.get -> string!
+TKCode.Arc.FooterMarqueeLocation.City.set -> void
+TKCode.Arc.FooterMarqueeLocation.FooterMarqueeLocation() -> void
+TKCode.Arc.FooterMarqueeLocation.FooterMarqueeLocation(string! city, string! timeZoneId) -> void
+TKCode.Arc.FooterMarqueeLocation.TimeZoneId.get -> string!
+TKCode.Arc.FooterMarqueeLocation.TimeZoneId.set -> void
 TKCode.Arc.HeroAction
 TKCode.Arc.HeroAction.HeroAction() -> void
 TKCode.Arc.HeroAction.IsExternal.get -> bool
@@ -2805,6 +3194,74 @@ TKCode.Arc.LiveCheckoutWallet.MarkText.get -> string?
 TKCode.Arc.LiveCheckoutWallet.MarkText.set -> void
 TKCode.Arc.LiveCheckoutWallet.Name.get -> string!
 TKCode.Arc.LiveCheckoutWallet.Name.set -> void
+TKCode.Arc.LogoField
+TKCode.Arc.LogoField.CaseStudyClosed -> System.EventHandler<TKCode.Arc.LogoFieldCaseStudyClosedEventArgs!>?
+TKCode.Arc.LogoField.CloseCaseStudy() -> void
+TKCode.Arc.LogoField.Columns.get -> int?
+TKCode.Arc.LogoField.Columns.set -> void
+TKCode.Arc.LogoField.Heading.get -> string?
+TKCode.Arc.LogoField.Heading.set -> void
+TKCode.Arc.LogoField.IsCaseStudyOpen.get -> bool
+TKCode.Arc.LogoField.ItemInvoked -> System.EventHandler<TKCode.Arc.LogoFieldItemInvokedEventArgs!>?
+TKCode.Arc.LogoField.Items.get -> System.Collections.Generic.IList<TKCode.Arc.LogoFieldItem!>?
+TKCode.Arc.LogoField.Items.set -> void
+TKCode.Arc.LogoField.Label.get -> string?
+TKCode.Arc.LogoField.Label.set -> void
+TKCode.Arc.LogoField.LogoField() -> void
+TKCode.Arc.LogoField.OpenCaseStudy(TKCode.Arc.LogoFieldItem! item) -> void
+TKCode.Arc.LogoField.RepelRadius.get -> double
+TKCode.Arc.LogoField.RepelRadius.set -> void
+TKCode.Arc.LogoField.RepelStrength.get -> double
+TKCode.Arc.LogoField.RepelStrength.set -> void
+TKCode.Arc.LogoField.SelectedItem.get -> TKCode.Arc.LogoFieldItem?
+TKCode.Arc.LogoField.SelectedItem.set -> void
+TKCode.Arc.LogoField.SelectionChanged -> System.EventHandler<TKCode.Arc.LogoFieldSelectionChangedEventArgs!>?
+TKCode.Arc.LogoField.ShowBrandColors.get -> bool
+TKCode.Arc.LogoField.ShowBrandColors.set -> void
+TKCode.Arc.LogoField.Subtitle.get -> string?
+TKCode.Arc.LogoField.Subtitle.set -> void
+TKCode.Arc.LogoFieldCaseStudyClosedEventArgs
+TKCode.Arc.LogoFieldCaseStudyClosedEventArgs.Item.get -> TKCode.Arc.LogoFieldItem?
+TKCode.Arc.LogoFieldCaseStudyClosedEventArgs.LogoFieldCaseStudyClosedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.LogoFieldItem? item) -> void
+TKCode.Arc.LogoFieldItem
+TKCode.Arc.LogoFieldItem.AuthorName.get -> string?
+TKCode.Arc.LogoFieldItem.AuthorName.set -> void
+TKCode.Arc.LogoFieldItem.AuthorRole.get -> string?
+TKCode.Arc.LogoFieldItem.AuthorRole.set -> void
+TKCode.Arc.LogoFieldItem.BrandColor.get -> Avalonia.Media.Color
+TKCode.Arc.LogoFieldItem.BrandColor.set -> void
+TKCode.Arc.LogoFieldItem.HasCaseStudy.get -> bool
+TKCode.Arc.LogoFieldItem.IconPath.get -> string?
+TKCode.Arc.LogoFieldItem.IconPath.set -> void
+TKCode.Arc.LogoFieldItem.Id.get -> string!
+TKCode.Arc.LogoFieldItem.Id.set -> void
+TKCode.Arc.LogoFieldItem.IsEnabled.get -> bool
+TKCode.Arc.LogoFieldItem.IsEnabled.set -> void
+TKCode.Arc.LogoFieldItem.IsVisible.get -> bool
+TKCode.Arc.LogoFieldItem.IsVisible.set -> void
+TKCode.Arc.LogoFieldItem.LogoFieldItem() -> void
+TKCode.Arc.LogoFieldItem.MetricLabel.get -> string?
+TKCode.Arc.LogoFieldItem.MetricLabel.set -> void
+TKCode.Arc.LogoFieldItem.MetricValue.get -> string?
+TKCode.Arc.LogoFieldItem.MetricValue.set -> void
+TKCode.Arc.LogoFieldItem.Name.get -> string!
+TKCode.Arc.LogoFieldItem.Name.set -> void
+TKCode.Arc.LogoFieldItem.Quote.get -> string?
+TKCode.Arc.LogoFieldItem.Quote.set -> void
+TKCode.Arc.LogoFieldItem.Summary.get -> string?
+TKCode.Arc.LogoFieldItem.Summary.set -> void
+TKCode.Arc.LogoFieldItem.Url.get -> string?
+TKCode.Arc.LogoFieldItem.Url.set -> void
+TKCode.Arc.LogoFieldItemInvokedEventArgs
+TKCode.Arc.LogoFieldItemInvokedEventArgs.Cancel.get -> bool
+TKCode.Arc.LogoFieldItemInvokedEventArgs.Cancel.set -> void
+TKCode.Arc.LogoFieldItemInvokedEventArgs.Index.get -> int
+TKCode.Arc.LogoFieldItemInvokedEventArgs.Item.get -> TKCode.Arc.LogoFieldItem!
+TKCode.Arc.LogoFieldItemInvokedEventArgs.LogoFieldItemInvokedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.LogoFieldItem! item, int index) -> void
+TKCode.Arc.LogoFieldSelectionChangedEventArgs
+TKCode.Arc.LogoFieldSelectionChangedEventArgs.LogoFieldSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.LogoFieldItem? oldItem, TKCode.Arc.LogoFieldItem? newItem) -> void
+TKCode.Arc.LogoFieldSelectionChangedEventArgs.NewItem.get -> TKCode.Arc.LogoFieldItem?
+TKCode.Arc.LogoFieldSelectionChangedEventArgs.OldItem.get -> TKCode.Arc.LogoFieldItem?
 TKCode.Arc.LogoMarquee
 TKCode.Arc.LogoMarquee.Brands.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.LogoMarqueeBrand!>?
 TKCode.Arc.LogoMarquee.Brands.set -> void
@@ -2842,6 +3299,55 @@ TKCode.Arc.LogoMarqueeBrand.Name.set -> void
 TKCode.Arc.LogoMarqueeTone
 TKCode.Arc.LogoMarqueeTone.Color = 0 -> TKCode.Arc.LogoMarqueeTone
 TKCode.Arc.LogoMarqueeTone.Mono = 1 -> TKCode.Arc.LogoMarqueeTone
+TKCode.Arc.ManifestoScroll
+TKCode.Arc.ManifestoScroll.ActiveSentenceChanged -> System.EventHandler<TKCode.Arc.ManifestoSentenceChangedEventArgs!>?
+TKCode.Arc.ManifestoScroll.ActiveSentenceIndex.get -> int
+TKCode.Arc.ManifestoScroll.AuthorName.get -> string?
+TKCode.Arc.ManifestoScroll.AuthorName.set -> void
+TKCode.Arc.ManifestoScroll.AuthorRole.get -> string?
+TKCode.Arc.ManifestoScroll.AuthorRole.set -> void
+TKCode.Arc.ManifestoScroll.EffectiveSentences.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.ManifestoSentence!>!
+TKCode.Arc.ManifestoScroll.IsSignatureComplete.get -> bool
+TKCode.Arc.ManifestoScroll.JumpToSentence(int index) -> void
+TKCode.Arc.ManifestoScroll.Label.get -> string?
+TKCode.Arc.ManifestoScroll.Label.set -> void
+TKCode.Arc.ManifestoScroll.LockedSentenceCount.get -> int
+TKCode.Arc.ManifestoScroll.ManifestoScroll() -> void
+TKCode.Arc.ManifestoScroll.Progress.get -> double
+TKCode.Arc.ManifestoScroll.Progress.set -> void
+TKCode.Arc.ManifestoScroll.Replay() -> void
+TKCode.Arc.ManifestoScroll.Sentences.get -> System.Collections.Generic.IList<TKCode.Arc.ManifestoSentence!>?
+TKCode.Arc.ManifestoScroll.Sentences.set -> void
+TKCode.Arc.ManifestoScroll.ShowProgressRail.get -> bool
+TKCode.Arc.ManifestoScroll.ShowProgressRail.set -> void
+TKCode.Arc.ManifestoScroll.SignatureCompleted -> System.EventHandler<TKCode.Arc.ManifestoSignatureCompletedEventArgs!>?
+TKCode.Arc.ManifestoScroll.SignaturePath.get -> string?
+TKCode.Arc.ManifestoScroll.SignaturePath.set -> void
+TKCode.Arc.ManifestoScroll.TracksScroll.get -> bool
+TKCode.Arc.ManifestoScroll.TracksScroll.set -> void
+TKCode.Arc.ManifestoSentence
+TKCode.Arc.ManifestoSentence.EmphasisWords.get -> System.Collections.Generic.IList<string!>?
+TKCode.Arc.ManifestoSentence.EmphasisWords.set -> void
+TKCode.Arc.ManifestoSentence.Highlight.get -> string?
+TKCode.Arc.ManifestoSentence.Highlight.set -> void
+TKCode.Arc.ManifestoSentence.IsVisible.get -> bool
+TKCode.Arc.ManifestoSentence.IsVisible.set -> void
+TKCode.Arc.ManifestoSentence.Label.get -> string?
+TKCode.Arc.ManifestoSentence.Label.set -> void
+TKCode.Arc.ManifestoSentence.ManifestoSentence() -> void
+TKCode.Arc.ManifestoSentence.ManifestoSentence(string! text, string? highlight = null, string? label = null) -> void
+TKCode.Arc.ManifestoSentence.Text.get -> string!
+TKCode.Arc.ManifestoSentence.Text.set -> void
+TKCode.Arc.ManifestoSentenceChangedEventArgs
+TKCode.Arc.ManifestoSentenceChangedEventArgs.LockedCount.get -> int
+TKCode.Arc.ManifestoSentenceChangedEventArgs.ManifestoSentenceChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, int oldIndex, int newIndex, TKCode.Arc.ManifestoSentence? sentence, int lockedCount) -> void
+TKCode.Arc.ManifestoSentenceChangedEventArgs.NewIndex.get -> int
+TKCode.Arc.ManifestoSentenceChangedEventArgs.OldIndex.get -> int
+TKCode.Arc.ManifestoSentenceChangedEventArgs.Sentence.get -> TKCode.Arc.ManifestoSentence?
+TKCode.Arc.ManifestoSignatureCompletedEventArgs
+TKCode.Arc.ManifestoSignatureCompletedEventArgs.AuthorName.get -> string?
+TKCode.Arc.ManifestoSignatureCompletedEventArgs.AuthorRole.get -> string?
+TKCode.Arc.ManifestoSignatureCompletedEventArgs.ManifestoSignatureCompletedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, string? authorName, string? authorRole) -> void
 TKCode.Arc.MediaPlayer
 TKCode.Arc.MediaPlayer.AudioBackend.get -> TKCode.Arc.IAudioBackend?
 TKCode.Arc.MediaPlayer.AudioBackend.set -> void
@@ -3052,6 +3558,102 @@ TKCode.Arc.NewsletterSubscribedEventArgs.NewsletterSubscribedEventArgs(Avalonia.
 TKCode.Arc.NewsletterVariant
 TKCode.Arc.NewsletterVariant.Card = 1 -> TKCode.Arc.NewsletterVariant
 TKCode.Arc.NewsletterVariant.Inline = 0 -> TKCode.Arc.NewsletterVariant
+TKCode.Arc.OfficeInvokedEventArgs
+TKCode.Arc.OfficeInvokedEventArgs.Office.get -> TKCode.Arc.OfficeLocation!
+TKCode.Arc.OfficeInvokedEventArgs.OfficeInvokedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.OfficeLocation! office) -> void
+TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLabelSide.Auto = 0 -> TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLabelSide.Bottom = 4 -> TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLabelSide.Left = 1 -> TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLabelSide.Right = 2 -> TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLabelSide.Top = 3 -> TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLocation
+TKCode.Arc.OfficeLocation.ActionLabel.get -> string?
+TKCode.Arc.OfficeLocation.ActionLabel.set -> void
+TKCode.Arc.OfficeLocation.Address.get -> string?
+TKCode.Arc.OfficeLocation.Address.set -> void
+TKCode.Arc.OfficeLocation.City.get -> string!
+TKCode.Arc.OfficeLocation.City.set -> void
+TKCode.Arc.OfficeLocation.Country.get -> string!
+TKCode.Arc.OfficeLocation.Country.set -> void
+TKCode.Arc.OfficeLocation.Headcount.get -> int
+TKCode.Arc.OfficeLocation.Headcount.set -> void
+TKCode.Arc.OfficeLocation.Id.get -> string!
+TKCode.Arc.OfficeLocation.Id.set -> void
+TKCode.Arc.OfficeLocation.IsEnabled.get -> bool
+TKCode.Arc.OfficeLocation.IsEnabled.set -> void
+TKCode.Arc.OfficeLocation.IsHeadquarters.get -> bool
+TKCode.Arc.OfficeLocation.IsHeadquarters.set -> void
+TKCode.Arc.OfficeLocation.IsVisible.get -> bool
+TKCode.Arc.OfficeLocation.IsVisible.set -> void
+TKCode.Arc.OfficeLocation.LabelSide.get -> TKCode.Arc.OfficeLabelSide
+TKCode.Arc.OfficeLocation.LabelSide.set -> void
+TKCode.Arc.OfficeLocation.Latitude.get -> double
+TKCode.Arc.OfficeLocation.Latitude.set -> void
+TKCode.Arc.OfficeLocation.Longitude.get -> double
+TKCode.Arc.OfficeLocation.Longitude.set -> void
+TKCode.Arc.OfficeLocation.Members.get -> System.Collections.Generic.IList<TKCode.Arc.OfficeTeamMember!>?
+TKCode.Arc.OfficeLocation.Members.set -> void
+TKCode.Arc.OfficeLocation.Note.get -> string?
+TKCode.Arc.OfficeLocation.Note.set -> void
+TKCode.Arc.OfficeLocation.OfficeLocation() -> void
+TKCode.Arc.OfficeLocation.Tag.get -> object?
+TKCode.Arc.OfficeLocation.Tag.set -> void
+TKCode.Arc.OfficeLocation.TimeZoneId.get -> string?
+TKCode.Arc.OfficeLocation.TimeZoneId.set -> void
+TKCode.Arc.OfficeLocation.UtcOffset.get -> System.TimeSpan?
+TKCode.Arc.OfficeLocation.UtcOffset.set -> void
+TKCode.Arc.OfficeSelectionChangedEventArgs
+TKCode.Arc.OfficeSelectionChangedEventArgs.NewOffice.get -> TKCode.Arc.OfficeLocation?
+TKCode.Arc.OfficeSelectionChangedEventArgs.NewOfficeId.get -> string?
+TKCode.Arc.OfficeSelectionChangedEventArgs.OfficeSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.OfficeLocation? oldOffice, TKCode.Arc.OfficeLocation? newOffice, string? oldOfficeId, string? newOfficeId) -> void
+TKCode.Arc.OfficeSelectionChangedEventArgs.OldOffice.get -> TKCode.Arc.OfficeLocation?
+TKCode.Arc.OfficeSelectionChangedEventArgs.OldOfficeId.get -> string?
+TKCode.Arc.OfficeTeamMember
+TKCode.Arc.OfficeTeamMember.Name.get -> string!
+TKCode.Arc.OfficeTeamMember.Name.set -> void
+TKCode.Arc.OfficeTeamMember.OfficeTeamMember() -> void
+TKCode.Arc.OfficeTeamMember.OfficeTeamMember(string! name, string? role = null, TKCode.Arc.ImageSource? source = null) -> void
+TKCode.Arc.OfficeTeamMember.Role.get -> string?
+TKCode.Arc.OfficeTeamMember.Role.set -> void
+TKCode.Arc.OfficeTeamMember.Source.get -> TKCode.Arc.ImageSource?
+TKCode.Arc.OfficeTeamMember.Source.set -> void
+TKCode.Arc.OfficesMap
+TKCode.Arc.OfficesMap.AutoCycle.get -> bool
+TKCode.Arc.OfficesMap.AutoCycle.set -> void
+TKCode.Arc.OfficesMap.ClearSelection() -> void
+TKCode.Arc.OfficesMap.EffectiveOffices.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.OfficeLocation!>!
+TKCode.Arc.OfficesMap.EffectiveTimeUtc.get -> System.DateTimeOffset
+TKCode.Arc.OfficesMap.Heading.get -> string?
+TKCode.Arc.OfficesMap.Heading.set -> void
+TKCode.Arc.OfficesMap.NextOffice() -> TKCode.Arc.OfficeLocation?
+TKCode.Arc.OfficesMap.OfficeInvoked -> System.EventHandler<TKCode.Arc.OfficeInvokedEventArgs!>?
+TKCode.Arc.OfficesMap.Offices.get -> System.Collections.Generic.IList<TKCode.Arc.OfficeLocation!>?
+TKCode.Arc.OfficesMap.Offices.set -> void
+TKCode.Arc.OfficesMap.OfficesMap() -> void
+TKCode.Arc.OfficesMap.OpenHourEnd.get -> int
+TKCode.Arc.OfficesMap.OpenHourEnd.set -> void
+TKCode.Arc.OfficesMap.OpenHourStart.get -> int
+TKCode.Arc.OfficesMap.OpenHourStart.set -> void
+TKCode.Arc.OfficesMap.OpenOfficeCount.get -> int
+TKCode.Arc.OfficesMap.OpenSummaryText.get -> string!
+TKCode.Arc.OfficesMap.PreviousOffice() -> TKCode.Arc.OfficeLocation?
+TKCode.Arc.OfficesMap.ReferenceTimeUtc.get -> System.DateTimeOffset?
+TKCode.Arc.OfficesMap.ReferenceTimeUtc.set -> void
+TKCode.Arc.OfficesMap.SelectOffice(string? id) -> bool
+TKCode.Arc.OfficesMap.SelectedOffice.get -> TKCode.Arc.OfficeLocation?
+TKCode.Arc.OfficesMap.SelectedOfficeId.get -> string?
+TKCode.Arc.OfficesMap.SelectedOfficeId.set -> void
+TKCode.Arc.OfficesMap.SelectionChanged -> System.EventHandler<TKCode.Arc.OfficeSelectionChangedEventArgs!>?
+TKCode.Arc.OfficesMap.ShowArcs.get -> bool
+TKCode.Arc.OfficesMap.ShowArcs.set -> void
+TKCode.Arc.OfficesMap.ShowDaylight.get -> bool
+TKCode.Arc.OfficesMap.ShowDaylight.set -> void
+TKCode.Arc.OfficesMap.ShowLocalTime.get -> bool
+TKCode.Arc.OfficesMap.ShowLocalTime.set -> void
+TKCode.Arc.OfficesMap.Subtitle.get -> string?
+TKCode.Arc.OfficesMap.Subtitle.set -> void
+TKCode.Arc.OfficesMap.TotalHeadcount.get -> int
 TKCode.Arc.PlanComparison
 TKCode.Arc.PlanComparison.Billing.get -> TKCode.Arc.PlanComparisonBilling
 TKCode.Arc.PlanComparison.Billing.set -> void
@@ -4548,6 +5150,85 @@ TKCode.Arc.WalletTransactionStatus
 TKCode.Arc.WalletTransactionStatus.Completed = 0 -> TKCode.Arc.WalletTransactionStatus
 TKCode.Arc.WalletTransactionStatus.Declined = 2 -> TKCode.Arc.WalletTransactionStatus
 TKCode.Arc.WalletTransactionStatus.Pending = 1 -> TKCode.Arc.WalletTransactionStatus
+TKCode.Arc.ZoomIntoUi
+TKCode.Arc.ZoomIntoUi.ActiveStop.get -> TKCode.Arc.ZoomIntoUiStop?
+TKCode.Arc.ZoomIntoUi.ActiveStopChanged -> System.EventHandler<TKCode.Arc.ZoomIntoUiStopChangedEventArgs!>?
+TKCode.Arc.ZoomIntoUi.ActiveStopIndex.get -> int
+TKCode.Arc.ZoomIntoUi.CompactWidth.get -> double
+TKCode.Arc.ZoomIntoUi.CompactWidth.set -> void
+TKCode.Arc.ZoomIntoUi.CustomScreenContent.get -> object?
+TKCode.Arc.ZoomIntoUi.CustomScreenContent.set -> void
+TKCode.Arc.ZoomIntoUi.EffectiveStops.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.ZoomIntoUiStop!>!
+TKCode.Arc.ZoomIntoUi.GoToStop(int index) -> void
+TKCode.Arc.ZoomIntoUi.Heading.get -> string?
+TKCode.Arc.ZoomIntoUi.Heading.set -> void
+TKCode.Arc.ZoomIntoUi.Label.get -> string!
+TKCode.Arc.ZoomIntoUi.Label.set -> void
+TKCode.Arc.ZoomIntoUi.NextStop() -> void
+TKCode.Arc.ZoomIntoUi.PreviousStop() -> void
+TKCode.Arc.ZoomIntoUi.Progress.get -> double
+TKCode.Arc.ZoomIntoUi.Progress.set -> void
+TKCode.Arc.ZoomIntoUi.SelectedIndex.get -> int
+TKCode.Arc.ZoomIntoUi.SelectedIndex.set -> void
+TKCode.Arc.ZoomIntoUi.SelectionChanged -> System.EventHandler<TKCode.Arc.ZoomIntoUiStopChangedEventArgs!>?
+TKCode.Arc.ZoomIntoUi.ShowStepControls.get -> bool
+TKCode.Arc.ZoomIntoUi.ShowStepControls.set -> void
+TKCode.Arc.ZoomIntoUi.Stops.get -> System.Collections.Generic.IList<TKCode.Arc.ZoomIntoUiStop!>?
+TKCode.Arc.ZoomIntoUi.Stops.set -> void
+TKCode.Arc.ZoomIntoUi.Subtitle.get -> string?
+TKCode.Arc.ZoomIntoUi.Subtitle.set -> void
+TKCode.Arc.ZoomIntoUi.TracksScroll.get -> bool
+TKCode.Arc.ZoomIntoUi.TracksScroll.set -> void
+TKCode.Arc.ZoomIntoUi.ZoomIntoUi() -> void
+TKCode.Arc.ZoomIntoUiStop
+TKCode.Arc.ZoomIntoUiStop.Badge.get -> string?
+TKCode.Arc.ZoomIntoUiStop.Badge.set -> void
+TKCode.Arc.ZoomIntoUiStop.CalloutLabel.get -> string?
+TKCode.Arc.ZoomIntoUiStop.CalloutLabel.set -> void
+TKCode.Arc.ZoomIntoUiStop.CalloutValue.get -> string?
+TKCode.Arc.ZoomIntoUiStop.CalloutValue.set -> void
+TKCode.Arc.ZoomIntoUiStop.Description.get -> string?
+TKCode.Arc.ZoomIntoUiStop.Description.set -> void
+TKCode.Arc.ZoomIntoUiStop.Eyebrow.get -> string?
+TKCode.Arc.ZoomIntoUiStop.Eyebrow.set -> void
+TKCode.Arc.ZoomIntoUiStop.FocusX.get -> double
+TKCode.Arc.ZoomIntoUiStop.FocusX.set -> void
+TKCode.Arc.ZoomIntoUiStop.FocusY.get -> double
+TKCode.Arc.ZoomIntoUiStop.FocusY.set -> void
+TKCode.Arc.ZoomIntoUiStop.Id.get -> string!
+TKCode.Arc.ZoomIntoUiStop.Id.set -> void
+TKCode.Arc.ZoomIntoUiStop.IsEnabled.get -> bool
+TKCode.Arc.ZoomIntoUiStop.IsEnabled.set -> void
+TKCode.Arc.ZoomIntoUiStop.IsVisible.get -> bool
+TKCode.Arc.ZoomIntoUiStop.IsVisible.set -> void
+TKCode.Arc.ZoomIntoUiStop.Target.get -> string?
+TKCode.Arc.ZoomIntoUiStop.Target.set -> void
+TKCode.Arc.ZoomIntoUiStop.Title.get -> string!
+TKCode.Arc.ZoomIntoUiStop.Title.set -> void
+TKCode.Arc.ZoomIntoUiStop.Zoom.get -> double
+TKCode.Arc.ZoomIntoUiStop.Zoom.set -> void
+TKCode.Arc.ZoomIntoUiStop.ZoomIntoUiStop() -> void
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs.NewIndex.get -> int
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs.NewStop.get -> TKCode.Arc.ZoomIntoUiStop?
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs.OldIndex.get -> int
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs.OldStop.get -> TKCode.Arc.ZoomIntoUiStop?
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs.Progress.get -> double
+TKCode.Arc.ZoomIntoUiStopChangedEventArgs.ZoomIntoUiStopChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, int oldIndex, int newIndex, TKCode.Arc.ZoomIntoUiStop? oldStop, TKCode.Arc.ZoomIntoUiStop? newStop, double progress) -> void
+const TKCode.Arc.AuroraHero.ActionsPart = "PART_Actions" -> string!
+const TKCode.Arc.AuroraHero.AnnouncerPart = "PART_Announcer" -> string!
+const TKCode.Arc.AuroraHero.BackdropPart = "PART_Backdrop" -> string!
+const TKCode.Arc.AuroraHero.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.AuroraHero.DescriptionPart = "PART_Description" -> string!
+const TKCode.Arc.AuroraHero.FootnoteSwapPart = "PART_FootnoteSwap" -> string!
+const TKCode.Arc.AuroraHero.HeadlinePart = "PART_Headline" -> string!
+const TKCode.Arc.AuroraHero.NarrowPseudoClass = ":narrow" -> string!
+const TKCode.Arc.AuroraHero.PrimaryActionPart = "PART_PrimaryAction" -> string!
+const TKCode.Arc.AuroraHero.PrimaryDonePseudoClass = ":primary-done" -> string!
+const TKCode.Arc.AuroraHero.SecondaryActionPart = "PART_SecondaryAction" -> string!
+const TKCode.Arc.AuroraHero.StackActionsPseudoClass = ":stack-actions" -> string!
+const TKCode.Arc.AuroraHero.TriagePausedPseudoClass = ":triage-paused" -> string!
+const TKCode.Arc.AuroraHero.WindowStagePart = "PART_WindowStage" -> string!
 const TKCode.Arc.BlogGrid.AllCategory = "All" -> string!
 const TKCode.Arc.BlogGrid.AnnouncerPart = "PART_Announcer" -> string!
 const TKCode.Arc.BlogGrid.FiltersPart = "PART_Filters" -> string!
@@ -4671,6 +5352,7 @@ const TKCode.Arc.DeliveryTracker.DeliveredPseudoClass = ":delivered" -> string!
 const TKCode.Arc.DeliveryTracker.HistoryPart = "PART_History" -> string!
 const TKCode.Arc.DeliveryTracker.RoutePart = "PART_Route" -> string!
 const TKCode.Arc.DeliveryTracker.StepsPart = "PART_Steps" -> string!
+const TKCode.Arc.DesignTokens.AuroraHeroTokens.Identity = "AuroraHero" -> string!
 const TKCode.Arc.DesignTokens.BlogGridTokens.Identity = "BlogGrid" -> string!
 const TKCode.Arc.DesignTokens.CartDrawerTokens.Identity = "CartDrawer" -> string!
 const TKCode.Arc.DesignTokens.ChangelogFeedTokens.Identity = "ChangelogFeed" -> string!
@@ -4683,12 +5365,16 @@ const TKCode.Arc.DesignTokens.DeliveryTrackerTokens.Identity = "DeliveryTracker"
 const TKCode.Arc.DesignTokens.FaqSectionTokens.Identity = "FaqSection" -> string!
 const TKCode.Arc.DesignTokens.FeatureBentoTokens.Identity = "FeatureBento" -> string!
 const TKCode.Arc.DesignTokens.FileUploadTokens.Identity = "FileUpload" -> string!
+const TKCode.Arc.DesignTokens.FooterMarqueeTokens.Identity = "FooterMarquee" -> string!
 const TKCode.Arc.DesignTokens.HeroSectionTokens.Identity = "HeroSection" -> string!
 const TKCode.Arc.DesignTokens.HeroSignupTokens.Identity = "HeroSignup" -> string!
 const TKCode.Arc.DesignTokens.LiveCheckoutTokens.Identity = "LiveCheckout" -> string!
+const TKCode.Arc.DesignTokens.LogoFieldTokens.Identity = "LogoField" -> string!
 const TKCode.Arc.DesignTokens.LogoMarqueeTokens.Identity = "LogoMarquee" -> string!
+const TKCode.Arc.DesignTokens.ManifestoScrollTokens.Identity = "ManifestoScroll" -> string!
 const TKCode.Arc.DesignTokens.MediaPlayerTokens.Identity = "MediaPlayer" -> string!
 const TKCode.Arc.DesignTokens.NewsletterSignupTokens.Identity = "NewsletterSignup" -> string!
+const TKCode.Arc.DesignTokens.OfficesMapTokens.Identity = "OfficesMap" -> string!
 const TKCode.Arc.DesignTokens.PlanComparisonTokens.Identity = "PlanComparison" -> string!
 const TKCode.Arc.DesignTokens.PricingCalculatorTokens.Identity = "PricingCalculator" -> string!
 const TKCode.Arc.DesignTokens.ScrollStoryTokens.Identity = "ScrollStory" -> string!
@@ -4702,6 +5388,7 @@ const TKCode.Arc.DesignTokens.StudioPerspectivesTokens.Identity = "StudioPerspec
 const TKCode.Arc.DesignTokens.TeamShowcaseTokens.Identity = "TeamShowcase" -> string!
 const TKCode.Arc.DesignTokens.UsagePricingTokens.Identity = "UsagePricing" -> string!
 const TKCode.Arc.DesignTokens.WalletCardTokens.Identity = "WalletCard" -> string!
+const TKCode.Arc.DesignTokens.ZoomIntoUiTokens.Identity = "ZoomIntoUi" -> string!
 const TKCode.Arc.FaqSection.ColumnsPseudoClass = ":columns" -> string!
 const TKCode.Arc.FaqSection.CompactPseudoClass = ":compact" -> string!
 const TKCode.Arc.FaqSection.HostPart = "PART_Host" -> string!
@@ -4719,6 +5406,16 @@ const TKCode.Arc.FileUpload.StatusFramePart = "PART_StatusFrame" -> string!
 const TKCode.Arc.FileUpload.StatusPart = "PART_Status" -> string!
 const TKCode.Arc.FileUpload.ZoneHoverPseudoClass = ":zonehover" -> string!
 const TKCode.Arc.FileUpload.ZonePressedPseudoClass = ":zonepressed" -> string!
+const TKCode.Arc.FooterMarquee.AnnouncerPart = "PART_Announcer" -> string!
+const TKCode.Arc.FooterMarquee.BackToTopButtonPart = "PART_BackToTopButton" -> string!
+const TKCode.Arc.FooterMarquee.ColumnsPart = "PART_Columns" -> string!
+const TKCode.Arc.FooterMarquee.LegalPart = "PART_Legal" -> string!
+const TKCode.Arc.FooterMarquee.NarrowPseudoClass = ":narrow" -> string!
+const TKCode.Arc.FooterMarquee.PauseButtonPart = "PART_PauseButton" -> string!
+const TKCode.Arc.FooterMarquee.PausedPseudoClass = ":paused" -> string!
+const TKCode.Arc.FooterMarquee.StackedPseudoClass = ":stacked" -> string!
+const TKCode.Arc.FooterMarquee.StaticPseudoClass = ":static" -> string!
+const TKCode.Arc.FooterMarquee.StripPart = "PART_Strip" -> string!
 const TKCode.Arc.HeroSection.CenteredPseudoClass = ":centered" -> string!
 const TKCode.Arc.HeroSection.CustomPseudoClass = ":custom" -> string!
 const TKCode.Arc.HeroSection.MinimalPseudoClass = ":minimal" -> string!
@@ -4752,6 +5449,22 @@ const TKCode.Arc.LiveCheckoutSamples.DeclineMessage = "This card was declined. T
 const TKCode.Arc.LiveCheckoutSamples.DeclinedCardNumber = "4000 0000 0000 9995" -> string!
 const TKCode.Arc.LiveCheckoutSamples.DefaultAddonId = "care" -> string!
 const TKCode.Arc.LiveCheckoutSamples.DefaultPlanId = "crew" -> string!
+const TKCode.Arc.LogoField.AnnouncerPart = "PART_Announcer" -> string!
+const TKCode.Arc.LogoField.BackdropPart = "PART_Backdrop" -> string!
+const TKCode.Arc.LogoField.CaseStudyCardPart = "PART_CaseStudyCard" -> string!
+const TKCode.Arc.LogoField.CaseStudyHostPart = "PART_CaseStudyHost" -> string!
+const TKCode.Arc.LogoField.CaseStudyOpenPseudoClass = ":case-study-open" -> string!
+const TKCode.Arc.LogoField.CloseButtonPart = "PART_CloseButton" -> string!
+const TKCode.Arc.LogoField.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.LogoField.FieldPart = "PART_Field" -> string!
+const TKCode.Arc.LogoField.FieldSurfacePart = "PART_FieldSurface" -> string!
+const TKCode.Arc.LogoField.MonochromePseudoClass = ":monochrome" -> string!
+const TKCode.Arc.LogoField.NarrowPseudoClass = ":narrow" -> string!
+const TKCode.Arc.LogoField.NextButtonPart = "PART_NextButton" -> string!
+const TKCode.Arc.LogoField.NoHeaderPseudoClass = ":no-header" -> string!
+const TKCode.Arc.LogoField.OverlayRootPart = "PART_OverlayRoot" -> string!
+const TKCode.Arc.LogoField.PreviousButtonPart = "PART_PreviousButton" -> string!
+const TKCode.Arc.LogoField.StaticPseudoClass = ":static" -> string!
 const TKCode.Arc.LogoMarquee.AnnouncerPart = "PART_Announcer" -> string!
 const TKCode.Arc.LogoMarquee.MarqueePart = "PART_Marquee" -> string!
 const TKCode.Arc.LogoMarquee.MonoPseudoClass = ":mono" -> string!
@@ -4760,6 +5473,11 @@ const TKCode.Arc.LogoMarquee.NarrowPseudoClass = ":narrow" -> string!
 const TKCode.Arc.LogoMarquee.PausedPseudoClass = ":paused" -> string!
 const TKCode.Arc.LogoMarquee.StaticPseudoClass = ":static" -> string!
 const TKCode.Arc.LogoMarquee.TrackPart = "PART_Track" -> string!
+const TKCode.Arc.ManifestoScroll.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.ManifestoScroll.CompletePseudoClass = ":complete" -> string!
+const TKCode.Arc.ManifestoScroll.NoRailPseudoClass = ":no-rail" -> string!
+const TKCode.Arc.ManifestoScroll.RootPart = "PART_Root" -> string!
+const TKCode.Arc.ManifestoScroll.SurfacePart = "PART_Surface" -> string!
 const TKCode.Arc.NewsletterSignup.AlertPart = "PART_Alert" -> string!
 const TKCode.Arc.NewsletterSignup.AnnouncerPart = "PART_Announcer" -> string!
 const TKCode.Arc.NewsletterSignup.CardPseudoClass = ":card" -> string!
@@ -4775,6 +5493,14 @@ const TKCode.Arc.NewsletterSignup.ReadersPart = "PART_Readers" -> string!
 const TKCode.Arc.NewsletterSignup.SendingPseudoClass = ":sending" -> string!
 const TKCode.Arc.NewsletterSignup.StackPart = "PART_Stack" -> string!
 const TKCode.Arc.NewsletterSignup.TinyPseudoClass = ":tiny" -> string!
+const TKCode.Arc.OfficesMap.AnnouncerPart = "PART_Announcer" -> string!
+const TKCode.Arc.OfficesMap.CityTabsPart = "PART_CityTabs" -> string!
+const TKCode.Arc.OfficesMap.CompactCardPart = "PART_CompactCard" -> string!
+const TKCode.Arc.OfficesMap.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.OfficesMap.DaylightOffPseudoClass = ":daylight-off" -> string!
+const TKCode.Arc.OfficesMap.HasOpenOfficesPseudoClass = ":has-open" -> string!
+const TKCode.Arc.OfficesMap.HasSelectionPseudoClass = ":has-selection" -> string!
+const TKCode.Arc.OfficesMap.StagePart = "PART_Stage" -> string!
 const TKCode.Arc.PlanComparison.AnnouncerPart = "PART_Announcer" -> string!
 const TKCode.Arc.PlanComparison.BillingNotePart = "PART_BillingNote" -> string!
 const TKCode.Arc.PlanComparison.BillingPart = "PART_Billing" -> string!
@@ -4982,6 +5708,23 @@ const TKCode.Arc.WalletCard.FreezePart = "PART_Freeze" -> string!
 const TKCode.Arc.WalletCard.FrozenPseudoClass = ":frozen" -> string!
 const TKCode.Arc.WalletCard.MeterPart = "PART_Meter" -> string!
 const TKCode.Arc.WalletCard.RowsPart = "PART_Rows" -> string!
+const TKCode.Arc.ZoomIntoUi.AnnouncerPart = "PART_Announcer" -> string!
+const TKCode.Arc.ZoomIntoUi.CaptionSwapPart = "PART_CaptionSwap" -> string!
+const TKCode.Arc.ZoomIntoUi.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.ZoomIntoUi.CustomHostPart = "PART_CustomHost" -> string!
+const TKCode.Arc.ZoomIntoUi.CustomScreenPseudoClass = ":custom-screen" -> string!
+const TKCode.Arc.ZoomIntoUi.NoHeaderPseudoClass = ":no-header" -> string!
+const TKCode.Arc.ZoomIntoUi.OverlayPart = "PART_Overlay" -> string!
+const TKCode.Arc.ZoomIntoUi.ProgressFillPart = "PART_ProgressFill" -> string!
+const TKCode.Arc.ZoomIntoUi.StagePart = "PART_Stage" -> string!
+const TKCode.Arc.ZoomIntoUi.StageRegionPart = "PART_StageRegion" -> string!
+const TKCode.Arc.ZoomIntoUi.StageRingHostPart = "PART_StageRingHost" -> string!
+const TKCode.Arc.ZoomIntoUi.StepsPart = "PART_Steps" -> string!
+override TKCode.Arc.AuroraHero.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.AuroraHero.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.AuroraHero.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.AuroraHero.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.AuroraHero.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.BlogGrid.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.BlogGrid.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.BlogGrid.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -5061,6 +5804,11 @@ override TKCode.Arc.FeatureBento.OnPropertyChanged(Avalonia.AvaloniaPropertyChan
 override TKCode.Arc.FileUpload.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.FileUpload.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.FileUpload.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.FooterMarquee.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.FooterMarquee.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.FooterMarquee.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.FooterMarquee.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.FooterMarquee.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.HeroSection.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
 override TKCode.Arc.HeroSection.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.HeroSection.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -5078,10 +5826,24 @@ override TKCode.Arc.LiveCheckoutLine.Equals(object? obj) -> bool
 override TKCode.Arc.LiveCheckoutLine.GetHashCode() -> int
 override TKCode.Arc.LiveCheckoutLine.ToString() -> string!
 override TKCode.Arc.LiveCheckoutTotals.GetHashCode() -> int
+override TKCode.Arc.LogoField.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.LogoField.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.LogoField.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.LogoField.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.LogoField.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.LogoField.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
 override TKCode.Arc.LogoMarquee.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.LogoMarquee.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.LogoMarquee.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.LogoMarquee.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnPointerWheelChanged(Avalonia.Input.PointerWheelEventArgs! e) -> void
+override TKCode.Arc.ManifestoScroll.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.MediaPlayer.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.MediaPlayer.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.MediaPlayer.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -5092,6 +5854,13 @@ override TKCode.Arc.NewsletterSignup.OnApplyTemplate(Avalonia.Controls.Primitive
 override TKCode.Arc.NewsletterSignup.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.NewsletterSignup.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.NewsletterSignup.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnPointerEntered(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.OfficesMap.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.PlanComparison.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
 override TKCode.Arc.PlanComparison.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.PlanComparison.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -5165,6 +5934,12 @@ override TKCode.Arc.WalletCard.OnAttachedToVisualTree(Avalonia.VisualTreeAttachm
 override TKCode.Arc.WalletCard.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.WalletCard.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.WalletCard.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.ZoomIntoUi.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.ZoomIntoUi.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ZoomIntoUi.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ZoomIntoUi.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.ZoomIntoUi.OnPointerWheelChanged(Avalonia.Input.PointerWheelEventArgs! e) -> void
+override TKCode.Arc.ZoomIntoUi.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 static TKCode.Arc.ArcBlocksMarketingBuilderExtensions.UseArcBlocksMarketing(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
 static TKCode.Arc.ArcBlocksMarketingBuilderExtensions.UseArcBlocksMarketing(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcBlocksMarketingBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
 static TKCode.Arc.CartDrawerLine.operator !=(TKCode.Arc.CartDrawerLine? left, TKCode.Arc.CartDrawerLine? right) -> bool
@@ -5225,6 +6000,8 @@ static TKCode.Arc.CreditTopUpUsageDay.operator ==(TKCode.Arc.CreditTopUpUsageDay
 static TKCode.Arc.DeliveryTrackerSamples.Apply(TKCode.Arc.DeliveryTracker! tracker, System.DateTimeOffset now) -> void
 static TKCode.Arc.DeliveryTrackerSamples.CreateEvents(System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.DeliveryEvent!>!
 static TKCode.Arc.DeliveryTrackerSamples.EventFor(TKCode.Arc.DeliveryStage stage, System.DateTimeOffset at) -> TKCode.Arc.DeliveryEvent!
+static TKCode.Arc.DesignTokens.AuroraHeroTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.AuroraHeroTokens.Key(TKCode.Arc.DesignTokens.AuroraHeroTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.BlogGridTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.BlogGridTokens.Key(TKCode.Arc.DesignTokens.BlogGridTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.CartDrawerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
@@ -5249,18 +6026,26 @@ static TKCode.Arc.DesignTokens.FeatureBentoTokens.Descriptor.get -> TKCode.Arc.A
 static TKCode.Arc.DesignTokens.FeatureBentoTokens.Key(TKCode.Arc.DesignTokens.FeatureBentoTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.FileUploadTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.FileUploadTokens.Key(TKCode.Arc.DesignTokens.FileUploadTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.FooterMarqueeTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.FooterMarqueeTokens.Key(TKCode.Arc.DesignTokens.FooterMarqueeTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.HeroSectionTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.HeroSectionTokens.Key(TKCode.Arc.DesignTokens.HeroSectionTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.HeroSignupTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.HeroSignupTokens.Key(TKCode.Arc.DesignTokens.HeroSignupTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.LiveCheckoutTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.LiveCheckoutTokens.Key(TKCode.Arc.DesignTokens.LiveCheckoutTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.LogoFieldTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.LogoFieldTokens.Key(TKCode.Arc.DesignTokens.LogoFieldTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.LogoMarqueeTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.LogoMarqueeTokens.Key(TKCode.Arc.DesignTokens.LogoMarqueeTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.ManifestoScrollTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.ManifestoScrollTokens.Key(TKCode.Arc.DesignTokens.ManifestoScrollTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.MediaPlayerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.MediaPlayerTokens.Key(TKCode.Arc.DesignTokens.MediaPlayerTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.NewsletterSignupTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.NewsletterSignupTokens.Key(TKCode.Arc.DesignTokens.NewsletterSignupTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.OfficesMapTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.OfficesMapTokens.Key(TKCode.Arc.DesignTokens.OfficesMapTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.PlanComparisonTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.PlanComparisonTokens.Key(TKCode.Arc.DesignTokens.PlanComparisonTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.PricingCalculatorTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
@@ -5287,6 +6072,8 @@ static TKCode.Arc.DesignTokens.UsagePricingTokens.Descriptor.get -> TKCode.Arc.A
 static TKCode.Arc.DesignTokens.UsagePricingTokens.Key(TKCode.Arc.DesignTokens.UsagePricingTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.WalletCardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.WalletCardTokens.Key(TKCode.Arc.DesignTokens.WalletCardTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.ZoomIntoUiTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.ZoomIntoUiTokens.Key(TKCode.Arc.DesignTokens.ZoomIntoUiTokenKind kind) -> object!
 static TKCode.Arc.LiveCheckoutCouponResult.Accept(string! code, decimal percent) -> TKCode.Arc.LiveCheckoutCouponResult!
 static TKCode.Arc.LiveCheckoutCouponResult.Reject(string! code, string? message = null) -> TKCode.Arc.LiveCheckoutCouponResult!
 static TKCode.Arc.LiveCheckoutLine.operator !=(TKCode.Arc.LiveCheckoutLine? left, TKCode.Arc.LiveCheckoutLine? right) -> bool
@@ -5338,6 +6125,33 @@ static TKCode.Arc.UsagePricingTrialRequest.operator ==(TKCode.Arc.UsagePricingTr
 static TKCode.Arc.WalletCardSamples.Apply(TKCode.Arc.WalletCard! card) -> void
 static TKCode.Arc.WalletCardSamples.CreateTransactions(System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.WalletTransaction!>!
 static TKCode.Arc.WalletCardSamples.SetFrozenAsync(bool frozen, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<bool>!
+static readonly TKCode.Arc.AuroraHero.AuroraIntensityProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.AuroraHero.BadgeTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.DescriptionProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.FootnoteProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.IsAuroraAnimatedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.AuroraHero.IsPrimaryCompletedProperty -> Avalonia.DirectProperty<TKCode.Arc.AuroraHero!, bool>!
+static readonly TKCode.Arc.AuroraHero.IsTriageLiveProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.AuroraHero.IsTriagePausedProperty -> Avalonia.DirectProperty<TKCode.Arc.AuroraHero!, bool>!
+static readonly TKCode.Arc.AuroraHero.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.PrimaryActionCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.AuroraHero.PrimaryActionInvokedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.AuroraHero.PrimaryActionLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.PrimaryDoneLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.RouteDelayProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.AuroraHero.RoutedCountProperty -> Avalonia.DirectProperty<TKCode.Arc.AuroraHero!, int>!
+static readonly TKCode.Arc.AuroraHero.RoutedTodayProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.AuroraHero.SecondaryActionCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.AuroraHero.SecondaryActionInvokedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.AuroraHero.SecondaryActionLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.SelectedItemProperty -> Avalonia.DirectProperty<TKCode.Arc.AuroraHero!, TKCode.Arc.AuroraHeroTriageItem?>!
+static readonly TKCode.Arc.AuroraHero.ShortcutKeyProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.TitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.TriageIntervalProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.AuroraHero.TriageItemRoutedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.AuroraHeroRoutedEventArgs!>!
+static readonly TKCode.Arc.AuroraHero.TriageItemsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.AuroraHeroTriageItem!>?>!
+static readonly TKCode.Arc.AuroraHero.WindowTitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.AuroraHero.WorkspaceNameProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.BlogGrid.AllLabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.BlogGrid.BackLabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.BlogGrid.CategoriesProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<string!>?>!
@@ -5603,6 +6417,50 @@ static readonly TKCode.Arc.FileUpload.UploaderProperty -> Avalonia.StyledPropert
 static readonly TKCode.Arc.FileUploadItem.ErrorProperty -> Avalonia.DirectProperty<TKCode.Arc.FileUploadItem!, string?>!
 static readonly TKCode.Arc.FileUploadItem.ProgressProperty -> Avalonia.DirectProperty<TKCode.Arc.FileUploadItem!, double>!
 static readonly TKCode.Arc.FileUploadItem.StatusProperty -> Avalonia.DirectProperty<TKCode.Arc.FileUploadItem!, TKCode.Arc.FileUploadStatus>!
+static readonly TKCode.Arc.FooterMarquee.BackToTopLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.BackToTopRequestedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.FooterMarquee.BaseSpeedProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.FooterMarquee.ColumnsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.FooterMarqueeColumn!>?>!
+static readonly TKCode.Arc.FooterMarquee.CompanyProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FooterMarquee.CopyrightProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FooterMarquee.HoverSpeedFactorProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.FooterMarquee.IsBackToTopVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarquee.IsDraggableProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarquee.IsPausedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarquee.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.LegalLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.LegalLinksProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.FooterMarqueeLink!>?>!
+static readonly TKCode.Arc.FooterMarquee.LinkCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.FooterMarquee.LinkInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.FooterMarqueeLinkInvokedEventArgs!>!
+static readonly TKCode.Arc.FooterMarquee.LocationProperty -> Avalonia.StyledProperty<TKCode.Arc.FooterMarqueeLocation?>!
+static readonly TKCode.Arc.FooterMarquee.MaxSkewDegreesProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.FooterMarquee.NavigationLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.PauseActionNameProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.PauseLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.PausedAnnouncementProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.PlayActionNameProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.PlayLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.ResumedAnnouncementProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.ScrollBoostProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.FooterMarquee.ScrollContainerProperty -> Avalonia.StyledProperty<Avalonia.Controls.ScrollViewer?>!
+static readonly TKCode.Arc.FooterMarquee.SeparatorTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FooterMarquee.TaglineProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FooterMarquee.WordmarkProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarquee.YearProperty -> Avalonia.StyledProperty<int?>!
+static readonly TKCode.Arc.FooterMarqueeColumn.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarqueeColumn.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarqueeColumn.LinksProperty -> Avalonia.DirectProperty<TKCode.Arc.FooterMarqueeColumn!, System.Collections.Generic.IList<TKCode.Arc.FooterMarqueeLink!>!>!
+static readonly TKCode.Arc.FooterMarqueeColumn.TitleProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarqueeLink.BadgeProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FooterMarqueeLink.CommandParameterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.FooterMarqueeLink.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.FooterMarqueeLink.HrefProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FooterMarqueeLink.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarqueeLink.IsExternalProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarqueeLink.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FooterMarqueeLink.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarqueeLocation.CityProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FooterMarqueeLocation.TimeZoneIdProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.HeroAction.IsExternalProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.HeroSection.ActionInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.CtaActionEventArgs!>!
 static readonly TKCode.Arc.HeroSection.AnnouncementProperty -> Avalonia.StyledProperty<TKCode.Arc.HeroAction?>!
@@ -5678,6 +6536,32 @@ static readonly TKCode.Arc.LiveCheckout.YearlyDiscountProperty -> Avalonia.Style
 static readonly TKCode.Arc.LiveCheckoutSamples.CardDelay -> System.TimeSpan
 static readonly TKCode.Arc.LiveCheckoutSamples.CouponDelay -> System.TimeSpan
 static readonly TKCode.Arc.LiveCheckoutSamples.WalletDelay -> System.TimeSpan
+static readonly TKCode.Arc.LogoField.CaseStudyClosedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LogoFieldCaseStudyClosedEventArgs!>!
+static readonly TKCode.Arc.LogoField.ColumnsProperty -> Avalonia.StyledProperty<int?>!
+static readonly TKCode.Arc.LogoField.HeadingProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoField.IsCaseStudyOpenProperty -> Avalonia.DirectProperty<TKCode.Arc.LogoField!, bool>!
+static readonly TKCode.Arc.LogoField.ItemInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LogoFieldItemInvokedEventArgs!>!
+static readonly TKCode.Arc.LogoField.ItemsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.LogoFieldItem!>?>!
+static readonly TKCode.Arc.LogoField.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoField.RepelRadiusProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LogoField.RepelStrengthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.LogoField.SelectedItemProperty -> Avalonia.StyledProperty<TKCode.Arc.LogoFieldItem?>!
+static readonly TKCode.Arc.LogoField.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LogoFieldSelectionChangedEventArgs!>!
+static readonly TKCode.Arc.LogoField.ShowBrandColorsProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LogoField.SubtitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.AuthorNameProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.AuthorRoleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.BrandColorProperty -> Avalonia.StyledProperty<Avalonia.Media.Color>!
+static readonly TKCode.Arc.LogoFieldItem.IconPathProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.IdProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.LogoFieldItem.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LogoFieldItem.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LogoFieldItem.MetricLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.MetricValueProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.NameProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.LogoFieldItem.QuoteProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.SummaryProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LogoFieldItem.UrlProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.LogoMarquee.BrandsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<TKCode.Arc.LogoMarqueeBrand!>?>!
 static readonly TKCode.Arc.LogoMarquee.DescriptionProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.LogoMarquee.IsPausedProperty -> Avalonia.StyledProperty<bool>!
@@ -5689,6 +6573,19 @@ static readonly TKCode.Arc.LogoMarquee.PlayLabelProperty -> Avalonia.StyledPrope
 static readonly TKCode.Arc.LogoMarquee.RegionLabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.LogoMarquee.TitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.LogoMarquee.ToneProperty -> Avalonia.StyledProperty<TKCode.Arc.LogoMarqueeTone>!
+static readonly TKCode.Arc.ManifestoScroll.ActiveSentenceChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ManifestoSentenceChangedEventArgs!>!
+static readonly TKCode.Arc.ManifestoScroll.ActiveSentenceIndexProperty -> Avalonia.DirectProperty<TKCode.Arc.ManifestoScroll!, int>!
+static readonly TKCode.Arc.ManifestoScroll.AuthorNameProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ManifestoScroll.AuthorRoleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ManifestoScroll.IsSignatureCompleteProperty -> Avalonia.DirectProperty<TKCode.Arc.ManifestoScroll!, bool>!
+static readonly TKCode.Arc.ManifestoScroll.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ManifestoScroll.LockedSentenceCountProperty -> Avalonia.DirectProperty<TKCode.Arc.ManifestoScroll!, int>!
+static readonly TKCode.Arc.ManifestoScroll.ProgressProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ManifestoScroll.SentencesProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.ManifestoSentence!>?>!
+static readonly TKCode.Arc.ManifestoScroll.ShowProgressRailProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ManifestoScroll.SignatureCompletedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ManifestoSignatureCompletedEventArgs!>!
+static readonly TKCode.Arc.ManifestoScroll.SignaturePathProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ManifestoScroll.TracksScrollProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.MediaPlayer.AudioBackendProperty -> Avalonia.StyledProperty<TKCode.Arc.IAudioBackend?>!
 static readonly TKCode.Arc.MediaPlayer.CompactWidthProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.MediaPlayer.DefaultVolumeProperty -> Avalonia.StyledProperty<double>!
@@ -5758,6 +6655,40 @@ static readonly TKCode.Arc.NewsletterSignup.VariantProperty -> Avalonia.StyledPr
 static readonly TKCode.Arc.NewsletterStory.ImageProperty -> Avalonia.StyledProperty<Avalonia.Media.IImage?>!
 static readonly TKCode.Arc.NewsletterStory.MinutesProperty -> Avalonia.StyledProperty<int>!
 static readonly TKCode.Arc.NewsletterStory.TitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficeLocation.ActionLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficeLocation.AddressProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficeLocation.CityProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.OfficeLocation.CountryProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.OfficeLocation.HeadcountProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.OfficeLocation.IdProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.OfficeLocation.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficeLocation.IsHeadquartersProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficeLocation.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficeLocation.LabelSideProperty -> Avalonia.StyledProperty<TKCode.Arc.OfficeLabelSide>!
+static readonly TKCode.Arc.OfficeLocation.LatitudeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.OfficeLocation.LongitudeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.OfficeLocation.MembersProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.OfficeTeamMember!>?>!
+static readonly TKCode.Arc.OfficeLocation.NoteProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficeLocation.TagProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.OfficeLocation.TimeZoneIdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficeLocation.UtcOffsetProperty -> Avalonia.StyledProperty<System.TimeSpan?>!
+static readonly TKCode.Arc.OfficesMap.AutoCycleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficesMap.HeadingProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficesMap.OfficeInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.OfficeInvokedEventArgs!>!
+static readonly TKCode.Arc.OfficesMap.OfficesProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.OfficeLocation!>?>!
+static readonly TKCode.Arc.OfficesMap.OpenHourEndProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.OfficesMap.OpenHourStartProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.OfficesMap.OpenOfficeCountProperty -> Avalonia.DirectProperty<TKCode.Arc.OfficesMap!, int>!
+static readonly TKCode.Arc.OfficesMap.OpenSummaryTextProperty -> Avalonia.DirectProperty<TKCode.Arc.OfficesMap!, string!>!
+static readonly TKCode.Arc.OfficesMap.ReferenceTimeUtcProperty -> Avalonia.StyledProperty<System.DateTimeOffset?>!
+static readonly TKCode.Arc.OfficesMap.SelectedOfficeIdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficesMap.SelectedOfficeProperty -> Avalonia.DirectProperty<TKCode.Arc.OfficesMap!, TKCode.Arc.OfficeLocation?>!
+static readonly TKCode.Arc.OfficesMap.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.OfficeSelectionChangedEventArgs!>!
+static readonly TKCode.Arc.OfficesMap.ShowArcsProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficesMap.ShowDaylightProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficesMap.ShowLocalTimeProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.OfficesMap.SubtitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.OfficesMap.TotalHeadcountProperty -> Avalonia.DirectProperty<TKCode.Arc.OfficesMap!, int>!
 static readonly TKCode.Arc.PlanComparison.BillingChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.PlanComparisonBillingChangedEventArgs!>!
 static readonly TKCode.Arc.PlanComparison.BillingProperty -> Avalonia.StyledProperty<TKCode.Arc.PlanComparisonBilling>!
 static readonly TKCode.Arc.PlanComparison.CurrencyProperty -> Avalonia.StyledProperty<string!>!
@@ -6058,6 +6989,33 @@ static readonly TKCode.Arc.WalletCard.SpentThisMonthProperty -> Avalonia.StyledP
 static readonly TKCode.Arc.WalletCard.TodayProperty -> Avalonia.StyledProperty<System.DateTime?>!
 static readonly TKCode.Arc.WalletCard.TransactionInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.WalletTransactionEventArgs!>!
 static readonly TKCode.Arc.WalletCardSamples.ServiceDelay -> System.TimeSpan
+static readonly TKCode.Arc.ZoomIntoUi.ActiveStopChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ZoomIntoUiStopChangedEventArgs!>!
+static readonly TKCode.Arc.ZoomIntoUi.ActiveStopIndexProperty -> Avalonia.DirectProperty<TKCode.Arc.ZoomIntoUi!, int>!
+static readonly TKCode.Arc.ZoomIntoUi.ActiveStopProperty -> Avalonia.DirectProperty<TKCode.Arc.ZoomIntoUi!, TKCode.Arc.ZoomIntoUiStop?>!
+static readonly TKCode.Arc.ZoomIntoUi.CompactWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ZoomIntoUi.CustomScreenContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.ZoomIntoUi.HeadingProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUi.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.ZoomIntoUi.ProgressProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ZoomIntoUi.SelectedIndexProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.ZoomIntoUi.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ZoomIntoUiStopChangedEventArgs!>!
+static readonly TKCode.Arc.ZoomIntoUi.ShowStepControlsProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ZoomIntoUi.StopsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.ZoomIntoUiStop!>?>!
+static readonly TKCode.Arc.ZoomIntoUi.SubtitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUi.TracksScrollProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ZoomIntoUiStop.BadgeProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUiStop.CalloutLabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUiStop.CalloutValueProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUiStop.DescriptionProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUiStop.EyebrowProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUiStop.FocusXProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ZoomIntoUiStop.FocusYProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ZoomIntoUiStop.IdProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.ZoomIntoUiStop.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ZoomIntoUiStop.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ZoomIntoUiStop.TargetProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ZoomIntoUiStop.TitleProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.ZoomIntoUiStop.ZoomProperty -> Avalonia.StyledProperty<double>!
 ~override TKCode.Arc.ComparisonValue.Equals(object obj) -> bool
 ~override TKCode.Arc.ComparisonValue.ToString() -> string
 ~override TKCode.Arc.LiveCheckoutTotals.Equals(object obj) -> bool

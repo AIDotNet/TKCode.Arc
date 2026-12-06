@@ -1,10 +1,13 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using TKCode.Arc.Localization;
 
 namespace TKCode.Arc;
 
@@ -34,12 +37,18 @@ internal sealed class SelectEntry
 /// </summary>
 internal sealed class SelectEntrySource
 {
+    private const int MaxWatchedDataItems = 1024;
+
     private readonly ItemsControl _owner;
     private readonly Func<Func<object?, string?>?> _textSelector;
     private readonly Func<Func<object?, bool>?> _disabledSelector;
     private readonly List<SelectEntry> _entries = new();
     private readonly List<SelectItem> _watched = new();
+    private readonly List<INotifyPropertyChanged> _watchedData = new();
+    private INotifyPropertyChanged? _watchedSelected;
     private SelectBindingEvaluator? _evaluator;
+    private LanguageTag? _builtLanguage;
+    private bool _attached;
     private bool _dirty = true;
 
     public SelectEntrySource(ItemsControl owner, Func<Func<object?, string?>?> textSelector, Func<Func<object?, bool>?> disabledSelector)
@@ -48,6 +57,12 @@ internal sealed class SelectEntrySource
         _textSelector = textSelector;
         _disabledSelector = disabledSelector;
         owner.ItemsView.CollectionChanged += OnCollectionChanged;
+        owner.AttachedToVisualTree += OnOwnerAttached;
+        owner.DetachedFromVisualTree += OnOwnerDetached;
+        if (owner is SelectingItemsControl selecting)
+        {
+            selecting.PropertyChanged += OnSelectingPropertyChanged;
+        }
     }
 
     /// <summary>Raised after the entries were invalidated (items, selectors or option data changed).</summary>
@@ -91,9 +106,132 @@ internal sealed class SelectEntrySource
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Marks cached entries stale without raising <see cref="Changed"/> when labels come from a dynamic source
+    /// (<c>TextSelector</c> or <c>DisplayMemberBinding</c>), so opening the menu re-evaluates fresh text.
+    /// Returns true when the cache was marked dirty.
+    /// </summary>
+    public bool MarkDirtyIfDynamic()
+    {
+        if ((_textSelector() is null && _owner.DisplayMemberBinding is null) || _owner.ItemsView.Count > MaxWatchedDataItems)
+        {
+            return false;
+        }
+        _dirty = true;
+        return true;
+    }
+
+    private void OnOwnerAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (_attached)
+        {
+            return;
+        }
+        _attached = true;
+        ArcLanguage.Changed += OnLanguageChanged;
+        var current = ArcLanguage.Current;
+        if (_dirty || (_builtLanguage is not null && !Equals(_builtLanguage, current)))
+        {
+            Invalidate();
+        }
+        else
+        {
+            SyncDataWatches();
+        }
+    }
+
+    private void OnOwnerDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (!_attached)
+        {
+            return;
+        }
+        _attached = false;
+        ArcLanguage.Changed -= OnLanguageChanged;
+        ClearDataWatches();
+        _dirty = true;
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e) => Invalidate();
+
+    private void OnSelectingPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == SelectingItemsControl.SelectedItemProperty)
+        {
+            SyncSelectedWatch();
+        }
+    }
+
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => Invalidate();
 
     private void OnOptionChanged(object? sender, EventArgs e) => Invalidate();
+
+    private void OnDataPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_dirty)
+        {
+            return;
+        }
+        Invalidate();
+    }
+
+    private void ClearDataWatches()
+    {
+        foreach (var item in _watchedData)
+        {
+            item.PropertyChanged -= OnDataPropertyChanged;
+        }
+        _watchedData.Clear();
+        if (_watchedSelected is not null)
+        {
+            _watchedSelected.PropertyChanged -= OnDataPropertyChanged;
+            _watchedSelected = null;
+        }
+    }
+
+    private void SyncDataWatches()
+    {
+        ClearDataWatches();
+        if (!_attached)
+        {
+            return;
+        }
+        var view = _owner.ItemsView;
+        if (view.Count <= MaxWatchedDataItems)
+        {
+            for (var i = 0; i < view.Count; i++)
+            {
+                var item = view[i];
+                if (item is not SelectItem and INotifyPropertyChanged inpc)
+                {
+                    inpc.PropertyChanged += OnDataPropertyChanged;
+                    _watchedData.Add(inpc);
+                }
+            }
+        }
+        else
+        {
+            SyncSelectedWatch();
+        }
+    }
+
+    private void SyncSelectedWatch()
+    {
+        if (_watchedSelected is not null)
+        {
+            _watchedSelected.PropertyChanged -= OnDataPropertyChanged;
+            _watchedSelected = null;
+        }
+        if (!_attached || _watchedData.Count > 0)
+        {
+            return;
+        }
+        if (_owner is SelectingItemsControl { SelectedItem: INotifyPropertyChanged inpc } && inpc is not SelectItem)
+        {
+            inpc.PropertyChanged += OnDataPropertyChanged;
+            _watchedSelected = inpc;
+        }
+    }
 
     private void Ensure()
     {
@@ -102,16 +240,19 @@ internal sealed class SelectEntrySource
             return;
         }
         _dirty = false;
+        _builtLanguage = ArcLanguage.Current;
         foreach (var item in _watched)
         {
             item.OptionChanged -= OnOptionChanged;
         }
         _watched.Clear();
+        ClearDataWatches();
         _entries.Clear();
         var view = _owner.ItemsView;
         var textSelector = _textSelector();
         var disabledSelector = _disabledSelector();
         var display = _owner.DisplayMemberBinding;
+        var watchAll = _attached && view.Count <= MaxWatchedDataItems;
         for (var i = 0; i < view.Count; i++)
         {
             var item = view[i];
@@ -121,6 +262,15 @@ internal sealed class SelectEntrySource
                 declared.OptionChanged += OnOptionChanged;
                 _watched.Add(declared);
             }
+            else if (watchAll && item is INotifyPropertyChanged inpc)
+            {
+                inpc.PropertyChanged += OnDataPropertyChanged;
+                _watchedData.Add(inpc);
+            }
+        }
+        if (_attached && !watchAll)
+        {
+            SyncSelectedWatch();
         }
         _evaluator?.Clear();
     }

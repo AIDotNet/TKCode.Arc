@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.PadlockToggleTheme">
+
+    <!--
+        Arc Padlock toggle (design reference): brushed-steel padlock drawn in Render with 240 Hz spring physics,
+        3D-projected swivel shackle, glowing accent keyhole, impact shockwave ring & metallic glint, wandering/hover/focus
+        light streak, and a clipped rolling state word + description beneath it.
+    -->
+    <ControlTheme x:Key="{x:Type arc:PadlockToggle}" TargetType="arc:PadlockToggle">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="SecondaryForeground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+        <Setter Property="AccentInk" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="Size" Value="{arc:PadlockToggleTokenResource DefaultSize}" />
+        <Setter Property="DisabledOpacity" Value="{arc:PadlockToggleTokenResource DisabledOpacity}" />
+
+        <Style Selector="^:dragging">
+            <Setter Property="Cursor" Value="SizeNorthSouth" />
+        </Style>
+        <Style Selector="^:readonly">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

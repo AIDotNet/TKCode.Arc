@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
@@ -46,13 +47,17 @@ public enum CaptionButtonVariant
 /// of the Arc ones. <see cref="TitleBar"/> draws its own caption buttons
 /// with this control; show one set per window.
 /// </summary>
+[TemplatePart(FullScreenButtonPart, typeof(AvaloniaButton))]
+[TemplatePart(FullScreenGlyphPart, typeof(ArcGlyph))]
 [TemplatePart(MinimizeButtonPart, typeof(AvaloniaButton))]
 [TemplatePart(MaximizeButtonPart, typeof(AvaloniaButton))]
 [TemplatePart(CloseButtonPart, typeof(AvaloniaButton))]
 [TemplatePart(MaximizeGlyphPart, typeof(ArcGlyph))]
-[PseudoClasses(MaximizedPseudoClass, RectanglePseudoClass)]
+[PseudoClasses(MaximizedPseudoClass, FullScreenPseudoClass, RectanglePseudoClass)]
 public class WindowCaptionButtons : TemplatedControl
 {
+    public const string FullScreenButtonPart = "PART_FullScreenButton";
+    public const string FullScreenGlyphPart = "PART_FullScreenGlyph";
     public const string MinimizeButtonPart = "PART_MinimizeButton";
     public const string MaximizeButtonPart = "PART_MaximizeButton";
     public const string CloseButtonPart = "PART_CloseButton";
@@ -64,8 +69,15 @@ public class WindowCaptionButtons : TemplatedControl
     /// <summary>Set while the window is maximized: the maximize button shows restore.</summary>
     public const string MaximizedPseudoClass = ":maximized";
 
+    /// <summary>Set while the window is full screen: the full-screen button shows exit full screen.</summary>
+    public const string FullScreenPseudoClass = ":fullscreen";
+
     // Set while the buttons carry caption roles where the system shows its own tooltips over them (Windows, #191).
     internal const string SystemCaptionTipsPseudoClass = ":system-caption-tips";
+
+    /// <summary>Shows the full-screen toggle button before minimize. False by default.</summary>
+    public static readonly StyledProperty<bool> ShowFullScreenButtonProperty =
+        AvaloniaProperty.Register<WindowCaptionButtons, bool>(nameof(ShowFullScreenButton));
 
     /// <summary>Shows the minimize button. True by default.</summary>
     public static readonly StyledProperty<bool> ShowMinimizeButtonProperty =
@@ -139,12 +151,28 @@ public class WindowCaptionButtons : TemplatedControl
         SyncShape();
     }
 
+    private static readonly ConditionalWeakTable<AvaloniaWindow, PreFullScreenState> s_preFullScreenStates = new();
+
+    private sealed class PreFullScreenState
+    {
+        public WindowState Value { get; set; } = WindowState.Normal;
+    }
+
     private AvaloniaWindow? _window;
+    private AvaloniaButton? _fullScreen;
+    private ArcGlyph? _fullScreenGlyph;
     private AvaloniaButton? _minimize;
     private AvaloniaButton? _maximize;
     private AvaloniaButton? _close;
     private ArcGlyph? _maximizeGlyph;
     private bool _systemShowsCaptionTips = OperatingSystem.IsWindows();
+
+    /// <inheritdoc cref="ShowFullScreenButtonProperty"/>
+    public bool ShowFullScreenButton
+    {
+        get => GetValue(ShowFullScreenButtonProperty);
+        set => SetValue(ShowFullScreenButtonProperty, value);
+    }
 
     /// <inheritdoc cref="ShowMinimizeButtonProperty"/>
     public bool ShowMinimizeButton
@@ -267,20 +295,60 @@ public class WindowCaptionButtons : TemplatedControl
         window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
+    /// <summary>
+    /// Toggles a window between <see cref="WindowState.FullScreen"/> and its previous non-full-screen state
+    /// (<see cref="WindowState.Normal"/> or <see cref="WindowState.Maximized"/>).
+    /// </summary>
+    internal static void ToggleFullScreen(AvaloniaWindow? window)
+    {
+        if (window is null)
+        {
+            return;
+        }
+        if (window.WindowState == WindowState.FullScreen)
+        {
+            var restore = s_preFullScreenStates.TryGetValue(window, out var saved)
+                ? saved.Value
+                : WindowState.Normal;
+            if (restore == WindowState.FullScreen || restore == WindowState.Minimized)
+            {
+                restore = WindowState.Normal;
+            }
+            window.WindowState = restore;
+        }
+        else
+        {
+            RecordNonFullScreenState(window);
+            window.WindowState = WindowState.FullScreen;
+        }
+    }
+
+    internal static void RecordNonFullScreenState(AvaloniaWindow window)
+    {
+        if (window.WindowState is WindowState.Normal or WindowState.Maximized)
+        {
+            s_preFullScreenStates.GetOrCreateValue(window).Value = window.WindowState;
+        }
+    }
+
     /// <summary>Called by the hosting <see cref="TitleBar"/>: the window to drive, or null for none.</summary>
     internal void Drive(AvaloniaWindow? window) => Attach(IsPreview ? null : window);
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
+        Unhook(_fullScreen, OnFullScreenClick);
         Unhook(_minimize, OnMinimizeClick);
         Unhook(_maximize, OnMaximizeClick);
         Unhook(_close, OnCloseClick);
 
+        _fullScreen = e.NameScope.Find<AvaloniaButton>(FullScreenButtonPart);
+        _fullScreenGlyph = e.NameScope.Find<ArcGlyph>(FullScreenGlyphPart);
         _minimize = e.NameScope.Find<AvaloniaButton>(MinimizeButtonPart);
         _maximize = e.NameScope.Find<AvaloniaButton>(MaximizeButtonPart);
         _close = e.NameScope.Find<AvaloniaButton>(CloseButtonPart);
         _maximizeGlyph = e.NameScope.Find<ArcGlyph>(MaximizeGlyphPart);
+        Hook(_fullScreen, OnFullScreenClick);
         Hook(_minimize, OnMinimizeClick);
         Hook(_maximize, OnMaximizeClick);
         Hook(_close, OnCloseClick);
@@ -327,8 +395,8 @@ public class WindowCaptionButtons : TemplatedControl
         {
             SyncShape();
         }
-        else if (change.Property == ShowMinimizeButtonProperty || change.Property == ShowMaximizeButtonProperty
-                 || change.Property == UnavailableCaptionButtonsProperty)
+        else if (change.Property == ShowFullScreenButtonProperty || change.Property == ShowMinimizeButtonProperty
+                 || change.Property == ShowMaximizeButtonProperty || change.Property == UnavailableCaptionButtonsProperty)
         {
             SyncButtons();
         }
@@ -374,6 +442,8 @@ public class WindowCaptionButtons : TemplatedControl
     private void SyncRoles()
     {
         var driven = _window is not null;
+        // Full screen has no native Windows caption role; mark it User so presses never trigger title-bar dragging.
+        SetRole(_fullScreen, driven ? WindowDecorationsElementRole.User : WindowDecorationsElementRole.None);
         SetRole(_minimize, driven ? WindowDecorationsElementRole.MinimizeButton : WindowDecorationsElementRole.None);
         SetRole(_maximize, driven ? WindowDecorationsElementRole.MaximizeButton : WindowDecorationsElementRole.None);
         SetRole(_close, driven ? WindowDecorationsElementRole.CloseButton : WindowDecorationsElementRole.None);
@@ -406,12 +476,23 @@ public class WindowCaptionButtons : TemplatedControl
     /// <summary>Maximize shows restore while the window is maximized: glyph here, tooltip and name in the theme.</summary>
     private void SyncState()
     {
-        var maximized = _window?.WindowState == WindowState.Maximized;
+        if (_window is not null)
+        {
+            RecordNonFullScreenState(_window);
+        }
+        var state = _window?.WindowState ?? WindowState.Normal;
+        var maximized = state == WindowState.Maximized;
+        var fullScreen = state == WindowState.FullScreen;
         PseudoClasses.Set(MaximizedPseudoClass, maximized);
+        PseudoClasses.Set(FullScreenPseudoClass, fullScreen);
         if (_maximizeGlyph is not null)
         {
             _maximizeGlyph.Data = maximized ? ArcIcons.Copy : ArcIcons.Square;
             _maximizeGlyph.Size = maximized ? RestoreGlyphSize : MaximizeGlyphSize;
+        }
+        if (_fullScreenGlyph is not null)
+        {
+            _fullScreenGlyph.Data = fullScreen ? ArcIcons.Minimize2 : ArcIcons.Maximize2;
         }
     }
 
@@ -425,6 +506,10 @@ public class WindowCaptionButtons : TemplatedControl
         var hide = UnavailableCaptionButtons == UnavailableCaptionButtonMode.Hide;
         var canMinimize = window is null || window.CanMinimize;
         var canMaximize = window is null || (window.CanResize && window.CanMaximize);
+        if (_fullScreen is not null)
+        {
+            _fullScreen.IsVisible = ShowFullScreenButton;
+        }
         if (_minimize is not null)
         {
             _minimize.IsEnabled = canMinimize;
@@ -436,6 +521,8 @@ public class WindowCaptionButtons : TemplatedControl
             _maximize.IsVisible = ShowMaximizeButton && (canMaximize || !hide);
         }
     }
+
+    private void OnFullScreenClick(object? sender, RoutedEventArgs e) => ToggleFullScreen(_window);
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e)
     {
