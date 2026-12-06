@@ -31,8 +31,9 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
-    <!-- .NET 11 Runtime Async: eliminates compiler-generated async state machine types on net11.0 for smaller assemblies and lower per-await allocation. -->
-    <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0' and '$(ArcRuntimeAsync)' != 'false'">
+    <!-- .NET 11 Runtime Async: opt-in only ($(ArcRuntimeAsync) == 'true'). Mono-based targets (net11.0-browser WASM,
+         mobile) do not support Runtime Async and throw at runtime when invoking net11.0 assemblies compiled with it. -->
+    <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0' and '$(ArcRuntimeAsync)' == 'true'">
         <Features>$(Features);runtime-async=on</Features>
     </PropertyGroup>
 

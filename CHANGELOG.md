@@ -10,6 +10,14 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3-preview.13 - 2026-12-07
+
+A hotfix preview that makes .NET 11 Runtime Async (`runtime-async=on`) opt-in (`<ArcRuntimeAsync>true</ArcRuntimeAsync>`) instead of default-on for `net11.0` builds, fixing runtime crashes when `net11.0` library assemblies run on Mono-based targets such as WebAssembly (`net11.0-browser`). Install it with `--version 1.3.3-preview.13` (or `--prerelease`).
+
+### Fixed
+
+- **Build (`net11.0` / WebAssembly)**: disabled `runtime-async=on` by default in `build/ProjectDefaults.props` (now opt-in via `<ArcRuntimeAsync>true</ArcRuntimeAsync>`). Mono-based runtimes (`net11.0-browser` WebAssembly) do not support .NET 11 Runtime Async and threw on entry into `async` methods compiled into `net11.0` packages, which also interrupted Avalonia Browser's initial resize pass and left high-DPI canvases stuck at `1.0` render scaling (top-left quarter viewport).
+
 ## 1.3.3-preview.12 - 2026-12-07
 
 A patch preview adding 17 new uiarc.dev components, the standalone `TKCode.Arc.GradientMesh` package (`UseArcGradientMesh()`), `SearchBox`, `SplashScreen`, `FullScreenPanel`, `ArcSmoothScroll`, Calendar day decorations (including built-in Chinese lunar & 24 solar terms), `SelectedItemBackground`/`SelectedItemForeground` on `TreeView` and `Tabs` ([#249](https://github.com/AIDotNet/TKCode.Arc/issues/249)), a `ReorderableList` drag-preview shadow/corner fix ([#250](https://github.com/AIDotNet/TKCode.Arc/issues/250)), and hot-path rendering/export optimizations. No existing public API changes. Install it with `--version 1.3.3-preview.12` (or `--prerelease`).
