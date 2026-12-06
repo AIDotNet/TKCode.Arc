@@ -6,19 +6,29 @@ from 1.0.0 on, breaking API changes come only with a new major version. Earlier 
 NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TKCode.Arc.Foundation` (from 0.3.2),
 `TKCode.Arc.Markdown` and `TKCode.Arc.Highlighting` (from 1.1.1), `TKCode.Arc.Fonts`, `TKCode.Arc.Icons.Lucide`, `TKCode.Arc.Blocks`, `TKCode.Arc.AdvancedCharts`, `TKCode.Arc.Special`,
 `TKCode.Arc.Workflow`, `TKCode.Arc.Dock` (from 0.4.0-preview.2), `TKCode.Arc.Themes.Pixel`, `TKCode.Arc.Themes.Corners`, `TKCode.Arc.Mobile`, `TKCode.Arc.Terminal`, `TKCode.Arc.Audio`,
-`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8), `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` (from 1.3.3-preview.11).
+`TKCode.Arc.Audio.Native`, `TKCode.Arc.Audio.Browser`, `TKCode.Arc.Templates` (from 0.4.0-preview.6), `TKCode.Arc.Pdf`, `TKCode.Arc.Pdf.Native` and `TKCode.Arc.Pdf.Browser` (from 1.0.0), `TKCode.Arc.Video`, `TKCode.Arc.Video.Native` and `TKCode.Arc.Video.Browser` (from 1.1.0-preview.1), `TKCode.Arc.Ribbon` (from 1.2.0), `TKCode.Arc.StreamMark`, `TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` (from 1.3.0-preview.3), `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls` and `TKCode.Arc.Editor.Lsp` (from 1.3.2-preview.1), `TKCode.Arc.QrCode` (from 1.3.2-preview.8), `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` (from 1.3.3-preview.11), `TKCode.Arc.GradientMesh` (from 1.3.3-preview.12).
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
-`TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3), and `TKCode.Arc.GradientMesh` (from Unreleased).
+`TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.3-preview.12 - 2026-12-07
+
+A patch preview adding 17 new uiarc.dev components, the standalone `TKCode.Arc.GradientMesh` package (`UseArcGradientMesh()`), `SearchBox`, `SplashScreen`, `FullScreenPanel`, `ArcSmoothScroll`, Calendar day decorations (including built-in Chinese lunar & 24 solar terms), `SelectedItemBackground`/`SelectedItemForeground` on `TreeView` and `Tabs` ([#249](https://github.com/AIDotNet/TKCode.Arc/issues/249)), a `ReorderableList` drag-preview shadow/corner fix ([#250](https://github.com/AIDotNet/TKCode.Arc/issues/250)), and hot-path rendering/export optimizations. No existing public API changes. Install it with `--version 1.3.3-preview.12` (or `--prerelease`).
 
 ### Added
 
 - **New standalone package `TKCode.Arc.GradientMesh`** (`UseArcGradientMesh()`):
-  - `GradientMesh`: live interactive mesh gradient editor and edge-to-edge background renderer with linear-light smoothstep color-point blending, 8 integer-frequency Lissajous drift orbits (seamless 20-second loop), deterministic film grain, draggable & keyboard-accessible color handles (scroll/keys to resize spread, double-click to add), floating frosted-glass inspector (9 curated swatches + HSV/hex picker, grain, drift toggle, smooth randomize morph), CSS export (`radial-gradient` + `@property`/`@keyframes` + SVG noise), and pure-managed RFC 2083 2400×1600 PNG export.
-- **Core components (`TKCode.Arc`)**:
+  - `GradientMesh`: live interactive mesh gradient editor and edge-to-edge background renderer with linear-light smoothstep color-point blending, 8 integer-frequency Lissajous drift orbits (seamless 20-second loop), deterministic film grain, draggable & keyboard-accessible color handles (scroll/keys to resize spread, double-click to add), floating frosted-glass inspector (9 curated swatches + HSV/hex picker, grain, drift toggle, smooth randomize morph), CSS export (`radial-gradient` + `@property`/`@keyframes` + SVG noise), and pure-managed RFC 2083 2400×1600 PNG export (`ExportPngBytes`, `SavePngAsync`).
+- **Core components (`TKCode.Arc` & `TKCode.Arc.Core`)**:
   - `WaveText` (`TextEffects`): per-grapheme spring travelling wave text effect with `Wave`, `Bounce`, and `Scatter` variants, `Both`/`Hover`/`InView`/`Manual` triggers, `Play()`, and OKLab lift tinting.
   - `LensRange` (`Sliders`): dual-thumb magnifying fisheye tick range slider with Gaussian dock swell, magnetic preset detents, trailing-spring value bubbles that fuse into a single pill when they meet, and full keyboard/automation support.
+  - `SearchBox` (`TextFields`): search input with an anchored non-focus-stealing custom popup panel (`PopupContent`, `PopupContentTemplate`, `IsPopupOpen`, `OpenOnFocus`, `OpenOnInput`, `MatchAnchorWidth`, `CloseOnEscape`, `CloseOnOutsidePress`).
+  - `SplashScreen` (`Overlays`): launch screen overlay supporting brand content, title, subtitle, live status text, determinate/indeterminate progress, `MinimumDuration`, `AutoCloseAfter`, `DismissWhenAsync`, and motion-aware `SplashTransition` (`None`, `Fade`, `ScaleFade`, `SlideUp`).
+  - `FullScreenPanel` (`Layout`) & window fullscreen (`ArcWindow`, `TitleBar`, `WindowCaptionButtons`): container that expands any panel, chart or editor across `Content`, `Window`, or `System` `FullScreenMode` without recreating its visual subtree, plus `ArcWindow.ToggleFullScreen()`, `TitleBar.ShowFullScreenButton` / `ToggleFullScreen()`, and localized `EnterFullScreen` / `ExitFullScreen` caption buttons.
+  - `ArcSmoothScroll` (`TKCode.Arc.Core`): unified smooth mouse-wheel scrolling for `ScrollViewer` (`UseArcSmoothScrolling()`, `ArcSmoothScroll.DefaultEnabled`, attached `IsEnabled`, `Duration`, `StepSize`), passing trackpad gestures through to native OS inertia and respecting `ArcMotionLevel`.
+  - `Calendar` & `DatePicker`: `DayDecorationProvider`, `RefreshDays()`, `CalendarDayDecoration`, `CalendarDayTone`, and built-in `CalendarDayProviders` (`ChineseLunar` with 24 solar terms, `WorkdaysAndHolidays`, `Compose`).
+  - `Tabs` & `TreeView`: `SelectedItemBackground` and `SelectedItemForeground` brush properties for customizing active tab and selected tree-row colors ([#249](https://github.com/AIDotNet/TKCode.Arc/issues/249)).
+  - `Popover`: `FocusPolicy` (`MoveIntoSurface` / `KeepAnchor`) and `MatchAnchorWidth`.
+  - `Select`, `Combobox`, `MultiSelect`, `MorphSelect`, `Cascader` & `ChipGroup`: `RefreshItems()` and automatic option refresh on `INotifyPropertyChanged` / `ArcLanguage` changes.
 - **Advanced charts (`TKCode.Arc.AdvancedCharts`)**:
   - `ChordDiagram`: circular flow diagram with planar bilateral cubic-Bézier ribbons, first-reveal ring draw and ribbon pour, spring dataset/period morphing, group isolation, gliding in-ring two-way tooltips, responsive legend, and keyboard navigation.
   - `Beeswarm`: collision-free circle-packed scatter plot with spring-morphing metric/row transitions, linear/log scales, size encoding, horizontal range brush with resize handles and live summary, reference/median line, and category legend filtering.
@@ -36,6 +46,18 @@ Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode
   - `AuroraHero` (`Heroes`): full-screen hero with rising multi-curtain aurora light ribbons, phase-locked specular glass rim light on a frosted product window, word-by-word headline reveal, and live two-stage automated issue triage routing.
   - `LogoField` (`SocialProof`): brand-colored customer logo wall that magnetically parts around the pointer on damped springs, snaps back smoothly, and opens an inline/overlay case study card with roving keyboard grid navigation.
   - `FooterMarquee` (`HeadersFooters`): editorial footer with an oversized continuous wordmark marquee that couples to scroll velocity, leans dynamically via spring skew, scrubs/throws under drag with inertia, and slows smoothly on hover.
+
+### Performance
+
+- `GradientMesh` (`TKCode.Arc.GradientMesh`): hoisted per-row lobe culling, SIMD `Vector<float>` smoothstep pixel rasterization (4.1× faster at 256×170), parallel banded PNG encoding with `ArrayPool<byte>` (2.1× faster and −43% allocations at 2400×1600), and background `SavePngAsync` so PNG export never blocks the UI thread.
+- `OfficesMap` & `InfiniteMoodboard`: batched ~1,600 landmass dots and canvas grid dots into cached `StreamGeometry` paths instead of per-dot draw calls.
+- `DotMatrixLoader`, `ManifestoScroll`, `ChordDiagram`, `Beeswarm`, `GestureOnboarding` & `AuroraHero`: eliminated per-item and full-frame `PushOpacity` save-layers, cached static track geometry and tiled grain brushes, pre-sorted `BeeswarmLayout` row order, and replaced mutable `Pen` allocations with `ImmutablePen`.
+- `PadlockToggle`: shared deterministic brushed-steel grain pixels across instances, disposed `WriteableBitmap` on visual-tree detach, skipped 240 Hz sub-stepping when idle, and cached token metrics.
+- `SpoilerDust`, `GooeyMenu`, `LogoField` & `LensRange`: reused mutable `RadialGradientBrush` masks with LUT sine/Taylor curl, cached token/brand resources, and short-circuited far (>5σ) fisheye ticks.
+
+### Fixed
+
+- `ReorderableList` (`TKCode.Arc`): excluded the lifted row's box shadow from the drag preview `VisualBrush` and clipped preview corners to the item's rounded geometry ([#250](https://github.com/AIDotNet/TKCode.Arc/issues/250)).
 
 ## 1.3.3-preview.11 - 2026-12-06
 
