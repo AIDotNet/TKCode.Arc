@@ -32,5 +32,4 @@ src/TKCode.Arc/Progress/_Shared/ProgressColors.cs
 src/TKCode.Arc/Selects/ChipGroup/ChipGroupChip.cs
 src/TKCode.Arc/Selects/MorphSelect/MorphSelectSurface.cs
 src/TKCode.Arc/SpecialInputs/PhoneInput/PhoneInputSurface.cs
-src/TKCode.Arc/Tables/TreeView/TreeViewRow.cs
 src/TKCode.Arc/Tables/_SharedB/TablesBDrawing.cs

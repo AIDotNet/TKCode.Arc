@@ -39,6 +39,7 @@ internal sealed class TreeViewPalette
     public int Version { get; set; }
     public Color Foreground { get; set; }
     public Color ActiveForeground { get; set; }
+    public IBrush? SelectedForeground { get; set; }
     public IBrush? HoverFill { get; set; }
     public IBrush? Muted { get; set; }
     public Color MutedColor { get; set; }
@@ -133,6 +134,7 @@ internal sealed class TreeViewRow : TablesTreeRow
     private string? _layoutText;
     private double _layoutWidth = double.NaN;
     private int _layoutVersion = -1;
+    private IBrush? _layoutBrush;
     private double _naturalWidth = double.NaN;
 
     public TreeViewRow(TreeViewRowsPanel panel)
@@ -162,6 +164,12 @@ internal sealed class TreeViewRow : TablesTreeRow
     /// <summary>Left edge of the label area (tests).</summary>
     internal double LabelLeft => Palette is { } p && Node is { } node ? LabelX(p, node) : 0;
 
+    /// <summary>Effective brush used to draw the row label (tests).</summary>
+    internal IBrush LabelForeground => ResolveLabelForeground();
+
+    /// <summary>Effective brush used to draw the row icon (tests).</summary>
+    internal IBrush? IconForeground => Palette is { } p && Node is { } node ? ResolveIconBrush(p, node) : null;
+
     protected override void OnBound(object? previous, bool sameKey)
     {
         var node = Node;
@@ -170,6 +178,7 @@ internal sealed class TreeViewRow : TablesTreeRow
             // A pooled row keeps its content control: rebinding it to the next node only swaps the data.
             _layout = null;
             _layoutText = null;
+            _layoutBrush = null;
             _hover?.Jump(0);
             _pressed = false;
             IsTabStop = false;
@@ -294,13 +303,58 @@ internal sealed class TreeViewRow : TablesTreeRow
         {
             return;
         }
+        if (!node.IsDisabled && IsSelected && p.SelectedForeground is { } selected)
+        {
+            if (!ReferenceEquals(_content.Foreground, selected))
+            {
+                _content.Foreground = selected;
+            }
+            return;
+        }
         var color = node.IsDisabled
             ? p.MutedColor
-            : Lerp(p.Foreground, p.ActiveForeground, Math.Clamp(_emphasis?.Value ?? (IsSelected ? 1 : 0), 0, 1));
+            : ArcColor.Lerp(p.Foreground, p.ActiveForeground, Math.Clamp(_emphasis?.Value ?? (IsSelected ? 1 : 0), 0, 1));
         if (_contentBrush.Color != color)
         {
             _contentBrush.Color = color;
         }
+        if (!ReferenceEquals(_content.Foreground, _contentBrush))
+        {
+            _content.Foreground = _contentBrush;
+        }
+    }
+
+    private IBrush ResolveLabelForeground()
+    {
+        if (Palette is not { } p || Node is not { } node)
+        {
+            return _labelBrush;
+        }
+        if (!node.IsDisabled && IsSelected && p.SelectedForeground is { } selected)
+        {
+            return selected;
+        }
+        var color = node.IsDisabled
+            ? p.MutedColor
+            : ArcColor.Lerp(p.Foreground, p.ActiveForeground, Math.Clamp(_emphasis?.Value ?? (IsSelected ? 1 : 0), 0, 1));
+        if (_labelBrush.Color != color)
+        {
+            _labelBrush.Color = color;
+        }
+        return _labelBrush;
+    }
+
+    private IBrush? ResolveIconBrush(TreeViewPalette p, TreeViewNode node)
+    {
+        if (node.IsDisabled)
+        {
+            return p.Muted;
+        }
+        if (IsSelected && p.SelectedForeground is { } selected)
+        {
+            return selected;
+        }
+        return node.HasChildren ? (node.IsExpanded || IsSelected ? p.FolderActive : p.FolderRest) : ToneOf(p, node.Label);
     }
 
     #region Input
@@ -438,7 +492,7 @@ internal sealed class TreeViewRow : TablesTreeRow
         }
         if (double.IsNaN(_naturalWidth))
         {
-            using var natural = CreateLayout(p, node.Label, double.PositiveInfinity);
+            using var natural = CreateLayout(p, node.Label, double.PositiveInfinity, _labelBrush);
             _naturalWidth = natural.WidthIncludingTrailingWhitespace;
         }
         return new Size(labelX + _naturalWidth + p.InlinePadding, height);
@@ -456,10 +510,10 @@ internal sealed class TreeViewRow : TablesTreeRow
         return finalSize;
     }
 
-    private TextLayout CreateLayout(TreeViewPalette p, string text, double maxWidth)
+    private static TextLayout CreateLayout(TreeViewPalette p, string text, double maxWidth, IBrush foreground)
     {
         var typeface = new Typeface(p.FontFamily, FontStyle.Normal, FontWeight.Normal);
-        return new TextLayout(text, typeface, p.FontSize, _labelBrush, TextAlignment.Left, TextWrapping.NoWrap,
+        return new TextLayout(text, typeface, p.FontSize, foreground, TextAlignment.Left, TextWrapping.NoWrap,
             TextTrimming.CharacterEllipsis, null, FlowDirection.LeftToRight, Math.Max(0, maxWidth), double.PositiveInfinity,
             p.FontSize * 1.45);
     }
@@ -481,7 +535,7 @@ internal sealed class TreeViewRow : TablesTreeRow
         var centerY = gap + itemHeight / 2;
 
         var hover = _hover?.Value ?? 0;
-        if (hover > 0.001 && p.HoverFill is { } hoverFill)
+        if (!IsSelected && hover > 0.001 && p.HoverFill is { } hoverFill)
         {
             using (context.PushOpacity(hover))
             {
@@ -505,7 +559,8 @@ internal sealed class TreeViewRow : TablesTreeRow
             }
         }
 
-        if (node.HasChildren && p.PenFor(p.Muted, 1.9) is { } chevronPen)
+        var chevronBrush = !node.IsDisabled && IsSelected && p.SelectedForeground is { } selectedChevron ? selectedChevron : p.Muted;
+        if (node.HasChildren && p.PenFor(chevronBrush, 1.9) is { } chevronPen)
         {
             DrawGlyph(context, ArcIcons.ChevronRight, chevronPen, new Point(left + 7, centerY), 14, ChevronAngle, 1, 1);
         }
@@ -518,16 +573,17 @@ internal sealed class TreeViewRow : TablesTreeRow
 
         if (_content is null)
         {
-            var emphasis = _emphasis?.Value ?? (IsSelected ? 1 : 0);
-            _labelBrush.Color = node.IsDisabled ? p.MutedColor : Lerp(p.Foreground, p.ActiveForeground, Math.Clamp(emphasis, 0, 1));
+            var foreground = ResolveLabelForeground();
             var maxWidth = width - labelX - p.InlinePadding;
-            if (_layout is null || _layoutVersion != p.Version || Math.Abs(_layoutWidth - maxWidth) > 0.5 || !ReferenceEquals(_layoutText, node.Label))
+            if (_layout is null || _layoutVersion != p.Version || !ReferenceEquals(_layoutBrush, foreground)
+                || Math.Abs(_layoutWidth - maxWidth) > 0.5 || !ReferenceEquals(_layoutText, node.Label))
             {
                 _layout?.Dispose();
-                _layout = CreateLayout(p, node.Label, maxWidth);
+                _layout = CreateLayout(p, node.Label, maxWidth, foreground);
                 _layoutText = node.Label;
                 _layoutWidth = maxWidth;
                 _layoutVersion = p.Version;
+                _layoutBrush = foreground;
             }
             _layout.Draw(context, new Point(labelX, centerY - _layout.Height / 2));
         }
@@ -540,41 +596,32 @@ internal sealed class TreeViewRow : TablesTreeRow
 
     private void DrawIcon(DrawingContext context, TreeViewPalette p, TreeViewNode node, Point center)
     {
+        if (p.PenFor(ResolveIconBrush(p, node), 1.7) is not { } pen)
+        {
+            return;
+        }
         if (node.Icon is { } custom)
         {
-            var brush = node.IsDisabled ? p.Muted
-                : node.HasChildren ? (node.IsExpanded || IsSelected ? p.FolderActive : p.FolderRest) : ToneOf(p, node.Label);
-            if (p.PenFor(brush, 1.7) is { } pen)
-            {
-                DrawGlyph(context, custom, pen, center, 16, 0, 1, 1);
-            }
+            DrawGlyph(context, custom, pen, center, 16, 0, 1, 1);
             return;
         }
         if (!node.HasChildren)
         {
-            if (p.PenFor(node.IsDisabled ? p.Muted : ToneOf(p, node.Label), 1.7) is { } filePen)
-            {
-                DrawGlyph(context, ArcIcons.File, filePen, center, 16, 0, 1, 1);
-            }
-            return;
-        }
-        var active = node.IsExpanded || IsSelected;
-        if (p.PenFor(node.IsDisabled ? p.Muted : active ? p.FolderActive : p.FolderRest, 1.7) is not { } folderPen)
-        {
+            DrawGlyph(context, ArcIcons.File, pen, center, 16, 0, 1, 1);
             return;
         }
         var swap = Math.Clamp(_swap?.Value ?? 1, 0, 1);
         var current = node.IsExpanded ? ArcIcons.FolderOpen : ArcIcons.Folder;
         if (swap >= 0.999)
         {
-            DrawGlyph(context, current, folderPen, center, 16, 0, 1, 1);
+            DrawGlyph(context, current, pen, center, 16, 0, 1, 1);
             return;
         }
         // Pop: the new glyph grows from 0.6 while fading in; the old one shrinks away faster.
         var outgoing = node.IsExpanded ? ArcIcons.Folder : ArcIcons.FolderOpen;
         var exit = Math.Clamp(swap / 0.4, 0, 1);
-        DrawGlyph(context, outgoing, folderPen, center, 16, 0, 1 - 0.4 * exit, 1 - exit);
-        DrawGlyph(context, current, folderPen, center, 16, 0, 0.6 + 0.4 * swap, Math.Clamp(swap / 0.55, 0, 1));
+        DrawGlyph(context, outgoing, pen, center, 16, 0, 1 - 0.4 * exit, 1 - exit);
+        DrawGlyph(context, current, pen, center, 16, 0, 0.6 + 0.4 * swap, Math.Clamp(swap / 0.55, 0, 1));
     }
 
     private static IBrush? ToneOf(TreeViewPalette p, string label)
@@ -618,10 +665,6 @@ internal sealed class TreeViewRow : TablesTreeRow
             context.DrawGeometry(null, pen, geometry);
         }
     }
-
-    private static Color Lerp(Color a, Color b, double t) => Color.FromArgb(
-        (byte)Math.Round(a.A + (b.A - a.A) * t), (byte)Math.Round(a.R + (b.R - a.R) * t),
-        (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
 
     #endregion
 

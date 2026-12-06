@@ -113,6 +113,21 @@ public class TreeView : TemplatedControl
     public static readonly StyledProperty<bool> ShowIconsProperty =
         AvaloniaProperty.Register<TreeView, bool>(nameof(ShowIcons), true);
 
+    /// <summary>
+    /// The fill of the selection highlight that glides behind the selected row. The theme sets it to the muted surface
+    /// color; set it (or clear it to return to the theme's) when the tree sits on a background where the selection is hard
+    /// to distinguish.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemBackgroundProperty =
+        AvaloniaProperty.Register<TreeView, IBrush?>(nameof(SelectedItemBackground));
+
+    /// <summary>
+    /// The text and icon color of the selected row, or null for the theme's. It holds over hover, focus and press without
+    /// changing unselected hovered rows.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        AvaloniaProperty.Register<TreeView, IBrush?>(nameof(SelectedItemForeground));
+
     /// <summary>Raised when the selected item changes; the argument carries the old and new item.</summary>
     public static readonly RoutedEvent<TreeViewSelectionChangedEventArgs> SelectionChangedEvent =
         RoutedEvent.Register<TreeView, TreeViewSelectionChangedEventArgs>(nameof(SelectionChanged), RoutingStrategies.Bubble);
@@ -160,6 +175,7 @@ public class TreeView : TemplatedControl
     private static readonly AvaloniaProperty[] s_paletteProperties =
     [
         RowForegroundProperty, RowActiveForegroundProperty, RowHoverFillProperty, SelectionFillProperty, MutedForegroundProperty,
+        SelectedItemBackgroundProperty, SelectedItemForegroundProperty,
         GuideBrushProperty, FocusRingBrushProperty, TypeScriptBrushProperty, StylesheetBrushProperty, MarkdownBrushProperty,
         JsonBrushProperty, RowSlotHeightProperty, IndentWidthProperty, FontFamilyProperty, FontSizeProperty, ShowIndentGuidesProperty,
         ShowIconsProperty, RowHeightProperty
@@ -186,6 +202,27 @@ public class TreeView : TemplatedControl
     public bool ShowIndentGuides { get => GetValue(ShowIndentGuidesProperty); set => SetValue(ShowIndentGuidesProperty, value); }
     /// <inheritdoc cref="ShowIconsProperty"/>
     public bool ShowIcons { get => GetValue(ShowIconsProperty); set => SetValue(ShowIconsProperty, value); }
+
+    /// <summary>
+    /// The fill of the selection highlight that glides behind the selected row. The theme sets it to the muted surface
+    /// color; set it (or clear it to return to the theme's) when the tree sits on a background where the selection is hard
+    /// to distinguish.
+    /// </summary>
+    public IBrush? SelectedItemBackground
+    {
+        get => GetValue(SelectedItemBackgroundProperty);
+        set => SetValue(SelectedItemBackgroundProperty, value);
+    }
+
+    /// <summary>
+    /// The text and icon color of the selected row, or null for the theme's. It holds over hover, focus and press without
+    /// changing unselected hovered rows.
+    /// </summary>
+    public IBrush? SelectedItemForeground
+    {
+        get => GetValue(SelectedItemForegroundProperty);
+        set => SetValue(SelectedItemForegroundProperty, value);
+    }
 
     /// <summary>Inline nodes (the XAML content).</summary>
     [Content]
@@ -953,7 +990,7 @@ public class TreeView : TemplatedControl
         if (_panel is not null)
         {
             _panel.Owner = this;
-            _panel.Highlight.Fill = SelectionFill;
+            _panel.Highlight.Fill = SelectedItemBackground ?? SelectionFill;
             _panel.Highlight.CornerRadius = new CornerRadius(Palette.RowRadius);
             _panel.HighlightInset = new Thickness(0, Palette.RowGap, 0, 0);
             _panel.PinnedKey = _focusKey;
@@ -1069,6 +1106,7 @@ public class TreeView : TemplatedControl
         var p = Palette;
         p.Foreground = ColorOf(RowForeground);
         p.ActiveForeground = ColorOf(RowActiveForeground);
+        p.SelectedForeground = SelectedItemForeground;
         p.HoverFill = RowHoverFill;
         p.Muted = MutedForeground;
         p.MutedColor = ColorOf(MutedForeground);
@@ -1090,7 +1128,7 @@ public class TreeView : TemplatedControl
         if (_panel is not null)
         {
             _panel.RowHeight = EffectiveRowHeight;
-            _panel.Highlight.Fill = SelectionFill;
+            _panel.Highlight.Fill = SelectedItemBackground ?? SelectionFill;
             foreach (var row in _panel.RealizedRows)
             {
                 ((TreeViewRow)row).Refresh();

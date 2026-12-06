@@ -32,7 +32,10 @@
                                                   VerticalScrollBarVisibility="Disabled"
                                                   BringIntoViewOnFocusChange="False">
                                         <arc:TabsListPanel Name="PART_ListPanel">
-                                            <arc:GlidingIndicator Name="PART_SelectionPill" StrokeThickness="1" Spring="Morph" />
+                                            <arc:GlidingIndicator Name="PART_SelectionPill"
+                                                                  StrokeThickness="1"
+                                                                  Spring="Morph"
+                                                                  Fill="{TemplateBinding SelectedItemBackground}" />
                                             <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
                                         </arc:TabsListPanel>
                                     </ScrollViewer>
@@ -54,6 +57,7 @@
         <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
         <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="SelectedItemBackground" Value="{arc:ArcDesignTokenResource Surface}" />
 
         <!-- Pill variant (default): a muted rounded shell around the triggers and a raised pill under the selected one. -->
         <Style Selector="^ /template/ Border#PART_ListShell">
@@ -67,7 +71,6 @@
             <Setter Property="Margin" Value="{arc:TabsTokenResource ListPadding}" />
         </Style>
         <Style Selector="^ /template/ arc|GlidingIndicator#PART_SelectionPill">
-            <Setter Property="Fill" Value="{arc:ArcDesignTokenResource Surface}" />
             <Setter Property="Stroke" Value="{arc:ArcDesignTokenResource Border}" />
             <Setter Property="CornerRadius" Value="{arc:TabsTokenResource PillRadius}" />
             <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowResting}" />

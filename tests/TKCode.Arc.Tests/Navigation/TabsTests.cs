@@ -5,6 +5,8 @@ using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -295,6 +297,134 @@ public class TabsTests
             Dispatcher.UIThread.RunJobs();
             host.ExitingPresenter.ShouldBeNull();
             host.CurrentPresenter.Opacity.ShouldBe(1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemBackground_Fills_The_Indicator_In_Both_Variants_And_Clearing_Returns_To_Theme()
+    {
+        var previousAppearance = ArcTheme.State.Appearance;
+        var tabs = Inline("Overview", "Activity", "Settings");
+        var window = TestHelpers.Show(tabs);
+        try
+        {
+            ArcTheme.Apply(t => t.Appearance(ArcAppearance.Light));
+            Dispatcher.UIThread.RunJobs();
+
+            var pill = TestHelpers.Descendant<GlidingIndicator>(tabs);
+            var lightThemed = tabs.SelectedItemBackground;
+            lightThemed.ShouldBeAssignableTo<ISolidColorBrush>();
+            pill.Fill.ShouldBe(lightThemed);
+
+            var custom = new SolidColorBrush(Color.Parse("#5B6B8C"));
+            tabs.SelectedItemBackground = custom;
+            Dispatcher.UIThread.RunJobs();
+            pill.Fill.ShouldBeSameAs(custom);
+
+            tabs.Variant = TabsVariant.Card;
+            Dispatcher.UIThread.RunJobs();
+            pill.Fill.ShouldBeSameAs(custom);
+
+            tabs.ClearValue(Tabs.SelectedItemBackgroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(pill.Fill).ShouldBe(TestHelpers.ColorOf(lightThemed));
+
+            tabs.Variant = TabsVariant.Pill;
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(pill.Fill).ShouldBe(TestHelpers.ColorOf(lightThemed));
+
+            ArcTheme.Apply(t => t.Appearance(ArcAppearance.Dark));
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(pill.Fill).ShouldNotBe(TestHelpers.ColorOf(lightThemed));
+            TestHelpers.ColorOf(pill.Fill).ShouldBe(TestHelpers.ColorOf(tabs.SelectedItemBackground));
+        }
+        finally
+        {
+            ArcTheme.Apply(t => t.Appearance(previousAppearance));
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemForeground_Colors_Only_Selected_Tab_Across_Variants_And_Holds_Over_Hover_And_Press()
+    {
+        var tabs = Inline("Overview", "Activity", "Settings");
+        var window = TestHelpers.Show(tabs);
+        try
+        {
+            var first = (TabItem)tabs.ContainerFromIndex(0)!;
+            var second = (TabItem)tabs.ContainerFromIndex(1)!;
+            var themedPillSelected = first.Foreground;
+            var themedOther = second.Foreground;
+
+            var custom = new SolidColorBrush(Color.Parse("#FFD166"));
+            tabs.SelectedItemForeground = custom;
+            Dispatcher.UIThread.RunJobs();
+            first.Foreground.ShouldBeSameAs(custom);
+            second.Foreground.ShouldBeSameAs(themedOther);
+
+            // Hover and press on the selected tab must not override SelectedItemForeground.
+            var firstCenter = first.TranslatePoint(new Point(first.Bounds.Width / 2, first.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(firstCenter);
+            Dispatcher.UIThread.RunJobs();
+            first.IsPointerOver.ShouldBeTrue();
+            first.Foreground.ShouldBeSameAs(custom);
+            window.MouseDown(firstCenter, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            first.Foreground.ShouldBeSameAs(custom);
+            window.MouseUp(firstCenter, MouseButton.Left);
+            window.MouseMove(new Point(0, 0));
+            Dispatcher.UIThread.RunJobs();
+
+            // Moving selection moves the custom foreground with it.
+            tabs.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            second.Foreground.ShouldBeSameAs(custom);
+            first.Foreground.ShouldNotBeSameAs(custom);
+
+            // Card variant also respects SelectedItemForeground on the selected tab only.
+            tabs.Variant = TabsVariant.Card;
+            Dispatcher.UIThread.RunJobs();
+            second.Foreground.ShouldBeSameAs(custom);
+            first.Foreground.ShouldNotBeSameAs(custom);
+
+            // Clearing returns to the theme's selected foreground in both Card and Pill variants.
+            tabs.ClearValue(Tabs.SelectedItemForegroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            second.Foreground.ShouldNotBeSameAs(custom);
+            var themedCardSelected = second.Foreground;
+            themedCardSelected.ShouldBeAssignableTo<ISolidColorBrush>();
+
+            tabs.Variant = TabsVariant.Pill;
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(second.Foreground).ShouldBe(TestHelpers.ColorOf(themedPillSelected));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_Selected_Brushes_Can_Be_Set_In_Xaml()
+    {
+        var tabs = AvaloniaRuntimeXamlLoader.Parse<Tabs>("""
+            <arc:Tabs xmlns="https://github.com/avaloniaui" xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                      SelectedItemBackground="#5B6B8C" SelectedItemForeground="#FFD166">
+                <arc:TabItem Header="One">One panel</arc:TabItem>
+                <arc:TabItem Header="Two">Two panel</arc:TabItem>
+            </arc:Tabs>
+            """);
+        var window = TestHelpers.Show(tabs);
+        try
+        {
+            TestHelpers.ColorOf(TestHelpers.Descendant<GlidingIndicator>(tabs).Fill).ShouldBe(Color.Parse("#5B6B8C"));
+            TestHelpers.ColorOf(((TabItem)tabs.ContainerFromIndex(0)!).Foreground).ShouldBe(Color.Parse("#FFD166"));
+            TestHelpers.ColorOf(((TabItem)tabs.ContainerFromIndex(1)!).Foreground).ShouldNotBe(Color.Parse("#FFD166"));
         }
         finally
         {
