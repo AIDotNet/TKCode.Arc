@@ -213,12 +213,20 @@ TKCode.Arc.SegmentedItem.Accessory.set -> void
 TKCode.Arc.SegmentedItem.SegmentedItem() -> void
 TKCode.Arc.Select.Variant.get -> TKCode.Arc.FieldVariant
 TKCode.Arc.Select.Variant.set -> void
+TKCode.Arc.Tabs.SelectedItemBackground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.Tabs.SelectedItemBackground.set -> void
+TKCode.Arc.Tabs.SelectedItemForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.Tabs.SelectedItemForeground.set -> void
 TKCode.Arc.TitleBar.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.TitleBar.CaptionButtonVariant.set -> void
 TKCode.Arc.ToggleGroup.SelectedItemBackground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.ToggleGroup.SelectedItemBackground.set -> void
 TKCode.Arc.ToggleGroup.SelectedItemForeground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.ToggleGroup.SelectedItemForeground.set -> void
+TKCode.Arc.TreeView.SelectedItemBackground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.TreeView.SelectedItemBackground.set -> void
+TKCode.Arc.TreeView.SelectedItemForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.TreeView.SelectedItemForeground.set -> void
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.WindowCaptionButtons.CaptionButtonVariant.set -> void
 const TKCode.Arc.Combobox.GhostPseudoClass = ":ghost" -> string!
@@ -245,7 +253,11 @@ static readonly TKCode.Arc.SegmentedControl.SelectedItemBackgroundProperty -> Av
 static readonly TKCode.Arc.SegmentedControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.SegmentedItem.AccessoryProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Select.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.FieldVariant>!
+static readonly TKCode.Arc.Tabs.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.Tabs.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.TitleBar.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
 static readonly TKCode.Arc.ToggleGroup.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.ToggleGroup.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.TreeView.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.TreeView.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.WindowCaptionButtons.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!

@@ -7,6 +7,7 @@ using Avalonia.Controls.Mixins;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using TKCode.Arc.DesignTokens;
 using TKCode.Arc.Primitives;
 using AvaloniaSelectingItemsControl = Avalonia.Controls.Primitives.SelectingItemsControl;
@@ -43,6 +44,9 @@ public class TabItem : HeaderedContentControl, ISelectable
     public static readonly StyledProperty<bool> IsSelectedProperty =
         AvaloniaSelectingItemsControl.IsSelectedProperty.AddOwner<TabItem>();
 
+    internal static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        Tabs.SelectedItemForegroundProperty.AddOwner<TabItem>();
+
     /// <summary>
     /// Whether the tab shows a close button (on hover, and on the selected or keyboard-focused tab, like a browser tab) and
     /// can be closed with a middle click or Delete. Closing raises <see cref="Tabs.TabCloseRequested"/>; the app removes the
@@ -70,6 +74,10 @@ public class TabItem : HeaderedContentControl, ISelectable
         SelectableMixin.Attach<TabItem>(IsSelectedProperty);
         PressedMixin.Attach<TabItem>();
         FocusableProperty.OverrideDefaultValue<TabItem>(true);
+        ForegroundProperty.OverrideMetadata<TabItem>(new StyledPropertyMetadata<IBrush?>(
+            coerce: static (item, value) => item is TabItem { IsSelected: true } selected
+                ? selected.GetValue(SelectedItemForegroundProperty) ?? value
+                : value));
     }
 
     private LazyFocusRing? _focusRing;
@@ -120,7 +128,16 @@ public class TabItem : HeaderedContentControl, ISelectable
                 AutomationProperties.SetName(this, header);
             }
         }
-        else if (change.Property == IsClosableProperty || change.Property == IsSelectedProperty || change.Property == IsPointerOverProperty)
+        else if (change.Property == IsSelectedProperty)
+        {
+            CoerceValue(ForegroundProperty);
+            UpdateCloseParts();
+        }
+        else if (change.Property == SelectedItemForegroundProperty)
+        {
+            CoerceValue(ForegroundProperty);
+        }
+        else if (change.Property == IsClosableProperty || change.Property == IsPointerOverProperty)
         {
             UpdateCloseParts();
         }

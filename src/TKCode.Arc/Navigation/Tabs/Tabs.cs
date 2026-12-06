@@ -131,6 +131,21 @@ public partial class Tabs : SelectingItemsControl
         AvaloniaProperty.Register<Tabs, TabsVariant>(nameof(Variant));
 
     /// <summary>
+    /// The fill of the selection pill or card that glides under the selected tab. The theme sets it to the surface color;
+    /// set it (or clear it to return to the theme's) when the control sits on a background where the selection is hard to
+    /// tell from the list shell. The indicator keeps its border and shadow.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemBackgroundProperty =
+        AvaloniaProperty.Register<Tabs, IBrush?>(nameof(SelectedItemBackground));
+
+    /// <summary>
+    /// The header color of the selected tab, or null for the theme's. It holds over hover, focus and press in both
+    /// variants. Inherited, so each <see cref="TabItem"/> reads it from its <see cref="Tabs"/>.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        AvaloniaProperty.Register<Tabs, IBrush?>(nameof(SelectedItemForeground), inherits: true);
+
+    /// <summary>
     /// Whether every tab is closable, as if each set <see cref="TabItem.IsClosable"/> (handy with
     /// <see cref="ItemsControl.ItemsSource"/>). A tab's own <see cref="TabItem.IsClosable"/> still makes it closable when this is
     /// false. Default false.
@@ -217,6 +232,27 @@ public partial class Tabs : SelectingItemsControl
     {
         get => GetValue(VariantProperty);
         set => SetValue(VariantProperty, value);
+    }
+
+    /// <summary>
+    /// The fill of the selection pill or card that glides under the selected tab. The theme sets it to the surface color;
+    /// set it (or clear it to return to the theme's) when the control sits on a background where the selection is hard to
+    /// tell from the list shell.
+    /// </summary>
+    public IBrush? SelectedItemBackground
+    {
+        get => GetValue(SelectedItemBackgroundProperty);
+        set => SetValue(SelectedItemBackgroundProperty, value);
+    }
+
+    /// <summary>
+    /// The header color of the selected tab, or null for the theme's. It holds over hover, focus and press in both
+    /// variants.
+    /// </summary>
+    public IBrush? SelectedItemForeground
+    {
+        get => GetValue(SelectedItemForegroundProperty);
+        set => SetValue(SelectedItemForegroundProperty, value);
     }
 
     /// <inheritdoc cref="AreTabsClosableProperty"/>

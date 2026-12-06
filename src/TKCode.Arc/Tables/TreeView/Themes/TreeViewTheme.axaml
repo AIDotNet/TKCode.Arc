@@ -38,6 +38,7 @@
         <Setter Property="RowActiveForeground" Value="{arc:ArcDesignTokenResource Foreground}" />
         <Setter Property="RowHoverFill" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
         <Setter Property="SelectionFill" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        <Setter Property="SelectedItemBackground" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
         <Setter Property="MutedForeground" Value="{arc:ArcDesignTokenResource TextMuted}" />
         <Setter Property="GuideBrush" Value="{arc:ArcDesignTokenResource Border}" />
         <Setter Property="FocusRingBrush" Value="{arc:ArcDesignTokenResource FocusRing}" />

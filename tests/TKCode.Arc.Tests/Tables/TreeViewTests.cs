@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
 using TKCode.Arc.Motion;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia;
 
@@ -390,6 +393,190 @@ public class TreeViewTests
             docs.Children.RemoveAt(0);
             Dispatcher.UIThread.RunJobs();
             Labels(tree).ShouldBe(["docs", "api.md", "README.md"]);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemBackground_Fills_The_Highlight_And_Clearing_Or_Theme_Switch_Returns_To_Theme()
+    {
+        var previousAppearance = ArcTheme.State.Appearance;
+        var tree = Sample(out _, out var components, out _);
+        tree.SelectedItem = components;
+        var window = Show(tree);
+        try
+        {
+            ArcTheme.Apply(t => t.Appearance(ArcAppearance.Light));
+            Dispatcher.UIThread.RunJobs();
+
+            var highlight = tree.RowsPanel!.Highlight;
+            var lightThemed = tree.SelectedItemBackground;
+            lightThemed.ShouldBeAssignableTo<ISolidColorBrush>();
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(TestHelpers.ColorOf(lightThemed));
+
+            var custom = new SolidColorBrush(Color.Parse("#5B6B8C"));
+            tree.SelectedItemBackground = custom;
+            Dispatcher.UIThread.RunJobs();
+            highlight.Fill.ShouldBeSameAs(custom);
+
+            // Clearing returns to the theme's brush.
+            tree.ClearValue(TreeView.SelectedItemBackgroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(TestHelpers.ColorOf(lightThemed));
+
+            // Setting null explicitly also falls back to the theme's SelectionFill.
+            tree.SelectedItemBackground = custom;
+            Dispatcher.UIThread.RunJobs();
+            highlight.Fill.ShouldBeSameAs(custom);
+            tree.SelectedItemBackground = null;
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(TestHelpers.ColorOf(lightThemed));
+
+            // Theme switching updates the selection fill when not locally overridden.
+            tree.ClearValue(TreeView.SelectedItemBackgroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            ArcTheme.Apply(t => t.Appearance(ArcAppearance.Dark));
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(highlight.Fill).ShouldNotBe(TestHelpers.ColorOf(lightThemed));
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(TestHelpers.ColorOf(tree.SelectedItemBackground));
+        }
+        finally
+        {
+            ArcTheme.Apply(t => t.Appearance(previousAppearance));
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemForeground_Colors_Selected_Row_And_Does_Not_Affect_Hovered_Unselected_Rows()
+    {
+        var tree = Sample(out _, out var components, out var readme);
+        tree.SelectedItem = components;
+        var window = Show(tree);
+        try
+        {
+            var selectedRow = Row(tree, components);
+            var otherRow = Row(tree, readme);
+            var themedRest = TestHelpers.ColorOf(tree.RowForeground);
+            var themedActive = TestHelpers.ColorOf(tree.RowActiveForeground);
+
+            TestHelpers.ColorOf(selectedRow.LabelForeground).ShouldBe(themedActive);
+            TestHelpers.ColorOf(otherRow.LabelForeground).ShouldBe(themedRest);
+
+            var custom = new SolidColorBrush(Color.Parse("#FFD166"));
+            tree.SelectedItemForeground = custom;
+            Dispatcher.UIThread.RunJobs();
+            selectedRow.LabelForeground.ShouldBeSameAs(custom);
+            selectedRow.IconForeground.ShouldBeSameAs(custom);
+            TestHelpers.ColorOf(otherRow.LabelForeground).ShouldBe(themedRest);
+
+            // Hovering an unselected row must use RowActiveForeground, NOT SelectedItemForeground.
+            var otherCenter = otherRow.TranslatePoint(new Point(60, 20), window)!.Value;
+            window.MouseMove(otherCenter);
+            Dispatcher.UIThread.RunJobs();
+            otherRow.IsPointerOver.ShouldBeTrue();
+            otherRow.LabelForeground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(otherRow.LabelForeground).ShouldBe(themedActive);
+
+            // Hovering and pressing the selected row must keep SelectedItemForeground.
+            var selectedCenter = selectedRow.TranslatePoint(new Point(60, 20), window)!.Value;
+            window.MouseMove(selectedCenter);
+            Dispatcher.UIThread.RunJobs();
+            selectedRow.IsPointerOver.ShouldBeTrue();
+            selectedRow.LabelForeground.ShouldBeSameAs(custom);
+            window.MouseDown(selectedCenter, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            selectedRow.LabelForeground.ShouldBeSameAs(custom);
+            window.MouseUp(selectedCenter, MouseButton.Left);
+            window.MouseMove(new Point(0, 0));
+            Dispatcher.UIThread.RunJobs();
+
+            // Moving selection moves the custom foreground to the newly selected row.
+            tree.SelectedItem = readme;
+            Dispatcher.UIThread.RunJobs();
+            otherRow.LabelForeground.ShouldBeSameAs(custom);
+            otherRow.IconForeground.ShouldBeSameAs(custom);
+            selectedRow.LabelForeground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(selectedRow.LabelForeground).ShouldBe(themedRest);
+
+            // Clearing returns to the theme's active foreground.
+            tree.ClearValue(TreeView.SelectedItemForegroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            otherRow.LabelForeground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(otherRow.LabelForeground).ShouldBe(themedActive);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemForeground_Applies_To_Templated_Rows_And_Isolates_Hover()
+    {
+        var tree = Sample(out _, out var components, out var readme);
+        tree.ItemTemplate = new FuncDataTemplate<TreeViewItem>((item, _) => new TextBlock { Text = item.Header });
+        tree.SelectedItem = components;
+        var window = Show(tree);
+        try
+        {
+            var selectedRow = Row(tree, components);
+            var otherRow = Row(tree, readme);
+            var selectedText = selectedRow.ContentPresenter!.Child.ShouldBeAssignableTo<TextBlock>()!;
+            var otherText = otherRow.ContentPresenter!.Child.ShouldBeAssignableTo<TextBlock>()!;
+            var themedRest = TestHelpers.ColorOf(tree.RowForeground);
+            var themedActive = TestHelpers.ColorOf(tree.RowActiveForeground);
+
+            var custom = new SolidColorBrush(Color.Parse("#FFD166"));
+            tree.SelectedItemForeground = custom;
+            Dispatcher.UIThread.RunJobs();
+            selectedText.Foreground.ShouldBeSameAs(custom);
+            TestHelpers.ColorOf(otherText.Foreground).ShouldBe(themedRest);
+
+            // Hovering the unselected templated row uses RowActiveForeground, not SelectedItemForeground.
+            var otherCenter = otherRow.TranslatePoint(new Point(60, 20), window)!.Value;
+            window.MouseMove(otherCenter);
+            Dispatcher.UIThread.RunJobs();
+            otherText.Foreground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(otherText.Foreground).ShouldBe(themedActive);
+
+            // Hovering the selected templated row keeps SelectedItemForeground.
+            var selectedCenter = selectedRow.TranslatePoint(new Point(60, 20), window)!.Value;
+            window.MouseMove(selectedCenter);
+            Dispatcher.UIThread.RunJobs();
+            selectedText.Foreground.ShouldBeSameAs(custom);
+
+            tree.ClearValue(TreeView.SelectedItemForegroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            selectedText.Foreground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(selectedText.Foreground).ShouldBe(themedActive);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_Selected_Brushes_Can_Be_Set_In_Xaml()
+    {
+        var tree = AvaloniaRuntimeXamlLoader.Parse<TreeView>("""
+            <arc:TreeView xmlns="https://github.com/avaloniaui" xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                          SelectedItemBackground="#5B6B8C" SelectedItemForeground="#FFD166">
+                <arc:TreeViewItem Header="src" />
+                <arc:TreeViewItem Header="README.md" />
+            </arc:TreeView>
+            """);
+        tree.SelectedItem = tree.Items[0];
+        var window = Show(tree);
+        try
+        {
+            TestHelpers.ColorOf(tree.RowsPanel!.Highlight.Fill).ShouldBe(Color.Parse("#5B6B8C"));
+            TestHelpers.ColorOf(Row(tree, tree.Items[0]).LabelForeground).ShouldBe(Color.Parse("#FFD166"));
+            TestHelpers.ColorOf(Row(tree, tree.Items[1]).LabelForeground).ShouldNotBe(Color.Parse("#FFD166"));
         }
         finally
         {
