@@ -10,6 +10,12 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## Unreleased
+
+### Performance
+
+- `FolderStack` (`TKCode.Arc.Special`): pre-baked physical spring constants computed once at static initialization (no per-retarget or per-frame `Math.Sqrt` and divisions in closed-form evaluation), zero-allocation geometry/projection and motion-tick hot paths (pinned by tests), and card rim pen, drop shadow and surface color cached once per theme and shared across all pooled cards instead of allocated per card; hover lift no longer enables the volatile flap backdrop.
+
 ## 1.3.3 - 2026-12-07
 
 Stable release of 1.3.3, consolidating `1.3.3-preview.1` through `1.3.3-preview.13` along with the new `FolderStack` component and a library-wide allocation, memory and visual-tree lifetime pass across every package. No existing public API changes since `1.3.3-preview.13`.

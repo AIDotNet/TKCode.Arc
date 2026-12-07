@@ -12,6 +12,17 @@ using TKCode.Arc.Primitives;
 namespace TKCode.Arc;
 
 /// <summary>
+/// Shared static resources reused across every <see cref="FolderStack"/> instance to avoid per-instance native cursor
+/// handles, duplicate blur effects, and repeated vector geometry builds.
+/// </summary>
+internal static class FolderStackSharedResources
+{
+    public static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    public static readonly VolatileBackdropEffectCache VolatileBackdropCache = new();
+    public static readonly ImmutableBlurEffect DefaultFlapBlur = new(14);
+}
+
+/// <summary>
 /// Custom stage panel that owns the folder back plate, pooled photo cards, frosted glass front flap, folder trigger,
 /// label, preview scrim, and preview chrome. Every animated part is arranged once at its natural box and positioned
 /// exclusively via <see cref="MatrixTransform"/> or <see cref="Visual.Opacity"/>, avoiding layout invalidation during
@@ -19,6 +30,14 @@ namespace TKCode.Arc;
 /// </summary>
 internal sealed class FolderStackStage : Panel
 {
+    private static readonly Size s_cardSize = new(FolderStackGeometry.CardWidth, FolderStackGeometry.CardHeight);
+    private static readonly Rect s_cardRect = new(0, 0, FolderStackGeometry.CardWidth, FolderStackGeometry.CardHeight);
+    private static readonly Size s_backSize = new(FolderStackGeometry.BackWidth, FolderStackGeometry.BackHeight + 12);
+    private static readonly Rect s_backRect = new(0, 0, FolderStackGeometry.BackWidth, FolderStackGeometry.BackHeight + 12);
+    private static readonly Size s_flapSize = new(FolderStackGeometry.FrontWidth, FolderStackGeometry.FrontHeight);
+    private static readonly Rect s_flapRect = new(0, 0, FolderStackGeometry.FrontWidth, FolderStackGeometry.FrontHeight);
+    private static readonly Size s_triggerSize = new(FolderStackGeometry.TriggerWidth, FolderStackGeometry.TriggerHeight);
+
     internal FolderStack? Owner { get; set; }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -27,23 +46,29 @@ internal sealed class FolderStackStage : Panel
         var height = double.IsFinite(availableSize.Height) ? availableSize.Height : FolderStackGeometry.DefaultStageHeight;
         var stageSize = new Size(width, height);
 
-        foreach (var child in Children)
+        var children = Children;
+        for (var i = 0; i < children.Count; i++)
         {
+            var child = children[i];
             if (child is FolderStackCard)
             {
-                child.Measure(new Size(FolderStackGeometry.CardWidth, FolderStackGeometry.CardHeight));
+                if (!child.IsVisible)
+                {
+                    continue;
+                }
+                child.Measure(s_cardSize);
             }
             else if (child is FolderStackBack)
             {
-                child.Measure(new Size(FolderStackGeometry.BackWidth, FolderStackGeometry.BackHeight + 12));
+                child.Measure(s_backSize);
             }
             else if (child is FolderStackFlap)
             {
-                child.Measure(new Size(FolderStackGeometry.FrontWidth, FolderStackGeometry.FrontHeight));
+                child.Measure(s_flapSize);
             }
             else if (child is FolderStackTrigger)
             {
-                child.Measure(new Size(FolderStackGeometry.TriggerWidth, FolderStackGeometry.TriggerHeight));
+                child.Measure(s_triggerSize);
             }
             else
             {
@@ -58,20 +83,27 @@ internal sealed class FolderStackStage : Panel
     {
         var anchorX = finalSize.Width * 0.5;
         var anchorY = FolderStackGeometry.AnchorY(finalSize.Height);
+        var fullRect = new Rect(finalSize);
 
-        foreach (var child in Children)
+        var children = Children;
+        for (var i = 0; i < children.Count; i++)
         {
+            var child = children[i];
             if (child is FolderStackCard)
             {
-                child.Arrange(new Rect(0, 0, FolderStackGeometry.CardWidth, FolderStackGeometry.CardHeight));
+                if (!child.IsVisible)
+                {
+                    continue;
+                }
+                child.Arrange(s_cardRect);
             }
             else if (child is FolderStackBack)
             {
-                child.Arrange(new Rect(0, 0, FolderStackGeometry.BackWidth, FolderStackGeometry.BackHeight + 12));
+                child.Arrange(s_backRect);
             }
             else if (child is FolderStackFlap)
             {
-                child.Arrange(new Rect(0, 0, FolderStackGeometry.FrontWidth, FolderStackGeometry.FrontHeight));
+                child.Arrange(s_flapRect);
             }
             else if (child is FolderStackTrigger)
             {
@@ -83,7 +115,7 @@ internal sealed class FolderStackStage : Panel
             }
             else
             {
-                child.Arrange(new Rect(finalSize));
+                child.Arrange(fullRect);
             }
         }
 
@@ -100,7 +132,9 @@ internal sealed class FolderStackBack : Control
 {
     private const double TabWidth = 74;
     private const double TabHeight = 12;
-    private const double TabOverlap = 8;
+    private static readonly Size s_defaultSize = new(FolderStackGeometry.BackWidth, FolderStackGeometry.BackHeight + TabHeight);
+    private static readonly StreamGeometry s_defaultSilhouette = BuildFolderPath(s_defaultSize.Width, s_defaultSize.Height, 0);
+    private static readonly StreamGeometry s_defaultEdgeGeometry = BuildFolderPath(s_defaultSize.Width, s_defaultSize.Height, 0.5);
 
     private IImmutableBrush? _fillBrush;
     private ImmutablePen? _edgePen;
@@ -122,7 +156,18 @@ internal sealed class FolderStackBack : Control
         ZIndex = 0;
     }
 
+    private Matrix _lastMatrix = Matrix.Identity;
+
     internal MatrixTransform Transform { get; } = new();
+
+    internal void SetTransform(in Matrix matrix)
+    {
+        if (_lastMatrix != matrix)
+        {
+            _lastMatrix = matrix;
+            Transform.Matrix = matrix;
+        }
+    }
 
     internal FolderStack? Owner { get; set; }
 
@@ -164,6 +209,12 @@ internal sealed class FolderStackBack : Control
             return;
         }
         _cachedSize = size;
+        if (size == s_defaultSize)
+        {
+            _silhouette = s_defaultSilhouette;
+            _edgeGeometry = s_defaultEdgeGeometry;
+            return;
+        }
         _silhouette = BuildFolderPath(size.Width, size.Height, 0);
         _edgeGeometry = BuildFolderPath(size.Width, size.Height, 0.5);
     }
@@ -190,24 +241,18 @@ internal sealed class FolderStackBack : Control
         var geom = new StreamGeometry();
         using (var ctx = geom.Open())
         {
-            // Start at left side of tab below top-left arc.
             ctx.BeginFigure(new Point(left, top + rTabTl), true);
-            // Tab top-left arc -> top edge -> top-right arc.
             ctx.ArcTo(new Point(left + rTabTl, top), new Size(rTabTl, rTabTl), 0, false, SweepDirection.Clockwise);
             ctx.LineTo(new Point(tabRight - rTabTr, top));
             ctx.ArcTo(new Point(tabRight, top + rTabTr), new Size(rTabTr, rTabTr), 0, false, SweepDirection.Clockwise);
-            // Step down to body top edge (tabHeight == 12 == rTabTr so arc lands right at bodyTop).
             if (top + rTabTr < bodyTop)
             {
                 ctx.LineTo(new Point(tabRight, bodyTop));
             }
-            // Body top edge -> top-right corner.
             ctx.LineTo(new Point(right - rBodyTr, bodyTop));
             ctx.ArcTo(new Point(right, bodyTop + rBodyTr), new Size(rBodyTr, rBodyTr), 0, false, SweepDirection.Clockwise);
-            // Right edge -> bottom-right corner.
             ctx.LineTo(new Point(right, bottom - rBodyBr));
             ctx.ArcTo(new Point(right - rBodyBr, bottom), new Size(rBodyBr, rBodyBr), 0, false, SweepDirection.Clockwise);
-            // Bottom edge -> bottom-left corner.
             ctx.LineTo(new Point(left + rBodyBl, bottom));
             ctx.ArcTo(new Point(left, bottom - rBodyBl), new Size(rBodyBl, rBodyBl), 0, false, SweepDirection.Clockwise);
             ctx.EndFigure(true);
@@ -243,12 +288,14 @@ internal sealed class FolderStackBack : Control
 /// </summary>
 internal sealed class FolderStackFlap : Control
 {
-    private static readonly VolatileBackdropEffectCache s_volatileCache = new();
     private static readonly CornerRadius s_flapRadius = new(14, 14, 18, 18);
+    private static readonly CornerRadius s_flapInnerRadius = new(13.5, 13.5, 17.5, 17.5);
+    private static readonly Size s_defaultSize = new(FolderStackGeometry.FrontWidth, FolderStackGeometry.FrontHeight);
+    private static readonly StreamGeometry s_defaultClip = BuildRoundedRectGeometry(s_defaultSize, s_flapRadius);
 
     private readonly FlapFrostLayer _frost;
     private readonly FlapSurfaceLayer _surface;
-    private ImmutableBlurEffect? _blurEffect;
+    private IEffect? _blurEffect;
     private double _cachedBlurRadius = -1;
     private bool _reduceTransparency;
     private bool _isAnimating;
@@ -274,7 +321,18 @@ internal sealed class FolderStackFlap : Control
         LogicalChildren.Add(_surface);
     }
 
+    private Matrix _lastMatrix = Matrix.Identity;
+
     internal MatrixTransform Transform { get; } = new();
+
+    internal void SetTransform(in Matrix matrix)
+    {
+        if (_lastMatrix != matrix)
+        {
+            _lastMatrix = matrix;
+            Transform.Matrix = matrix;
+        }
+    }
 
     internal FolderStack? Owner { get; set; }
 
@@ -300,7 +358,10 @@ internal sealed class FolderStackFlap : Control
             return;
         }
         _isAnimating = animating;
-        UpdateBackdrop();
+        if (!_reduceTransparency && _frost.IsVisible)
+        {
+            _frost.BackdropEffectCache = animating ? FolderStackSharedResources.VolatileBackdropCache : null;
+        }
     }
 
     internal void InvalidateAppearance()
@@ -313,7 +374,10 @@ internal sealed class FolderStackFlap : Control
     {
         if (_reduceTransparency)
         {
-            _frost.IsVisible = false;
+            if (_frost.IsVisible)
+            {
+                _frost.IsVisible = false;
+            }
             _frost.BackdropEffect = null;
             _frost.BackdropEffectCache = null;
             return;
@@ -323,12 +387,27 @@ internal sealed class FolderStackFlap : Control
         if (Math.Abs(radius - _cachedBlurRadius) > 0.01)
         {
             _cachedBlurRadius = radius;
-            _blurEffect = radius > 0 ? new ImmutableBlurEffect(radius) : null;
+            _blurEffect = radius <= 0
+                ? null
+                : Math.Abs(radius - 14.0) < 0.01
+                    ? FolderStackSharedResources.DefaultFlapBlur
+                    : (radius <= ArcBlur.MaxRadius ? ArcBlur.Get(radius) : new ImmutableBlurEffect(radius));
         }
 
-        _frost.IsVisible = _blurEffect is not null;
-        _frost.BackdropEffect = _blurEffect;
-        _frost.BackdropEffectCache = _isAnimating ? s_volatileCache : null;
+        var visible = _blurEffect is not null;
+        if (_frost.IsVisible != visible)
+        {
+            _frost.IsVisible = visible;
+        }
+        if (!ReferenceEquals(_frost.BackdropEffect, _blurEffect))
+        {
+            _frost.BackdropEffect = _blurEffect;
+        }
+        var targetCache = _isAnimating ? FolderStackSharedResources.VolatileBackdropCache : null;
+        if (!ReferenceEquals(_frost.BackdropEffectCache, targetCache))
+        {
+            _frost.BackdropEffectCache = targetCache;
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -348,7 +427,6 @@ internal sealed class FolderStackFlap : Control
 
     private sealed class FlapFrostLayer : Control
     {
-        private StreamGeometry? _clipGeometry;
         private Size _cachedSize;
 
         static FlapFrostLayer()
@@ -361,8 +439,9 @@ internal sealed class FolderStackFlap : Control
             if (_cachedSize != finalSize)
             {
                 _cachedSize = finalSize;
-                _clipGeometry = BuildRoundedRectGeometry(finalSize, s_flapRadius);
-                Clip = _clipGeometry;
+                Clip = finalSize == s_defaultSize
+                    ? s_defaultClip
+                    : BuildRoundedRectGeometry(finalSize, s_flapRadius);
             }
             return finalSize;
         }
@@ -377,6 +456,12 @@ internal sealed class FolderStackFlap : Control
         private ImmutablePen? _edgePen;
         private ImmutablePen? _topHighlightPen;
         private BoxShadows _shadow;
+        private Size _cachedRectSize;
+        private RoundedRect _outerShape;
+        private RoundedRect _innerShape;
+        private Rect _sheenRect;
+        private Point _highlightStart;
+        private Point _highlightEnd;
         private bool _brushesValid;
 
         static FlapSurfaceLayer()
@@ -394,6 +479,21 @@ internal sealed class FolderStackFlap : Control
         {
             _brushesValid = false;
             InvalidateVisual();
+        }
+
+        private void EnsureGeometry(Size size)
+        {
+            if (_cachedRectSize == size)
+            {
+                return;
+            }
+            _cachedRectSize = size;
+            var bounds = new Rect(size);
+            _outerShape = new RoundedRect(bounds, s_flapRadius);
+            _innerShape = new RoundedRect(bounds.Deflate(0.5), s_flapInnerRadius);
+            _sheenRect = new Rect(0, 0, size.Width, size.Height * 0.55);
+            _highlightStart = new Point(s_flapRadius.TopLeft * 0.4, 0.5);
+            _highlightEnd = new Point(size.Width - s_flapRadius.TopRight * 0.4, 0.5);
         }
 
         private void EnsureBrushes()
@@ -437,45 +537,43 @@ internal sealed class FolderStackFlap : Control
 
         public override void Render(DrawingContext context)
         {
-            var bounds = new Rect(Bounds.Size);
-            if (bounds.Width <= 0 || bounds.Height <= 0)
+            var size = Bounds.Size;
+            if (size.Width <= 0 || size.Height <= 0)
             {
                 return;
             }
             EnsureBrushes();
-            var shape = new RoundedRect(bounds, s_flapRadius);
+            EnsureGeometry(size);
             if (_shadow.Count > 0)
             {
                 // Drawn outside the shape only, above the frost so the frost never blurs the flap's own shadow.
-                context.DrawRectangle(Brushes.Transparent, null, shape, _shadow);
+                context.DrawRectangle(Brushes.Transparent, null, _outerShape, _shadow);
             }
 
             if (_flap._reduceTransparency)
             {
-                context.DrawRectangle(_solidFill, null, shape);
+                context.DrawRectangle(_solidFill, null, _outerShape);
             }
             else
             {
-                context.DrawRectangle(_glassFill, null, shape);
-                using (context.PushClip(shape))
+                context.DrawRectangle(_glassFill, null, _outerShape);
+                using (context.PushClip(_outerShape))
                 {
                     if (_sheenBrush is not null)
                     {
-                        context.FillRectangle(_sheenBrush, new Rect(0, 0, bounds.Width, bounds.Height * 0.55));
+                        context.FillRectangle(_sheenBrush, _sheenRect);
                     }
                     if (_topHighlightPen is not null)
                     {
                         // Matches `inset 0 1px 0 var(--folder-highlight)`.
-                        context.DrawLine(_topHighlightPen, new Point(s_flapRadius.TopLeft * 0.4, 0.5),
-                            new Point(bounds.Width - s_flapRadius.TopRight * 0.4, 0.5));
+                        context.DrawLine(_topHighlightPen, _highlightStart, _highlightEnd);
                     }
                 }
             }
 
             if (_edgePen is not null)
             {
-                var inner = new RoundedRect(bounds.Deflate(0.5), new CornerRadius(13.5, 13.5, 17.5, 17.5));
-                context.DrawRectangle(null, _edgePen, inner);
+                context.DrawRectangle(null, _edgePen, _innerShape);
             }
         }
     }
@@ -521,9 +619,9 @@ internal sealed class FolderStackFlap : Control
 
 /// <summary>
 /// One pooled photo card inside <see cref="FolderStack"/>. Arranged once at <c>200×250</c>, moved exclusively via
-/// <see cref="Transform"/>, renders its outer shadow without clipping it, clips the async-decoded <see cref="ArcImage"/>
-/// (or cached editorial placeholder gradient) to <c>RadiusStep22</c>, and attaches a <see cref="LazyFocusRing"/> on
-/// first keyboard focus.
+/// <see cref="Transform"/>, shares theme-level shadow and rim resources from its owning <see cref="FolderStack"/>,
+/// clips the async-decoded <see cref="ArcImage"/> to <c>RadiusStep22</c>, lazily builds placeholder brushes only when
+/// an image is not yet loaded, and attaches a <see cref="LazyFocusRing"/> on first keyboard focus.
 /// </summary>
 internal sealed class FolderStackCard : Control
 {
@@ -542,21 +640,24 @@ internal sealed class FolderStackCard : Control
     private readonly ArcImage _image;
     private readonly LazyFocusRing _focusRing;
     private FolderStackItem? _item;
+    private string? _boundAccessibleName;
     private int _slotIndex;
     private bool _hasFocusRing;
     private Control? _focusRingVisual;
     private IImmutableBrush? _placeholderBrush;
     private IImmutableBrush? _placeholderAccentBrush;
-    private ImmutablePen? _edgePen;
-    private BoxShadows _shadow;
+    private bool _placeholderValid;
     private CornerRadius _cornerRadius = new(22);
-    private bool _appearanceValid;
+    private Size _cachedShapeSize;
+    private RoundedRect _outerShape;
+    private RoundedRect _ringShape;
+    private int _cachedSeed;
 
     static FolderStackCard()
     {
         ClipToBoundsProperty.OverrideDefaultValue<FolderStackCard>(false);
         FocusAdornerProperty.OverrideDefaultValue<FolderStackCard>(null);
-        CursorProperty.OverrideDefaultValue<FolderStackCard>(new Cursor(StandardCursorType.Hand));
+        CursorProperty.OverrideDefaultValue<FolderStackCard>(FolderStackSharedResources.HandCursor);
     }
 
     public FolderStackCard()
@@ -588,6 +689,7 @@ internal sealed class FolderStackCard : Control
             if (e.Property == Border.CornerRadiusProperty)
             {
                 _cornerRadius = _clipFrame.CornerRadius;
+                _cachedShapeSize = default;
                 InvalidateVisual();
             }
         };
@@ -620,7 +722,18 @@ internal sealed class FolderStackCard : Control
             });
     }
 
+    private Matrix _lastMatrix = Matrix.Identity;
+
     internal MatrixTransform Transform { get; } = new();
+
+    internal void SetTransform(in Matrix matrix)
+    {
+        if (_lastMatrix != matrix)
+        {
+            _lastMatrix = matrix;
+            Transform.Matrix = matrix;
+        }
+    }
 
     internal FolderStack? Owner { get; set; }
 
@@ -637,37 +750,74 @@ internal sealed class FolderStackCard : Control
         {
             _image.Source = item.ImageSource;
         }
-        IsEnabled = item.IsEnabled;
-        AutomationProperties.SetName(this, accessibleName);
+        if (IsEnabled != item.IsEnabled)
+        {
+            IsEnabled = item.IsEnabled;
+        }
+        if (!string.Equals(_boundAccessibleName, accessibleName, StringComparison.Ordinal))
+        {
+            _boundAccessibleName = accessibleName;
+            AutomationProperties.SetName(this, accessibleName);
+        }
         if (itemChanged)
         {
-            _appearanceValid = false;
+            _placeholderValid = false;
+            _cachedSeed = item.StableSeed(slotIndex);
             InvalidateVisual();
+        }
+    }
+
+    internal void UpdateAccessibleName(string accessibleName)
+    {
+        if (!string.Equals(_boundAccessibleName, accessibleName, StringComparison.Ordinal))
+        {
+            _boundAccessibleName = accessibleName;
+            AutomationProperties.SetName(this, accessibleName);
         }
     }
 
     internal void Unbind()
     {
         _item = null;
+        _boundAccessibleName = null;
         _image.Source = null;
-        IsVisible = false;
-        Focusable = false;
-        IsHitTestVisible = false;
+        if (IsVisible)
+        {
+            IsVisible = false;
+        }
+        if (Focusable)
+        {
+            Focusable = false;
+        }
+        if (IsHitTestVisible)
+        {
+            IsHitTestVisible = false;
+        }
     }
 
     internal void SetInteractive(bool isOpen, bool isPreviewActive, bool isPreviewedCard)
     {
-        var canClick = isOpen && (_item?.IsEnabled ?? false) && (!isPreviewActive || isPreviewedCard);
-        IsHitTestVisible = canClick;
-        Focusable = isOpen && !isPreviewActive && (_item?.IsEnabled ?? false);
-        Cursor = isPreviewedCard
-            ? new Cursor(StandardCursorType.Hand)
-            : (canClick ? new Cursor(StandardCursorType.Hand) : Cursor.Default);
+        var enabled = _item?.IsEnabled ?? false;
+        var canClick = isOpen && enabled && (!isPreviewActive || isPreviewedCard);
+        var focusable = isOpen && !isPreviewActive && enabled;
+        if (IsHitTestVisible != canClick)
+        {
+            IsHitTestVisible = canClick;
+        }
+        if (Focusable != focusable)
+        {
+            Focusable = focusable;
+        }
+        var cursor = (isPreviewedCard || canClick) ? FolderStackSharedResources.HandCursor : Cursor.Default;
+        if (!ReferenceEquals(Cursor, cursor))
+        {
+            Cursor = cursor;
+        }
     }
 
     internal void InvalidateAppearance()
     {
-        _appearanceValid = false;
+        _placeholderValid = false;
         InvalidateVisual();
     }
 
@@ -693,8 +843,7 @@ internal sealed class FolderStackCard : Control
         {
             return;
         }
-        var point = e.GetCurrentPoint(this);
-        if (point.Properties.IsLeftButtonPressed)
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             e.Handled = true;
             Owner?.OnCardActivated(_slotIndex, byKeyboard: false);
@@ -753,27 +902,36 @@ internal sealed class FolderStackCard : Control
         return finalSize;
     }
 
-    private void EnsureAppearance()
+    private void EnsureShapes(Size size)
     {
-        if (_appearanceValid)
+        if (_cachedShapeSize == size)
         {
             return;
         }
-        _appearanceValid = true;
+        _cachedShapeSize = size;
+        var bounds = new Rect(size);
+        _outerShape = new RoundedRect(bounds, _cornerRadius);
+        // 1px outer hairline ring sits 0.5px outside the clipped photo, matching CSS `box-shadow: 0 0 0 1px`.
+        _ringShape = new RoundedRect(bounds.Inflate(0.5), new CornerRadius(
+            _cornerRadius.TopLeft + 0.5,
+            _cornerRadius.TopRight + 0.5,
+            _cornerRadius.BottomRight + 0.5,
+            _cornerRadius.BottomLeft + 0.5));
+    }
+
+    private void EnsurePlaceholderBrushes()
+    {
+        if (_placeholderValid)
+        {
+            return;
+        }
+        _placeholderValid = true;
         var owner = Owner;
         var isDark = owner?.IsDarkTheme ?? false;
 
-        var edgeColor = owner?.ReadTokenColor(FolderStackTokenKind.CardEdgeColor,
-            isDark ? Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x0F, 0x00, 0x00, 0x00))
-            ?? Color.FromArgb(0x0F, 0x00, 0x00, 0x00);
-        _edgePen = edgeColor.A > 0 ? new ImmutablePen(new ImmutableSolidColorBrush(edgeColor), 1.0) : null;
-        _shadow = owner?.ReadTokenBoxShadows(FolderStackTokenKind.CardShadow) ?? default;
-
-        var seed = _item?.StableSeed(_slotIndex) ?? _slotIndex;
-        var baseTone = _item?.AccentColor ?? s_placeholderPalette[Math.Abs(seed) % s_placeholderPalette.Length];
-        var surface = owner is not null
-            ? ArcTokens.GetColor(owner, ArcDesignTokenKind.SurfaceMuted)
-            : (isDark ? Color.FromRgb(0x28, 0x28, 0x2C) : Color.FromRgb(0xEC, 0xEC, 0xEF));
+        var baseTone = _item?.AccentColor ?? s_placeholderPalette[Math.Abs(_cachedSeed) % s_placeholderPalette.Length];
+        var surface = owner?.SharedCardSurfaceColor
+            ?? (isDark ? Color.FromRgb(0x28, 0x28, 0x2C) : Color.FromRgb(0xEC, 0xEC, 0xEF));
 
         var topColor = Oklch.MixOklab(baseTone, surface, isDark ? 0.32 : 0.24);
         var bottomColor = Oklch.MixOklab(baseTone, isDark ? Colors.Black : Colors.White, isDark ? 0.42 : 0.30);
@@ -788,45 +946,42 @@ internal sealed class FolderStackCard : Control
 
     public override void Render(DrawingContext context)
     {
-        var bounds = new Rect(Bounds.Size);
-        if (bounds.Width <= 0 || bounds.Height <= 0)
+        var size = Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0)
         {
             return;
         }
-        EnsureAppearance();
-        var shape = new RoundedRect(bounds, _cornerRadius);
-        if (_shadow.Count > 0)
+        EnsureShapes(size);
+        var owner = Owner;
+        var shadow = owner?.SharedCardShadow ?? default;
+        if (shadow.Count > 0)
         {
-            context.DrawRectangle(Brushes.Transparent, null, shape, _shadow);
+            context.DrawRectangle(Brushes.Transparent, null, _outerShape, shadow);
         }
 
         if (!_image.IsImageLoaded)
         {
+            EnsurePlaceholderBrushes();
             if (_placeholderBrush is not null)
             {
-                context.DrawRectangle(_placeholderBrush, null, shape);
+                context.DrawRectangle(_placeholderBrush, null, _outerShape);
             }
             if (_placeholderAccentBrush is not null)
             {
-                using (context.PushClip(shape))
+                using (context.PushClip(_outerShape))
                 {
-                    var seed = _item?.StableSeed(_slotIndex) ?? _slotIndex;
-                    var cx = bounds.Width * (0.28 + (seed % 45) * 0.01);
-                    var cy = bounds.Height * (0.26 + ((seed >> 4) % 35) * 0.01);
-                    var r = bounds.Width * 0.52;
+                    var cx = size.Width * (0.28 + (_cachedSeed % 45) * 0.01);
+                    var cy = size.Height * (0.26 + ((_cachedSeed >> 4) % 35) * 0.01);
+                    var r = size.Width * 0.52;
                     context.DrawEllipse(_placeholderAccentBrush, null, new Point(cx, cy), r, r);
                 }
             }
         }
 
-        if (_edgePen is not null)
+        var edgePen = owner?.SharedCardEdgePen;
+        if (edgePen is not null)
         {
-            var inner = new RoundedRect(bounds.Deflate(0.5), new CornerRadius(
-                Math.Max(0, _cornerRadius.TopLeft - 0.5),
-                Math.Max(0, _cornerRadius.TopRight - 0.5),
-                Math.Max(0, _cornerRadius.BottomRight - 0.5),
-                Math.Max(0, _cornerRadius.BottomLeft - 0.5)));
-            context.DrawRectangle(null, _edgePen, inner);
+            context.DrawRectangle(null, edgePen, _ringShape);
         }
     }
 
@@ -857,7 +1012,7 @@ internal sealed class FolderStackTrigger : Control
         FocusableProperty.OverrideDefaultValue<FolderStackTrigger>(true);
         ClipToBoundsProperty.OverrideDefaultValue<FolderStackTrigger>(false);
         FocusAdornerProperty.OverrideDefaultValue<FolderStackTrigger>(null);
-        CursorProperty.OverrideDefaultValue<FolderStackTrigger>(new Cursor(StandardCursorType.Hand));
+        CursorProperty.OverrideDefaultValue<FolderStackTrigger>(FolderStackSharedResources.HandCursor);
     }
 
     public FolderStackTrigger()
@@ -953,7 +1108,6 @@ internal sealed class FolderStackTrigger : Control
 
     public override void Render(DrawingContext context)
     {
-        // Transparent hit surface over the folder body so pointer hover and clicks register cleanly.
         var bounds = new Rect(Bounds.Size);
         if (bounds.Width > 0 && bounds.Height > 0)
         {
@@ -983,23 +1137,23 @@ internal sealed class FolderStackTrigger : Control
 
 /// <summary>
 /// Blurred preview scrim drawn behind the previewed card (<c>z-index: 60</c>). Uses native compositor
-/// <see cref="Visual.BackdropEffect"/> when visible and transparency is allowed, disables blur completely while hidden
-/// or under <c>ReduceTransparency</c>, and closes the preview on click.
+/// <see cref="Visual.BackdropEffect"/> via Core's shared <see cref="ArcBlur"/> cache when visible and transparency is
+/// allowed, disables blur completely while hidden or under <c>ReduceTransparency</c>, and closes the preview on click.
 /// </summary>
 internal sealed class FolderStackScrim : Control
 {
-    private static readonly VolatileBackdropEffectCache s_volatileCache = new();
-
     private IImmutableBrush? _fillBrush;
-    private ImmutableBlurEffect? _blurEffect;
+    private IEffect? _blurEffect;
     private double _cachedBlurRadius = -1;
+    private double _lastOpacity;
     private bool _reduceTransparency;
     private bool _isAnimating;
+    private bool _wasVisible;
     private bool _brushValid;
 
     static FolderStackScrim()
     {
-        CursorProperty.OverrideDefaultValue<FolderStackScrim>(new Cursor(StandardCursorType.Hand));
+        CursorProperty.OverrideDefaultValue<FolderStackScrim>(FolderStackSharedResources.HandCursor);
     }
 
     public FolderStackScrim()
@@ -1031,12 +1185,30 @@ internal sealed class FolderStackScrim : Control
     internal void SetVisualState(double opacity, bool animating)
     {
         var visible = opacity > 0.001;
-        Opacity = opacity;
-        IsVisible = visible;
-        IsHitTestVisible = visible && Owner?.SelectedItem is not null;
-        if (_isAnimating != animating || !visible)
+        if (Math.Abs(_lastOpacity - opacity) > 0.0005)
+        {
+            _lastOpacity = opacity;
+            Opacity = opacity;
+        }
+        var hitTest = visible && Owner?.SelectedItem is not null;
+        if (IsHitTestVisible != hitTest)
+        {
+            IsHitTestVisible = hitTest;
+        }
+        var visibilityChanged = _wasVisible != visible;
+        if (visibilityChanged)
+        {
+            _wasVisible = visible;
+            IsVisible = visible;
+        }
+        var animChanged = _isAnimating != animating;
+        if (animChanged)
         {
             _isAnimating = animating;
+        }
+        // Only touch compositor backdrop state when visibility changes or animating changes while visible.
+        if (visibilityChanged || (visible && animChanged))
+        {
             UpdateBackdrop();
         }
     }
@@ -1044,16 +1216,25 @@ internal sealed class FolderStackScrim : Control
     internal void InvalidateAppearance()
     {
         _brushValid = false;
-        UpdateBackdrop();
+        if (_wasVisible)
+        {
+            UpdateBackdrop();
+        }
         InvalidateVisual();
     }
 
     private void UpdateBackdrop()
     {
-        if (!IsVisible || _reduceTransparency)
+        if (!_wasVisible || _reduceTransparency)
         {
-            BackdropEffect = null;
-            BackdropEffectCache = null;
+            if (BackdropEffect is not null)
+            {
+                BackdropEffect = null;
+            }
+            if (BackdropEffectCache is not null)
+            {
+                BackdropEffectCache = null;
+            }
             return;
         }
 
@@ -1061,11 +1242,20 @@ internal sealed class FolderStackScrim : Control
         if (Math.Abs(radius - _cachedBlurRadius) > 0.01)
         {
             _cachedBlurRadius = radius;
-            _blurEffect = radius > 0 ? new ImmutableBlurEffect(radius) : null;
+            _blurEffect = radius <= 0
+                ? null
+                : (radius <= ArcBlur.MaxRadius ? ArcBlur.Get(radius) : new ImmutableBlurEffect(radius));
         }
 
-        BackdropEffect = _blurEffect;
-        BackdropEffectCache = _isAnimating ? s_volatileCache : null;
+        if (!ReferenceEquals(BackdropEffect, _blurEffect))
+        {
+            BackdropEffect = _blurEffect;
+        }
+        var targetCache = _isAnimating ? FolderStackSharedResources.VolatileBackdropCache : null;
+        if (!ReferenceEquals(BackdropEffectCache, targetCache))
+        {
+            BackdropEffectCache = targetCache;
+        }
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

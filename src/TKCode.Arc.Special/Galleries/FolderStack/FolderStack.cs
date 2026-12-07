@@ -11,6 +11,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Metadata;
 using Avalonia.Styling;
 using TKCode.Arc.DesignTokens;
@@ -144,6 +145,12 @@ public partial class FolderStack : TemplatedControl
     private PhotosIconButton? _closeButton;
 
     private Size _stageSize = new(FolderStackGeometry.DefaultStageWidth, FolderStackGeometry.DefaultStageHeight);
+    private double _cachedFlapPerspective = FolderStackGeometry.FlapPerspective;
+    private ImmutablePen? _sharedCardEdgePen;
+    private BoxShadows _sharedCardShadow;
+    private Color _sharedCardSurfaceColor = Color.FromRgb(0xEC, 0xEC, 0xEF);
+    private bool _sharedCardAppearanceValid;
+    private double _lastPreviewTitleTop = double.NaN;
     private int _activeIndex = -1;
     private int _previewIndex = -1;
     private int _returningPreviewIndex = -1;
@@ -276,6 +283,36 @@ public partial class FolderStack : TemplatedControl
 
     /// <summary>True when the active theme variant is Dark.</summary>
     internal bool IsDarkTheme => ActualThemeVariant == ThemeVariant.Dark;
+
+    /// <summary>Shared card rim pen cached once per theme for all pooled cards.</summary>
+    internal ImmutablePen? SharedCardEdgePen
+    {
+        get
+        {
+            EnsureSharedCardAppearance();
+            return _sharedCardEdgePen;
+        }
+    }
+
+    /// <summary>Shared card drop shadow cached once per theme for all pooled cards.</summary>
+    internal BoxShadows SharedCardShadow
+    {
+        get
+        {
+            EnsureSharedCardAppearance();
+            return _sharedCardShadow;
+        }
+    }
+
+    /// <summary>Shared muted card surface color cached once per theme for placeholder blends.</summary>
+    internal Color SharedCardSurfaceColor
+    {
+        get
+        {
+            EnsureSharedCardAppearance();
+            return _sharedCardSurfaceColor;
+        }
+    }
 
     /// <summary>Opens the folder and pins it open until closed.</summary>
     public void Open()
@@ -429,22 +466,19 @@ public partial class FolderStack : TemplatedControl
             AutomationProperties.SetName(_closeButton, CloseLabel);
         }
 
+        _lastPreviewTitleTop = double.NaN;
+        RefreshCachedMetrics();
         RebuildItems(immediate: true);
-        UpdateLabels();
-        UpdatePreviewChrome();
-        UpdatePseudoClasses();
-        UpdateMotionTargets(MotionTrigger.Layout, immediate: true);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         _attached = true;
-        _feed.Attach();
-        ObserveItems();
         ActualThemeVariantChanged += OnThemeVariantChanged;
         ResourcesChanged += OnResourcesChanged;
-        RebuildItems(immediate: true);
+        // _feed.Attach() invokes OnFeedChanged -> ObserveItems + RebuildItems cleanly without duplicate work.
+        _feed.Attach();
         InvalidateAllAppearance();
     }
 
@@ -660,7 +694,10 @@ public partial class FolderStack : TemplatedControl
         {
             var item = _fannedItems[i];
             var card = _cardPool[i];
-            card.IsVisible = true;
+            if (!card.IsVisible)
+            {
+                card.IsVisible = true;
+            }
             card.Bind(item, i, FormatPreviewLabel(item.DisplayTitle(i)));
         }
         for (var i = _fannedItems.Count; i < _cardPool.Count; i++)
@@ -751,7 +788,7 @@ public partial class FolderStack : TemplatedControl
     {
         for (var i = 0; i < _fannedItems.Count && i < _cardPool.Count; i++)
         {
-            AutomationProperties.SetName(_cardPool[i], FormatPreviewLabel(_fannedItems[i].DisplayTitle(i)));
+            _cardPool[i].UpdateAccessibleName(FormatPreviewLabel(_fannedItems[i].DisplayTitle(i)));
         }
     }
 
@@ -759,7 +796,11 @@ public partial class FolderStack : TemplatedControl
     {
         for (var i = 0; i < _fannedItems.Count && i < _cardPool.Count; i++)
         {
-            _cardPool[i].ZIndex = i == _previewIndex || i == _returningPreviewIndex ? 61 : 1 + i;
+            var z = i == _previewIndex || i == _returningPreviewIndex ? 61 : 1 + i;
+            if (_cardPool[i].ZIndex != z)
+            {
+                _cardPool[i].ZIndex = z;
+            }
         }
     }
 
@@ -792,8 +833,13 @@ public partial class FolderStack : TemplatedControl
             return;
         }
         var previewScale = FolderStackGeometry.PreviewScale(_stageSize.Width, _stageSize.Height);
-        var top = FolderStackGeometry.PreviewTitleTop(_stageSize.Height, previewScale);
-        _previewTitle.Margin = new Thickness(16, Math.Max(0, top), 16, 0);
+        var top = Math.Max(0, FolderStackGeometry.PreviewTitleTop(_stageSize.Height, previewScale));
+        if (Math.Abs(top - _lastPreviewTitleTop) < 0.25)
+        {
+            return;
+        }
+        _lastPreviewTitleTop = top;
+        _previewTitle.Margin = new Thickness(16, top, 16, 0);
     }
 
     private void UpdatePseudoClasses()
@@ -812,8 +858,30 @@ public partial class FolderStack : TemplatedControl
 
     private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e) => InvalidateAllAppearance();
 
+    private void RefreshCachedMetrics()
+    {
+        _cachedFlapPerspective = ReadTokenDouble(FolderStackTokenKind.FlapPerspective, FolderStackGeometry.FlapPerspective);
+    }
+
+    private void EnsureSharedCardAppearance()
+    {
+        if (_sharedCardAppearanceValid)
+        {
+            return;
+        }
+        _sharedCardAppearanceValid = true;
+        var isDark = IsDarkTheme;
+        var edgeColor = ReadTokenColor(FolderStackTokenKind.CardEdgeColor,
+            isDark ? Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x0F, 0x00, 0x00, 0x00));
+        _sharedCardEdgePen = edgeColor.A > 0 ? new ImmutablePen(new ImmutableSolidColorBrush(edgeColor), 1.0) : null;
+        _sharedCardShadow = ReadTokenBoxShadows(FolderStackTokenKind.CardShadow);
+        _sharedCardSurfaceColor = ArcTokens.GetColor(this, ArcDesignTokenKind.SurfaceMuted);
+    }
+
     private void InvalidateAllAppearance()
     {
+        RefreshCachedMetrics();
+        _sharedCardAppearanceValid = false;
         _back?.InvalidateAppearance();
         _flap?.InvalidateAppearance();
         _scrim?.InvalidateAppearance();

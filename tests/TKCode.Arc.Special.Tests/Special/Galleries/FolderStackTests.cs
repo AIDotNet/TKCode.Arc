@@ -485,6 +485,114 @@ public class FolderStackTests
     }
 
     [AvaloniaFact]
+    public void Hover_lift_does_not_enable_volatile_flap_backdrop()
+    {
+        var folder = CreateFolder(count: 5);
+        var window = TestHelpers.Show(folder, ArcMotionLevel.Full);
+        Settle();
+
+        // Opening enables volatile flap backdrop until the open animation settles.
+        folder.Open();
+        folder.IsFlapBackdropVolatile.ShouldBeTrue();
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeFalse();
+        folder.IsFlapBackdropVolatile.ShouldBeFalse();
+
+        // Hovering a card in the already-open fan lifts the card without dirtying the frosted flap backdrop.
+        folder.OnCardPointerEntered(2);
+        folder.IsMotionActive.ShouldBeTrue();
+        folder.IsFlapBackdropVolatile.ShouldBeFalse();
+
+        window.Close();
+    }
+
+    [Fact]
+    public void Geometry_and_projection_hot_path_allocates_zero_bytes()
+    {
+        // Warm up JIT.
+        _ = FolderStackGeometry.ComputeCardPose(2, 5, true, 1, -1, 520, 400);
+        _ = FolderStackGeometry.CardMatrix(260, 240, 10, -80, 12, 0.5);
+        _ = FolderStackGeometry.BackMatrix(260, 240, 188, 146, 1.04);
+        _ = FolderStackGeometry.FlapPerspectiveMatrix(260, 240, 196, 108, -34, 520);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        double checksum = 0;
+        for (var frame = 0; frame < 600; frame++)
+        {
+            var angle = -34.0 * (frame / 600.0);
+            var back = FolderStackGeometry.BackMatrix(260, 240, 188, 146, 1.0 + 0.04 * (frame / 600.0));
+            var flap = FolderStackGeometry.FlapPerspectiveMatrix(260, 240, 196, 108, angle, 520);
+            checksum += back.M32 + flap.M23;
+            for (var i = 0; i < 5; i++)
+            {
+                var pose = FolderStackGeometry.ComputeCardPose(i, 5, true, frame % 5, -1, 520, 400);
+                var card = FolderStackGeometry.CardMatrix(260, 240, pose.X, pose.Y, pose.RotateDegrees, pose.Scale);
+                checksum += card.M31 + card.M32;
+            }
+        }
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        double.IsFinite(checksum).ShouldBeTrue();
+        allocated.ShouldBe(0);
+    }
+
+    [AvaloniaFact]
+    public void Motion_ticks_stay_low_allocation_and_zero_allocation_once_settled()
+    {
+        var folder = CreateFolder(count: 5);
+        var window = TestHelpers.Show(folder, ArcMotionLevel.Full);
+        Settle();
+
+        // Warm up JIT.
+        folder.Open();
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.Close();
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+
+        // Open + mid-flight hover retarget: must settle cleanly with minimal Avalonia MatrixTransform overhead.
+        folder.Open();
+        folder.StepMotionForTest(1.0 / 60.0);
+
+        var beforeActive = GC.GetAllocatedBytesForCurrentThread();
+        var activeFrames = 0;
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            if (i == 10)
+            {
+                folder.OnCardPointerEntered(2);
+            }
+            folder.StepMotionForTest(1.0 / 60.0);
+            activeFrames++;
+        }
+        var activeAllocated = GC.GetAllocatedBytesForCurrentThread() - beforeActive;
+
+        folder.IsMotionActive.ShouldBeFalse();
+        activeFrames.ShouldBeGreaterThan(15);
+        // Only Avalonia's internal MatrixProperty change notifications allocate; keep well under 1.5 KB/frame across all 7 visuals.
+        (activeAllocated / Math.Max(1, activeFrames)).ShouldBeLessThan(1536);
+
+        // Once settled, stepping performs zero transform writes and allocates 0 bytes.
+        var beforeIdle = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 30; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0).ShouldBeFalse();
+        }
+        var idleAllocated = GC.GetAllocatedBytesForCurrentThread() - beforeIdle;
+        idleAllocated.ShouldBe(0);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void UseArcSpecial_UseFolderStack_registers_only_FolderStack_token_and_theme()
     {
         var builder = new ArcBuilder()
