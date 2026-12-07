@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 
 namespace TKCode.Arc;
@@ -82,7 +83,8 @@ public sealed class ArcThemePreset
         }
         var builder = new ArcThemePresetBuilder();
         define(builder);
-        return new ArcThemePreset(name, slot ?? name, builder.Light.ToImmutable(), builder.Dark.ToImmutable(), skipUnknownTokens);
+        var (light, dark) = ArcPresetOverrides.BuildPair(builder.Light, builder.Dark);
+        return new ArcThemePreset(name, slot ?? name, light, dark, skipUnknownTokens);
     }
 
     /// <inheritdoc />
@@ -178,9 +180,11 @@ public sealed class ArcThemePresetBuilder
 /// <summary>The override table of one appearance of a preset.</summary>
 internal sealed class ArcPresetOverrides : IReadOnlyDictionary<string, ImmutableDictionary<string, string>>
 {
-    private readonly ImmutableDictionary<string, ImmutableDictionary<string, string>> _items;
+    public static readonly ArcPresetOverrides Empty = new(FrozenDictionary<string, ImmutableDictionary<string, string>>.Empty);
 
-    private ArcPresetOverrides(ImmutableDictionary<string, ImmutableDictionary<string, string>> items) => _items = items;
+    private readonly FrozenDictionary<string, ImmutableDictionary<string, string>> _items;
+
+    private ArcPresetOverrides(FrozenDictionary<string, ImmutableDictionary<string, string>> items) => _items = items;
 
     public ImmutableDictionary<string, string> this[string key] => _items[key];
 
@@ -199,9 +203,67 @@ internal sealed class ArcPresetOverrides : IReadOnlyDictionary<string, Immutable
 
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>
+    /// Builds light and dark override tables together, sharing identical inner dictionaries (and returning the exact
+    /// same <see cref="ArcPresetOverrides"/> for both appearances when no light/dark-specific override differs).
+    /// </summary>
+    internal static (ArcPresetOverrides Light, ArcPresetOverrides Dark) BuildPair(Builder lightBuilder, Builder darkBuilder)
+    {
+        if (lightBuilder.Count == 0 && darkBuilder.Count == 0)
+        {
+            return (Empty, Empty);
+        }
+        var lightMap = new Dictionary<string, ImmutableDictionary<string, string>>(lightBuilder.Count, StringComparer.Ordinal);
+        foreach (var (identity, tokens) in lightBuilder.Items)
+        {
+            lightMap.Add(identity, tokens.ToImmutable());
+        }
+        var sameAll = lightMap.Count == darkBuilder.Count;
+        var darkMap = new Dictionary<string, ImmutableDictionary<string, string>>(darkBuilder.Count, StringComparer.Ordinal);
+        foreach (var (identity, tokens) in darkBuilder.Items)
+        {
+            if (lightMap.TryGetValue(identity, out var lightTokens) && SameEntries(lightTokens, tokens))
+            {
+                darkMap.Add(identity, lightTokens);
+            }
+            else
+            {
+                sameAll = false;
+                darkMap.Add(identity, tokens.ToImmutable());
+            }
+        }
+        var light = lightMap.Count == 0 ? Empty : new ArcPresetOverrides(lightMap.ToFrozenDictionary(StringComparer.Ordinal));
+        if (sameAll)
+        {
+            return (light, light);
+        }
+        var dark = darkMap.Count == 0 ? Empty : new ArcPresetOverrides(darkMap.ToFrozenDictionary(StringComparer.Ordinal));
+        return (light, dark);
+    }
+
+    private static bool SameEntries(ImmutableDictionary<string, string> left, ImmutableDictionary<string, string>.Builder right)
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+        foreach (var (key, value) in right)
+        {
+            if (!left.TryGetValue(key, out var other) || !string.Equals(other, value, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     internal sealed class Builder
     {
         private readonly Dictionary<string, ImmutableDictionary<string, string>.Builder> _items = new(StringComparer.Ordinal);
+
+        public int Count => _items.Count;
+
+        public Dictionary<string, ImmutableDictionary<string, string>.Builder> Items => _items;
 
         public void Set(string identity, string name, string value)
         {
@@ -225,16 +287,6 @@ internal sealed class ArcPresetOverrides : IReadOnlyDictionary<string, Immutable
                     Set(identity, name, value);
                 }
             }
-        }
-
-        public ArcPresetOverrides ToImmutable()
-        {
-            var result = ImmutableDictionary.CreateBuilder<string, ImmutableDictionary<string, string>>(StringComparer.Ordinal);
-            foreach (var (identity, tokens) in _items)
-            {
-                result.Add(identity, tokens.ToImmutable());
-            }
-            return new ArcPresetOverrides(result.ToImmutable());
         }
     }
 }

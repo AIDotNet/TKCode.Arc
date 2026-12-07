@@ -32,6 +32,8 @@ internal partial class RichTextEditorSurface
         _layoutWidth = width;
         _laidOut = blocks;
         var used = new HashSet<RichTextEditorBlock>(ReferenceEqualityComparer.Instance);
+        _preeditView?.Dispose();
+        _preeditView = null;
         _views.Clear();
         var caretBlock = engine.Selection.Focus.Block;
         var index = 0;
@@ -75,6 +77,10 @@ internal partial class RichTextEditorSurface
                         old.Dispose();
                     }
                     _cache[block] = view;
+                }
+                else
+                {
+                    _preeditView = view;
                 }
                 _views.Add(view);
             }

@@ -41,8 +41,9 @@ public sealed partial class TerminalView
         public GlyphTypeface Face { get; init; }
         public double EmSize { get; init; }
         public ushort Glyph { get; init; }
+        public int Codepoint { get; init; }
         public GlyphInfo[]? Shaped { get; init; }
-        public string Text { get; init; }
+        public string? Text { get; init; }
 
         /// <summary>Emoji: scaled to their cells, so they get their own run with its own size and origin.</summary>
         public bool OwnRun { get; init; }
@@ -229,7 +230,7 @@ public sealed partial class TerminalView
                     return false;
                 }
             }
-            glyphs = new CellGlyphs { Face = plainFace, EmSize = emSize, Glyph = glyph, Text = char.ConvertFromUtf32(cp), Baseline = baseline };
+            glyphs = new CellGlyphs { Face = plainFace, EmSize = emSize, Glyph = glyph, Codepoint = cp, Baseline = baseline };
             return true;
         }
 

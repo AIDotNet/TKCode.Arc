@@ -288,16 +288,18 @@ public sealed class ArcRuntime
 
     private Action FirstUse(ArcPackageBuilder package)
     {
-        var done = false;
+        var packageId = package.Id;
+        var callbacks = package.FirstUseCallbacks.ToArray();
         return () =>
         {
-            if (done)
+            var pending = callbacks;
+            if (pending is null)
             {
                 return;
             }
-            done = true;
-            var context = new ArcPackageContext(this, package.Id);
-            foreach (var callback in package.FirstUseCallbacks)
+            callbacks = null;
+            var context = new ArcPackageContext(this, packageId);
+            foreach (var callback in pending)
             {
                 callback(context);
             }

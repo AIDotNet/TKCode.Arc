@@ -1,1 +1,502 @@
 #nullable enable
+TKCode.Arc.ArcRichTextEditorBuilder
+TKCode.Arc.ArcRichTextEditorBuilder.UseAll() -> TKCode.Arc.ArcRichTextEditorBuilder!
+TKCode.Arc.ArcRichTextEditorBuilder.UseEditors() -> TKCode.Arc.ArcRichTextEditorBuilder!
+TKCode.Arc.ArcRichTextEditorBuilder.UseRichTextEditor() -> TKCode.Arc.ArcRichTextEditorBuilder!
+TKCode.Arc.ArcRichTextEditorBuilderExtensions
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillBlue = 20 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillGray = 15 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillGreen = 19 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillOrange = 17 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillPurple = 21 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillRed = 16 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.FillYellow = 18 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.GutterMargin = 22 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.SlashHighlightColor = 7 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.SlashMenuRadius = 4 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.SlashRowHeight = 5 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.SlashRowRadius = 6 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.SurfaceMinHeight = 0 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextBlue = 13 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextGray = 8 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextGreen = 12 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextOrange = 10 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextPurple = 14 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextRed = 9 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.TextYellow = 11 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.ToolButtonRadius = 2 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.ToolButtonSize = 1 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenKind.ToolbarRadius = 3 -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenResourceExtension
+TKCode.Arc.DesignTokens.RichTextEditorTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.RichTextEditorTokenKind
+TKCode.Arc.DesignTokens.RichTextEditorTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.RichTextEditorTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.RichTextEditorTokenResourceExtension.RichTextEditorTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.RichTextEditorTokenResourceExtension.RichTextEditorTokenResourceExtension(TKCode.Arc.DesignTokens.RichTextEditorTokenKind kind) -> void
+TKCode.Arc.DesignTokens.RichTextEditorTokens
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.Kind.get -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.Kind.set -> void
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.RichTextEditorLangResourceExtension() -> void
+TKCode.Arc.Localization.RichTextEditorLangResourceExtension.RichTextEditorLangResourceExtension(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> void
+TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AddBlock = 0 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AddBlockBelow = 1 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AddBlockTip = 2 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockAdded = 3 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockDeleted = 4 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockDuplicated = 5 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceBlockMoved = 6 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCellColorChanged = 7 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCellSplit = 8 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCellsMerged = 9 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceChecked = 10 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceCollapsed = 11 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnAdded = 12 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnDeleted = 13 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnMoved = 14 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnSelected = 15 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceColumnsDistributed = 16 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceExpanded = 17 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceFormatted = 18 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderColumnOff = 19 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderColumnOn = 20 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderRowOff = 21 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceHeaderRowOn = 22 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceImageAdded = 23 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceLinkAdded = 24 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceLinkRemoved = 25 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRedone = 26 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceReplaced = 27 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceReplacedOne = 28 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceReplacedOther = 29 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowAdded = 30 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowDeleted = 31 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowMoved = 32 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceRowSelected = 33 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceTableAdded = 34 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceTableDeleted = 35 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceUnchecked = 36 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.AnnounceUndone = 37 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockActions = 38 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockActionsTip = 39 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockBulletedList = 40 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockCallout = 41 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockCodeBlock = 42 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockDivider = 43 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading1 = 44 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading2 = 45 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading3 = 46 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading4 = 47 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading5 = 48 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHeading6 = 49 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockHintDefault = 50 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockImage = 51 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockNumberedList = 52 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockQuote = 53 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockTable = 54 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockText = 55 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockTodoList = 56 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlockToggleList = 57 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.BlocksName = 58 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CodeLanguage = 59 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorBlue = 60 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorGray = 61 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorGreen = 62 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorNamed = 63 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorNone = 64 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorOrange = 65 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorPurple = 66 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorRed = 67 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ColorYellow = 68 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CustomLanguageItem = 69 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CustomLanguageName = 70 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.CustomLanguagePlaceholder = 71 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.Delete = 72 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DeleteColumn = 73 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DeleteRow = 74 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DeleteTable = 75 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.DistributeColumns = 76 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.Duplicate = 77 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.EditorName = 78 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindAndReplace = 79 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindClose = 80 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindCloseName = 81 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FindPlaceholder = 82 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.FormattingName = 83 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.HeaderColumn = 84 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.HeaderRow = 85 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.HighlightNamed = 86 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.IconNamed = 87 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ImageLoading = 88 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ImageUnavailable = 89 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertColumnLeft = 90 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertColumnRight = 91 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertImageTitle = 92 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertRowAbove = 93 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.InsertRowBelow = 94 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsBulletedList = 95 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsCallout = 96 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsCodeBlock = 97 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsDivider = 98 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading1 = 99 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading2 = 100 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading3 = 101 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading4 = 102 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading5 = 103 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsHeading6 = 104 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsImage = 105 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsNumberedList = 106 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsQuote = 107 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsTable = 108 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsText = 109 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsTodoList = 110 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.KeywordsToggleList = 111 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.LineSpacingNamed = 112 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.LinkAddress = 113 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.LinkPlaceholder = 114 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MatchCase = 115 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MatchPosition = 116 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MergeCells = 117 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveColumnLeft = 118 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveColumnRight = 119 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveRowDown = 120 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.MoveRowUp = 121 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.NextMatch = 122 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.NoResults = 123 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.PlaceholderDefault = 124 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.PlainText = 125 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.PreviousMatch = 126 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplaceAll = 127 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplaceMatch = 128 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplaceName = 129 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ReplacePlaceholder = 130 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeDefault = 131 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeExtraLarge = 132 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeLarge = 133 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SizeSmall = 134 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingCompact = 135 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingDefault = 136 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingLoose = 137 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SpacingRelaxed = 138 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.SplitCell = 139 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.TextColorNamed = 140 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.TextSizeNamed = 141 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolApplyLink = 142 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolBack = 143 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolBold = 144 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolEditLink = 145 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolInlineCode = 146 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolItalic = 147 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolLink = 148 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolRemoveLink = 149 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolStrikethrough = 150 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolSubscript = 151 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolSuperscript = 152 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolTextColor = 153 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolTextSize = 154 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.ToolUnderline = 155 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResourceKind.TooltipShortcut = 156 -> TKCode.Arc.Localization.RichTextEditorLangResourceKind
+TKCode.Arc.Localization.RichTextEditorLangResources
+TKCode.Arc.RichTextAlign
+TKCode.Arc.RichTextAlign.Center = 1 -> TKCode.Arc.RichTextAlign
+TKCode.Arc.RichTextAlign.End = 2 -> TKCode.Arc.RichTextAlign
+TKCode.Arc.RichTextAlign.Start = 0 -> TKCode.Arc.RichTextAlign
+TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.BulletedList = 4 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Callout = 12 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.CodeBlock = 7 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Divider = 8 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Heading1 = 1 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Heading2 = 2 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Heading3 = 3 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Heading4 = 13 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Heading5 = 14 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Heading6 = 15 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Image = 10 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.NumberedList = 5 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Paragraph = 0 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Quote = 6 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.TableCell = 11 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.TodoList = 9 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextBlockType.Toggle = 16 -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextCodeLanguage
+TKCode.Arc.RichTextCodeLanguage.<Clone>$() -> TKCode.Arc.RichTextCodeLanguage!
+TKCode.Arc.RichTextCodeLanguage.Deconstruct(out string! Label, out string? Id) -> void
+TKCode.Arc.RichTextCodeLanguage.Equals(TKCode.Arc.RichTextCodeLanguage? other) -> bool
+TKCode.Arc.RichTextCodeLanguage.Id.get -> string?
+TKCode.Arc.RichTextCodeLanguage.Id.init -> void
+TKCode.Arc.RichTextCodeLanguage.Label.get -> string!
+TKCode.Arc.RichTextCodeLanguage.Label.init -> void
+TKCode.Arc.RichTextCodeLanguage.RichTextCodeLanguage(string! Label, string? Id) -> void
+TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Blue = 6 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Default = 0 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Gray = 1 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Green = 5 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Orange = 3 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Purple = 7 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Red = 2 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextColor.Yellow = 4 -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextContentChangedEventArgs
+TKCode.Arc.RichTextContentChangedEventArgs.Value.get -> TKCode.Arc.RichTextValue!
+TKCode.Arc.RichTextEditor
+TKCode.Arc.RichTextEditor.AddTableColumn(bool after = true) -> bool
+TKCode.Arc.RichTextEditor.AddTableRow(bool below = true) -> bool
+TKCode.Arc.RichTextEditor.BlockHint.get -> string!
+TKCode.Arc.RichTextEditor.BlockHint.set -> void
+TKCode.Arc.RichTextEditor.CanMergeTableCells.get -> bool
+TKCode.Arc.RichTextEditor.CanMoveTableColumn(bool right = true) -> bool
+TKCode.Arc.RichTextEditor.CanMoveTableRow(bool down = true) -> bool
+TKCode.Arc.RichTextEditor.CanRedo.get -> bool
+TKCode.Arc.RichTextEditor.CanSplitTableCell.get -> bool
+TKCode.Arc.RichTextEditor.CanUndo.get -> bool
+TKCode.Arc.RichTextEditor.Clear() -> void
+TKCode.Arc.RichTextEditor.CloseFind() -> void
+TKCode.Arc.RichTextEditor.CodeLanguages.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.RichTextCodeLanguage!>?
+TKCode.Arc.RichTextEditor.CodeLanguages.set -> void
+TKCode.Arc.RichTextEditor.ContentChanged -> System.EventHandler<TKCode.Arc.RichTextContentChangedEventArgs!>?
+TKCode.Arc.RichTextEditor.CountMatches(string! text, bool matchCase = false) -> int
+TKCode.Arc.RichTextEditor.DeleteTable() -> bool
+TKCode.Arc.RichTextEditor.DeleteTableColumn() -> bool
+TKCode.Arc.RichTextEditor.DeleteTableRow() -> bool
+TKCode.Arc.RichTextEditor.DistributeTableColumns() -> bool
+TKCode.Arc.RichTextEditor.EditLink() -> void
+TKCode.Arc.RichTextEditor.FocusEditor() -> void
+TKCode.Arc.RichTextEditor.Formats.get -> TKCode.Arc.RichTextFormats!
+TKCode.Arc.RichTextEditor.GetHtml() -> string!
+TKCode.Arc.RichTextEditor.GetMarkdown() -> string!
+TKCode.Arc.RichTextEditor.GetText() -> string!
+TKCode.Arc.RichTextEditor.Html.get -> string?
+TKCode.Arc.RichTextEditor.Html.set -> void
+TKCode.Arc.RichTextEditor.ImageLoading -> System.EventHandler<TKCode.Arc.RichTextImageLoadingEventArgs!>?
+TKCode.Arc.RichTextEditor.ImageSourceRequested -> System.EventHandler<TKCode.Arc.RichTextImageSourceRequestedEventArgs!>?
+TKCode.Arc.RichTextEditor.InsertImage(string! source, string? alt = null) -> bool
+TKCode.Arc.RichTextEditor.InsertTable(int rows = 3, int columns = 3) -> bool
+TKCode.Arc.RichTextEditor.IsAutoFocusEnabled.get -> bool
+TKCode.Arc.RichTextEditor.IsAutoFocusEnabled.set -> void
+TKCode.Arc.RichTextEditor.IsDocumentEmpty.get -> bool
+TKCode.Arc.RichTextEditor.IsFindOpen.get -> bool
+TKCode.Arc.RichTextEditor.IsInTable.get -> bool
+TKCode.Arc.RichTextEditor.IsReadOnly.get -> bool
+TKCode.Arc.RichTextEditor.IsReadOnly.set -> void
+TKCode.Arc.RichTextEditor.Markdown.get -> string?
+TKCode.Arc.RichTextEditor.Markdown.set -> void
+TKCode.Arc.RichTextEditor.MergeTableCells() -> bool
+TKCode.Arc.RichTextEditor.MoveTableColumn(bool right = true) -> bool
+TKCode.Arc.RichTextEditor.MoveTableRow(bool down = true) -> bool
+TKCode.Arc.RichTextEditor.OpenFind(bool replace = false) -> void
+TKCode.Arc.RichTextEditor.PickImageAsync() -> System.Threading.Tasks.Task!
+TKCode.Arc.RichTextEditor.Placeholder.get -> string!
+TKCode.Arc.RichTextEditor.Placeholder.set -> void
+TKCode.Arc.RichTextEditor.Profile.get -> TKCode.Arc.RichTextEditorProfile
+TKCode.Arc.RichTextEditor.Profile.set -> void
+TKCode.Arc.RichTextEditor.Redo() -> void
+TKCode.Arc.RichTextEditor.RedoCommand.get -> System.Windows.Input.ICommand!
+TKCode.Arc.RichTextEditor.ReloadImages(string? source = null) -> void
+TKCode.Arc.RichTextEditor.ReplaceAll(string! text, string! replacement, bool matchCase = false) -> int
+TKCode.Arc.RichTextEditor.RichTextEditor() -> void
+TKCode.Arc.RichTextEditor.SelectAll() -> void
+TKCode.Arc.RichTextEditor.SelectTableColumn() -> void
+TKCode.Arc.RichTextEditor.SelectTableRow() -> void
+TKCode.Arc.RichTextEditor.SetAlign(TKCode.Arc.RichTextAlign align) -> void
+TKCode.Arc.RichTextEditor.SetBlockType(TKCode.Arc.RichTextBlockType type) -> void
+TKCode.Arc.RichTextEditor.SetCalloutColor(TKCode.Arc.RichTextColor color) -> void
+TKCode.Arc.RichTextEditor.SetCalloutIcon(string! icon) -> void
+TKCode.Arc.RichTextEditor.SetCodeLanguage(string? language) -> void
+TKCode.Arc.RichTextEditor.SetHighlight(TKCode.Arc.RichTextColor color) -> void
+TKCode.Arc.RichTextEditor.SetHtml(string? html) -> void
+TKCode.Arc.RichTextEditor.SetLineSpacing(TKCode.Arc.RichTextLineSpacing spacing) -> void
+TKCode.Arc.RichTextEditor.SetLink(string? url) -> void
+TKCode.Arc.RichTextEditor.SetMarkdown(string? markdown) -> void
+TKCode.Arc.RichTextEditor.SetTableCellColor(TKCode.Arc.RichTextColor color) -> bool
+TKCode.Arc.RichTextEditor.SetTableHeaderColumn(bool on) -> bool
+TKCode.Arc.RichTextEditor.SetTableHeaderRow(bool on) -> bool
+TKCode.Arc.RichTextEditor.SetTextColor(TKCode.Arc.RichTextColor color) -> void
+TKCode.Arc.RichTextEditor.SetTextSize(TKCode.Arc.RichTextSize size) -> void
+TKCode.Arc.RichTextEditor.SplitTableCell() -> bool
+TKCode.Arc.RichTextEditor.TableCellColor.get -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextEditor.TableHasHeaderColumn.get -> bool
+TKCode.Arc.RichTextEditor.TableHasHeaderRow.get -> bool
+TKCode.Arc.RichTextEditor.ToggleFold() -> bool
+TKCode.Arc.RichTextEditor.ToggleMark(TKCode.Arc.RichTextMark mark) -> void
+TKCode.Arc.RichTextEditor.TrySetMarkdown(string? markdown, out TKCode.Arc.RichTextImportReport! report) -> bool
+TKCode.Arc.RichTextEditor.Undo() -> void
+TKCode.Arc.RichTextEditor.UndoCommand.get -> System.Windows.Input.ICommand!
+TKCode.Arc.RichTextEditorMarkdown
+TKCode.Arc.RichTextEditorProfile
+TKCode.Arc.RichTextEditorProfile.Arc = 0 -> TKCode.Arc.RichTextEditorProfile
+TKCode.Arc.RichTextEditorProfile.Docs = 1 -> TKCode.Arc.RichTextEditorProfile
+TKCode.Arc.RichTextFormats
+TKCode.Arc.RichTextFormats.<Clone>$() -> TKCode.Arc.RichTextFormats!
+TKCode.Arc.RichTextFormats.Align.get -> TKCode.Arc.RichTextAlign
+TKCode.Arc.RichTextFormats.Align.init -> void
+TKCode.Arc.RichTextFormats.BlockType.get -> TKCode.Arc.RichTextBlockType
+TKCode.Arc.RichTextFormats.BlockType.init -> void
+TKCode.Arc.RichTextFormats.CodeLanguage.get -> string?
+TKCode.Arc.RichTextFormats.CodeLanguage.init -> void
+TKCode.Arc.RichTextFormats.Deconstruct(out bool IsBold, out bool IsItalic, out bool IsStrikethrough, out bool IsCode, out string? Link, out TKCode.Arc.RichTextBlockType BlockType, out bool IsUnderline, out TKCode.Arc.RichTextColor TextColor, out TKCode.Arc.RichTextColor Highlight, out TKCode.Arc.RichTextAlign Align, out string? CodeLanguage, out bool IsSuperscript, out bool IsSubscript, out TKCode.Arc.RichTextSize Size, out TKCode.Arc.RichTextLineSpacing LineSpacing) -> void
+TKCode.Arc.RichTextFormats.Equals(TKCode.Arc.RichTextFormats? other) -> bool
+TKCode.Arc.RichTextFormats.Highlight.get -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextFormats.Highlight.init -> void
+TKCode.Arc.RichTextFormats.IsBold.get -> bool
+TKCode.Arc.RichTextFormats.IsBold.init -> void
+TKCode.Arc.RichTextFormats.IsCode.get -> bool
+TKCode.Arc.RichTextFormats.IsCode.init -> void
+TKCode.Arc.RichTextFormats.IsItalic.get -> bool
+TKCode.Arc.RichTextFormats.IsItalic.init -> void
+TKCode.Arc.RichTextFormats.IsStrikethrough.get -> bool
+TKCode.Arc.RichTextFormats.IsStrikethrough.init -> void
+TKCode.Arc.RichTextFormats.IsSubscript.get -> bool
+TKCode.Arc.RichTextFormats.IsSubscript.init -> void
+TKCode.Arc.RichTextFormats.IsSuperscript.get -> bool
+TKCode.Arc.RichTextFormats.IsSuperscript.init -> void
+TKCode.Arc.RichTextFormats.IsUnderline.get -> bool
+TKCode.Arc.RichTextFormats.IsUnderline.init -> void
+TKCode.Arc.RichTextFormats.LineSpacing.get -> TKCode.Arc.RichTextLineSpacing
+TKCode.Arc.RichTextFormats.LineSpacing.init -> void
+TKCode.Arc.RichTextFormats.Link.get -> string?
+TKCode.Arc.RichTextFormats.Link.init -> void
+TKCode.Arc.RichTextFormats.RichTextFormats(bool IsBold, bool IsItalic, bool IsStrikethrough, bool IsCode, string? Link, TKCode.Arc.RichTextBlockType BlockType, bool IsUnderline = false, TKCode.Arc.RichTextColor TextColor = TKCode.Arc.RichTextColor.Default, TKCode.Arc.RichTextColor Highlight = TKCode.Arc.RichTextColor.Default, TKCode.Arc.RichTextAlign Align = TKCode.Arc.RichTextAlign.Start, string? CodeLanguage = null, bool IsSuperscript = false, bool IsSubscript = false, TKCode.Arc.RichTextSize Size = TKCode.Arc.RichTextSize.Default, TKCode.Arc.RichTextLineSpacing LineSpacing = TKCode.Arc.RichTextLineSpacing.Default) -> void
+TKCode.Arc.RichTextFormats.Size.get -> TKCode.Arc.RichTextSize
+TKCode.Arc.RichTextFormats.Size.init -> void
+TKCode.Arc.RichTextFormats.TextColor.get -> TKCode.Arc.RichTextColor
+TKCode.Arc.RichTextFormats.TextColor.init -> void
+TKCode.Arc.RichTextImageLoadingEventArgs
+TKCode.Arc.RichTextImageLoadingEventArgs.Bitmap.get -> Avalonia.Media.Imaging.Bitmap?
+TKCode.Arc.RichTextImageLoadingEventArgs.Bitmap.set -> void
+TKCode.Arc.RichTextImageLoadingEventArgs.Source.get -> string!
+TKCode.Arc.RichTextImageLoadingEventArgs.StreamTask.get -> System.Threading.Tasks.Task<System.IO.Stream?>?
+TKCode.Arc.RichTextImageLoadingEventArgs.StreamTask.set -> void
+TKCode.Arc.RichTextImageOrigin
+TKCode.Arc.RichTextImageOrigin.Drop = 2 -> TKCode.Arc.RichTextImageOrigin
+TKCode.Arc.RichTextImageOrigin.Paste = 1 -> TKCode.Arc.RichTextImageOrigin
+TKCode.Arc.RichTextImageOrigin.Picker = 0 -> TKCode.Arc.RichTextImageOrigin
+TKCode.Arc.RichTextImageSourceRequestedEventArgs
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Alt.get -> string?
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Alt.set -> void
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Cancel.get -> bool
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Cancel.set -> void
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.ContentType.get -> string!
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.FileName.get -> string?
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.OpenReadAsync() -> System.Threading.Tasks.Task<System.IO.Stream!>!
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Origin.get -> TKCode.Arc.RichTextImageOrigin
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.ReadAllBytesAsync() -> System.Threading.Tasks.Task<byte[]!>!
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Source.get -> string?
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.Source.set -> void
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.SourceTask.get -> System.Threading.Tasks.Task<string?>?
+TKCode.Arc.RichTextImageSourceRequestedEventArgs.SourceTask.set -> void
+TKCode.Arc.RichTextImportIssue
+TKCode.Arc.RichTextImportIssue.Column.get -> int
+TKCode.Arc.RichTextImportIssue.Kind.get -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssue.Length.get -> int
+TKCode.Arc.RichTextImportIssue.Line.get -> int
+TKCode.Arc.RichTextImportIssue.Reason.get -> string!
+TKCode.Arc.RichTextImportIssue.Severity.get -> TKCode.Arc.RichTextImportSeverity
+TKCode.Arc.RichTextImportIssue.Source.get -> string!
+TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.BulletMarker = 13 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.CodeFenceInfoDropped = 1 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.Escape = 12 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.Footnote = 11 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.HardLineBreak = 7 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.HeadingLevelDowngraded = 0 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.HtmlBlock = 8 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.Image = 9 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.IndentedCode = 5 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.ItalicMarker = 16 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.ListStartNumber = 6 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.NumberedMarker = 14 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.ReferenceLink = 10 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.SetextHeading = 4 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.StrongMarker = 15 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.Table = 3 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.ThematicBreakMarker = 17 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportIssueKind.TildeFence = 2 -> TKCode.Arc.RichTextImportIssueKind
+TKCode.Arc.RichTextImportReport
+TKCode.Arc.RichTextImportReport.HasLosses.get -> bool
+TKCode.Arc.RichTextImportReport.IsEmpty.get -> bool
+TKCode.Arc.RichTextImportReport.IsLossless.get -> bool
+TKCode.Arc.RichTextImportReport.Issues.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.RichTextImportIssue!>!
+TKCode.Arc.RichTextImportSeverity
+TKCode.Arc.RichTextImportSeverity.Lossy = 0 -> TKCode.Arc.RichTextImportSeverity
+TKCode.Arc.RichTextImportSeverity.Normalized = 1 -> TKCode.Arc.RichTextImportSeverity
+TKCode.Arc.RichTextLineSpacing
+TKCode.Arc.RichTextLineSpacing.Compact = 1 -> TKCode.Arc.RichTextLineSpacing
+TKCode.Arc.RichTextLineSpacing.Default = 0 -> TKCode.Arc.RichTextLineSpacing
+TKCode.Arc.RichTextLineSpacing.Loose = 3 -> TKCode.Arc.RichTextLineSpacing
+TKCode.Arc.RichTextLineSpacing.Relaxed = 2 -> TKCode.Arc.RichTextLineSpacing
+TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Bold = 0 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Code = 3 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Italic = 1 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Strikethrough = 2 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Subscript = 6 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Superscript = 5 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextMark.Underline = 4 -> TKCode.Arc.RichTextMark
+TKCode.Arc.RichTextSize
+TKCode.Arc.RichTextSize.Default = 0 -> TKCode.Arc.RichTextSize
+TKCode.Arc.RichTextSize.ExtraLarge = 3 -> TKCode.Arc.RichTextSize
+TKCode.Arc.RichTextSize.Large = 2 -> TKCode.Arc.RichTextSize
+TKCode.Arc.RichTextSize.Small = 1 -> TKCode.Arc.RichTextSize
+TKCode.Arc.RichTextValue
+TKCode.Arc.RichTextValue.Html.get -> string!
+TKCode.Arc.RichTextValue.IsEmpty.get -> bool
+TKCode.Arc.RichTextValue.Markdown.get -> string!
+TKCode.Arc.RichTextValue.Text.get -> string!
+const TKCode.Arc.DesignTokens.RichTextEditorTokens.Identity = "RichTextEditor" -> string!
+const TKCode.Arc.RichTextEditor.LiveRegionPart = "PART_LiveRegion" -> string!
+const TKCode.Arc.RichTextEditor.SurfacePart = "PART_Surface" -> string!
+override TKCode.Arc.RichTextCodeLanguage.Equals(object? obj) -> bool
+override TKCode.Arc.RichTextCodeLanguage.GetHashCode() -> int
+override TKCode.Arc.RichTextCodeLanguage.ToString() -> string!
+override TKCode.Arc.RichTextEditor.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.RichTextEditor.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.RichTextEditor.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.RichTextEditor.OnLoaded(Avalonia.Interactivity.RoutedEventArgs! e) -> void
+override TKCode.Arc.RichTextEditor.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.RichTextEditor.OnPointerMoved(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.RichTextEditor.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.RichTextEditor.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override TKCode.Arc.RichTextFormats.Equals(object? obj) -> bool
+override TKCode.Arc.RichTextFormats.GetHashCode() -> int
+override TKCode.Arc.RichTextFormats.ToString() -> string!
+override TKCode.Arc.RichTextImportIssue.ToString() -> string!
+override TKCode.Arc.RichTextImportReport.ToString() -> string!
+static TKCode.Arc.ArcRichTextEditorBuilderExtensions.UseArcRichTextEditor(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.ArcRichTextEditorBuilderExtensions.UseArcRichTextEditor(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcRichTextEditorBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.DesignTokens.RichTextEditorTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.RichTextEditorTokens.Key(TKCode.Arc.DesignTokens.RichTextEditorTokenKind kind) -> object!
+static TKCode.Arc.Localization.RichTextEditorLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
+static TKCode.Arc.Localization.RichTextEditorLangResources.Format(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind, params object?[]! arguments) -> string!
+static TKCode.Arc.Localization.RichTextEditorLangResources.Get(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> string!
+static TKCode.Arc.Localization.RichTextEditorLangResources.Index(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> int
+static TKCode.Arc.Localization.RichTextEditorLangResources.Key(TKCode.Arc.Localization.RichTextEditorLangResourceKind kind) -> object!
+static TKCode.Arc.RichTextCodeLanguage.Defaults.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.RichTextCodeLanguage!>!
+static TKCode.Arc.RichTextCodeLanguage.operator !=(TKCode.Arc.RichTextCodeLanguage? left, TKCode.Arc.RichTextCodeLanguage? right) -> bool
+static TKCode.Arc.RichTextCodeLanguage.operator ==(TKCode.Arc.RichTextCodeLanguage? left, TKCode.Arc.RichTextCodeLanguage? right) -> bool
+static TKCode.Arc.RichTextEditorMarkdown.Analyze(string? markdown) -> TKCode.Arc.RichTextImportReport!
+static TKCode.Arc.RichTextEditorMarkdown.Analyze(string? markdown, TKCode.Arc.RichTextEditorProfile profile) -> TKCode.Arc.RichTextImportReport!
+static TKCode.Arc.RichTextEditorMarkdown.FromHtml(string? html) -> string!
+static TKCode.Arc.RichTextEditorMarkdown.NormalizeUrl(string? input) -> string!
+static TKCode.Arc.RichTextEditorMarkdown.SanitizeHtml(string? html) -> string!
+static TKCode.Arc.RichTextEditorMarkdown.ToHtml(string? markdown) -> string!
+static TKCode.Arc.RichTextFormats.Default.get -> TKCode.Arc.RichTextFormats!
+static TKCode.Arc.RichTextFormats.operator !=(TKCode.Arc.RichTextFormats? left, TKCode.Arc.RichTextFormats? right) -> bool
+static TKCode.Arc.RichTextFormats.operator ==(TKCode.Arc.RichTextFormats? left, TKCode.Arc.RichTextFormats? right) -> bool
+static TKCode.Arc.RichTextImportReport.Empty.get -> TKCode.Arc.RichTextImportReport!
+static readonly TKCode.Arc.RichTextEditor.BlockHintProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.RichTextEditor.CanRedoProperty -> Avalonia.DirectProperty<TKCode.Arc.RichTextEditor!, bool>!
+static readonly TKCode.Arc.RichTextEditor.CanUndoProperty -> Avalonia.DirectProperty<TKCode.Arc.RichTextEditor!, bool>!
+static readonly TKCode.Arc.RichTextEditor.CodeLanguagesProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<TKCode.Arc.RichTextCodeLanguage!>?>!
+static readonly TKCode.Arc.RichTextEditor.ContentChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.RichTextContentChangedEventArgs!>!
+static readonly TKCode.Arc.RichTextEditor.FormatsProperty -> Avalonia.DirectProperty<TKCode.Arc.RichTextEditor!, TKCode.Arc.RichTextFormats!>!
+static readonly TKCode.Arc.RichTextEditor.HtmlProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.RichTextEditor.IsAutoFocusEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.RichTextEditor.IsDocumentEmptyProperty -> Avalonia.DirectProperty<TKCode.Arc.RichTextEditor!, bool>!
+static readonly TKCode.Arc.RichTextEditor.IsReadOnlyProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.RichTextEditor.MarkdownProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.RichTextEditor.PlaceholderProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.RichTextEditor.ProfileProperty -> Avalonia.StyledProperty<TKCode.Arc.RichTextEditorProfile>!

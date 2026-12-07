@@ -103,6 +103,8 @@ internal sealed class LoginImmersiveBackdrop : Control
     {
         base.OnDetachedFromVisualTree(e);
         _rebuild?.Stop();
+        _frost?.Dispose();
+        _frost = null;
     }
 
     private void ScheduleFrost(TimeSpan delay)

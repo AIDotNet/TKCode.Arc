@@ -265,6 +265,13 @@ internal sealed class JsonViewerRow : TablesTreeRow
 
     private void ClearLayouts()
     {
+        _key?.Dispose();
+        _colon?.Dispose();
+        _preview?.Dispose();
+        _count?.Dispose();
+        _value?.Dispose();
+        _moreLabel?.Dispose();
+        _moreHidden?.Dispose();
         _key = _colon = _preview = _count = _value = _moreLabel = _moreHidden = null;
         _layoutModel = null;
         _layoutWidth = double.NaN;
@@ -436,6 +443,7 @@ internal sealed class JsonViewerRow : TablesTreeRow
         {
             timer?.Stop();
         }
+        ClearLayouts();
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new JsonViewerRowAutomationPeer(this);

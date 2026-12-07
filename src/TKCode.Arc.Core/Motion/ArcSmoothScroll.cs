@@ -61,7 +61,9 @@ public static class ArcSmoothScroll
 
     static ArcSmoothScroll()
     {
-        Control.LoadedEvent.AddClassHandler<ScrollContentPresenter>(OnPresenterLoaded);
+        // Attach PresenterHook lazily on the first wheel event (Tunnel runs before Bubble) when smooth scrolling is
+        // enabled, so every disabled or never-scrolled ScrollViewer pays zero hook/router/handler allocations.
+        InputElement.PointerWheelChangedEvent.AddClassHandler<ScrollContentPresenter>(OnStaticTunnelWheel, RoutingStrategies.Tunnel);
         Control.UnloadedEvent.AddClassHandler<ScrollContentPresenter>(OnPresenterUnloaded);
         ContentPresenter.ChildProperty.Changed.AddClassHandler<ScrollContentPresenter>(OnPresenterChildChanged);
     }
@@ -110,9 +112,26 @@ public static class ArcSmoothScroll
         hook.Attach();
     }
 
-    private static void OnPresenterLoaded(ScrollContentPresenter presenter, RoutedEventArgs e)
+    private static void OnStaticTunnelWheel(ScrollContentPresenter presenter, PointerWheelEventArgs e)
     {
-        Attach(presenter);
+        if (s_hooks.TryGetValue(presenter, out var existing))
+        {
+            existing.Attach();
+            return;
+        }
+        var viewer = presenter.TemplatedParent as ScrollViewer ?? presenter.FindAncestorOfType<ScrollViewer>();
+        if (viewer is null)
+        {
+            return;
+        }
+        var enabled = viewer.GetValue(IsEnabledProperty) ?? s_defaultEnabled;
+        if (!enabled)
+        {
+            return;
+        }
+        var hook = s_hooks.GetValue(presenter, static p => new PresenterHook(p));
+        hook.Attach();
+        hook.HandleInitialTunnelWheel(e);
     }
 
     private static void OnPresenterUnloaded(ScrollContentPresenter presenter, RoutedEventArgs e)
@@ -140,6 +159,8 @@ public static class ArcSmoothScroll
         // Code-driven motion: ScrollViewer.Offset cannot be animated by ControlTheme transitions and requires
         // velocity-preserving critically-damped retargeting across rapid wheel notches.
         private MotionValue<Vector>? _motion;
+        private double _cachedSeconds = double.NaN;
+        private MotionSpec? _cachedSpec;
         private Vector _lastWritten;
         private bool _writingOffset;
         private bool _attached;
@@ -209,6 +230,14 @@ public static class ArcSmoothScroll
             if (_child is not null)
             {
                 _child.AddHandler(InputElement.PointerWheelChangedEvent, OnChildBubbleWheel, RoutingStrategies.Bubble);
+            }
+        }
+
+        internal void HandleInitialTunnelWheel(PointerWheelEventArgs e)
+        {
+            if (!e.Handled && ReferenceEquals(e.Source, _presenter))
+            {
+                TrySmoothWheel(e);
             }
         }
 
@@ -326,8 +355,12 @@ public static class ArcSmoothScroll
             var duration = GetDuration(viewer);
             var seconds = Math.Clamp(duration.TotalSeconds, 0.04, 1.0);
             // Critically damped spring (bounce = 0): smooth, velocity-preserving retargeting without overshoot.
-            var spec = MotionSpec.Spring(SpringSpec.FromVisual(seconds, 0));
-            _ = _motion.AnimateTo(target, spec);
+            if (!_cachedSeconds.Equals(seconds) || _cachedSpec is null)
+            {
+                _cachedSeconds = seconds;
+                _cachedSpec = MotionSpec.Spring(SpringSpec.FromVisual(seconds, 0));
+            }
+            _motion.Start(target, _cachedSpec);
         }
 
         private void OnMotionChanged(Vector value)

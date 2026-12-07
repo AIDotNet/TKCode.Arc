@@ -45,6 +45,7 @@ public class LucideIcon : ArcGlyph
 public static class Lucide
 {
     private static readonly Geometry s_empty = new StreamGeometry();
+    private static readonly Geometry?[] s_geometries = new Geometry?[LucideIconData.KindCount];
 
     /// <summary>
     /// The icon's geometry, or an empty geometry (with a warning in Avalonia's log) when the icon is not compiled into
@@ -52,9 +53,19 @@ public static class Lucide
     /// </summary>
     public static Geometry Geometry(LucideIconKind kind)
     {
-        if (LucideIconData.TryGet(kind, out var data))
+        var index = (int)kind;
+        if ((uint)index < (uint)s_geometries.Length)
         {
-            return ArcIcons.Parse(data);
+            var cached = Volatile.Read(ref s_geometries[index]);
+            if (cached is not null)
+            {
+                return cached;
+            }
+            if (LucideIconData.TryGet(kind, out var data))
+            {
+                var parsed = StreamGeometry.Parse(data);
+                return Interlocked.CompareExchange(ref s_geometries[index], parsed, null) ?? parsed;
+            }
         }
         Logger.TryGet(LogEventLevel.Warning, "Lucide")?.Log(null,
             "Lucide icon {Kind} is not compiled into the app: it is chosen at run time or used where the generator does not look. "

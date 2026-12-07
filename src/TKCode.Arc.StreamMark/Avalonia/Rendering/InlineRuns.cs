@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using StreamMark.Avalonia.Extensions;
 
@@ -31,7 +32,7 @@ internal sealed class MathRun(MathLayout layout, double fontSize, IBrush foregro
 }
 
 /// <summary>以独立排版的文字绘制的对象（公式无法排版时显示源码、图片的替代文字等）。</summary>
-internal sealed class TextObjectRun : DrawableTextRun
+internal sealed class TextObjectRun : DrawableTextRun, IDisposable
 {
     private readonly TextLayout _layout;
     private readonly IBrush? _background;
@@ -59,6 +60,8 @@ internal sealed class TextObjectRun : DrawableTextRun
         }
         _layout.Draw(drawingContext, new Point(origin.X + _padding, origin.Y));
     }
+
+    public void Dispose() => _layout.Dispose();
 }
 
 /// <summary>
@@ -66,7 +69,7 @@ internal sealed class TextObjectRun : DrawableTextRun
 /// 加载中且已知像素尺寸时按宽高比绘制骨架占位（加载完成时不跳动）；其余状态显示小标签：
 /// 加载中 / 失败（可重试）/ 需要确认（显示域名，可点击加载）/ 被策略禁止。
 /// </summary>
-internal sealed class ImageRun : DrawableTextRun
+internal sealed class ImageRun : DrawableTextRun, IDisposable
 {
     private readonly IImage? _image;
     private readonly Size _size;
@@ -144,14 +147,34 @@ internal sealed class ImageRun : DrawableTextRun
             return;
         }
         _label.Draw(drawingContext, origin);
-        drawingContext.DrawRectangle(null, new Pen(_border, 1), rect.Deflate(0.5), 3, 3);
+        _borderPen ??= new ImmutablePen(_border.ToImmutable(), 1);
+        drawingContext.DrawRectangle(null, _borderPen, rect.Deflate(0.5), 3, 3);
     }
+
+    private IPen? _borderPen;
+
+    public void Dispose() => _label?.Dispose();
 }
 
 /// <summary>任务列表复选框（只读）。</summary>
 internal sealed class CheckboxRun(bool isChecked, double fontSize, IBrush foreground, IBrush accent, TextRunProperties properties) : DrawableTextRun
 {
+    private static readonly StreamGeometry s_checkMark = CreateCheckMark();
     private readonly double _box = Math.Round(fontSize * 0.95);
+    private IPen? _pen;
+
+    private static StreamGeometry CreateCheckMark()
+    {
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(new Point(0.24, 0.52), false);
+            g.LineTo(new Point(0.43, 0.70));
+            g.LineTo(new Point(0.77, 0.32));
+            g.EndFigure(false);
+        }
+        return geometry;
+    }
 
     public override TextRunProperties Properties { get; } = properties;
 
@@ -165,20 +188,17 @@ internal sealed class CheckboxRun(bool isChecked, double fontSize, IBrush foregr
         if (isChecked)
         {
             drawingContext.DrawRectangle(accent, null, rect, 3, 3);
-            var pen = new Pen(Brushes.White, Math.Max(1.5, _box / 9), lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-            var geometry = new StreamGeometry();
-            using (var g = geometry.Open())
+            var stroke = rect.Width > 0 ? Math.Max(1.5, _box / 9) / rect.Width : 0.12;
+            _pen ??= new ImmutablePen(Brushes.White, stroke, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            using (drawingContext.PushTransform(Matrix.CreateScale(rect.Width, rect.Height) * Matrix.CreateTranslation(rect.X, rect.Y)))
             {
-                g.BeginFigure(new Point(rect.X + rect.Width * 0.24, rect.Y + rect.Height * 0.52), false);
-                g.LineTo(new Point(rect.X + rect.Width * 0.43, rect.Y + rect.Height * 0.70));
-                g.LineTo(new Point(rect.X + rect.Width * 0.77, rect.Y + rect.Height * 0.32));
-                g.EndFigure(false);
+                drawingContext.DrawGeometry(null, _pen, s_checkMark);
             }
-            drawingContext.DrawGeometry(null, pen, geometry);
         }
         else
         {
-            drawingContext.DrawRectangle(null, new Pen(foreground, 1.2), rect, 3, 3);
+            _pen ??= new ImmutablePen(foreground.ToImmutable(), 1.2);
+            drawingContext.DrawRectangle(null, _pen, rect, 3, 3);
         }
     }
 }

@@ -18,7 +18,7 @@ namespace TKCode.Arc;
 /// fits. A <see cref="TextLayout"/> with <c>maxLines</c> instead ends on the wrapped line, which draws differently for
 /// capped multi-line cells; single lines and unlimited lines are the same either way.
 /// </remarks>
-internal sealed class TablesBText
+internal sealed class TablesBText : IDisposable
 {
     private sealed class Source : ITextSource
     {
@@ -75,8 +75,13 @@ internal sealed class TablesBText
             var line = formatter.FormatLine(source, position, maxWidth, paragraph, lineBreak);
             if (line is not null && line.HasOverflowed && line.Length > 0)
             {
-                line = line.Collapse(TextTrimming.CharacterEllipsis.CreateCollapsingProperties(
+                var collapsed = line.Collapse(TextTrimming.CharacterEllipsis.CreateCollapsingProperties(
                     new TextCollapsingCreateInfo(maxWidth, runProperties, FlowDirection.LeftToRight)));
+                if (!ReferenceEquals(collapsed, line))
+                {
+                    line.Dispose();
+                }
+                line = collapsed;
             }
             return line;
         }
@@ -106,6 +111,7 @@ internal sealed class TablesBText
                         var last = Format(position, previousBreak, unwrapped);
                         if (last is not null)
                         {
+                            current.Dispose();
                             current = last;
                             lineBreak = current.TextLineBreak;
                         }
@@ -155,5 +161,14 @@ internal sealed class TablesBText
             line.Draw(context, new Point(origin.X, y));
             y += line.Height;
         }
+    }
+
+    public void Dispose()
+    {
+        for (var i = 0; i < _lines.Count; i++)
+        {
+            _lines[i].Dispose();
+        }
+        _lines.Clear();
     }
 }

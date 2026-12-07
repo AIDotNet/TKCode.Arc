@@ -13,10 +13,12 @@ public static class ArcCornerPresets
     public const string Slot = "ArcCorners";
 
     /// <summary>Every corner square, pills and circles included.</summary>
-    public static ArcThemePreset Square { get; } = Create(ArcCornerStyle.Square);
+    public static ArcThemePreset Square { get; } = Build(ArcCornerStyle.Square);
 
     /// <summary>Every radius halved; pills and circles stay round (the Gallery's "half" corners).</summary>
-    public static ArcThemePreset Half { get; } = Create(ArcCornerStyle.Scale(0.5));
+    public static ArcThemePreset Half { get; } = Build(ArcCornerStyle.Scale(0.5));
+
+    private static readonly ArcThemePreset s_default = Build(ArcCornerStyle.Default);
 
     /// <summary>
     /// The preset of <paramref name="style"/>, named <c>ArcCornersDefault</c>, <c>ArcCornersSquare</c> or
@@ -24,6 +26,23 @@ public static class ArcCornerPresets
     /// </summary>
     /// <param name="style">The corner style.</param>
     public static ArcThemePreset Create(ArcCornerStyle style)
+    {
+        if (style.IsDefault)
+        {
+            return s_default;
+        }
+        if (style.IsSquare)
+        {
+            return Square;
+        }
+        if (style.Factor == 0.5)
+        {
+            return Half;
+        }
+        return Build(style);
+    }
+
+    private static ArcThemePreset Build(ArcCornerStyle style)
         => ArcThemePreset.CreateCrossPackage(NameOf(style), preset => AddTo(preset, style), Slot);
 
     /// <summary>Makes <see cref="Square"/> and <see cref="Half"/> discoverable (called by the package's <c>UseArcCorners()</c>).</summary>

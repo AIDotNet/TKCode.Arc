@@ -142,6 +142,72 @@ public sealed class ArcLanguageCatalog
     /// <param name="index">The member's declaration index.</param>
     public string SourceText(int index) => _source?.Texts[index] ?? Names[index];
 
+    /// <summary>
+    /// Resolves every entry for <paramref name="language"/> (with <paramref name="fallback"/>) in one pass by building
+    /// the fallback table chain once instead of walking <see cref="FindTable"/> per entry. When the exact table is an
+    /// already-complete <c>string[]</c>, it is returned directly with zero allocation.
+    /// </summary>
+    internal string[] ResolveAll(LanguageTag language, LanguageTag? fallback)
+    {
+        var count = Keys.Count;
+        var exact = FindTable(language);
+        if (exact is not null && exact.Texts is string[] exactArray && HasNoNulls(exactArray))
+        {
+            return exactArray;
+        }
+
+        // Build the ordered fallback chain of tables once for this catalog.
+        var chain = new List<IReadOnlyList<string?>>(4);
+        AddChain(chain, language);
+        if (fallback is not null && fallback != language)
+        {
+            AddChain(chain, fallback);
+        }
+        if (_source is not null && !chain.Contains(_source.Texts))
+        {
+            chain.Add(_source.Texts);
+        }
+
+        var texts = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            string? resolved = null;
+            for (var c = 0; c < chain.Count; c++)
+            {
+                if (chain[c][i] is { } candidate)
+                {
+                    resolved = candidate;
+                    break;
+                }
+            }
+            texts[i] = resolved ?? Names[i];
+        }
+        return texts;
+    }
+
+    private void AddChain(List<IReadOnlyList<string?>> chain, LanguageTag start)
+    {
+        for (var tag = start; tag is not null; tag = tag.Parent)
+        {
+            if (FindTable(tag) is { } table && !chain.Contains(table.Texts))
+            {
+                chain.Add(table.Texts);
+            }
+        }
+    }
+
+    private static bool HasNoNulls(string?[] texts)
+    {
+        for (var i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] is null)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// <inheritdoc />
     public override string ToString() => Id;
 }

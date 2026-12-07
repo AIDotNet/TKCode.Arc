@@ -9,6 +9,7 @@ TKCode.Arc.ArcAppearance.Light = 0 -> TKCode.Arc.ArcAppearance
 TKCode.Arc.ArcAppearance.System = 2 -> TKCode.Arc.ArcAppearance
 TKCode.Arc.ArcBuilder
 TKCode.Arc.ArcBuilder.ArcBuilder() -> void
+TKCode.Arc.ArcBuilder.ConfigurePackage(string! id, System.Action<TKCode.Arc.ArcPackageBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
 TKCode.Arc.ArcBuilder.DefaultLanguage.get -> TKCode.Arc.Localization.LanguageTag!
 TKCode.Arc.ArcBuilder.IsEnabled(string! id) -> bool
 TKCode.Arc.ArcBuilder.Packages.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.ArcPackageBuilder!>!
@@ -19,6 +20,20 @@ TKCode.Arc.ArcBuilder.UseLanguages(TKCode.Arc.Localization.LanguageTag! defaultL
 TKCode.Arc.ArcBuilder.UsePackage(string! id, System.Action<TKCode.Arc.ArcPackageBuilder!>! define) -> TKCode.Arc.ArcBuilder!
 TKCode.Arc.ArcBuilder.WithTheme(System.Action<TKCode.Arc.ArcThemeBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
 TKCode.Arc.ArcBuilder.WithThemeLoading(TKCode.Arc.ArcThemeLoading loading) -> TKCode.Arc.ArcBuilder!
+TKCode.Arc.ArcComponentMapAttribute
+TKCode.Arc.ArcComponentMapAttribute.ArcComponentMapAttribute(string! controlTypeName, string! builderMethodName, string! packageMethodName, string? categoryMethodName = null) -> void
+TKCode.Arc.ArcComponentMapAttribute.BuilderMethodName.get -> string!
+TKCode.Arc.ArcComponentMapAttribute.CategoryMethodName.get -> string?
+TKCode.Arc.ArcComponentMapAttribute.ControlTypeName.get -> string!
+TKCode.Arc.ArcComponentMapAttribute.PackageMethodName.get -> string!
+TKCode.Arc.ArcComponentRegistryAttribute
+TKCode.Arc.ArcComponentRegistryAttribute.AllDependencies.get -> string![]?
+TKCode.Arc.ArcComponentRegistryAttribute.AllDependencies.set -> void
+TKCode.Arc.ArcComponentRegistryAttribute.ArcComponentRegistryAttribute(string! packageMethodName) -> void
+TKCode.Arc.ArcComponentRegistryAttribute.PackageMethodName.get -> string!
+TKCode.Arc.ArcDensity
+TKCode.Arc.ArcDensity.Compact = 1 -> TKCode.Arc.ArcDensity
+TKCode.Arc.ArcDensity.Default = 0 -> TKCode.Arc.ArcDensity
 TKCode.Arc.ArcPackageBuilder
 TKCode.Arc.ArcPackageBuilder.AddLanguages(System.Collections.Generic.IEnumerable<TKCode.Arc.Localization.ArcLanguageCatalog!>! catalogs) -> TKCode.Arc.ArcPackageBuilder!
 TKCode.Arc.ArcPackageBuilder.AddPresets(System.Collections.Generic.IEnumerable<TKCode.Arc.ArcThemePreset!>! presets) -> TKCode.Arc.ArcPackageBuilder!
@@ -44,8 +59,11 @@ TKCode.Arc.ArcRuntime.Themes.get -> TKCode.Arc.ArcThemeProvider!
 TKCode.Arc.ArcRuntime.UsePackages(System.Action<TKCode.Arc.ArcBuilder!>! use) -> System.Collections.Generic.IReadOnlyList<string!>!
 TKCode.Arc.ArcSeedToken
 TKCode.Arc.ArcSeedToken.ArcSeedToken(Avalonia.Media.Color colorPrimary, TKCode.Arc.Motion.ArcMotionLevel motionLevel) -> void
+TKCode.Arc.ArcSeedToken.ArcSeedToken(Avalonia.Media.Color colorPrimary, TKCode.Arc.Motion.ArcMotionLevel motionLevel, TKCode.Arc.ArcDensity density) -> void
 TKCode.Arc.ArcSeedToken.ColorPrimary.get -> Avalonia.Media.Color
+TKCode.Arc.ArcSeedToken.Density.get -> TKCode.Arc.ArcDensity
 TKCode.Arc.ArcSeedToken.EnableMotion.get -> bool
+TKCode.Arc.ArcSeedToken.IsCompact.get -> bool
 TKCode.Arc.ArcSeedToken.MotionLevel.get -> TKCode.Arc.Motion.ArcMotionLevel
 TKCode.Arc.ArcTheme
 TKCode.Arc.ArcThemeAsset
@@ -64,7 +82,9 @@ TKCode.Arc.ArcThemeBuilder.ArcThemeBuilder(TKCode.Arc.ArcThemeState! from) -> vo
 TKCode.Arc.ArcThemeBuilder.Build() -> TKCode.Arc.ArcThemeState!
 TKCode.Arc.ArcThemeBuilder.ClearPresets() -> TKCode.Arc.ArcThemeBuilder!
 TKCode.Arc.ArcThemeBuilder.ClearTokens() -> TKCode.Arc.ArcThemeBuilder!
+TKCode.Arc.ArcThemeBuilder.Compact() -> TKCode.Arc.ArcThemeBuilder!
 TKCode.Arc.ArcThemeBuilder.DefaultAccent() -> TKCode.Arc.ArcThemeBuilder!
+TKCode.Arc.ArcThemeBuilder.Density(TKCode.Arc.ArcDensity density) -> TKCode.Arc.ArcThemeBuilder!
 TKCode.Arc.ArcThemeBuilder.MotionLevel(TKCode.Arc.Motion.ArcMotionLevel level) -> TKCode.Arc.ArcThemeBuilder!
 TKCode.Arc.ArcThemeBuilder.Preset(TKCode.Arc.ArcThemePreset! preset) -> TKCode.Arc.ArcThemeBuilder!
 TKCode.Arc.ArcThemeBuilder.RemovePreset(string! slot) -> TKCode.Arc.ArcThemeBuilder!
@@ -122,6 +142,7 @@ TKCode.Arc.ArcThemeScope
 TKCode.Arc.ArcThemeState
 TKCode.Arc.ArcThemeState.Accent.get -> Avalonia.Media.Color?
 TKCode.Arc.ArcThemeState.Appearance.get -> TKCode.Arc.ArcAppearance
+TKCode.Arc.ArcThemeState.Density.get -> TKCode.Arc.ArcDensity
 TKCode.Arc.ArcThemeState.MotionLevel.get -> TKCode.Arc.Motion.ArcMotionLevel
 TKCode.Arc.ArcThemeState.Presets.get -> System.Collections.Immutable.ImmutableArray<TKCode.Arc.ArcThemePreset!>
 TKCode.Arc.ArcThemeState.ResolveIsDark(bool systemIsDark) -> bool
@@ -129,12 +150,25 @@ TKCode.Arc.ArcThemeState.TokenOverrides.get -> System.Collections.Generic.IReadO
 TKCode.Arc.ArcThemeState.With(System.Action<TKCode.Arc.ArcThemeBuilder!>! configure) -> TKCode.Arc.ArcThemeState!
 TKCode.Arc.ArcTokenDescriptor
 TKCode.Arc.ArcTokenDescriptor.ArcTokenDescriptor(string! identity, bool isGlobal, string![]! tokenNames, object![]! keys) -> void
+TKCode.Arc.ArcTokenDescriptor.FailInvalid(string! name, string! typeName, string! value, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.FailUnknown(string! name, out string? error) -> bool
 TKCode.Arc.ArcTokenDescriptor.Identity.get -> string!
 TKCode.Arc.ArcTokenDescriptor.InvalidValue(string! name, string! typeName, string! value) -> string!
 TKCode.Arc.ArcTokenDescriptor.IsGlobal.get -> bool
 TKCode.Arc.ArcTokenDescriptor.Keys.get -> System.Collections.Generic.IReadOnlyList<object!>!
+TKCode.Arc.ArcTokenDescriptor.ParseBoolean(string! name, string! value, out bool parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseBoxShadows(string! name, string! value, out Avalonia.Media.BoxShadows parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseColor(string! name, string! value, out Avalonia.Media.Color parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseCornerRadius(string! name, string! value, out Avalonia.CornerRadius parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseDouble(string! name, string! value, out double parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseEasing(string! name, string! value, out Avalonia.Animation.Easings.Easing! parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseFontFamily(string! name, string! value, out Avalonia.Media.FontFamily! parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseInt32(string! name, string! value, out int parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseThickness(string! name, string! value, out Avalonia.Thickness parsed, out string? error) -> bool
+TKCode.Arc.ArcTokenDescriptor.ParseTimeSpan(string! name, string! value, out System.TimeSpan parsed, out string? error) -> bool
 TKCode.Arc.ArcTokenDescriptor.TokenNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 TKCode.Arc.ArcTokenDescriptor.UnknownToken(string! name) -> string!
+TKCode.Arc.ArcTokenSetter
 TKCode.Arc.ArcTokenValueParser
 TKCode.Arc.ControlDesignTokenAttribute
 TKCode.Arc.ControlDesignTokenAttribute.ControlDesignTokenAttribute() -> void
@@ -171,6 +205,8 @@ TKCode.Arc.Localization.ArcLanguageTable.Language.get -> TKCode.Arc.Localization
 TKCode.Arc.Localization.ArcLanguageTable.Texts.get -> System.Collections.Generic.IReadOnlyList<string?>!
 TKCode.Arc.Localization.LanguageCatalogAttribute
 TKCode.Arc.Localization.LanguageCatalogAttribute.LanguageCatalogAttribute() -> void
+TKCode.Arc.Localization.LanguageCatalogAttribute.SourceLanguage.get -> string?
+TKCode.Arc.Localization.LanguageCatalogAttribute.SourceLanguage.set -> void
 TKCode.Arc.Localization.LanguageChangedEventArgs
 TKCode.Arc.Localization.LanguageChangedEventArgs.LanguageChangedEventArgs(TKCode.Arc.Localization.LanguageTag! oldLanguage, TKCode.Arc.Localization.LanguageTag! newLanguage) -> void
 TKCode.Arc.Localization.LanguageChangedEventArgs.NewLanguage.get -> TKCode.Arc.Localization.LanguageTag!
@@ -209,11 +245,14 @@ static TKCode.Arc.ArcTheme.State.get -> TKCode.Arc.ArcThemeState!
 static TKCode.Arc.ArcThemeManager.Current.get -> TKCode.Arc.ArcThemeManager?
 static TKCode.Arc.ArcThemePreset.Create(string! name, System.Action<TKCode.Arc.ArcThemePresetBuilder!>! define, string? slot = null) -> TKCode.Arc.ArcThemePreset!
 static TKCode.Arc.ArcThemeScope.GetAppearance(Avalonia.StyledElement! element) -> TKCode.Arc.ArcAppearance?
+static TKCode.Arc.ArcThemeScope.GetDensity(Avalonia.StyledElement! element) -> TKCode.Arc.ArcDensity?
 static TKCode.Arc.ArcThemeScope.GetRoot(Avalonia.StyledElement! element) -> Avalonia.StyledElement?
 static TKCode.Arc.ArcThemeScope.GetState(Avalonia.StyledElement! element) -> TKCode.Arc.ArcThemeState?
 static TKCode.Arc.ArcThemeScope.SetAppearance(Avalonia.StyledElement! element, TKCode.Arc.ArcAppearance? value) -> void
+static TKCode.Arc.ArcThemeScope.SetDensity(Avalonia.StyledElement! element, TKCode.Arc.ArcDensity? value) -> void
 static TKCode.Arc.ArcThemeScope.SetState(Avalonia.StyledElement! element, TKCode.Arc.ArcThemeState? value) -> void
 static TKCode.Arc.ArcThemeState.Default.get -> TKCode.Arc.ArcThemeState!
+static TKCode.Arc.ArcTokenDescriptor.Create(string! identity, bool isGlobal, string![]! tokenNames, object![]! keys, System.Func<TKCode.Arc.AbstractControlDesignToken!>! createToken, System.Action<TKCode.Arc.AbstractControlDesignToken!, object?[]!>! write, TKCode.Arc.ArcTokenSetter! trySetToken) -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.ArcTokenValueParser.Brush(Avalonia.Media.Color color) -> object!
 static TKCode.Arc.ArcTokenValueParser.TryParseBoolean(string! text, out bool value) -> bool
 static TKCode.Arc.ArcTokenValueParser.TryParseBoxShadows(string! text, out Avalonia.Media.BoxShadows value) -> bool
@@ -245,21 +284,9 @@ static TKCode.Arc.Localization.LanguageTags.ZhTW.get -> TKCode.Arc.Localization.
 static readonly TKCode.Arc.ArcSeedToken.Default -> TKCode.Arc.ArcSeedToken!
 static readonly TKCode.Arc.ArcSeedToken.DefaultAccent -> Avalonia.Media.Color
 static readonly TKCode.Arc.ArcThemeScope.AppearanceProperty -> Avalonia.AttachedProperty<TKCode.Arc.ArcAppearance?>!
+static readonly TKCode.Arc.ArcThemeScope.DensityProperty -> Avalonia.AttachedProperty<TKCode.Arc.ArcDensity?>!
 static readonly TKCode.Arc.ArcThemeScope.RootProperty -> Avalonia.AttachedProperty<Avalonia.StyledElement?>!
 static readonly TKCode.Arc.ArcThemeScope.StateProperty -> Avalonia.AttachedProperty<TKCode.Arc.ArcThemeState?>!
-virtual TKCode.Arc.AbstractControlDesignToken.CalculateTokenValues(bool isDarkMode) -> void
-TKCode.Arc.ArcDensity
-TKCode.Arc.ArcDensity.Compact = 1 -> TKCode.Arc.ArcDensity
-TKCode.Arc.ArcDensity.Default = 0 -> TKCode.Arc.ArcDensity
-TKCode.Arc.ArcSeedToken.ArcSeedToken(Avalonia.Media.Color colorPrimary, TKCode.Arc.Motion.ArcMotionLevel motionLevel, TKCode.Arc.ArcDensity density) -> void
-TKCode.Arc.ArcSeedToken.Density.get -> TKCode.Arc.ArcDensity
-TKCode.Arc.ArcSeedToken.IsCompact.get -> bool
-TKCode.Arc.ArcThemeBuilder.Compact() -> TKCode.Arc.ArcThemeBuilder!
-TKCode.Arc.ArcThemeBuilder.Density(TKCode.Arc.ArcDensity density) -> TKCode.Arc.ArcThemeBuilder!
-TKCode.Arc.ArcThemeState.Density.get -> TKCode.Arc.ArcDensity
-TKCode.Arc.Localization.LanguageCatalogAttribute.SourceLanguage.get -> string?
-TKCode.Arc.Localization.LanguageCatalogAttribute.SourceLanguage.set -> void
-static TKCode.Arc.ArcThemeScope.GetDensity(Avalonia.StyledElement! element) -> TKCode.Arc.ArcDensity?
-static TKCode.Arc.ArcThemeScope.SetDensity(Avalonia.StyledElement! element, TKCode.Arc.ArcDensity? value) -> void
-static readonly TKCode.Arc.ArcThemeScope.DensityProperty -> Avalonia.AttachedProperty<TKCode.Arc.ArcDensity?>!
 virtual TKCode.Arc.AbstractControlDesignToken.ApplyCompact(bool isDarkMode) -> void
+virtual TKCode.Arc.AbstractControlDesignToken.CalculateTokenValues(bool isDarkMode) -> void
+virtual TKCode.Arc.ArcTokenSetter.Invoke(TKCode.Arc.ArcTokenDescriptor! descriptor, TKCode.Arc.AbstractControlDesignToken! token, string! name, string! value, out string? error) -> bool

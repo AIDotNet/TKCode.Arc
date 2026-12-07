@@ -1,0 +1,80 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.FolderStackTheme">
+
+    <!--
+        Folder stack: a fixed-height stage with the folder anchored above the bottom label, a tinted back plate with
+        tab, pooled photo cards fanned in an arc behind a 3D-hinged frosted glass front flap, an invisible hit trigger,
+        a blurred preview scrim, and preview chrome (file caption + close button).
+    -->
+    <ControlTheme x:Key="{x:Type arc:FolderStack}" TargetType="arc:FolderStack">
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Height" Value="{arc:FolderStackTokenResource StageHeight}" />
+        <Setter Property="ReduceTransparency" Value="{arc:ArcDesignTokenResource ReduceTransparency}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:FolderStack">
+                <arc:FolderStackStage Name="PART_Stage" Background="Transparent">
+                    <arc:FolderStackBack Name="PART_Back" />
+                    <arc:FolderStackFlap Name="PART_Flap" />
+                    <arc:FolderStackTrigger Name="PART_Trigger" />
+
+                    <StackPanel VerticalAlignment="Bottom"
+                                HorizontalAlignment="Stretch"
+                                Spacing="2"
+                                IsHitTestVisible="False"
+                                ZIndex="52">
+                        <TextBlock Name="PART_Name"
+                                   FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                   Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="1" />
+                        <TextBlock Name="PART_Count"
+                                   FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                   Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   MaxLines="1" />
+                    </StackPanel>
+
+                    <arc:FolderStackScrim Name="PART_Scrim" />
+
+                    <Panel Name="PART_PreviewChrome"
+                           ZIndex="62"
+                           Opacity="0"
+                           IsVisible="False"
+                           IsHitTestVisible="True"
+                           Background="{x:Null}">
+                        <TextBlock Name="PART_PreviewTitle"
+                                   VerticalAlignment="Top"
+                                   HorizontalAlignment="Stretch"
+                                   FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                   FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                   FontWeight="{arc:ArcDesignTokenResource WeightMedium}"
+                                   Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                   TextAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="1"
+                                   IsHitTestVisible="False" />
+                        <arc:PhotosIconButton Name="PART_CloseButton"
+                                              Glyph="{x:Static arc:ArcIcons.X}"
+                                              Width="{arc:ArcDesignTokenResource ControlSizeSM}"
+                                              Height="{arc:ArcDesignTokenResource ControlSizeSM}"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Top"
+                                              Margin="0,12,12,0"
+                                              IsHitTestVisible="False" />
+                    </Panel>
+                </arc:FolderStackStage>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

@@ -22,6 +22,7 @@ internal sealed class ChartsBPalette
         ArcDesignTokenKind.Series3, ArcDesignTokenKind.Series4, ArcDesignTokenKind.FocusRing
     ];
 
+    private readonly Control _owner;
     private readonly Color[] _colors = new Color[s_colorKinds.Length];
     private readonly Dictionary<Color, IImmutableSolidColorBrush> _brushes = new();
     private readonly Dictionary<(Color, double, PenLineCap), IPen> _pens = new();
@@ -30,9 +31,39 @@ internal sealed class ChartsBPalette
 
     public ChartsBPalette(Control owner, Action changed)
     {
+        _owner = owner;
         _changed = changed;
         _colors[0] = Colors.Black;
         _colors[7] = Colors.White;
+        Subscribe();
+        owner.AttachedToVisualTree += OnAttached;
+        owner.DetachedFromVisualTree += OnDetached;
+    }
+
+    private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (_subscriptions.Count == 0)
+        {
+            Subscribe();
+        }
+    }
+
+    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        for (var i = 0; i < _subscriptions.Count; i++)
+        {
+            _subscriptions[i].Dispose();
+        }
+        _subscriptions.Clear();
+        _brushes.Clear();
+        _fadedBrushes.Clear();
+        _pens.Clear();
+        _fadedPens.Clear();
+    }
+
+    private void Subscribe()
+    {
+        var owner = _owner;
         for (var i = 0; i < s_colorKinds.Length; i++)
         {
             var index = i;
@@ -166,7 +197,7 @@ internal sealed class ChartsBPalette
     public Typeface Body(FontWeight weight = FontWeight.Normal) => new(BodyFont, FontStyle.Normal, weight);
 
     private void Watch(Control owner, ArcDesignTokenKind kind, Action<object?> apply)
-        => _subscriptions.Add(owner.GetResourceObservable(kind).Subscribe(new Observer(value =>
+        => _subscriptions.Add(owner.GetResourceObservable(ArcDesignTokens.Key(kind)).Subscribe(new Observer(value =>
         {
             if (value == AvaloniaProperty.UnsetValue)
             {

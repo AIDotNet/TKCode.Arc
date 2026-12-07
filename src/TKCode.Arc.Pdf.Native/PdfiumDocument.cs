@@ -117,7 +117,17 @@ internal sealed class PdfiumDocument : PdfDocument
     {
         ArgumentOutOfRangeException.ThrowIfNegative(request.PageIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(request.PageIndex, PageCount);
-        var pixels = await RunAsync(() => RenderOnThread(request), PdfiumPriority.Render, cancellationToken).ConfigureAwait(false);
+        var pixels = await RunAsync(
+            () => RenderOnThread(request),
+            PdfiumPriority.Render,
+            cancellationToken,
+            static r =>
+            {
+                if (r is { } abandoned)
+                {
+                    ArrayPool<byte>.Shared.Return(abandoned.Buffer);
+                }
+            }).ConfigureAwait(false);
         if (pixels is not { } rendered)
         {
             return null;
@@ -187,7 +197,7 @@ internal sealed class PdfiumDocument : PdfDocument
         _resources = null;
     }
 
-    private async Task<T> RunAsync<T>(Func<T> work, PdfiumPriority priority, CancellationToken cancellationToken)
+    private async Task<T> RunAsync<T>(Func<T> work, PdfiumPriority priority, CancellationToken cancellationToken, Action<T>? abandoned = null)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         var token = linked.Token;
@@ -199,7 +209,7 @@ internal sealed class PdfiumDocument : PdfDocument
                 throw new OperationCanceledException(token);
             }
             return work();
-        }, priority, token).ConfigureAwait(false);
+        }, priority, token, abandoned).ConfigureAwait(false);
     }
 
     private static unsafe Size[] ReadPageSizes(nint document, int count, CancellationToken cancellationToken)
@@ -416,7 +426,16 @@ internal sealed class PdfiumDocument : PdfDocument
                     }
                 }
                 var rune = unit != 0 && Rune.IsValid(unit) ? new Rune(unit) : Rune.ReplacementChar;
-                text.Append(rune.ToString());
+                if (rune.IsBmp)
+                {
+                    text.Append((char)rune.Value);
+                }
+                else
+                {
+                    Span<char> pair = stackalloc char[2];
+                    var written = rune.EncodeToUtf16(pair);
+                    text.Append(pair[..written]);
+                }
                 boxes.Add(box);
                 if (rune.Utf16SequenceLength == 2)
                 {

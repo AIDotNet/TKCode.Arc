@@ -209,39 +209,47 @@ internal sealed class MultiSelectChipRow : Panel
     protected override Size MeasureOverride(Size availableSize)
     {
         double height = 0;
-        foreach (var slot in _slots)
+        double total = 0;
+        var slotConstraint = new Size(double.PositiveInfinity, availableSize.Height);
+        for (var i = 0; i < _slots.Count; i++)
         {
-            slot.Measure(new Size(double.PositiveInfinity, availableSize.Height));
+            var slot = _slots[i];
+            slot.Measure(slotConstraint);
             height = Math.Max(height, slot.DesiredSize.Height);
+            total += slot.DesiredSize.Width;
         }
-        var total = _slots.Sum(s => s.DesiredSize.Width);
         return new Size(double.IsFinite(availableSize.Width) ? Math.Min(total, availableSize.Width) : total, height);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var widths = _slots.Select(s => s.DesiredSize.Width).ToArray();
-        var total = widths.Sum();
+        double total = 0;
+        double fixedWidth = 0;
+        for (var i = 0; i < _slots.Count; i++)
+        {
+            var slot = _slots[i];
+            var w = slot.DesiredSize.Width;
+            total += w;
+            if (slot.IsMore)
+            {
+                fixedWidth += w;
+            }
+        }
+        double factor = 1;
         if (total > finalSize.Width + 0.5)
         {
             // flex: 0 1 auto — chip slots give up room in proportion to their width; the overflow chip keeps its own.
-            var fixedWidth = _slots.Where(s => s.IsMore).Sum(s => s.DesiredSize.Width);
             var shrinkable = total - fixedWidth;
             var room = Math.Max(0, finalSize.Width - fixedWidth);
-            var factor = shrinkable > 0 ? Math.Min(1, room / shrinkable) : 1;
-            for (var i = 0; i < _slots.Count; i++)
-            {
-                if (!_slots[i].IsMore)
-                {
-                    widths[i] *= factor;
-                }
-            }
+            factor = shrinkable > 0 ? Math.Min(1, room / shrinkable) : 1;
         }
         double x = 0;
         for (var i = 0; i < _slots.Count; i++)
         {
-            _slots[i].Arrange(new Rect(x, 0, widths[i], finalSize.Height));
-            x += widths[i];
+            var slot = _slots[i];
+            var w = slot.IsMore ? slot.DesiredSize.Width : slot.DesiredSize.Width * factor;
+            slot.Arrange(new Rect(x, 0, w, finalSize.Height));
+            x += w;
         }
         return finalSize;
     }

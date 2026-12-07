@@ -268,6 +268,7 @@ internal sealed class VoiceRecorderLiveWave : Control
         }
         var newest = _count - 1;
         var scale = height - 4;
+        var solid = brush as ISolidColorBrush;
         using (context.PushClip(new Rect(Bounds.Size)))
         {
             for (var i = newest; i >= 0; i--)
@@ -285,6 +286,12 @@ internal sealed class VoiceRecorderLiveWave : Control
                 if (alpha >= 0.999)
                 {
                     context.DrawRectangle(brush, null, rect, Bar / 2, Bar / 2);
+                }
+                else if (solid is not null)
+                {
+                    var quantized = Math.Round(alpha * 32) / 32;
+                    var faded = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solid.Color, quantized * solid.Opacity));
+                    context.DrawRectangle(faded, null, rect, Bar / 2, Bar / 2);
                 }
                 else
                 {

@@ -305,6 +305,12 @@ internal sealed class CodeMagicMoveSurface : Control
     private void DrawBand(DrawingContext context, CodeMagicMoveBand band, double alpha, IBrush accent, double width)
     {
         var rect = new Rect(0, _padding.Top + band.Line * _lineHeight, width, band.Count * _lineHeight);
+        if (alpha >= 0.999)
+        {
+            context.FillRectangle(_bandBrush!, rect);
+            context.FillRectangle(accent, rect.WithWidth(BandRuleWidth));
+            return;
+        }
         using (context.PushOpacity(alpha))
         {
             context.FillRectangle(_bandBrush!, rect);
@@ -334,9 +340,17 @@ internal sealed class CodeMagicMoveSurface : Control
             var layout = _numbers[i] ??= new TextLayout((i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), _typeface, _fontSize,
                 LineNumberBrush ?? Foreground);
             var y = _padding.Top + top + (_lineHeight - layout.Height) / 2;
-            using (context.PushOpacity(shown))
+            var origin = new Point(right - layout.WidthIncludingTrailingWhitespace, y);
+            if (shown >= 0.999)
             {
-                layout.Draw(context, new Point(right - layout.WidthIncludingTrailingWhitespace, y));
+                layout.Draw(context, origin);
+            }
+            else
+            {
+                using (context.PushOpacity(shown))
+                {
+                    layout.Draw(context, origin);
+                }
             }
         }
     }
@@ -379,20 +393,30 @@ internal sealed class CodeMagicMoveSurface : Control
         {
             return;
         }
+        if (alpha >= 0.999)
+        {
+            DrawWordContent(context, layout, origin, x, y, chars, length);
+            return;
+        }
         using (context.PushOpacity(alpha))
         {
-            if (chars >= length)
-            {
-                layout.Draw(context, origin);
-                return;
-            }
-            // Typed so far: whole characters, with room above and below for ascenders and the caret.
-            var overflow = _fontSize * 0.4;
-            var clip = new Rect(x - _fontSize * 0.3, y - overflow, _fontSize * 0.3 + chars * _charWidth, _lineHeight + overflow * 2);
-            using (context.PushClip(clip))
-            {
-                layout.Draw(context, origin);
-            }
+            DrawWordContent(context, layout, origin, x, y, chars, length);
+        }
+    }
+
+    private void DrawWordContent(DrawingContext context, TextLayout layout, Point origin, double x, double y, int chars, int length)
+    {
+        if (chars >= length)
+        {
+            layout.Draw(context, origin);
+            return;
+        }
+        // Typed so far: whole characters, with room above and below for ascenders and the caret.
+        var overflow = _fontSize * 0.4;
+        var clip = new Rect(x - _fontSize * 0.3, y - overflow, _fontSize * 0.3 + chars * _charWidth, _lineHeight + overflow * 2);
+        using (context.PushClip(clip))
+        {
+            layout.Draw(context, origin);
         }
     }
 

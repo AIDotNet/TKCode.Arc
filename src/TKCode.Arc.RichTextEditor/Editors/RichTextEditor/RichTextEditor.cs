@@ -741,7 +741,9 @@ public partial class RichTextEditor : TemplatedControl
         ArcLanguage.Changed -= OnLanguageChanged;
         base.OnDetachedFromVisualTree(e);
         StopLinkWatch();
+        _blockHandle?.StopTimers();
         FlushPending();
+        Images.Reset();
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)

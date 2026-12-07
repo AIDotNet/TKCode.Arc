@@ -11,12 +11,35 @@ internal static class SpringTransitionConfig
     // A custom spring's easing samples the spring up to 2,400 times to find its settle time; themes declare the same few
     // (VisualDuration, Bounce) pairs in many transitions, so each pair is baked once (the easing is immutable).
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(double, double), ArcSpringEasing> s_custom = new();
+    private static int s_customCount;
+    private const int MaxCustomCache = 256;
 
     public static void Apply(TransitionBase transition, ArcSpring spring, double visualDuration, double bounce)
     {
-        var easing = visualDuration > 0
-            ? s_custom.GetOrAdd((visualDuration, bounce), static key => new ArcSpringEasing(SpringSpec.FromVisual(key.Item1, key.Item2)))
-            : ArcSpringEasing.For(spring);
+        ArcSpringEasing easing;
+        if (visualDuration > 0)
+        {
+            var key = (visualDuration, bounce);
+            if (!s_custom.TryGetValue(key, out easing!))
+            {
+                easing = new ArcSpringEasing(SpringSpec.FromVisual(visualDuration, bounce));
+                if (Volatile.Read(ref s_customCount) < MaxCustomCache)
+                {
+                    if (s_custom.TryAdd(key, easing))
+                    {
+                        Interlocked.Increment(ref s_customCount);
+                    }
+                    else if (s_custom.TryGetValue(key, out var existing))
+                    {
+                        easing = existing;
+                    }
+                }
+            }
+        }
+        else
+        {
+            easing = ArcSpringEasing.For(spring);
+        }
         transition.Easing = easing;
         transition.Duration = easing.SettleDuration;
     }

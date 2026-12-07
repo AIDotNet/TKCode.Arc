@@ -494,6 +494,15 @@ internal sealed class DataGridCellsLayer : Avalonia.Controls.Control
     {
         base.OnDetachedFromVisualTree(e);
         StopPulse();
+        _texts.Clear();
+        if (_chevrons.Count > 0)
+        {
+            foreach (var chevron in _chevrons.Values)
+            {
+                chevron.Dispose();
+            }
+            _chevrons.Clear();
+        }
     }
 }
 

@@ -26,6 +26,8 @@ public sealed class LazyFocusRing
     private readonly Control _owner;
     private readonly object _marginKey;
     private readonly object _radiusKey;
+    private Panel? _host;
+    private bool _below;
     private Action<Control>? _add;
     private Action<Control>? _remove;
     private Border? _ring;
@@ -52,17 +54,12 @@ public sealed class LazyFocusRing
     /// </summary>
     public void Attach(Panel? host, bool below = false)
     {
-        if (host is null)
-        {
-            Attach(null, null);
-            return;
-        }
-        if (below)
-        {
-            Attach(ring => host.Children.Insert(0, ring), ring => host.Children.Remove(ring));
-            return;
-        }
-        Attach(ring => host.Children.Add(ring), ring => host.Children.Remove(ring));
+        DetachRing();
+        _host = host;
+        _below = below;
+        _add = null;
+        _remove = null;
+        Update();
     }
 
     /// <summary>
@@ -72,14 +69,29 @@ public sealed class LazyFocusRing
     /// </summary>
     public void Attach(Action<Control>? add, Action<Control>? remove)
     {
-        if (_ring is not null)
+        DetachRing();
+        _host = null;
+        _below = false;
+        _add = add;
+        _remove = remove;
+        Update();
+    }
+
+    private void DetachRing()
+    {
+        if (_ring is null)
+        {
+            return;
+        }
+        if (_host is not null)
+        {
+            _host.Children.Remove(_ring);
+        }
+        else
         {
             _remove?.Invoke(_ring);
         }
-        _add = add;
-        _remove = remove;
         _ring = null;
-        Update();
     }
 
     /// <summary>Shows the ring while the owner is keyboard focused; builds it the first time.</summary>
@@ -88,12 +100,26 @@ public sealed class LazyFocusRing
         var visible = IsAllowed && _owner.Classes.Contains(FocusVisiblePseudoClass);
         if (_ring is null)
         {
-            if (!visible || _add is null)
+            if (!visible || (_host is null && _add is null))
             {
                 return;
             }
             _ring = Create();
-            _add(_ring);
+            if (_host is not null)
+            {
+                if (_below)
+                {
+                    _host.Children.Insert(0, _ring);
+                }
+                else
+                {
+                    _host.Children.Add(_ring);
+                }
+            }
+            else
+            {
+                _add!(_ring);
+            }
         }
         _ring.IsVisible = visible;
     }

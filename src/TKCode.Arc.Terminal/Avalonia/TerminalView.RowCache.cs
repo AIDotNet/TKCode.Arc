@@ -349,7 +349,8 @@ public sealed partial class TerminalView
             {
                 Flush();
                 var origin = new Point((pad + x * m.CellWidth) / scale + g.OffsetX, g.Baseline);
-                runs.Glyphs.Add((new GlyphRun(g.Face, g.EmSize, g.Text.AsMemory(), g.Shaped!, origin), brush, blink));
+                var runText = g.Text ?? char.ConvertFromUtf32(g.Codepoint);
+                runs.Glyphs.Add((new GlyphRun(g.Face, g.EmSize, runText.AsMemory(), g.Shaped!, origin), brush, blink));
                 continue;
             }
             if (runFace is not null && (x != runNext || !ReferenceEquals(g.Face, runFace) || !ReferenceEquals(brush, runBrush) || blink != runBlink))
@@ -364,7 +365,20 @@ public sealed partial class TerminalView
                 runStart = x;
             }
             var cluster = _runChars.Length;
-            _runChars.Append(g.Text);
+            if (g.Text is not null)
+            {
+                _runChars.Append(g.Text);
+            }
+            else if (g.Codepoint <= 0xFFFF)
+            {
+                _runChars.Append((char)g.Codepoint);
+            }
+            else
+            {
+                Span<char> pair = stackalloc char[2];
+                var written = new System.Text.Rune(g.Codepoint).EncodeToUtf16(pair);
+                _runChars.Append(pair[..written]);
+            }
             if (g.Shaped is { } shaped)
             {
                 foreach (var info in shaped)

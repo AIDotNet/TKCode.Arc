@@ -212,6 +212,10 @@ internal sealed partial class CodeEditorView : Control
         }
 
         _editor?.DisposeViewModel();
+        _blinkTimer?.Stop();
+        StopAutoScroll();
+        _holdTimer?.Stop();
+        StopInertia();
         _textCache?.Clear();
         _lineNumberCache?.Clear();
         _activeLineNumberCache?.Clear();
@@ -225,6 +229,10 @@ internal sealed partial class CodeEditorView : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _blinkTimer?.Stop();
+        StopAutoScroll();
+        _holdTimer?.Stop();
+        StopInertia();
         _textCache?.Clear();
         _lineNumberCache?.Clear();
         _activeLineNumberCache?.Clear();

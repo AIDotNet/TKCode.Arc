@@ -129,10 +129,13 @@ internal sealed class TextEffectsWordLayout
         {
             return false;
         }
-        Words.Clear();
-        Lines.Clear();
+        DisposeLayouts();
         LineHeight = style.LineHeight;
-        var space = Shape(" ", style).WidthIncludingTrailingWhitespace;
+        double space;
+        using (var spaceLayout = Shape(" ", style))
+        {
+            space = spaceLayout.WidthIncludingTrailingWhitespace;
+        }
         var forced = Tokenize(text);
         var index = 0;
         var perLine = new List<List<Word>>();
@@ -208,8 +211,38 @@ internal sealed class TextEffectsWordLayout
         for (var i = 0; i < count; i++)
         {
             word.Letters[i] = Shape(word.Text[i].ToString(), style);
-            word.LetterX[i] = i == 0 ? 0 : Shape(word.Text[..i], style).WidthIncludingTrailingWhitespace;
+            if (i == 0)
+            {
+                word.LetterX[i] = 0;
+            }
+            else
+            {
+                using var prefix = Shape(word.Text[..i], style);
+                word.LetterX[i] = prefix.WidthIncludingTrailingWhitespace;
+            }
         }
+    }
+
+    internal void DisposeLayouts()
+    {
+        for (var i = 0; i < Words.Count; i++)
+        {
+            var word = Words[i];
+            word.Layout.Dispose();
+            if (word.Letters is { } letters)
+            {
+                for (var j = 0; j < letters.Length; j++)
+                {
+                    letters[j].Dispose();
+                }
+            }
+        }
+        Words.Clear();
+        for (var i = 0; i < Lines.Count; i++)
+        {
+            Lines[i].Layout.Dispose();
+        }
+        Lines.Clear();
     }
 
     /// <summary>Lines at <paramref name="width"/> with greedy wrapping.</summary>

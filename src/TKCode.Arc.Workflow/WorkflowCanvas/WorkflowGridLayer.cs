@@ -34,7 +34,7 @@ internal sealed class WorkflowGridLayer : Control
     private PanZoomTransform _view = PanZoomTransform.Identity;
     // Tiles by step in eighths of a pixel: a zoom changes the step every frame, and a bitmap per frame would pile up native
     // memory until the collector found their finalizers. The tile is drawn at the real step, so it is at most 1/16 px off.
-    private readonly Dictionary<double, ImageBrush> _tiles = new();
+    private readonly Dictionary<double, (ImageBrush Brush, RenderTargetBitmap Bitmap)> _tiles = new();
     private double _tilesRadius;
     private IBrush? _tilesDotBrush;
     private const int MaxTiles = 24;
@@ -96,19 +96,20 @@ internal sealed class WorkflowGridLayer : Control
         var radius = DotRadius;
         if (_tilesRadius != radius || !ReferenceEquals(_tilesDotBrush, brush))
         {
-            _tiles.Clear();
+            ClearTiles();
             _tilesRadius = radius;
             _tilesDotBrush = brush;
         }
         var key = Math.Round(step * 8) / 8;
-        if (!_tiles.TryGetValue(key, out var tile))
+        if (!_tiles.TryGetValue(key, out var entry))
         {
             if (_tiles.Count >= MaxTiles)
             {
-                _tiles.Clear();
+                ClearTiles();
             }
-            _tiles[key] = tile = Tile(key, radius, brush);
+            _tiles[key] = entry = Tile(key, radius, brush);
         }
+        var tile = entry.Brush;
         tile.DestinationRect = new RelativeRect(0, 0, step, step, RelativeUnit.Absolute);
         // World (0, 0) lands on a dot: the tile's middle sits on the view's origin, shifted within one step.
         var origin = _view.WorldToScreen(new Point());
@@ -118,8 +119,23 @@ internal sealed class WorkflowGridLayer : Control
         context.FillRectangle(tile, new Rect(0, 0, size.Width + step, size.Height + step));
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ClearTiles();
+    }
+
+    private void ClearTiles()
+    {
+        foreach (var (_, bitmap) in _tiles.Values)
+        {
+            bitmap.Dispose();
+        }
+        _tiles.Clear();
+    }
+
     /// <summary>A brush that tiles one dot, centered in a square <paramref name="step"/> wide, drawn at twice the size.</summary>
-    private static ImageBrush Tile(double step, double radius, IBrush brush)
+    private static (ImageBrush Brush, RenderTargetBitmap Bitmap) Tile(double step, double radius, IBrush brush)
     {
         var pixels = Math.Max(1, (int)Math.Ceiling(step * TileScale));
         var bitmap = new RenderTargetBitmap(new PixelSize(pixels, pixels), new Vector(96 * TileScale, 96 * TileScale));
@@ -128,11 +144,12 @@ internal sealed class WorkflowGridLayer : Control
             var middle = pixels / TileScale / 2;
             context.DrawEllipse(brush, null, new Point(middle, middle), radius, radius);
         }
-        return new ImageBrush(bitmap)
+        var tileBrush = new ImageBrush(bitmap)
         {
             TileMode = TileMode.Tile,
             Stretch = Stretch.Fill,
             DestinationRect = new RelativeRect(0, 0, step, step, RelativeUnit.Absolute)
         };
+        return (tileBrush, bitmap);
     }
 }

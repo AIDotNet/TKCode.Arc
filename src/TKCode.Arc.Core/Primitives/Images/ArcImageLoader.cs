@@ -60,13 +60,19 @@ public class ArcImageLoader : IArcImageLoader
         }
         if (uri.Scheme == "avares")
         {
-            using var asset = AssetLoader.Open(uri);
-            return await CopyAsync(asset, cancellationToken).ConfigureAwait(false);
+            var asset = AssetLoader.Open(uri);
+            if (asset.CanSeek)
+            {
+                return asset;
+            }
+            using (asset)
+            {
+                return await CopyAsync(asset, cancellationToken).ConfigureAwait(false);
+            }
         }
         if (uri.Scheme == Uri.UriSchemeFile)
         {
-            var bytes = await File.ReadAllBytesAsync(uri.LocalPath, cancellationToken).ConfigureAwait(false);
-            return new MemoryStream(bytes, writable: false);
+            return File.OpenRead(uri.LocalPath);
         }
         if (uri.Scheme == "data")
         {

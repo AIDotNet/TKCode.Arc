@@ -161,6 +161,10 @@ public class RollingDigits : Control
     // a number rolls), a TextLayout keeps its lines.
     private readonly TextLayout?[] _digitGlyphs = new TextLayout?[10];
     private readonly Dictionary<string, TextLayout> _textGlyphs = new(StringComparer.Ordinal);
+    private string? _prefixGlyphText;
+    private TextLayout? _prefixGlyph;
+    private string? _suffixGlyphText;
+    private TextLayout? _suffixGlyph;
     private double _cellWidth;
     private double _lineHeight;
     private double _previousValue = double.NaN;
@@ -184,16 +188,25 @@ public class RollingDigits : Control
         {
             Reveal();
         }
-        else if (change.Property == PrefixProperty || change.Property == SuffixProperty)
+        else if (change.Property == PrefixProperty)
         {
             _displayText = null;
+            _prefixGlyph?.Dispose();
+            _prefixGlyph = null;
+            _prefixGlyphText = null;
+        }
+        else if (change.Property == SuffixProperty)
+        {
+            _displayText = null;
+            _suffixGlyph?.Dispose();
+            _suffixGlyph = null;
+            _suffixGlyphText = null;
         }
         else if (change.Property == FontFamilyProperty || change.Property == FontSizeProperty ||
                  change.Property == FontWeightProperty)
         {
             // Glyphs are drawn in the current Foreground, so only font changes lay them out again.
-            Array.Clear(_digitGlyphs);
-            _textGlyphs.Clear();
+            DisposeGlyphs();
         }
     }
 
@@ -204,6 +217,32 @@ public class RollingDigits : Control
         {
             Rebuild();
         }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        DisposeGlyphs();
+    }
+
+    private void DisposeGlyphs()
+    {
+        for (var i = 0; i < _digitGlyphs.Length; i++)
+        {
+            _digitGlyphs[i]?.Dispose();
+            _digitGlyphs[i] = null;
+        }
+        foreach (var layout in _textGlyphs.Values)
+        {
+            layout.Dispose();
+        }
+        _textGlyphs.Clear();
+        _prefixGlyph?.Dispose();
+        _prefixGlyph = null;
+        _prefixGlyphText = null;
+        _suffixGlyph?.Dispose();
+        _suffixGlyph = null;
+        _suffixGlyphText = null;
     }
 
     private void Rebuild()
@@ -335,11 +374,14 @@ public class RollingDigits : Control
                     Revealed = !IsArmed
                 };
                 column.Target = IsArmed ? 0 : digit;
-                column.Position = CreateValue(column.Target, invalidateMeasure: false);
+                if (isDigit)
+                {
+                    column.Position = CreateValue(column.Target, invalidateMeasure: false);
+                }
                 column.Presence = CreateValue(animate ? 0 : 1, invalidateMeasure: true);
                 if (animate)
                 {
-                    _ = column.Presence.AnimateTo(1, MotionSpec.Spring(ArcSpring.Morph));
+                    column.Presence.Start(1, MotionSpec.Spring(ArcSpring.Morph));
                 }
                 next.Add(column);
             }
@@ -416,7 +458,7 @@ public class RollingDigits : Control
             var spec = column.Revealed
                 ? WheelMotion ?? MotionSpec.Spring(WheelSpring)
                 : MotionSpec.Spring(SpringSpec.FromVisual(0.48, 0), TimeSpan.FromSeconds(Math.Min(column.Order * 0.035, 0.25)));
-            _ = column.Position?.AnimateTo(column.Target, spec);
+            column.Position?.Start(column.Target, spec);
         }
         column.Revealed = true;
     }
@@ -438,7 +480,7 @@ public class RollingDigits : Control
             else
             {
                 var delay = TimeSpan.FromSeconds(Math.Min(column.Order * 0.035, 0.25));
-                _ = column.Position?.AnimateTo(column.Target, MotionSpec.Spring(SpringSpec.FromVisual(0.48, 0), delay));
+                column.Position?.Start(column.Target, MotionSpec.Spring(SpringSpec.FromVisual(0.48, 0), delay));
             }
             column.Revealed = true;
         }
@@ -464,14 +506,18 @@ public class RollingDigits : Control
         var value = new MotionValue<double>(this, initial, MotionVectors.Double);
         if (invalidateMeasure)
         {
-            value.Changed += _ => InvalidateMeasure();
+            value.Changed += OnPresenceChanged;
         }
         else
         {
-            value.Changed += _ => InvalidateVisual();
+            value.Changed += OnPositionChanged;
         }
         return value;
     }
+
+    private void OnPresenceChanged(double _) => InvalidateMeasure();
+
+    private void OnPositionChanged(double _) => InvalidateVisual();
 
     private void EnsureGlyphs()
     {
@@ -480,12 +526,18 @@ public class RollingDigits : Control
             return;
         }
         var typeface = new Typeface(FontFamily, FontStyle.Normal, FontWeight);
+        var maxWidth = 0.0;
         for (var d = 0; d < 10; d++)
         {
-            _digitGlyphs[d] = new TextLayout(d.ToString(CultureInfo.InvariantCulture), typeface, FontSize, Brushes.Black);
+            var layout = new TextLayout(d.ToString(CultureInfo.InvariantCulture), typeface, FontSize, Brushes.Black);
+            _digitGlyphs[d] = layout;
+            if (layout.WidthIncludingTrailingWhitespace > maxWidth)
+            {
+                maxWidth = layout.WidthIncludingTrailingWhitespace;
+            }
         }
-        // Tabular cells: every digit occupies the width of "0".
-        _cellWidth = _digitGlyphs.Max(g => g!.WidthIncludingTrailingWhitespace);
+        // Tabular cells: every digit occupies the width of the widest digit.
+        _cellWidth = maxWidth;
         _lineHeight = _digitGlyphs[0]!.Height;
     }
 
@@ -493,10 +545,40 @@ public class RollingDigits : Control
     {
         if (!_textGlyphs.TryGetValue(text, out var glyph))
         {
+            if (_textGlyphs.Count >= 32)
+            {
+                foreach (var old in _textGlyphs.Values)
+                {
+                    old.Dispose();
+                }
+                _textGlyphs.Clear();
+            }
             glyph = new TextLayout(text, new Typeface(FontFamily, FontStyle.Normal, FontWeight), FontSize, Brushes.Black);
             _textGlyphs[text] = glyph;
         }
         return glyph;
+    }
+
+    private TextLayout GetPrefixGlyph(string prefix)
+    {
+        if (_prefixGlyph is null || !string.Equals(_prefixGlyphText, prefix, StringComparison.Ordinal))
+        {
+            _prefixGlyph?.Dispose();
+            _prefixGlyph = new TextLayout(prefix, new Typeface(FontFamily, FontStyle.Normal, FontWeight), FontSize, Brushes.Black);
+            _prefixGlyphText = prefix;
+        }
+        return _prefixGlyph;
+    }
+
+    private TextLayout GetSuffixGlyph(string suffix)
+    {
+        if (_suffixGlyph is null || !string.Equals(_suffixGlyphText, suffix, StringComparison.Ordinal))
+        {
+            _suffixGlyph?.Dispose();
+            _suffixGlyph = new TextLayout(suffix, new Typeface(FontFamily, FontStyle.Normal, FontWeight), FontSize, Brushes.Black);
+            _suffixGlyphText = suffix;
+        }
+        return _suffixGlyph;
     }
 
     /// <summary>
@@ -543,7 +625,7 @@ public class RollingDigits : Control
         var width = 0.0;
         if (!string.IsNullOrEmpty(Prefix))
         {
-            width += TextGlyph(Prefix).WidthIncludingTrailingWhitespace;
+            width += GetPrefixGlyph(Prefix).WidthIncludingTrailingWhitespace;
         }
         foreach (var column in _columns)
         {
@@ -551,7 +633,7 @@ public class RollingDigits : Control
         }
         if (!string.IsNullOrEmpty(Suffix))
         {
-            width += TextGlyph(Suffix).WidthIncludingTrailingWhitespace;
+            width += GetSuffixGlyph(Suffix).WidthIncludingTrailingWhitespace;
         }
         return new Size(width, _lineHeight);
     }
@@ -560,10 +642,11 @@ public class RollingDigits : Control
     {
         EnsureGlyphs();
         var brush = Foreground ?? Brushes.Black;
+        var solid = brush as ISolidColorBrush;
         var x = 0.0;
         if (!string.IsNullOrEmpty(Prefix))
         {
-            var prefix = TextGlyph(Prefix);
+            var prefix = GetPrefixGlyph(Prefix);
             DrawGlyph(context, prefix, brush, new Point(x, 0));
             x += prefix.WidthIncludingTrailingWhitespace;
         }
@@ -574,8 +657,8 @@ public class RollingDigits : Control
         foreach (var column in _columns)
         {
             var width = ColumnWidth(column);
-            var presence = column.Presence?.Value ?? 1;
-            if (width <= 0.01)
+            var presence = Math.Clamp(column.Presence?.Value ?? 1, 0, 1);
+            if (width <= 0.01 || presence <= 0.001)
             {
                 continue;
             }
@@ -584,7 +667,6 @@ public class RollingDigits : Control
                 ? new Rect(x, 0, width, _lineHeight)
                 : new Rect(x, -feather, width, _lineHeight + 2 * feather);
             using (context.PushClip(clip))
-            using (context.PushOpacity(Math.Clamp(presence, 0, 1)))
             {
                 if (column.IsDigit)
                 {
@@ -600,23 +682,55 @@ public class RollingDigits : Control
                         }
                         var glyph = _digitGlyphs[d]!;
                         var gx = cellX + (_cellWidth - glyph.WidthIncludingTrailingWhitespace) / 2;
-                        var opacity = GlyphOpacity(falloff, abs);
-                        using (context.PushOpacity(opacity))
+                        var combinedOpacity = presence * GlyphOpacity(falloff, abs);
+                        if (combinedOpacity <= 0.001)
+                        {
+                            continue;
+                        }
+                        if (combinedOpacity >= 0.999)
                         {
                             DrawGlyph(context, glyph, brush, new Point(gx, offset * pitch));
+                        }
+                        else if (solid is not null)
+                        {
+                            var tinted = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solid.Color, combinedOpacity * solid.Opacity));
+                            DrawGlyph(context, glyph, tinted, new Point(gx, offset * pitch));
+                        }
+                        else
+                        {
+                            using (context.PushOpacity(combinedOpacity))
+                            {
+                                DrawGlyph(context, glyph, brush, new Point(gx, offset * pitch));
+                            }
                         }
                     }
                 }
                 else
                 {
-                    DrawGlyph(context, TextGlyph(column.Text), brush, new Point(x, 0));
+                    var textGlyph = TextGlyph(column.Text);
+                    if (presence >= 0.999)
+                    {
+                        DrawGlyph(context, textGlyph, brush, new Point(x, 0));
+                    }
+                    else if (solid is not null)
+                    {
+                        var tinted = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solid.Color, presence * solid.Opacity));
+                        DrawGlyph(context, textGlyph, tinted, new Point(x, 0));
+                    }
+                    else
+                    {
+                        using (context.PushOpacity(presence))
+                        {
+                            DrawGlyph(context, textGlyph, brush, new Point(x, 0));
+                        }
+                    }
                 }
             }
             x += width;
         }
         if (!string.IsNullOrEmpty(Suffix))
         {
-            DrawGlyph(context, TextGlyph(Suffix), brush, new Point(x, 0));
+            DrawGlyph(context, GetSuffixGlyph(Suffix), brush, new Point(x, 0));
         }
     }
 }

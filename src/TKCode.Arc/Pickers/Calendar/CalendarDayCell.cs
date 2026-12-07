@@ -249,8 +249,13 @@ internal sealed class CalendarDayCell : Control
         }
         var selectedness = Math.Clamp(Selectedness, 0, 1);
         var bold = IsSelected || IsToday;
+        var opacity = IsDisabled ? (IsOutside ? 0.3 : 0.42) : IsOutside && !IsSelected ? 0.8 : 1;
         var rest = IsOutside || IsDisabled ? palette.MutedColor : palette.ForegroundColor;
         var color = Lerp(rest, palette.SelectedForegroundColor, selectedness);
+        if (opacity < 0.999)
+        {
+            color = ArcColor.WithOpacity(color, opacity);
+        }
         // The number color only changes while selection fades, so the brush is rebuilt per color, not per frame.
         var brush = PickerDrawing.Brush(ref _brush, color);
         EnsureText(palette, bold, brush);
@@ -261,55 +266,63 @@ internal sealed class CalendarDayCell : Control
         var decoration = Decoration;
         var hasSubtext = decoration is { Subtext.Length: > 0 };
         var hasBadge = decoration is { Badge.Length: > 0 };
-        var opacity = IsDisabled ? (IsOutside ? 0.3 : 0.42) : IsOutside && !IsSelected ? 0.8 : 1;
-        using (context.PushOpacity(opacity))
+        if (hasSubtext && decoration is { } d)
         {
-            if (hasSubtext && decoration is { } d)
+            var subRest = IsOutside || IsDisabled ? palette.MutedColor : palette.ResolveTone(d.SubtextTone);
+            var subColor = Lerp(subRest, palette.SelectedForegroundColor, selectedness);
+            if (opacity < 0.999)
             {
-                var subRest = IsOutside || IsDisabled ? palette.MutedColor : palette.ResolveTone(d.SubtextTone);
-                var subColor = Lerp(subRest, palette.SelectedForegroundColor, selectedness);
-                var subBrush = PickerDrawing.Brush(ref _subtextBrush, subColor);
-                EnsureSubtext(palette, d.Subtext!, subBrush);
-                var subHeight = _subtextLayout?.Height ?? 0;
-                const double lineGap = 1;
-                var totalHeight = _text.Height + lineGap + subHeight;
-                var topY = center.Y - totalHeight / 2;
-                _text.Draw(context, new Point(center.X - _text.Width / 2, topY));
-                if (_subtextLayout is not null)
-                {
-                    _subtextLayout.Draw(context, new Point(center.X - _subtextLayout.Width / 2, topY + _text.Height + lineGap));
-                }
-                if (IsToday || d.HasDot)
-                {
-                    var dotY = Math.Min(size.Height - 3, topY + totalHeight + 3);
-                    context.DrawEllipse(IsToday ? brush : subBrush, null, new Point(center.X, dotY), 1.8, 1.8);
-                }
+                subColor = ArcColor.WithOpacity(subColor, opacity);
             }
-            else
+            var subBrush = PickerDrawing.Brush(ref _subtextBrush, subColor);
+            EnsureSubtext(palette, d.Subtext!, subBrush);
+            var subHeight = _subtextLayout?.Height ?? 0;
+            const double lineGap = 1;
+            var totalHeight = _text.Height + lineGap + subHeight;
+            var topY = center.Y - totalHeight / 2;
+            _text.Draw(context, new Point(center.X - _text.Width / 2, topY));
+            if (_subtextLayout is not null)
             {
-                var origin = new Point(center.X - _text.Width / 2, center.Y - _text.Height / 2);
-                _text.Draw(context, origin);
-                if (IsToday || decoration is { HasDot: true })
-                {
-                    // A 4px dot 4px under the number's line box, in the number's color.
-                    var lineBottom = center.Y + palette.FontSize / 2;
-                    var dotBrush = IsToday ? brush
-                        : PickerDrawing.Brush(ref _subtextBrush, Lerp(palette.AccentColor, palette.SelectedForegroundColor, selectedness));
-                    context.DrawEllipse(dotBrush, null, new Point(center.X, lineBottom + 4 + 2), 2, 2);
-                }
+                _subtextLayout.Draw(context, new Point(center.X - _subtextLayout.Width / 2, topY + _text.Height + lineGap));
             }
+            if (IsToday || d.HasDot)
+            {
+                var dotY = Math.Min(size.Height - 3, topY + totalHeight + 3);
+                context.DrawEllipse(IsToday ? brush : subBrush, null, new Point(center.X, dotY), 1.8, 1.8);
+            }
+        }
+        else
+        {
+            var origin = new Point(center.X - _text.Width / 2, center.Y - _text.Height / 2);
+            _text.Draw(context, origin);
+            if (IsToday || decoration is { HasDot: true })
+            {
+                // A 4px dot 4px under the number's line box, in the number's color.
+                var lineBottom = center.Y + palette.FontSize / 2;
+                var dotColor = Lerp(palette.AccentColor, palette.SelectedForegroundColor, selectedness);
+                if (opacity < 0.999)
+                {
+                    dotColor = ArcColor.WithOpacity(dotColor, opacity);
+                }
+                var dotBrush = IsToday ? brush : PickerDrawing.Brush(ref _subtextBrush, dotColor);
+                context.DrawEllipse(dotBrush, null, new Point(center.X, lineBottom + 4 + 2), 2, 2);
+            }
+        }
 
-            if (hasBadge && decoration is { } bd)
+        if (hasBadge && decoration is { } bd)
+        {
+            var badgeRest = IsOutside || IsDisabled ? palette.MutedColor : palette.ResolveTone(bd.BadgeTone);
+            var badgeColor = Lerp(badgeRest, palette.SelectedForegroundColor, selectedness);
+            if (opacity < 0.999)
             {
-                var badgeRest = IsOutside || IsDisabled ? palette.MutedColor : palette.ResolveTone(bd.BadgeTone);
-                var badgeColor = Lerp(badgeRest, palette.SelectedForegroundColor, selectedness);
-                var badgeBrush = PickerDrawing.Brush(ref _badgeBrush, badgeColor);
-                EnsureBadge(palette, bd.Badge!, badgeBrush);
-                if (_badgeLayout is not null)
-                {
-                    var bx = Math.Max(2, size.Width - _badgeLayout.Width - 3);
-                    _badgeLayout.Draw(context, new Point(bx, 2));
-                }
+                badgeColor = ArcColor.WithOpacity(badgeColor, opacity);
+            }
+            var badgeBrush = PickerDrawing.Brush(ref _badgeBrush, badgeColor);
+            EnsureBadge(palette, bd.Badge!, badgeBrush);
+            if (_badgeLayout is not null)
+            {
+                var bx = Math.Max(2, size.Width - _badgeLayout.Width - 3);
+                _badgeLayout.Draw(context, new Point(bx, 2));
             }
         }
         if (IsFocused && Classes.Contains(":focus-visible") && palette.FocusRing is { } ring)
@@ -367,6 +380,17 @@ internal sealed class CalendarDayCell : Control
         var typeface = new Typeface(palette.FontFamily, FontStyle.Normal, palette.BoldWeight);
         _badgeLayout?.Dispose();
         _badgeLayout = new TextLayout(text, typeface, palette.BadgeFontSize, brush);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _text?.Dispose();
+        _text = null;
+        _subtextLayout?.Dispose();
+        _subtextLayout = null;
+        _badgeLayout?.Dispose();
+        _badgeLayout = null;
     }
 
     private int _textVersion = -1;

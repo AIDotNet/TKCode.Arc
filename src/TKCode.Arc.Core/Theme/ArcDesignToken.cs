@@ -202,16 +202,18 @@ internal sealed class ArcDesignToken : AbstractControlDesignToken
 
     #region Motion
 
+    private static readonly Easing s_defaultEasing = new LinearEasing();
+
     public TimeSpan DurationInstant { get; set; }
     public TimeSpan DurationFast { get; set; }
     public TimeSpan DurationExit { get; set; }
     public TimeSpan DurationStandard { get; set; }
     public TimeSpan DurationConsidered { get; set; }
     public TimeSpan DurationSpring { get; set; }
-    public Easing EaseEnter { get; set; } = new LinearEasing();
-    public Easing EaseExit { get; set; } = new LinearEasing();
-    public Easing EaseStandard { get; set; } = new LinearEasing();
-    public Easing EaseInOut { get; set; } = new LinearEasing();
+    public Easing EaseEnter { get; set; } = s_defaultEasing;
+    public Easing EaseExit { get; set; } = s_defaultEasing;
+    public Easing EaseStandard { get; set; } = s_defaultEasing;
+    public Easing EaseInOut { get; set; } = s_defaultEasing;
     public TimeSpan SpringSmoothDuration { get; set; }
     public double SpringSmoothBounce { get; set; }
     public TimeSpan SpringSnappyDuration { get; set; }

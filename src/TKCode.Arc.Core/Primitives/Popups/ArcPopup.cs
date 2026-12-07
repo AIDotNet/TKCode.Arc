@@ -190,7 +190,7 @@ public class ArcPopup : Popup
     {
         // Both shadows default to the one token through one resource observable: it subscribes to the popup's resource
         // events once and resolves the token once per change for both properties.
-        var floating = this.GetResourceObservable(ArcDesignTokenKind.ShadowFloating);
+        var floating = this.GetResourceObservable(ArcDesignTokens.Key(ArcDesignTokenKind.ShadowFloating));
         Bind(PopupRootShadowProperty, floating, Avalonia.Data.BindingPriority.Style);
         Bind(OverlayHostShadowProperty, floating, Avalonia.Data.BindingPriority.Style);
         SetCurrentValue(RequestedPlacementProperty, PlacementMode.Bottom);

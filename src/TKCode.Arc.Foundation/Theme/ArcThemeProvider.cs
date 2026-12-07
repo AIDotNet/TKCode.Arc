@@ -169,7 +169,7 @@ public sealed class ArcThemeProvider : ResourceProvider
             return null;
         }
         entry.IsLoading = true;
-        var watch = Stopwatch.StartNew();
+        var started = Stopwatch.GetTimestamp();
         try
         {
             entry.Dictionary = entry.Asset.Load();
@@ -178,10 +178,12 @@ public sealed class ArcThemeProvider : ResourceProvider
         {
             entry.IsLoading = false;
         }
-        var duration = watch.Elapsed;
+        var duration = Stopwatch.GetElapsedTime(started);
         TotalLoadDuration += duration;
         _loadedCount++;
-        entry.OnFirstLoad?.Invoke();
+        var onFirstLoad = entry.OnFirstLoad;
+        entry.OnFirstLoad = null;
+        onFirstLoad?.Invoke();
         AssetLoaded?.Invoke(this, new ArcThemeAssetLoadedEventArgs(entry.Asset, trigger, duration));
         return entry.Dictionary;
     }
@@ -195,7 +197,7 @@ public sealed class ArcThemeProvider : ResourceProvider
         }
 
         public ArcThemeAsset Asset { get; }
-        public Action? OnFirstLoad { get; }
+        public Action? OnFirstLoad { get; set; }
         public ResourceDictionary? Dictionary { get; set; }
         public bool IsLoading { get; set; }
     }

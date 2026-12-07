@@ -821,6 +821,7 @@ internal sealed class GradientMeshCanvas : Control
         _back = null;
         _grainTile = null;
         _grainBrush = null;
+        _pixels = [];
         _bufferWidth = 0;
         _bufferHeight = 0;
     }

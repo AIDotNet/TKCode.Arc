@@ -1,3 +1,4 @@
+using System.Buffers;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 
@@ -32,44 +33,57 @@ internal static class ArcTokenCalculator
         List<string>? errors = null;
         var used = state.Overrides.Count == 0 ? null : new HashSet<string>(StringComparer.Ordinal);
         var result = new Dictionary<object, object?>(tokenCount);
-        var buffer = new object?[16];
-
-        foreach (var descriptor in descriptors)
+        var maxKeys = 16;
+        for (var i = 0; i < descriptors.Count; i++)
         {
-            var token = descriptor.CreateToken();
-            token.EffectiveGlobalToken = seed;
-            token.CalculateTokenValues(isDark);
-            if (seed.IsCompact)
+            var count = descriptors[i].Keys.Count;
+            if (count > maxKeys)
             {
-                token.ApplyCompact(isDark);
+                maxKeys = count;
             }
-
-            // Presets first (in state order), then the state's own overrides, so the app wins over every preset.
-            foreach (var preset in state.Presets)
+        }
+        var buffer = ArrayPool<object?>.Shared.Rent(maxKeys);
+        try
+        {
+            for (var d = 0; d < descriptors.Count; d++)
             {
-                ApplyPreset(descriptor, token, preset, isDark, ref errors);
-            }
-
-            if (used is not null)
-            {
-                if (descriptor.IsGlobal)
+                var descriptor = descriptors[d];
+                var token = descriptor.CreateToken();
+                token.EffectiveGlobalToken = seed;
+                token.CalculateTokenValues(isDark);
+                if (seed.IsCompact)
                 {
-                    ApplyOverrides(descriptor, token, state, ArcThemeState.GlobalIdentity, used, ref errors);
+                    token.ApplyCompact(isDark);
                 }
-                ApplyOverrides(descriptor, token, state, descriptor.Identity, used, ref errors);
-            }
 
-            var count = descriptor.Keys.Count;
-            if (buffer.Length < count)
-            {
-                buffer = new object?[count];
+                // Presets first (in state order), then the state's own overrides, so the app wins over every preset.
+                foreach (var preset in state.Presets)
+                {
+                    ApplyPreset(descriptor, token, preset, isDark, ref errors);
+                }
+
+                if (used is not null)
+                {
+                    if (descriptor.IsGlobal)
+                    {
+                        ApplyOverrides(descriptor, token, state, ArcThemeState.GlobalIdentity, used, ref errors);
+                    }
+                    ApplyOverrides(descriptor, token, state, descriptor.Identity, used, ref errors);
+                }
+
+                var keys = descriptor.Keys;
+                var count = keys.Count;
+                descriptor.Write(token, buffer);
+                for (var i = 0; i < count; i++)
+                {
+                    result[keys[i]] = buffer[i];
+                }
             }
-            descriptor.Write(token, buffer);
-            var keys = descriptor.Keys;
-            for (var i = 0; i < count; i++)
-            {
-                result[keys[i]] = buffer[i];
-            }
+        }
+        finally
+        {
+            Array.Clear(buffer, 0, maxKeys);
+            ArrayPool<object?>.Shared.Return(buffer);
         }
 
         if (used is not null)
@@ -158,24 +172,29 @@ internal static class ArcTokenCalculator
     /// <returns>The number of keys written.</returns>
     public static int Publish(ResourceDictionary target, Dictionary<object, object?> values)
     {
+        if (values.Count == 0)
+        {
+            return 0;
+        }
+        if (target.Count == 0)
+        {
+            target.EnsureCapacity(values.Count);
+            target.SetItems(values);
+            return values.Count;
+        }
         List<KeyValuePair<object, object?>>? changed = null;
-        var empty = target.Count == 0;
         foreach (var pair in values)
         {
-            if (!empty && target.TryGetValue(pair.Key, out var current) && SameValue(current, pair.Value))
+            if (target.TryGetValue(pair.Key, out var current) && SameValue(current, pair.Value))
             {
                 continue;
             }
-            changed ??= new List<KeyValuePair<object, object?>>(empty ? values.Count : 64);
+            changed ??= new List<KeyValuePair<object, object?>>(64);
             changed.Add(pair);
         }
         if (changed is null)
         {
             return 0;
-        }
-        if (empty)
-        {
-            target.EnsureCapacity(values.Count);
         }
         target.SetItems(changed);
         return changed.Count;

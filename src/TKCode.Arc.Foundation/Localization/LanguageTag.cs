@@ -9,6 +9,10 @@ namespace TKCode.Arc.Localization;
 /// </summary>
 public sealed class LanguageTag : IEquatable<LanguageTag>
 {
+    private string? _parentValue;
+    private LanguageTag? _parent;
+    private bool _parentResolved;
+
     private LanguageTag(string value)
     {
         Value = value;
@@ -25,8 +29,17 @@ public sealed class LanguageTag : IEquatable<LanguageTag>
     {
         get
         {
-            var at = Value.LastIndexOf('-');
-            return at < 0 ? null : new LanguageTag(Value.Substring(0, at));
+            if (!_parentResolved)
+            {
+                var at = Value.LastIndexOf('-');
+                if (at >= 0)
+                {
+                    _parentValue ??= Value.Substring(0, at);
+                    _parent = new LanguageTag(_parentValue);
+                }
+                _parentResolved = true;
+            }
+            return _parent;
         }
     }
 

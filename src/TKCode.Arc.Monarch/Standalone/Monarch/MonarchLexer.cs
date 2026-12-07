@@ -190,11 +190,14 @@ internal sealed class MonarchLineState : IState
 internal sealed class MonarchStackFactories
 {
     private const int CacheStackDepth = 5;
+    private const int MaxCachedEntries = 2048;
 
     private readonly record struct StackKey(MonarchStackElement? Parent, string State);
 
     private readonly ConcurrentDictionary<StackKey, MonarchStackElement> _stackEntries = new();
     private readonly ConcurrentDictionary<MonarchStackElement, MonarchLineState> _lineStateEntries = new();
+    private int _stackCount;
+    private int _lineStateCount;
 
     public MonarchStackElement CreateStackElement(MonarchStackElement? parent, string state)
     {
@@ -204,10 +207,26 @@ internal sealed class MonarchStackFactories
             return new MonarchStackElement(this, parent, state);
         }
 
-        return _stackEntries.GetOrAdd(
-            new StackKey(parent, state),
-            static (key, self) => new MonarchStackElement(self, key.Parent, key.State),
-            this);
+        var key = new StackKey(parent, state);
+        if (_stackEntries.TryGetValue(key, out var existing))
+        {
+            return existing;
+        }
+
+        var created = new MonarchStackElement(this, parent, state);
+        if (Volatile.Read(ref _stackCount) < MaxCachedEntries)
+        {
+            if (_stackEntries.TryAdd(key, created))
+            {
+                Interlocked.Increment(ref _stackCount);
+                return created;
+            }
+            if (_stackEntries.TryGetValue(key, out var raced))
+            {
+                return raced;
+            }
+        }
+        return created;
     }
 
     public MonarchLineState CreateLineState(MonarchStackElement stack, EmbeddedLanguageData? embeddedLanguageData)
@@ -224,10 +243,25 @@ internal sealed class MonarchStackFactories
             return new MonarchLineState(this, stack, embeddedLanguageData);
         }
 
-        return _lineStateEntries.GetOrAdd(
-            stack,
-            static (s, self) => new MonarchLineState(self, s, null),
-            this);
+        if (_lineStateEntries.TryGetValue(stack, out var existing))
+        {
+            return existing;
+        }
+
+        var created = new MonarchLineState(this, stack, null);
+        if (Volatile.Read(ref _lineStateCount) < MaxCachedEntries)
+        {
+            if (_lineStateEntries.TryAdd(stack, created))
+            {
+                Interlocked.Increment(ref _lineStateCount);
+                return created;
+            }
+            if (_lineStateEntries.TryGetValue(stack, out var raced))
+            {
+                return raced;
+            }
+        }
+        return created;
     }
 }
 

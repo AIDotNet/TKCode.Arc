@@ -98,6 +98,11 @@ internal sealed class EmojiPickerGrid : Control
 
     public EmojiPickerGrid()
     {
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
         EffectiveViewportChanged += OnEffectiveViewportChanged;
     }
 
@@ -477,6 +482,10 @@ internal sealed class EmojiPickerGrid : Control
         {
             return layout;
         }
+        if (_glyphs.Count >= 256)
+        {
+            ClearGlyphs();
+        }
         layout = new TextLayout(text, new Typeface(EmojiFontFamily), EmojiFontSize, HeaderForeground ?? Brushes.Black,
             TextAlignment.Left, TextWrapping.NoWrap);
         _glyphs[text] = layout;
@@ -529,8 +538,14 @@ internal sealed class EmojiPickerGrid : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        EffectiveViewportChanged -= OnEffectiveViewportChanged;
         // The layouts hold shaped glyph runs; a closed picker gives them back and rebuilds the visible ones next time.
         ClearGlyphs();
+        for (var i = 0; i < _headers.Length; i++)
+        {
+            _headers[i]?.Dispose();
+            _headers[i] = null;
+        }
     }
 
     #endregion

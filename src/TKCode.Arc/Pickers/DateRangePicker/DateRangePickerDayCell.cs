@@ -237,23 +237,36 @@ internal sealed class DateRangePickerDayCell : Control
                 }
             }
         }
+        var opacity = IsDisabled ? 0.5 : 1.0;
         var rest = IsDisabled ? palette.Muted : palette.Foreground;
         var color = PickerDrawing.Mix(rest, palette.AccentForeground, edge);
+        if (opacity < 0.999)
+        {
+            color = ArcColor.WithOpacity(color, opacity);
+        }
         EnsureText(palette, PickerDrawing.Brush(ref _brush, color));
         if (_text is null)
         {
             return;
         }
-        using (context.PushOpacity(IsDisabled ? 0.5 : 1))
+        _text.Draw(context, new Point(center.X - _text.Width / 2, center.Y - _text.Height / 2));
+        if (IsToday)
         {
-            _text.Draw(context, new Point(center.X - _text.Width / 2, center.Y - _text.Height / 2));
-            if (IsToday)
+            // A 4px dot 5px above the bottom: accent, or accent-foreground on a range end.
+            var dot = PickerDrawing.Mix(PickerDrawing.ColorOf(palette.Accent), palette.AccentForeground, edge);
+            if (opacity < 0.999)
             {
-                // A 4px dot 5px above the bottom: accent, or accent-foreground on a range end.
-                var dot = PickerDrawing.Mix(PickerDrawing.ColorOf(palette.Accent), palette.AccentForeground, edge);
-                context.DrawEllipse(PickerDrawing.Brush(ref _dot, dot), null, new Point(center.X, size.Height - 5 - 2), 2, 2);
+                dot = ArcColor.WithOpacity(dot, opacity);
             }
+            context.DrawEllipse(PickerDrawing.Brush(ref _dot, dot), null, new Point(center.X, size.Height - 5 - 2), 2, 2);
         }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _text?.Dispose();
+        _text = null;
     }
 
     private void EnsureText(DateRangePickerPalette palette, ImmutableSolidColorBrush brush)

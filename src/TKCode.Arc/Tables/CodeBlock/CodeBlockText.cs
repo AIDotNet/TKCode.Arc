@@ -58,6 +58,17 @@ internal sealed class CodeBlockText : SelectableTextBlock
     /// <summary>Completes when the spans of the current source are applied (tests).</summary>
     internal Task WhenHighlighted => _highlighted?.Task ?? Task.CompletedTask;
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (!_highlightRunning && _session is not null)
+        {
+            _session.Dispose();
+            _session = null;
+            _sessionLanguage = string.Empty;
+        }
+    }
+
     /// <summary>Shows <paramref name="text"/> and highlights it as <paramref name="language"/>.</summary>
     public void SetSource(string text, string language)
     {

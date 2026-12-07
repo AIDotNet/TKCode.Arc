@@ -155,7 +155,7 @@ public class ArcImage : Control
         }
         if (source is BitmapImageSource { Bitmap: var bitmap })
         {
-            SetFrame(new ArcImageFrame(bitmap, bitmap.Size, bitmap.PixelSize, isReduced: false));
+            SetFrame(new ArcImageFrame(bitmap, bitmap.Size, bitmap.PixelSize, isReduced: false, ownsBitmap: false));
             IsImageLoaded = true;
             IsLoading = false;
             return;
@@ -238,6 +238,7 @@ public class ArcImage : Control
             var frame = await ArcImageCache.LoadAsync(source, Loader ?? DefaultLoader, slot, Stretch, cancellation.Token);
             if (cancellation.IsCancellationRequested || version != _version)
             {
+                frame.Release();
                 return;
             }
             _load = null;
@@ -305,11 +306,14 @@ public class ArcImage : Control
     {
         if (ReferenceEquals(_frame, frame))
         {
+            frame?.Release();
             return;
         }
-        var old = _frame?.Bitmap;
+        var previous = _frame;
+        var old = previous?.Bitmap;
         _frame = frame;
         RaisePropertyChanged(CurrentImageProperty, old, frame?.Bitmap);
+        previous?.Release();
         InvalidateMeasure();
         InvalidateVisual();
     }

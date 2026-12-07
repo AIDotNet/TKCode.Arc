@@ -90,9 +90,28 @@ internal sealed class SeatManagerRoll : Control
         else if (change.Property == FontFamilyProperty || change.Property == FontSizeProperty ||
                  change.Property == FontWeightProperty || change.Property == ForegroundProperty)
         {
-            Array.Clear(_digits);
-            _symbols.Clear();
+            DisposeGlyphs();
         }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        DisposeGlyphs();
+    }
+
+    private void DisposeGlyphs()
+    {
+        for (var i = 0; i < _digits.Length; i++)
+        {
+            _digits[i]?.Dispose();
+            _digits[i] = null;
+        }
+        foreach (var layout in _symbols.Values)
+        {
+            layout.Dispose();
+        }
+        _symbols.Clear();
     }
 
     private void Rebuild(string text)

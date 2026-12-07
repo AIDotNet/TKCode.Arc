@@ -548,6 +548,7 @@ public abstract class ChartBase : TemplatedControl
         _watching = false;
         WatchItems(null);
         WatchSeries(null);
+        Texts.Clear();
     }
 
     /// <summary>Listens to <paramref name="items"/> while shown (null or detached: to nothing); true when it can change.</summary>

@@ -163,6 +163,7 @@ internal sealed class TableRow : Control
         HasLayout = false;
         _settle = null;
         _offset?.Jump(0);
+        DisposeTexts();
         for (var i = 0; i < _cells.Length; i++)
         {
             if (_cells[i] is { } cell)
@@ -170,6 +171,22 @@ internal sealed class TableRow : Control
                 cell.DataContext = null;
             }
         }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        DisposeTexts();
+    }
+
+    private void DisposeTexts()
+    {
+        for (var i = 0; i < _texts.Length; i++)
+        {
+            _texts[i]?.Dispose();
+            _texts[i] = null;
+        }
+        _textVersion = -1;
     }
 
     public void SetSelected(bool selected, bool animate)
@@ -501,6 +518,7 @@ internal sealed class TableRow : Control
         var count = _table.ColumnCount;
         if (_texts.Length != count)
         {
+            DisposeTexts();
             _texts = new TablesBText?[count];
             _textValues = new string?[count];
             _textBrushes = new IBrush?[count];
@@ -517,6 +535,7 @@ internal sealed class TableRow : Control
         _compactSize = default;
         for (var i = 0; i < count; i++)
         {
+            _texts[i]?.Dispose();
             _texts[i] = null;
             if (Item is null || i < _cells.Length && _cells[i] is not null)
             {
@@ -542,6 +561,7 @@ internal sealed class TableRow : Control
         var text = _texts[column];
         if (text is null || Math.Abs(_maxWidths[column] - maxWidth) > 0.5 || !ReferenceEquals(_textBrushes[column], brush))
         {
+            text?.Dispose();
             _maxWidths[column] = maxWidth;
             _textBrushes[column] = brush;
             text = _table.CreateCellLayout(value, column, _textCompact, brush, maxWidth);

@@ -206,6 +206,55 @@ public sealed class MotionValue<T> : IMotionDriver, IDisposable where T : struct
     Visual? IMotionDriver.Owner => _owner;
 
     /// <summary>
+    /// Starts animating to <paramref name="target"/> without allocating a completion <see cref="Task{TResult}"/>.
+    /// Prefer this over <see cref="AnimateTo"/> for fire-and-forget callers that discard the returned task.
+    /// </summary>
+    internal void Start(T target, MotionSpec spec, T? initialVelocity = null)
+    {
+        var owner = _owner;
+        if (spec is MotionSpec.InstantSpec)
+        {
+            Jump(target);
+            return;
+        }
+        var level = ArcMotion.GetEffectiveLevel(owner);
+        if (level == ArcMotionLevel.Off || (level == ArcMotionLevel.Reduced && spec is MotionSpec.SpringMotion))
+        {
+            Jump(target);
+            return;
+        }
+        if (_animating && initialVelocity is null && _spec.Equals(spec))
+        {
+            _vector.Write(target, ScratchBuffer);
+            if (ScratchBuffer.SequenceEqual(TargetBuffer))
+            {
+                return;
+            }
+        }
+        _vector.Write(target, TargetBuffer);
+        if (initialVelocity is { } iv)
+        {
+            _vector.Write(iv, VelocityBuffer);
+        }
+        PositionBuffer.CopyTo(SegmentStartBuffer);
+        VelocityBuffer.CopyTo(SegmentVelocityBuffer);
+        _spec = spec;
+        _elapsed = 0;
+        _delayRemaining = spec.Delay.TotalSeconds;
+        var prev = _completion;
+        _completion = null;
+        prev?.TrySetResult(false);
+        if (!_animating)
+        {
+            _animating = true;
+            if (!MotionScheduler.Register(this, owner))
+            {
+                Jump(target);
+            }
+        }
+    }
+
+    /// <summary>
     /// Animates to <paramref name="target"/>. Honors the effective motion level of the owner: Off jumps,
     /// Reduced jumps for springs (callers wanting a fade should animate opacity separately).
     /// </summary>
@@ -511,9 +560,8 @@ public static class MotionScheduler
 
 internal static class VisualAttachExtensions
 {
-    public static bool IsAttachedToVisualTree(this Visual visual) => visual.GetVisualRootSafe() is not null;
-
-    private static object? GetVisualRootSafe(this Visual visual) => TopLevel.GetTopLevel(visual);
+    public static bool IsAttachedToVisualTree(this Visual visual)
+        => Avalonia.VisualTree.VisualExtensions.IsAttachedToVisualTree(visual);
 }
 
 /// <summary>Frame source abstraction (tests use <see cref="ManualFrameClock"/>).</summary>

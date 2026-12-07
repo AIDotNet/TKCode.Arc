@@ -253,9 +253,22 @@ public sealed class ArcSpringEasing : Easing
         return 1 + x;
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<ArcSpring, ArcSpringEasing> s_cache = new();
+    private static readonly ArcSpringEasing?[] s_cache = new ArcSpringEasing?[Enum.GetValues<ArcSpring>().Length];
 
     /// <summary>Returns a cached easing for a preset.</summary>
     public static ArcSpringEasing For(ArcSpring spring)
-        => s_cache.GetOrAdd(spring, static s => new ArcSpringEasing(ArcMotionPresets.Get(s)));
+    {
+        var index = (int)spring;
+        if ((uint)index < (uint)s_cache.Length)
+        {
+            var cached = Volatile.Read(ref s_cache[index]);
+            if (cached is not null)
+            {
+                return cached;
+            }
+            var created = new ArcSpringEasing(ArcMotionPresets.Get(spring));
+            return Interlocked.CompareExchange(ref s_cache[index], created, null) ?? created;
+        }
+        return new ArcSpringEasing(ArcMotionPresets.Get(spring));
+    }
 }

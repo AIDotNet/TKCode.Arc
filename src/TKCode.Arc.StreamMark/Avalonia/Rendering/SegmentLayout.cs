@@ -72,7 +72,7 @@ public sealed class SegmentLayout : IDisposable
         var position = restart < _lines.Count ? _lines[restart].Start : 0;
         for (var i = restart; i < _lines.Count; i++)
         {
-            _lines[i].Text.Dispose();
+            DisposeLine(_lines[i].Text);
         }
         _lines.RemoveRange(restart, _lines.Count - restart);
         MaxWidth = maxWidth;
@@ -109,7 +109,7 @@ public sealed class SegmentLayout : IDisposable
             if (Overflows(line))
             {
                 // 固定行高会把整行裁到该高度：行内有更高的对象（图片、大公式）时这一行用自然行高
-                line.Dispose();
+                DisposeLine(line);
                 line = formatter.FormatLine(source, position, maxWidth, natural, null, null);
                 if (line is null)
                 {
@@ -118,7 +118,7 @@ public sealed class SegmentLayout : IDisposable
             }
             if (line.Length <= 0)
             {
-                line.Dispose();
+                DisposeLine(line);
                 break;
             }
             _lines.Add(new Line(line, position, line.Length, IsEmpty: false));
@@ -365,9 +365,22 @@ public sealed class SegmentLayout : IDisposable
     {
         foreach (var line in _lines)
         {
-            line.Text.Dispose();
+            DisposeLine(line.Text);
         }
         _lines.Clear();
+    }
+
+    private static void DisposeLine(TextLine line)
+    {
+        var runs = line.TextRuns;
+        for (var i = 0; i < runs.Count; i++)
+        {
+            if (runs[i] is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
+        line.Dispose();
     }
 
     private readonly record struct Line(TextLine Text, int Start, int Length, bool IsEmpty)

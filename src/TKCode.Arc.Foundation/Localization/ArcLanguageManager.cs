@@ -31,7 +31,6 @@ public sealed class LanguageChangedEventArgs : EventArgs
 public sealed class ArcLanguageManager
 {
     private readonly Dictionary<ArcLanguageCatalog, string[]> _resolved = new();
-    private readonly Dictionary<object, object?> _values = new();
     private readonly List<ArcLanguageCatalog> _catalogs;
 
     internal ArcLanguageManager(LanguageTag defaultLanguage, IReadOnlyList<LanguageTag> supportedLanguages,
@@ -159,34 +158,60 @@ public sealed class ArcLanguageManager
     internal void Add(IReadOnlyList<ArcLanguageCatalog> catalogs)
     {
         _catalogs.AddRange(catalogs);
-        Publish();
+        Publish(catalogs);
     }
 
     private string[] Resolve(ArcLanguageCatalog catalog)
-    {
-        var texts = new string[catalog.Keys.Count];
-        for (var i = 0; i < texts.Length; i++)
-        {
-            texts[i] = catalog.Resolve(i, Language, DefaultLanguage);
-        }
-        return texts;
-    }
+        => catalog.ResolveAll(Language, DefaultLanguage);
 
-    private void Publish()
+    private void Publish() => Publish(_catalogs);
+
+    private void Publish(IReadOnlyList<ArcLanguageCatalog> catalogs)
     {
-        _values.Clear();
-        foreach (var catalog in Catalogs)
+        if (catalogs.Count == 0)
         {
+            return;
+        }
+        var total = 0;
+        for (var c = 0; c < catalogs.Count; c++)
+        {
+            total += catalogs[c].Keys.Count;
+        }
+        if (total == 0)
+        {
+            return;
+        }
+        var empty = Resources.Count == 0;
+        List<KeyValuePair<object, object?>>? changed = empty ? new List<KeyValuePair<object, object?>>(total) : null;
+        for (var c = 0; c < catalogs.Count; c++)
+        {
+            var catalog = catalogs[c];
             var texts = Resolve(catalog);
             _resolved[catalog] = texts;
+            var keys = catalog.Keys;
             for (var i = 0; i < texts.Length; i++)
             {
-                _values[catalog.Keys[i]] = texts[i];
+                var key = keys[i];
+                var text = texts[i];
+                if (!empty && Resources.TryGetValue(key, out var current) && Equals(current, text))
+                {
+                    continue;
+                }
+                changed ??= new List<KeyValuePair<object, object?>>(Math.Min(total, 64));
+                changed.Add(new KeyValuePair<object, object?>(key, text));
             }
+        }
+        if (changed is null || changed.Count == 0)
+        {
+            return;
+        }
+        if (empty)
+        {
+            Resources.EnsureCapacity(changed.Count);
         }
         // Only the entries whose text differs are rewritten, in one SetItems: one ResourcesChanged for the whole tree,
         // and bindings to text that two languages share do not change.
-        ArcTokenCalculator.Publish(Resources, _values);
+        Resources.SetItems(changed);
     }
 }
 

@@ -31,7 +31,7 @@ internal sealed class TreeTableGlyphButton : Control
     private bool _pressed;
     private bool _handlesKeys;
     private IBrush? _foreground;
-    private Pen? _pen;
+    private IPen? _pen;
     private IBrush? _penBrush;
 
     public TreeTableGlyphButton(TreeTable owner, double extent, double radius, bool isTabStop)
@@ -82,14 +82,19 @@ internal sealed class TreeTableGlyphButton : Control
             InvalidateVisual();
             return;
         }
-        _swap ??= new MotionValue<double>(this, 1, MotionVectors.Double);
-        _swap.Changed += _ => InvalidateVisual();
+        if (_swap is null)
+        {
+            _swap = new MotionValue<double>(this, 1, MotionVectors.Double);
+            _swap.Changed += OnMotionChanged;
+        }
         _swap.Jump(0);
         var spec = ArcMotion.IsFull(this)
             ? MotionSpec.Spring(ArcSpring.Snappy)
             : MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard);
-        _ = _swap.AnimateTo(1, spec);
+        _swap.Start(1, spec);
     }
+
+    private void OnMotionChanged(double _) => InvalidateVisual();
 
     public void SetAngle(double degrees, bool animate)
     {
@@ -103,10 +108,10 @@ internal sealed class TreeTableGlyphButton : Control
         if (_angle is null)
         {
             _angle = new MotionValue<double>(this, _staticAngle, MotionVectors.Double);
-            _angle.Changed += _ => InvalidateVisual();
+            _angle.Changed += OnMotionChanged;
         }
         _staticAngle = degrees;
-        _ = _angle.AnimateTo(degrees, MotionSpec.Spring(ArcSpring.Snappy));
+        _angle.Start(degrees, MotionSpec.Spring(ArcSpring.Snappy));
     }
 
     /// <summary>The angle drawn right now (tests).</summary>
@@ -122,9 +127,17 @@ internal sealed class TreeTableGlyphButton : Control
         var palette = _owner.Palette;
         if (_hover && palette.Foreground is { } foreground)
         {
-            using (context.PushOpacity(0.08))
+            if (foreground is ISolidColorBrush solid)
             {
-                context.DrawRectangle(foreground, null, bounds, _radius, _radius);
+                var hoverBrush = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solid.Color, 0.08 * solid.Opacity));
+                context.DrawRectangle(hoverBrush, null, bounds, _radius, _radius);
+            }
+            else
+            {
+                using (context.PushOpacity(0.08))
+                {
+                    context.DrawRectangle(foreground, null, bounds, _radius, _radius);
+                }
             }
         }
         var brush = _foreground ?? palette.TextMuted;
@@ -133,8 +146,7 @@ internal sealed class TreeTableGlyphButton : Control
             if (_pen is null || !ReferenceEquals(_penBrush, brush))
             {
                 _penBrush = brush;
-                // Theme brushes may be mutable, so the pen is a cached Pen per brush rather than a new one per frame.
-                _pen = new Pen(brush, GlyphStroke, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+                _pen = new ImmutablePen(brush.ToImmutable(), GlyphStroke, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             }
             var pen = _pen;
             var press = _pressed && ArcMotion.IsFull(this) ? 0.94 : 1;

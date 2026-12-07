@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using TKCode.Arc.Motion;
 
@@ -77,9 +78,9 @@ internal sealed class LiveVisitorsMap : Control
     private readonly Dictionary<string, Ping> _byId = new(StringComparer.Ordinal);
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private readonly LiveLoop _loop;
-    private Pen? _ringPen;
-    private Pen? _eventRingPen;
-    private Pen? _labelPen;
+    private IPen? _ringPen;
+    private IPen? _eventRingPen;
+    private IPen? _labelPen;
     private TextLayout? _labelText;
     private string? _labelId;
     private Point _labelAt;
@@ -333,8 +334,9 @@ internal sealed class LiveVisitorsMap : Control
         }
         var level = ArcMotion.GetEffectiveLevel(this);
         var size = Math.Clamp(bounds.Width / ReferenceWidth, 0.55, 1.2);
-        _ringPen ??= new Pen(brush, RingThickness);
-        _eventRingPen ??= new Pen(brush, EventRingThickness);
+        var solid = brush as ISolidColorBrush;
+        _ringPen ??= new ImmutablePen(brush.ToImmutable(), RingThickness);
+        _eventRingPen ??= new ImmutablePen(brush.ToImmutable(), EventRingThickness);
         foreach (var ping in _pings)
         {
             var center = new Point(offset.X + ping.At.X * scale, offset.Y + ping.At.Y * scale);
@@ -350,18 +352,46 @@ internal sealed class LiveVisitorsMap : Control
                 continue;
             }
             var dot = (isEvent ? EventPingDot : PingDot) * size;
-            using (context.PushOpacity(opacity))
+            if (opacity >= 0.999)
             {
                 context.DrawEllipse(brush, null, center, dot, dot);
+            }
+            else if (solid is not null)
+            {
+                var q = Math.Round(opacity * 32) / 32;
+                var faded = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solid.Color, q * solid.Opacity));
+                context.DrawEllipse(faded, null, center, dot, dot);
+            }
+            else
+            {
+                using (context.PushOpacity(opacity))
+                {
+                    context.DrawEllipse(brush, null, center, dot, dot);
+                }
             }
             if (level == ArcMotionLevel.Full && age >= 0 && age < RingDuration)
             {
                 var t = age / RingDuration;
                 var eased = 1 - Math.Pow(1 - t, 3);
                 var reach = dot + ((isEvent ? EventRingReach : RingReach) * size - dot) * eased;
-                using (context.PushOpacity((isEvent ? 0.85 : 0.55) * (1 - t) * opacity))
+                var ringOpacity = (isEvent ? 0.85 : 0.55) * (1 - t) * opacity;
+                if (ringOpacity <= 0.001)
                 {
-                    context.DrawEllipse(null, isEvent ? _eventRingPen : _ringPen, center, reach, reach);
+                    continue;
+                }
+                if (solid is not null)
+                {
+                    var q = Math.Round(ringOpacity * 32) / 32;
+                    var fadedBrush = (IImmutableBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solid.Color, q * solid.Opacity));
+                    var ringPen = new ImmutablePen(fadedBrush, isEvent ? EventRingThickness : RingThickness);
+                    context.DrawEllipse(null, ringPen, center, reach, reach);
+                }
+                else
+                {
+                    using (context.PushOpacity(ringOpacity))
+                    {
+                        context.DrawEllipse(null, isEvent ? _eventRingPen : _ringPen, center, reach, reach);
+                    }
                 }
             }
         }
@@ -395,11 +425,19 @@ internal sealed class LiveVisitorsMap : Control
             y = anchor.Y + gap;
         }
         var rect = new Rect(x, y, width, height);
-        _labelPen ??= LabelBorderBrush is { } border ? new Pen(border, 1) : null;
-        using (context.PushOpacity(opacity))
+        _labelPen ??= LabelBorderBrush is { } border ? new ImmutablePen(border.ToImmutable(), 1) : null;
+        if (opacity >= 0.999)
         {
             context.DrawRectangle(LabelBackground, _labelPen, new RoundedRect(rect, height / 2));
             text.Draw(context, new Point(x + padX, y + padY));
+        }
+        else
+        {
+            using (context.PushOpacity(opacity))
+            {
+                context.DrawRectangle(LabelBackground, _labelPen, new RoundedRect(rect, height / 2));
+                text.Draw(context, new Point(x + padX, y + padY));
+            }
         }
     }
 

@@ -307,7 +307,11 @@ internal sealed class DataGridToolbar : Border
         UpdateState();
     }
 
-    public void Detach() => _grid = null;
+    public void Detach()
+    {
+        _searchDebounce?.Stop();
+        _grid = null;
+    }
 
     public void SetResponsive(bool compact, bool minimal)
     {

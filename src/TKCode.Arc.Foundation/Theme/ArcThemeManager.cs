@@ -110,9 +110,9 @@ public sealed class ArcThemeManager
     {
         Dispatcher.UIThread.VerifyAccess();
         var isDark = state.ResolveIsDark(SystemIsDark);
-        var watch = Stopwatch.StartNew();
+        var started = Stopwatch.GetTimestamp();
         var values = Compute(state, isDark);
-        LastComputeDuration = watch.Elapsed;
+        LastComputeDuration = Stopwatch.GetElapsedTime(started);
         Commit(state, isDark, values);
     }
 
@@ -132,9 +132,9 @@ public sealed class ArcThemeManager
         Dispatcher.UIThread.VerifyAccess();
         var state = State.With(configure);
         var isDark = state.ResolveIsDark(SystemIsDark);
-        var watch = Stopwatch.StartNew();
+        var started = Stopwatch.GetTimestamp();
         var values = await Task.Run(() => Compute(state, isDark));
-        LastComputeDuration = watch.Elapsed;
+        LastComputeDuration = Stopwatch.GetElapsedTime(started);
         Commit(state, isDark, values);
     }
 
@@ -147,17 +147,27 @@ public sealed class ArcThemeManager
     public Dictionary<object, object?> Compute(ArcThemeState state, bool isDark)
         => ArcTokenCalculator.Compute(_descriptors, _tokenCount, state, isDark);
 
-    /// <summary>The values of the applied state for one appearance and density, computed once per state, appearance and density.</summary>
-    internal Dictionary<object, object?> GetCachedValues(bool isDark, ArcDensity density)
+    /// <summary>
+    /// Shared resource provider for <see cref="ArcThemeScope"/> instances that follow the application's state with a
+    /// fixed appearance and/or density: delegates straight to <see cref="Resources"/> when matching the active pair, or
+    /// lazily computes and shares one <see cref="ResourceDictionary"/> per non-active (isDark, density) pair.
+    /// </summary>
+    internal IResourceProvider GetScopeResources(bool isDark, ArcDensity density)
     {
+        if (isDark == IsDark && density == State.Density)
+        {
+            return Resources;
+        }
         var slot = CacheSlot(isDark, density);
-        if (_cacheStates[slot] != State || _cacheValues[slot] is null)
+        if (_scopeStates[slot] != State || _scopeDictionaries[slot] is null)
         {
             var state = density == State.Density ? State : State.With(t => t.Density(density));
-            _cacheValues[slot] = Compute(state, isDark);
-            _cacheStates[slot] = State;
+            var values = Compute(state, isDark);
+            var dictionary = _scopeDictionaries[slot] ??= new ResourceDictionary();
+            ArcTokenCalculator.Publish(dictionary, values);
+            _scopeStates[slot] = State;
         }
-        return _cacheValues[slot]!;
+        return _scopeDictionaries[slot]!;
     }
 
     /// <summary>
@@ -179,36 +189,36 @@ public sealed class ArcThemeManager
         var values = ArcTokenCalculator.Compute(all, tokenCount, State, IsDark);
         _descriptors.AddRange(descriptors);
         _tokenCount = tokenCount;
-        Array.Clear(_cacheStates);
-        Array.Clear(_cacheValues);
-        var slot = CacheSlot(IsDark, State.Density);
-        _cacheStates[slot] = State;
-        _cacheValues[slot] = values;
+        Array.Clear(_scopeStates);
+        Array.Clear(_scopeDictionaries);
         LastPublishedCount = ArcTokenCalculator.Publish(Resources, values);
         DescriptorsAdded?.Invoke(this, EventArgs.Empty);
     }
 
-    private readonly ArcThemeState?[] _cacheStates = new ArcThemeState?[4];
-    private readonly Dictionary<object, object?>?[] _cacheValues = new Dictionary<object, object?>?[4];
+    private readonly ArcThemeState?[] _scopeStates = new ArcThemeState?[4];
+    private readonly ResourceDictionary?[] _scopeDictionaries = new ResourceDictionary?[4];
 
     private static int CacheSlot(bool isDark, ArcDensity density)
         => (isDark ? 2 : 0) + (density == ArcDensity.Compact ? 1 : 0);
 
     private void Commit(ArcThemeState state, bool isDark, Dictionary<object, object?> values)
     {
-        var slot = CacheSlot(isDark, state.Density);
-        _cacheStates[slot] = state;
-        _cacheValues[slot] = values;
-        var watch = Stopwatch.StartNew();
+        var started = Stopwatch.GetTimestamp();
         var oldState = State;
         var wasDark = IsDark;
+        // Drop cached non-active scope dictionaries when the state changed so stale token sets are not retained.
+        if (state != oldState)
+        {
+            Array.Clear(_scopeStates);
+            Array.Clear(_scopeDictionaries);
+        }
         State = state;
         IsDark = isDark;
         // The variant first: built-in theme dictionaries keyed by variant and ActualThemeVariant readers agree with the
         // tokens by the time the resource notification goes out.
         _application.RequestedThemeVariant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
         LastPublishedCount = ArcTokenCalculator.Publish(Resources, values);
-        LastPublishDuration = watch.Elapsed;
+        LastPublishDuration = Stopwatch.GetElapsedTime(started);
         FollowSystem(state.Appearance == ArcAppearance.System);
         StateChanged?.Invoke(this, new ArcThemeChangedEventArgs(oldState, state, wasDark, isDark));
     }

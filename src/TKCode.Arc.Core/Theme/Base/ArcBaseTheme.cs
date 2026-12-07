@@ -90,7 +90,20 @@ public static class ArcBaseTheme
     /// <summary>Whether <see cref="TryRegister"/> would register anything in <paramref name="application"/>.</summary>
     /// <param name="application">The application, after it loaded its own styles.</param>
     public static bool ShouldRegister(Application application)
-        => !DefinesBuiltInThemes(application) && Create(types => !DefinesAny(application, types)).MergedDictionaries.Count > 0;
+    {
+        if (DefinesBuiltInThemes(application))
+        {
+            return false;
+        }
+        foreach (var (types, _) in Entries)
+        {
+            if (!DefinesAny(application, types))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /// <summary>
     /// Adds the theme files for the types <paramref name="application"/> has no default ControlTheme for yet to its merged

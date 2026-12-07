@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace TKCode.Arc.Primitives;
 
@@ -100,14 +101,14 @@ public class ArcRing : Control
     public double DisplayedValue => _displayed;
 
     /// <summary>True while the drawn value is chasing <see cref="Value"/>.</summary>
-    public bool IsChasing => _loop.IsRunning;
+    public bool IsChasing => _loop is { IsRunning: true };
 
     private const double RestDistance = 0.0005;
 
-    private readonly LiveLoop _loop;
+    private LiveLoop? _loop;
     private double _displayed;
-    private Pen? _arcPen;
-    private Pen? _trackPen;
+    private IPen? _arcPen;
+    private IPen? _trackPen;
     private readonly EllipseGeometry _circle = new();
     private readonly PathGeometry _arc = new();
     private readonly PathFigure _figure = new() { IsClosed = false, IsFilled = false };
@@ -129,8 +130,16 @@ public class ArcRing : Control
     {
         _figure.Segments!.Add(_segment);
         _arc.Figures!.Add(_figure);
-        _loop = new LiveLoop(this, Step);
-        _loop.RunningChanged += OnRunningChanged;
+    }
+
+    private LiveLoop EnsureLoop()
+    {
+        if (_loop is null)
+        {
+            _loop = new LiveLoop(this, Step);
+            _loop.RunningChanged += OnRunningChanged;
+        }
+        return _loop;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -168,17 +177,17 @@ public class ArcRing : Control
         var target = Value;
         if (Math.Abs(target - _displayed) < RestDistance)
         {
-            _loop.Stop();
+            _loop?.Stop();
             Show(target);
             return;
         }
         if (ChaseRate <= 0 || !this.IsAttachedToVisualTree() || ArcMotion.GetEffectiveLevel(this) != ArcMotionLevel.Full)
         {
-            _loop.Stop();
+            _loop?.Stop();
             Show(target);
             return;
         }
-        _loop.Start();
+        EnsureLoop().Start();
     }
 
     private bool Step(double seconds)
@@ -198,7 +207,7 @@ public class ArcRing : Control
     private void OnRunningChanged(bool running)
     {
         // Paused by the motion level (reduced or off): the chase is decoration, so show the value where it is.
-        if (!running && _loop.IsActive && ArcMotion.GetEffectiveLevel(this) != ArcMotionLevel.Full)
+        if (!running && _loop is { IsActive: true } && ArcMotion.GetEffectiveLevel(this) != ArcMotionLevel.Full)
         {
             _loop.Stop();
             Show(Value);
@@ -270,7 +279,7 @@ public class ArcRing : Control
         }
         if (TrackBrush is { } track)
         {
-            _trackPen ??= new Pen(track, thickness);
+            _trackPen ??= new ImmutablePen(track.ToImmutable(), thickness);
             context.DrawGeometry(null, _trackPen, _circle);
         }
         var value = _displayed;
@@ -278,7 +287,7 @@ public class ArcRing : Control
         {
             return;
         }
-        _arcPen ??= new Pen(brush, thickness, lineCap: IsRoundCap ? PenLineCap.Round : PenLineCap.Flat);
+        _arcPen ??= new ImmutablePen(brush.ToImmutable(), thickness, lineCap: IsRoundCap ? PenLineCap.Round : PenLineCap.Flat);
         context.DrawGeometry(null, _arcPen, value >= 0.9999 ? _circle : _arc);
     }
 }

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace TKCode.Arc.Primitives;
 
@@ -40,22 +41,22 @@ public class ArcSpinner : Control
     public double Angle => _angle;
 
     /// <summary>True while the ring turns (frames delivered at full motion: attached, visible, in view).</summary>
-    public bool IsSpinning => _loop.IsRunning && _full;
+    public bool IsSpinning => _loop is { IsRunning: true } && _full;
 
     /// <summary>True while the resting ring breathes in opacity instead of turning (reduced motion).</summary>
-    public bool IsPulsing => _loop.IsRunning && !_full;
+    public bool IsPulsing => _loop is { IsRunning: true } && !_full;
 
     /// <summary>The ring's opacity now: 1 unless it is pulsing under reduced motion.</summary>
     public double PulseOpacity => IsPulsing ? ArcBusyPulse.Opacity(_pulse) : 1;
 
-    private readonly LiveLoop _loop;
+    private LiveLoop? _loop;
     private double _angle;
     private double _pulse;
     private bool _full = true;
     private StreamGeometry? _ring;
     private Size _ringSize;
     private double _ringThickness;
-    private Pen? _pen;
+    private IPen? _pen;
 
     static ArcSpinner()
     {
@@ -67,13 +68,35 @@ public class ArcSpinner : Control
 
     public ArcSpinner()
     {
+        // Defer LiveLoop creation and resource subscriptions until the spinner is actually attached and visible:
+        // every Button template carries a hidden ArcSpinner that stays idle unless IsLoading is true.
+    }
+
+    private void EnsureLoop()
+    {
+        if (_loop is not null)
+        {
+            return;
+        }
         // An infinite Avalonia Animation cannot be started with RunAsync (it throws), and a loop must pause when unseen.
         // It also runs under reduced motion, where it breathes instead of turning (a busy ring must not freeze).
         _loop = new LiveLoop(this, Step) { MinimumLevel = ArcMotionLevel.Reduced };
         _loop.RunningChanged += OnRunningChanged;
         // The motion level can come from the theme's resources: re-read it when they change.
-        ResourcesChanged += (_, _) => RefreshLevel();
+        ResourcesChanged += OnResourcesChanged;
         _loop.Start();
+    }
+
+    private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e) => RefreshLevel();
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (IsVisible)
+        {
+            EnsureLoop();
+            RefreshLevel();
+        }
     }
 
     private bool Step(double seconds)
@@ -118,6 +141,11 @@ public class ArcSpinner : Control
         {
             _pen = null;
         }
+        else if (change.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
+        {
+            EnsureLoop();
+            RefreshLevel();
+        }
         else if (change.Property == ArcMotion.LevelProperty || change.Property == ArcMotion.TokenLevelProperty)
         {
             RefreshLevel();
@@ -139,7 +167,7 @@ public class ArcSpinner : Control
             _ringSize = size;
             _ringThickness = t;
         }
-        _pen ??= new Pen(brush, t);
+        _pen ??= new ImmutablePen(brush.ToImmutable(), t);
         var center = new Point(size.Width / 2, size.Height / 2);
         var opacity = PulseOpacity;
         using (opacity < 1 ? context.PushOpacity(opacity) : default(DrawingContext.PushedState?))

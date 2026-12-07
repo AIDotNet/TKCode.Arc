@@ -75,7 +75,7 @@ public sealed class RaTeXMathLayout : MathLayout
         }
         _cachedPenBrush = brush;
         _cachedPenThickness = thickness;
-        _cachedPen = new Pen(brush, thickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        _cachedPen = new ImmutablePen(brush.ToImmutable(), thickness, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         return _cachedPen;
     }
 
@@ -93,7 +93,15 @@ public sealed class RaTeXMathLayout : MathLayout
             var ops = BuildPlan(fontSize);
             if (_plans.Count == MaxCachedSizes)
             {
+                var evicted = _plans[0].Ops;
                 _plans.RemoveAt(0);
+                for (var i = 0; i < evicted.Length; i++)
+                {
+                    if (evicted[i] is GlyphOp g)
+                    {
+                        g.Run.Dispose();
+                    }
+                }
             }
             _plans.Add((fontSize, ops));
             return ops;

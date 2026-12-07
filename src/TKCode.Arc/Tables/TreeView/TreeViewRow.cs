@@ -537,9 +537,21 @@ internal sealed class TreeViewRow : TablesTreeRow
         var hover = _hover?.Value ?? 0;
         if (!IsSelected && hover > 0.001 && p.HoverFill is { } hoverFill)
         {
-            using (context.PushOpacity(hover))
+            if (hover >= 0.999)
             {
                 context.DrawRectangle(hoverFill, null, new RoundedRect(item, p.RowRadius));
+            }
+            else if (hoverFill is ISolidColorBrush solidHover)
+            {
+                var faded = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solidHover.Color, hover * solidHover.Opacity));
+                context.DrawRectangle(faded, null, new RoundedRect(item, p.RowRadius));
+            }
+            else
+            {
+                using (context.PushOpacity(hover))
+                {
+                    context.DrawRectangle(hoverFill, null, new RoundedRect(item, p.RowRadius));
+                }
             }
         }
 
@@ -552,9 +564,16 @@ internal sealed class TreeViewRow : TablesTreeRow
             var length = (itemHeight - 8) * Reveal;
             if (length > 0.5)
             {
-                using (context.PushOpacity(Reveal))
+                if (Reveal >= 0.999)
                 {
                     context.DrawLine(guide, new Point(x, top), new Point(x, top + length));
+                }
+                else
+                {
+                    using (context.PushOpacity(Reveal))
+                    {
+                        context.DrawLine(guide, new Point(x, top), new Point(x, top + length));
+                    }
                 }
             }
         }
@@ -659,11 +678,27 @@ internal sealed class TreeViewRow : TablesTreeRow
             matrix *= Matrix.CreateRotation(degrees * Math.PI / 180);
         }
         matrix *= Matrix.CreateTranslation(center.X, center.Y);
+        if (opacity >= 0.999)
+        {
+            using (context.PushTransform(matrix))
+            {
+                context.DrawGeometry(null, pen, geometry);
+            }
+            return;
+        }
         using (context.PushOpacity(opacity))
         using (context.PushTransform(matrix))
         {
             context.DrawGeometry(null, pen, geometry);
         }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _layout?.Dispose();
+        _layout = null;
+        _layoutText = null;
     }
 
     #endregion

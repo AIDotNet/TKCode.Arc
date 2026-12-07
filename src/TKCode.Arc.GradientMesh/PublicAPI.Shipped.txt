@@ -1,1 +1,166 @@
 #nullable enable
+TKCode.Arc.ArcGradientMeshBuilder
+TKCode.Arc.ArcGradientMeshBuilder.UseAll() -> TKCode.Arc.ArcGradientMeshBuilder!
+TKCode.Arc.ArcGradientMeshBuilder.UseGradientMesh() -> TKCode.Arc.ArcGradientMeshBuilder!
+TKCode.Arc.ArcGradientMeshBuilderExtensions
+TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.CanvasMinHeight = 0 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.CompactBreakpoint = 1 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.FocusRingMargin = 24 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HandleDiameter = 3 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HandleHitSize = 2 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HandleRingColor = 5 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HandleSelectedDiameter = 4 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HandleShadowColor = 6 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HintBackground = 9 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HintBorder = 10 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HintForeground = 11 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.HintPadding = 12 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorBlurRadius = 13 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorDivider = 19 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorEdgeLight = 16 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorEdgeShade = 17 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorGlaze = 18 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorMargin = 21 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorPadding = 20 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorSolidBackground = 15 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.InspectorTint = 14 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.ReachRingColor = 7 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.ReachRingOuterColor = 8 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.SwatchDiameter = 22 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenKind.SwatchHitSize = 23 -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenResourceExtension
+TKCode.Arc.DesignTokens.GradientMeshTokenResourceExtension.GradientMeshTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.GradientMeshTokenResourceExtension.GradientMeshTokenResourceExtension(TKCode.Arc.DesignTokens.GradientMeshTokenKind kind) -> void
+TKCode.Arc.DesignTokens.GradientMeshTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.GradientMeshTokenKind
+TKCode.Arc.DesignTokens.GradientMeshTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.GradientMeshTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.GradientMeshTokens
+TKCode.Arc.GradientMesh
+TKCode.Arc.GradientMesh.AccentBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.GradientMesh.AccentBrush.set -> void
+TKCode.Arc.GradientMesh.AddPoint(double x, double y, Avalonia.Media.Color? color = null, double spread = 0.58, string? name = null) -> TKCode.Arc.GradientMeshPoint?
+TKCode.Arc.GradientMesh.BaseColor.get -> Avalonia.Media.Color
+TKCode.Arc.GradientMesh.BaseColor.set -> void
+TKCode.Arc.GradientMesh.Changed -> System.EventHandler<TKCode.Arc.GradientMeshChangedEventArgs!>?
+TKCode.Arc.GradientMesh.CopyCssAsync() -> System.Threading.Tasks.Task<bool>!
+TKCode.Arc.GradientMesh.ExportCss() -> string!
+TKCode.Arc.GradientMesh.ExportPngBytes(int width = 2400, int height = 1600) -> byte[]!
+TKCode.Arc.GradientMesh.Exported -> System.EventHandler<TKCode.Arc.GradientMeshExportedEventArgs!>?
+TKCode.Arc.GradientMesh.GetSnapshot() -> TKCode.Arc.GradientMeshValue!
+TKCode.Arc.GradientMesh.GradientMesh() -> void
+TKCode.Arc.GradientMesh.Grain.get -> double
+TKCode.Arc.GradientMesh.Grain.set -> void
+TKCode.Arc.GradientMesh.Hint.get -> string!
+TKCode.Arc.GradientMesh.Hint.set -> void
+TKCode.Arc.GradientMesh.IsAnimated.get -> bool
+TKCode.Arc.GradientMesh.IsAnimated.set -> void
+TKCode.Arc.GradientMesh.IsPaused.get -> bool
+TKCode.Arc.GradientMesh.IsPaused.set -> void
+TKCode.Arc.GradientMesh.Label.get -> string!
+TKCode.Arc.GradientMesh.Label.set -> void
+TKCode.Arc.GradientMesh.MaxPoints.get -> int
+TKCode.Arc.GradientMesh.MaxPoints.set -> void
+TKCode.Arc.GradientMesh.Mode.get -> TKCode.Arc.GradientMeshMode
+TKCode.Arc.GradientMesh.Mode.set -> void
+TKCode.Arc.GradientMesh.Palette.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshSwatch!>?
+TKCode.Arc.GradientMesh.Palette.set -> void
+TKCode.Arc.GradientMesh.Points.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshPoint!>?
+TKCode.Arc.GradientMesh.Points.set -> void
+TKCode.Arc.GradientMesh.Randomize() -> void
+TKCode.Arc.GradientMesh.RemovePoint(int index) -> bool
+TKCode.Arc.GradientMesh.RemovePoint(string! id) -> bool
+TKCode.Arc.GradientMesh.SavePngAsync(int width = 2400, int height = 1600) -> System.Threading.Tasks.Task<bool>!
+TKCode.Arc.GradientMesh.SelectedPointIndex.get -> int
+TKCode.Arc.GradientMesh.SelectedPointIndex.set -> void
+TKCode.Arc.GradientMesh.Speed.get -> double
+TKCode.Arc.GradientMesh.Speed.set -> void
+TKCode.Arc.GradientMeshChangedEventArgs
+TKCode.Arc.GradientMeshChangedEventArgs.GradientMeshChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.GradientMeshValue! value) -> void
+TKCode.Arc.GradientMeshChangedEventArgs.Value.get -> TKCode.Arc.GradientMeshValue!
+TKCode.Arc.GradientMeshExportFormat
+TKCode.Arc.GradientMeshExportFormat.Css = 0 -> TKCode.Arc.GradientMeshExportFormat
+TKCode.Arc.GradientMeshExportFormat.Png = 1 -> TKCode.Arc.GradientMeshExportFormat
+TKCode.Arc.GradientMeshExportedEventArgs
+TKCode.Arc.GradientMeshExportedEventArgs.Css.get -> string?
+TKCode.Arc.GradientMeshExportedEventArgs.Format.get -> TKCode.Arc.GradientMeshExportFormat
+TKCode.Arc.GradientMeshExportedEventArgs.GradientMeshExportedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.GradientMeshExportFormat format, string? css, byte[]? pngBytes) -> void
+TKCode.Arc.GradientMeshExportedEventArgs.PngBytes.get -> byte[]?
+TKCode.Arc.GradientMeshMode
+TKCode.Arc.GradientMeshMode.Background = 1 -> TKCode.Arc.GradientMeshMode
+TKCode.Arc.GradientMeshMode.Editor = 0 -> TKCode.Arc.GradientMeshMode
+TKCode.Arc.GradientMeshPoint
+TKCode.Arc.GradientMeshPoint.Clone() -> TKCode.Arc.GradientMeshPoint!
+TKCode.Arc.GradientMeshPoint.Color.get -> Avalonia.Media.Color
+TKCode.Arc.GradientMeshPoint.Color.set -> void
+TKCode.Arc.GradientMeshPoint.GradientMeshPoint() -> void
+TKCode.Arc.GradientMeshPoint.GradientMeshPoint(Avalonia.Media.Color color, double x, double y, double spread = 0.65, string? name = null, string? id = null) -> void
+TKCode.Arc.GradientMeshPoint.Hex.get -> string!
+TKCode.Arc.GradientMeshPoint.Id.get -> string!
+TKCode.Arc.GradientMeshPoint.Id.set -> void
+TKCode.Arc.GradientMeshPoint.Name.get -> string?
+TKCode.Arc.GradientMeshPoint.Name.set -> void
+TKCode.Arc.GradientMeshPoint.Spread.get -> double
+TKCode.Arc.GradientMeshPoint.Spread.set -> void
+TKCode.Arc.GradientMeshPoint.X.get -> double
+TKCode.Arc.GradientMeshPoint.X.set -> void
+TKCode.Arc.GradientMeshPoint.Y.get -> double
+TKCode.Arc.GradientMeshPoint.Y.set -> void
+TKCode.Arc.GradientMeshSwatch
+TKCode.Arc.GradientMeshSwatch.Color.get -> Avalonia.Media.Color
+TKCode.Arc.GradientMeshSwatch.Color.set -> void
+TKCode.Arc.GradientMeshSwatch.GradientMeshSwatch() -> void
+TKCode.Arc.GradientMeshSwatch.GradientMeshSwatch(string! name, Avalonia.Media.Color color) -> void
+TKCode.Arc.GradientMeshSwatch.Hex.get -> string!
+TKCode.Arc.GradientMeshSwatch.Name.get -> string!
+TKCode.Arc.GradientMeshSwatch.Name.set -> void
+TKCode.Arc.GradientMeshValue
+TKCode.Arc.GradientMeshValue.BaseColor.get -> Avalonia.Media.Color
+TKCode.Arc.GradientMeshValue.BaseHex.get -> string!
+TKCode.Arc.GradientMeshValue.GradientMeshValue(Avalonia.Media.Color baseColor, double grain, bool isAnimated, System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshPoint!>! points) -> void
+TKCode.Arc.GradientMeshValue.Grain.get -> double
+TKCode.Arc.GradientMeshValue.IsAnimated.get -> bool
+TKCode.Arc.GradientMeshValue.Points.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshPoint!>!
+const TKCode.Arc.DesignTokens.GradientMeshTokens.Identity = "GradientMesh" -> string!
+const TKCode.Arc.GradientMesh.BackgroundPseudoClass = ":background" -> string!
+const TKCode.Arc.GradientMesh.CanvasPart = "PART_Canvas" -> string!
+const TKCode.Arc.GradientMesh.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.GradientMesh.DockedInspectorHostPart = "PART_DockedInspectorHost" -> string!
+const TKCode.Arc.GradientMesh.DraggingPseudoClass = ":dragging" -> string!
+const TKCode.Arc.GradientMesh.EditorPseudoClass = ":editor" -> string!
+const TKCode.Arc.GradientMesh.FloatingInspectorHostPart = "PART_FloatingInspectorHost" -> string!
+const TKCode.Arc.GradientMesh.FramePart = "PART_Frame" -> string!
+const TKCode.Arc.GradientMesh.HandlesPart = "PART_Handles" -> string!
+const TKCode.Arc.GradientMesh.HasEditedPseudoClass = ":has-edited" -> string!
+const TKCode.Arc.GradientMesh.HintHiddenPseudoClass = ":hint-hidden" -> string!
+const TKCode.Arc.GradientMesh.HintPart = "PART_Hint" -> string!
+const TKCode.Arc.GradientMesh.LiveRegionPart = "PART_LiveRegion" -> string!
+const TKCode.Arc.GradientMesh.ReducedMotionPseudoClass = ":reduced-motion" -> string!
+const TKCode.Arc.GradientMesh.StagePart = "PART_Stage" -> string!
+override TKCode.Arc.GradientMesh.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.GradientMesh.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.GradientMesh.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.GradientMesh.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.GradientMesh.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.GradientMesh.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+static TKCode.Arc.ArcGradientMeshBuilderExtensions.UseArcGradientMesh(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.ArcGradientMeshBuilderExtensions.UseArcGradientMesh(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcGradientMeshBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.DesignTokens.GradientMeshTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.GradientMeshTokens.Key(TKCode.Arc.DesignTokens.GradientMeshTokenKind kind) -> object!
+static TKCode.Arc.GradientMesh.CreateDefaultPoints() -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshPoint!>!
+static TKCode.Arc.GradientMesh.DefaultPalette.get -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshSwatch!>!
+static readonly TKCode.Arc.GradientMesh.AccentBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.GradientMesh.BaseColorProperty -> Avalonia.StyledProperty<Avalonia.Media.Color>!
+static readonly TKCode.Arc.GradientMesh.ChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.GradientMeshChangedEventArgs!>!
+static readonly TKCode.Arc.GradientMesh.ExportedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.GradientMeshExportedEventArgs!>!
+static readonly TKCode.Arc.GradientMesh.GrainProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.GradientMesh.HintProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GradientMesh.IsAnimatedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GradientMesh.IsPausedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GradientMesh.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GradientMesh.MaxPointsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.GradientMesh.ModeProperty -> Avalonia.StyledProperty<TKCode.Arc.GradientMeshMode>!
+static readonly TKCode.Arc.GradientMesh.PaletteProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshSwatch!>?>!
+static readonly TKCode.Arc.GradientMesh.PointsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<TKCode.Arc.GradientMeshPoint!>?>!
+static readonly TKCode.Arc.GradientMesh.SelectedPointIndexProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.GradientMesh.SpeedProperty -> Avalonia.StyledProperty<double>!

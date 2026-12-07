@@ -255,6 +255,97 @@ TKCode.Arc.AgentLoopStationChangedEventArgs
 TKCode.Arc.AgentLoopStationChangedEventArgs.AgentLoopStationChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object! source, TKCode.Arc.AgentLoopStation station, int loop) -> void
 TKCode.Arc.AgentLoopStationChangedEventArgs.Loop.get -> int
 TKCode.Arc.AgentLoopStationChangedEventArgs.Station.get -> TKCode.Arc.AgentLoopStation
+TKCode.Arc.ArcSpecialBuilder
+TKCode.Arc.ArcSpecialBuilder.UseActionMorph() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseActivityRings() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseAgentLoop() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseAll() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseArmingSwitch() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseAudioVideo() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseBlackHole() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseBookingPill() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseBranchGraph() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseCardToArticle() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseCelebrateButton() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseChargeSession() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseCodeMagicMove() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseConfirmPopover() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseControlCenter() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseCoverFlow() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseCursor() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseCursorTrailDraw() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseData() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseDateReel() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseDnsResolution() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseDocksTabs() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseDotGrid() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseDotMatrixLoader() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseEmojiPicker() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseFeedbackMorph() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseFolderStack() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGalleries() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGestureOnboarding() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGlass() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGlassCard() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGlassMenu() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGlassSegmented() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGlassTabBar() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGooeyMenu() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseGravityWell() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseHoloCard() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseIllustrations() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseImageTrail() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseInfiniteMoodboard() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseInkFluid() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseKeycapKeyboard() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseLightboxGallery() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseLinkUnfurl() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseLiquidTabBar() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseLoaders() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseMagnifyDock() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseMegaMenuMorph() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseMessages() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseMixtureOfExperts() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseModelTraining() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseMorphLoader() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseMorphNav() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseNavigation() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseNowPlaying() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseOrbitLogos() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseOrbitMenu() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseOverlays() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePadlockToggle() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePageCurl() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePhotoGrid() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePickers() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePlayful() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePrizeWheel() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseProductGallery() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UsePromptCache() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseReasoningTree() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSandText() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseShareAccess() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseShareSheet() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSheetStack() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSkeletonMorph() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSlideToConfirm() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSliders() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSpeculativeDecoding() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSpoilerDust() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseStickerPeel() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseStretchRefresh() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseSurfaces() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseTicketTear() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseTimeDial() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseTocProgress() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseToolDock() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseType() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseTypewriterTerminal() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseUndoToast() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseVoiceOrb() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseVoiceRecorder() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseWalletStack() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.ArcSpecialBuilder.UseWindowRange() -> TKCode.Arc.ArcSpecialBuilder!
 TKCode.Arc.ArcSpecialBuilderExtensions
 TKCode.Arc.ArmingSwitch
 TKCode.Arc.ArmingSwitch.AccentBrush.get -> Avalonia.Media.IBrush?
@@ -1874,6 +1965,24 @@ TKCode.Arc.DesignTokens.DotGridTokenResourceExtension.Kind.get -> TKCode.Arc.Des
 TKCode.Arc.DesignTokens.DotGridTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.DotGridTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.DotGridTokens
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.DefaultSize = 1 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.ExtraLargeSize = 3 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.GlyphDotRadiusRatio = 6 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.LabelFontSize = 9 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.LabelGap = 8 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.LargeSize = 2 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.MaxDotRadiusRatio = 5 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.MinDotRadiusRatio = 4 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.SmallSize = 0 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind.TrackOpacity = 7 -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenResourceExtension
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenResourceExtension.DotMatrixLoaderTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenResourceExtension.DotMatrixLoaderTokenResourceExtension(TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind kind) -> void
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.DotMatrixLoaderTokens
 TKCode.Arc.DesignTokens.EmojiPickerTokenKind
 TKCode.Arc.DesignTokens.EmojiPickerTokenKind.CellSize = 4 -> TKCode.Arc.DesignTokens.EmojiPickerTokenKind
 TKCode.Arc.DesignTokens.EmojiPickerTokenKind.EmojiFontFamily = 6 -> TKCode.Arc.DesignTokens.EmojiPickerTokenKind
@@ -1953,6 +2062,80 @@ TKCode.Arc.DesignTokens.FeedbackMorphTokenResourceExtension.Kind.get -> TKCode.A
 TKCode.Arc.DesignTokens.FeedbackMorphTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.FeedbackMorphTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.FeedbackMorphTokens
+TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.BackBaseColor = 14 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.BackEdgeColor = 15 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.BackLipHeight = 3 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.BackTabHeight = 5 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.BackTabWidth = 4 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.BackWidth = 2 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.CardEdgeColor = 20 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.CardHeight = 10 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.CardShadow = 21 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.CardWidth = 9 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.FlapBlurRadius = 11 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.FlapPerspective = 8 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.FlapShadow = 19 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.FocusRingMargin = 13 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.FrontHeight = 7 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.FrontWidth = 6 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.GlassEdgeColor = 17 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.GlassFillColor = 16 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.GlassHighlightColor = 18 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.LabelZoneHeight = 1 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.ScrimBlurRadius = 12 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.ScrimColor = 22 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.ScrimSolidColor = 23 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenKind.StageHeight = 0 -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenResourceExtension
+TKCode.Arc.DesignTokens.FolderStackTokenResourceExtension.FolderStackTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.FolderStackTokenResourceExtension.FolderStackTokenResourceExtension(TKCode.Arc.DesignTokens.FolderStackTokenKind kind) -> void
+TKCode.Arc.DesignTokens.FolderStackTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.FolderStackTokenKind
+TKCode.Arc.DesignTokens.FolderStackTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.FolderStackTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.FolderStackTokens
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.ActionButtonHeight = 18 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.ActiveDotWidth = 16 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.AutoAdvanceDelay = 21 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.CardPadding = 0 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.CardPaddingCompact = 1 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.CoachBorder = 27 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.CoachSurface = 26 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.CompactWidth = 4 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.ContentGap = 2 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.ContentGapCompact = 3 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.DescriptionFontSize = 10 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.DisabledOpacity = 33 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.DonePillBackground = 30 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.DonePillPadding = 17 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.DonePillShadow = 31 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.DotSize = 15 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.EyebrowFontSize = 6 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.FocusRingMargin = 32 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.IconSize = 19 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.IconStroke = 20 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.PromptFontSize = 11 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StageAspect = 5 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StageBackground = 22 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StageCardBackground = 24 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StageCardShadow = 25 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StageHighlight = 23 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StepActiveBackground = 29 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StepBadgeSize = 14 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StepHoverBackground = 28 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StepLabelFontSize = 12 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.StepRowPadding = 13 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.TitleFontSize = 7 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.TitleFontSizeCompact = 8 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenKind.TitleLetterSpacing = 9 -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenResourceExtension
+TKCode.Arc.DesignTokens.GestureOnboardingTokenResourceExtension.GestureOnboardingTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.GestureOnboardingTokenResourceExtension.GestureOnboardingTokenResourceExtension(TKCode.Arc.DesignTokens.GestureOnboardingTokenKind kind) -> void
+TKCode.Arc.DesignTokens.GestureOnboardingTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.GestureOnboardingTokenKind
+TKCode.Arc.DesignTokens.GestureOnboardingTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.GestureOnboardingTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.GestureOnboardingTokens
 TKCode.Arc.DesignTokens.GlassCardTokenKind
 TKCode.Arc.DesignTokens.GlassCardTokenKind.CardPadding = 0 -> TKCode.Arc.DesignTokens.GlassCardTokenKind
 TKCode.Arc.DesignTokens.GlassCardTokenKind.TiltDepth = 1 -> TKCode.Arc.DesignTokens.GlassCardTokenKind
@@ -2071,6 +2254,33 @@ TKCode.Arc.DesignTokens.GlassTabTokenResourceExtension.Kind.get -> TKCode.Arc.De
 TKCode.Arc.DesignTokens.GlassTabTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.GlassTabTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.GlassTabTokens
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.BubbleScale = 1 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.DangerInk = 18 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.FocusRingOffset = 11 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.FocusRingThickness = 12 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.Gap = 2 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.GlyphStrokeThickness = 5 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.ItemGlyphSize = 4 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.LabelBorder = 15 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.LabelFill = 14 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.LabelHeight = 8 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.LabelMaxWidth = 9 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.LabelOffset = 6 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.LabelPadding = 7 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.ShortcutFill = 16 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.ShortcutGap = 10 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.ShortcutInk = 17 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.TriggerFocusRingMargin = 13 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.TriggerGlyphSize = 3 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenKind.TriggerSize = 0 -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenResourceExtension
+TKCode.Arc.DesignTokens.GooeyMenuTokenResourceExtension.GooeyMenuTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.GooeyMenuTokenResourceExtension.GooeyMenuTokenResourceExtension(TKCode.Arc.DesignTokens.GooeyMenuTokenKind kind) -> void
+TKCode.Arc.DesignTokens.GooeyMenuTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.GooeyMenuTokenKind
+TKCode.Arc.DesignTokens.GooeyMenuTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.GooeyMenuTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.GooeyMenuTokens
 TKCode.Arc.DesignTokens.GravityWellTokenKind
 TKCode.Arc.DesignTokens.GravityWellTokenKind.FocusRingMargin = 2 -> TKCode.Arc.DesignTokens.GravityWellTokenKind
 TKCode.Arc.DesignTokens.GravityWellTokenKind.RingMargin = 1 -> TKCode.Arc.DesignTokens.GravityWellTokenKind
@@ -2103,6 +2313,32 @@ TKCode.Arc.DesignTokens.ImageTrailTokenResourceExtension.Kind.get -> TKCode.Arc.
 TKCode.Arc.DesignTokens.ImageTrailTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.ImageTrailTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.ImageTrailTokens
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.BackdropColor = 13 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.BoardBlurRadius = 9 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CanvasDotColor = 11 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CanvasSurfaceColor = 10 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CaptionBorderColor = 15 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CaptionMargin = 7 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CaptionPadding = 6 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CaptionSurfaceColor = 14 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CaptionTextColor = 17 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.CaptionTitleColor = 16 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.ChromePadding = 5 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.DefaultCellHeight = 1 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.DefaultCellWidth = 0 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.DefaultGap = 2 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.ExpandedMargin = 3 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.ExpandedMarginCompact = 4 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.FocusRingMargin = 8 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind.TileBorderColor = 12 -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenResourceExtension
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenResourceExtension.InfiniteMoodboardTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenResourceExtension.InfiniteMoodboardTokenResourceExtension(TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind kind) -> void
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.InfiniteMoodboardTokens
 TKCode.Arc.DesignTokens.InkFluidTokenKind
 TKCode.Arc.DesignTokens.InkFluidTokenKind.FieldMinHeight = 0 -> TKCode.Arc.DesignTokens.InkFluidTokenKind
 TKCode.Arc.DesignTokens.InkFluidTokenResourceExtension
@@ -2492,6 +2728,51 @@ TKCode.Arc.DesignTokens.OrbitMenuTokenResourceExtension.OrbitMenuTokenResourceEx
 TKCode.Arc.DesignTokens.OrbitMenuTokenResourceExtension.OrbitMenuTokenResourceExtension(TKCode.Arc.DesignTokens.OrbitMenuTokenKind kind) -> void
 TKCode.Arc.DesignTokens.OrbitMenuTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.OrbitMenuTokens
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BevelHighlight = 14 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BevelShadow = 15 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BodyDark = 12 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BodyEdge = 13 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BodyLight = 10 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BodyMid = 11 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BodyShadow = 36 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.BrushOpacity = 7 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.CaptionGap = 1 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ChamferLight = 16 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ChamferShadow = 17 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.CollarDark = 28 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.CollarLight = 27 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ContactShadow = 21 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.DefaultKeyholeAccent = 35 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.DefaultSize = 0 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.DescriptionFontSize = 4 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.DescriptionGap = 2 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.DescriptionMaxWidth = 5 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.DisabledOpacity = 6 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.FocusRingMargin = 8 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.FocusRingRadius = 9 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.Glint = 20 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.KeyholeRecessBottom = 32 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.KeyholeRecessTop = 31 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.KeyholeRimHighlight = 34 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.KeyholeRimShadow = 33 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.LabelFontSize = 3 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ShackleEdge = 25 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ShackleHigh = 22 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ShackleLow = 24 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ShackleMid = 23 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.ShackleSpecular = 26 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.SocketRim = 30 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.SocketWell = 29 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.Streak = 18 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenKind.StreakFocus = 19 -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenResourceExtension
+TKCode.Arc.DesignTokens.PadlockToggleTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.PadlockToggleTokenKind
+TKCode.Arc.DesignTokens.PadlockToggleTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.PadlockToggleTokenResourceExtension.PadlockToggleTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.PadlockToggleTokenResourceExtension.PadlockToggleTokenResourceExtension(TKCode.Arc.DesignTokens.PadlockToggleTokenKind kind) -> void
+TKCode.Arc.DesignTokens.PadlockToggleTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.PadlockToggleTokens
 TKCode.Arc.DesignTokens.PageCurlTokenKind
 TKCode.Arc.DesignTokens.PageCurlTokenKind.ControlsSpacing = 1 -> TKCode.Arc.DesignTokens.PageCurlTokenKind
 TKCode.Arc.DesignTokens.PageCurlTokenKind.FocusRingMargin = 3 -> TKCode.Arc.DesignTokens.PageCurlTokenKind
@@ -2872,6 +3153,27 @@ TKCode.Arc.DesignTokens.SpeculativeDecodingTokenResourceExtension.ProvideValue(S
 TKCode.Arc.DesignTokens.SpeculativeDecodingTokenResourceExtension.SpeculativeDecodingTokenResourceExtension() -> void
 TKCode.Arc.DesignTokens.SpeculativeDecodingTokenResourceExtension.SpeculativeDecodingTokenResourceExtension(TKCode.Arc.DesignTokens.SpeculativeDecodingTokenKind kind) -> void
 TKCode.Arc.DesignTokens.SpeculativeDecodingTokens
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.FocusRingMargin = 2 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.HintBackgroundColor = 9 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.HintBorderColor = 10 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.HintFontSize = 12 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.HintForegroundColor = 11 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.MediaFocusedMaskTintColor = 6 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.MediaMaskTintColor = 5 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.MediaPadding = 1 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.MediaParticleColor = 8 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.MediaVeilBorderColor = 7 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.TextFocusedMaskTintColor = 4 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.TextMaskTintColor = 3 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenKind.TextPadding = 0 -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenResourceExtension
+TKCode.Arc.DesignTokens.SpoilerDustTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.SpoilerDustTokenKind
+TKCode.Arc.DesignTokens.SpoilerDustTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.SpoilerDustTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.SpoilerDustTokenResourceExtension.SpoilerDustTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.SpoilerDustTokenResourceExtension.SpoilerDustTokenResourceExtension(TKCode.Arc.DesignTokens.SpoilerDustTokenKind kind) -> void
+TKCode.Arc.DesignTokens.SpoilerDustTokens
 TKCode.Arc.DesignTokens.StickerPeelTokenKind
 TKCode.Arc.DesignTokens.StickerPeelTokenKind.BackingColor = 3 -> TKCode.Arc.DesignTokens.StickerPeelTokenKind
 TKCode.Arc.DesignTokens.StickerPeelTokenKind.DieCutColor = 2 -> TKCode.Arc.DesignTokens.StickerPeelTokenKind
@@ -3295,6 +3597,79 @@ TKCode.Arc.DotGrid.Radius.set -> void
 TKCode.Arc.DotGrid.Ripple(Avalonia.Point origin) -> void
 TKCode.Arc.DotGrid.Strength.get -> double
 TKCode.Arc.DotGrid.Strength.set -> void
+TKCode.Arc.DotMatrixLabelPlacement
+TKCode.Arc.DotMatrixLabelPlacement.Bottom = 0 -> TKCode.Arc.DotMatrixLabelPlacement
+TKCode.Arc.DotMatrixLabelPlacement.Right = 1 -> TKCode.Arc.DotMatrixLabelPlacement
+TKCode.Arc.DotMatrixLoader
+TKCode.Arc.DotMatrixLoader.AccentBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.DotMatrixLoader.AccentBrush.set -> void
+TKCode.Arc.DotMatrixLoader.DotMatrixLoader() -> void
+TKCode.Arc.DotMatrixLoader.ErrorBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.DotMatrixLoader.ErrorBrush.set -> void
+TKCode.Arc.DotMatrixLoader.ErrorLabel.get -> string!
+TKCode.Arc.DotMatrixLoader.ErrorLabel.set -> void
+TKCode.Arc.DotMatrixLoader.FontFamily.get -> Avalonia.Media.FontFamily!
+TKCode.Arc.DotMatrixLoader.FontFamily.set -> void
+TKCode.Arc.DotMatrixLoader.FontSize.get -> double
+TKCode.Arc.DotMatrixLoader.FontSize.set -> void
+TKCode.Arc.DotMatrixLoader.FontWeight.get -> Avalonia.Media.FontWeight
+TKCode.Arc.DotMatrixLoader.FontWeight.set -> void
+TKCode.Arc.DotMatrixLoader.Foreground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.DotMatrixLoader.Foreground.set -> void
+TKCode.Arc.DotMatrixLoader.GridSize.get -> int
+TKCode.Arc.DotMatrixLoader.GridSize.set -> void
+TKCode.Arc.DotMatrixLoader.IdleLabel.get -> string!
+TKCode.Arc.DotMatrixLoader.IdleLabel.set -> void
+TKCode.Arc.DotMatrixLoader.InactiveBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.DotMatrixLoader.InactiveBrush.set -> void
+TKCode.Arc.DotMatrixLoader.IsDecorative.get -> bool
+TKCode.Arc.DotMatrixLoader.IsDecorative.set -> void
+TKCode.Arc.DotMatrixLoader.Label.get -> string!
+TKCode.Arc.DotMatrixLoader.Label.set -> void
+TKCode.Arc.DotMatrixLoader.LabelPlacement.get -> TKCode.Arc.DotMatrixLabelPlacement
+TKCode.Arc.DotMatrixLoader.LabelPlacement.set -> void
+TKCode.Arc.DotMatrixLoader.Progress.get -> double?
+TKCode.Arc.DotMatrixLoader.Progress.set -> void
+TKCode.Arc.DotMatrixLoader.Settled -> System.EventHandler<TKCode.Arc.DotMatrixLoaderSettledEventArgs!>?
+TKCode.Arc.DotMatrixLoader.ShowLabel.get -> bool
+TKCode.Arc.DotMatrixLoader.ShowLabel.set -> void
+TKCode.Arc.DotMatrixLoader.Size.get -> double
+TKCode.Arc.DotMatrixLoader.Size.set -> void
+TKCode.Arc.DotMatrixLoader.SizePreset.get -> TKCode.Arc.DotMatrixLoaderSize
+TKCode.Arc.DotMatrixLoader.SizePreset.set -> void
+TKCode.Arc.DotMatrixLoader.Status.get -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoader.Status.set -> void
+TKCode.Arc.DotMatrixLoader.StatusChanged -> System.EventHandler<TKCode.Arc.DotMatrixLoaderStatusChangedEventArgs!>?
+TKCode.Arc.DotMatrixLoader.SuccessBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.DotMatrixLoader.SuccessBrush.set -> void
+TKCode.Arc.DotMatrixLoader.SuccessLabel.get -> string!
+TKCode.Arc.DotMatrixLoader.SuccessLabel.set -> void
+TKCode.Arc.DotMatrixLoader.Variant.get -> TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoader.Variant.set -> void
+TKCode.Arc.DotMatrixLoaderSettledEventArgs
+TKCode.Arc.DotMatrixLoaderSettledEventArgs.DotMatrixLoaderSettledEventArgs(TKCode.Arc.DotMatrixLoaderStatus status) -> void
+TKCode.Arc.DotMatrixLoaderSettledEventArgs.Status.get -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderSize
+TKCode.Arc.DotMatrixLoaderSize.ExtraLarge = 3 -> TKCode.Arc.DotMatrixLoaderSize
+TKCode.Arc.DotMatrixLoaderSize.Large = 2 -> TKCode.Arc.DotMatrixLoaderSize
+TKCode.Arc.DotMatrixLoaderSize.Medium = 1 -> TKCode.Arc.DotMatrixLoaderSize
+TKCode.Arc.DotMatrixLoaderSize.Small = 0 -> TKCode.Arc.DotMatrixLoaderSize
+TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderStatus.Error = 2 -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderStatus.Idle = 3 -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderStatus.Loading = 0 -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderStatus.Success = 1 -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderStatusChangedEventArgs
+TKCode.Arc.DotMatrixLoaderStatusChangedEventArgs.DotMatrixLoaderStatusChangedEventArgs(TKCode.Arc.DotMatrixLoaderStatus oldStatus, TKCode.Arc.DotMatrixLoaderStatus newStatus) -> void
+TKCode.Arc.DotMatrixLoaderStatusChangedEventArgs.NewStatus.get -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderStatusChangedEventArgs.OldStatus.get -> TKCode.Arc.DotMatrixLoaderStatus
+TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoaderVariant.Rain = 2 -> TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoaderVariant.Ripple = 3 -> TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoaderVariant.Scan = 5 -> TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoaderVariant.Snake = 4 -> TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoaderVariant.Spiral = 1 -> TKCode.Arc.DotMatrixLoaderVariant
+TKCode.Arc.DotMatrixLoaderVariant.Wave = 0 -> TKCode.Arc.DotMatrixLoaderVariant
 TKCode.Arc.EmojiCategory
 TKCode.Arc.EmojiCategory.Activities = 6 -> TKCode.Arc.EmojiCategory
 TKCode.Arc.EmojiCategory.Flags = 9 -> TKCode.Arc.EmojiCategory
@@ -3515,7 +3890,137 @@ TKCode.Arc.FeedbackMorphSubmission.MoodItem.get -> TKCode.Arc.FeedbackMood?
 TKCode.Arc.FeedbackMorphSubmittedEventArgs
 TKCode.Arc.FeedbackMorphSubmittedEventArgs.FeedbackMorphSubmittedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.FeedbackMorphSubmission! submission) -> void
 TKCode.Arc.FeedbackMorphSubmittedEventArgs.Submission.get -> TKCode.Arc.FeedbackMorphSubmission!
+TKCode.Arc.FolderStack
+TKCode.Arc.FolderStack.Close() -> void
+TKCode.Arc.FolderStack.CloseLabel.get -> string!
+TKCode.Arc.FolderStack.CloseLabel.set -> void
+TKCode.Arc.FolderStack.ClosePreview() -> void
+TKCode.Arc.FolderStack.CountFormat.get -> string!
+TKCode.Arc.FolderStack.CountFormat.set -> void
+TKCode.Arc.FolderStack.FolderStack() -> void
+TKCode.Arc.FolderStack.IsOpen.get -> bool
+TKCode.Arc.FolderStack.IsOpen.set -> void
+TKCode.Arc.FolderStack.ItemInvoked -> System.EventHandler<TKCode.Arc.FolderStackItemInvokedEventArgs!>?
+TKCode.Arc.FolderStack.Items.get -> Avalonia.Collections.AvaloniaList<TKCode.Arc.FolderStackItem!>!
+TKCode.Arc.FolderStack.ItemsSource.get -> System.Collections.IEnumerable?
+TKCode.Arc.FolderStack.ItemsSource.set -> void
+TKCode.Arc.FolderStack.Label.get -> string!
+TKCode.Arc.FolderStack.Label.set -> void
+TKCode.Arc.FolderStack.MaxVisible.get -> int
+TKCode.Arc.FolderStack.MaxVisible.set -> void
+TKCode.Arc.FolderStack.Open() -> void
+TKCode.Arc.FolderStack.OpenChanged -> System.EventHandler<TKCode.Arc.FolderStackOpenChangedEventArgs!>?
+TKCode.Arc.FolderStack.OpenOnHover.get -> bool
+TKCode.Arc.FolderStack.OpenOnHover.set -> void
+TKCode.Arc.FolderStack.OpenPreview(TKCode.Arc.FolderStackItem! item) -> void
+TKCode.Arc.FolderStack.PreviewLabelFormat.get -> string!
+TKCode.Arc.FolderStack.PreviewLabelFormat.set -> void
+TKCode.Arc.FolderStack.SelectedItem.get -> TKCode.Arc.FolderStackItem?
+TKCode.Arc.FolderStack.SelectedItem.set -> void
+TKCode.Arc.FolderStack.SelectionChanged -> System.EventHandler<TKCode.Arc.FolderStackSelectionChangedEventArgs!>?
+TKCode.Arc.FolderStack.Toggle() -> void
+TKCode.Arc.FolderStackItem
+TKCode.Arc.FolderStackItem.AccentColor.get -> Avalonia.Media.Color?
+TKCode.Arc.FolderStackItem.AccentColor.set -> void
+TKCode.Arc.FolderStackItem.Alt.get -> string?
+TKCode.Arc.FolderStackItem.Alt.set -> void
+TKCode.Arc.FolderStackItem.FolderStackItem() -> void
+TKCode.Arc.FolderStackItem.Id.get -> string?
+TKCode.Arc.FolderStackItem.Id.set -> void
+TKCode.Arc.FolderStackItem.ImageSource.get -> TKCode.Arc.ImageSource?
+TKCode.Arc.FolderStackItem.ImageSource.set -> void
+TKCode.Arc.FolderStackItem.IsEnabled.get -> bool
+TKCode.Arc.FolderStackItem.IsEnabled.set -> void
+TKCode.Arc.FolderStackItem.IsVisible.get -> bool
+TKCode.Arc.FolderStackItem.IsVisible.set -> void
+TKCode.Arc.FolderStackItem.Title.get -> string?
+TKCode.Arc.FolderStackItem.Title.set -> void
+TKCode.Arc.FolderStackItemInvokedEventArgs
+TKCode.Arc.FolderStackItemInvokedEventArgs.FolderStackItemInvokedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.FolderStackItem! item, int index) -> void
+TKCode.Arc.FolderStackItemInvokedEventArgs.Index.get -> int
+TKCode.Arc.FolderStackItemInvokedEventArgs.Item.get -> TKCode.Arc.FolderStackItem!
+TKCode.Arc.FolderStackOpenChangedEventArgs
+TKCode.Arc.FolderStackOpenChangedEventArgs.FolderStackOpenChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, bool isOpen) -> void
+TKCode.Arc.FolderStackOpenChangedEventArgs.IsOpen.get -> bool
+TKCode.Arc.FolderStackSelectionChangedEventArgs
+TKCode.Arc.FolderStackSelectionChangedEventArgs.FolderStackSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.FolderStackItem? oldItem, TKCode.Arc.FolderStackItem? newItem) -> void
+TKCode.Arc.FolderStackSelectionChangedEventArgs.NewItem.get -> TKCode.Arc.FolderStackItem?
+TKCode.Arc.FolderStackSelectionChangedEventArgs.OldItem.get -> TKCode.Arc.FolderStackItem?
+TKCode.Arc.GestureKind
+TKCode.Arc.GestureKind.DoubleTap = 2 -> TKCode.Arc.GestureKind
+TKCode.Arc.GestureKind.PressAndHold = 1 -> TKCode.Arc.GestureKind
+TKCode.Arc.GestureKind.PullToRefresh = 3 -> TKCode.Arc.GestureKind
+TKCode.Arc.GestureKind.Swipe = 0 -> TKCode.Arc.GestureKind
+TKCode.Arc.GestureOnboarding
+TKCode.Arc.GestureOnboarding.AccentBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.GestureOnboarding.AccentBrush.set -> void
+TKCode.Arc.GestureOnboarding.AutoAdvance.get -> bool
+TKCode.Arc.GestureOnboarding.AutoAdvance.set -> void
+TKCode.Arc.GestureOnboarding.CoachDelay.get -> System.TimeSpan
+TKCode.Arc.GestureOnboarding.CoachDelay.set -> void
+TKCode.Arc.GestureOnboarding.CompleteCurrentStep() -> void
+TKCode.Arc.GestureOnboarding.Completed -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.GestureOnboarding.CurrentIndex.get -> int
+TKCode.Arc.GestureOnboarding.CurrentIndex.set -> void
+TKCode.Arc.GestureOnboarding.GestureOnboarding() -> void
+TKCode.Arc.GestureOnboarding.GoTo(int index) -> void
+TKCode.Arc.GestureOnboarding.IsCompleted.get -> bool
+TKCode.Arc.GestureOnboarding.IsCompleted.set -> void
+TKCode.Arc.GestureOnboarding.IsPaused.get -> bool
+TKCode.Arc.GestureOnboarding.IsPaused.set -> void
+TKCode.Arc.GestureOnboarding.Label.get -> string!
+TKCode.Arc.GestureOnboarding.Label.set -> void
+TKCode.Arc.GestureOnboarding.Next() -> void
+TKCode.Arc.GestureOnboarding.Previous() -> void
+TKCode.Arc.GestureOnboarding.Reset() -> void
+TKCode.Arc.GestureOnboarding.SelectionChanged -> System.EventHandler<TKCode.Arc.GestureOnboardingSelectionChangedEventArgs!>?
+TKCode.Arc.GestureOnboarding.ShowProgress.get -> bool
+TKCode.Arc.GestureOnboarding.ShowProgress.set -> void
+TKCode.Arc.GestureOnboarding.ShowSkip.get -> bool
+TKCode.Arc.GestureOnboarding.ShowSkip.set -> void
+TKCode.Arc.GestureOnboarding.Skipped -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.GestureOnboarding.Speed.get -> double
+TKCode.Arc.GestureOnboarding.Speed.set -> void
+TKCode.Arc.GestureOnboarding.StepCompleted -> System.EventHandler<TKCode.Arc.GestureOnboardingStepCompletedEventArgs!>?
+TKCode.Arc.GestureOnboarding.Steps.get -> System.Collections.Generic.IList<TKCode.Arc.GestureOnboardingStep!>?
+TKCode.Arc.GestureOnboarding.Steps.set -> void
+TKCode.Arc.GestureOnboardingSelectionChangedEventArgs
+TKCode.Arc.GestureOnboardingSelectionChangedEventArgs.GestureOnboardingSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object? source, int oldIndex, int newIndex, TKCode.Arc.GestureOnboardingStep? oldStep, TKCode.Arc.GestureOnboardingStep? newStep) -> void
+TKCode.Arc.GestureOnboardingSelectionChangedEventArgs.NewIndex.get -> int
+TKCode.Arc.GestureOnboardingSelectionChangedEventArgs.NewStep.get -> TKCode.Arc.GestureOnboardingStep?
+TKCode.Arc.GestureOnboardingSelectionChangedEventArgs.OldIndex.get -> int
+TKCode.Arc.GestureOnboardingSelectionChangedEventArgs.OldStep.get -> TKCode.Arc.GestureOnboardingStep?
+TKCode.Arc.GestureOnboardingStep
+TKCode.Arc.GestureOnboardingStep.CompletedLabel.get -> string!
+TKCode.Arc.GestureOnboardingStep.CompletedLabel.set -> void
+TKCode.Arc.GestureOnboardingStep.Description.get -> string!
+TKCode.Arc.GestureOnboardingStep.Description.set -> void
+TKCode.Arc.GestureOnboardingStep.Gesture.get -> TKCode.Arc.GestureKind
+TKCode.Arc.GestureOnboardingStep.Gesture.set -> void
+TKCode.Arc.GestureOnboardingStep.GestureOnboardingStep() -> void
+TKCode.Arc.GestureOnboardingStep.GestureOnboardingStep(string! id, TKCode.Arc.GestureKind gesture, string! title, string! description, string! hint, string! completedLabel, string? label = null) -> void
+TKCode.Arc.GestureOnboardingStep.Hint.get -> string!
+TKCode.Arc.GestureOnboardingStep.Hint.set -> void
+TKCode.Arc.GestureOnboardingStep.Id.get -> string!
+TKCode.Arc.GestureOnboardingStep.Id.set -> void
+TKCode.Arc.GestureOnboardingStep.IsCompleted.get -> bool
+TKCode.Arc.GestureOnboardingStep.IsCompleted.set -> void
+TKCode.Arc.GestureOnboardingStep.IsEnabled.get -> bool
+TKCode.Arc.GestureOnboardingStep.IsEnabled.set -> void
+TKCode.Arc.GestureOnboardingStep.IsVisible.get -> bool
+TKCode.Arc.GestureOnboardingStep.IsVisible.set -> void
+TKCode.Arc.GestureOnboardingStep.Label.get -> string!
+TKCode.Arc.GestureOnboardingStep.Label.set -> void
+TKCode.Arc.GestureOnboardingStep.Title.get -> string!
+TKCode.Arc.GestureOnboardingStep.Title.set -> void
+TKCode.Arc.GestureOnboardingStepCompletedEventArgs
+TKCode.Arc.GestureOnboardingStepCompletedEventArgs.GestureOnboardingStepCompletedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object? source, TKCode.Arc.GestureOnboardingStep! step, int index) -> void
+TKCode.Arc.GestureOnboardingStepCompletedEventArgs.Index.get -> int
+TKCode.Arc.GestureOnboardingStepCompletedEventArgs.Step.get -> TKCode.Arc.GestureOnboardingStep!
 TKCode.Arc.GlassBackdrop
+TKCode.Arc.GlassBackdropMode
+TKCode.Arc.GlassBackdropMode.Brush = 0 -> TKCode.Arc.GlassBackdropMode
+TKCode.Arc.GlassBackdropMode.Native = 1 -> TKCode.Arc.GlassBackdropMode
 TKCode.Arc.GlassCard
 TKCode.Arc.GlassCard.GlassCard() -> void
 TKCode.Arc.GlassCard.IsFrosted.get -> bool
@@ -3573,6 +4078,75 @@ TKCode.Arc.GlassTabBar
 TKCode.Arc.GlassTabBar.GlassTabBar() -> void
 TKCode.Arc.GlassTabBar.ShowLabels.get -> bool
 TKCode.Arc.GlassTabBar.ShowLabels.set -> void
+TKCode.Arc.GooeyMenu
+TKCode.Arc.GooeyMenu.Close() -> void
+TKCode.Arc.GooeyMenu.CloseOnInvoke.get -> bool
+TKCode.Arc.GooeyMenu.CloseOnInvoke.set -> void
+TKCode.Arc.GooeyMenu.CloseOnOutsideClick.get -> bool
+TKCode.Arc.GooeyMenu.CloseOnOutsideClick.set -> void
+TKCode.Arc.GooeyMenu.Direction.get -> TKCode.Arc.GooeyMenuDirection
+TKCode.Arc.GooeyMenu.Direction.set -> void
+TKCode.Arc.GooeyMenu.Gap.get -> double
+TKCode.Arc.GooeyMenu.Gap.set -> void
+TKCode.Arc.GooeyMenu.GooeyMenu() -> void
+TKCode.Arc.GooeyMenu.IsOpen.get -> bool
+TKCode.Arc.GooeyMenu.IsOpen.set -> void
+TKCode.Arc.GooeyMenu.IsOpenChanged -> System.EventHandler<TKCode.Arc.GooeyMenuOpenChangedEventArgs!>?
+TKCode.Arc.GooeyMenu.ItemInvoked -> System.EventHandler<TKCode.Arc.GooeyMenuItemInvokedEventArgs!>?
+TKCode.Arc.GooeyMenu.Items.get -> Avalonia.Collections.AvaloniaList<TKCode.Arc.GooeyMenuItem!>!
+TKCode.Arc.GooeyMenu.ItemsSource.get -> System.Collections.Generic.IEnumerable<TKCode.Arc.GooeyMenuItem!>?
+TKCode.Arc.GooeyMenu.ItemsSource.set -> void
+TKCode.Arc.GooeyMenu.Label.get -> string!
+TKCode.Arc.GooeyMenu.Label.set -> void
+TKCode.Arc.GooeyMenu.LabelSide.get -> TKCode.Arc.GooeyMenuLabelSide
+TKCode.Arc.GooeyMenu.LabelSide.set -> void
+TKCode.Arc.GooeyMenu.LiquidBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.GooeyMenu.LiquidBrush.set -> void
+TKCode.Arc.GooeyMenu.LiquidForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.GooeyMenu.LiquidForeground.set -> void
+TKCode.Arc.GooeyMenu.Open() -> void
+TKCode.Arc.GooeyMenu.Size.get -> double
+TKCode.Arc.GooeyMenu.Size.set -> void
+TKCode.Arc.GooeyMenu.Toggle() -> void
+TKCode.Arc.GooeyMenu.TriggerGlyph.get -> Avalonia.Media.Geometry?
+TKCode.Arc.GooeyMenu.TriggerGlyph.set -> void
+TKCode.Arc.GooeyMenuDirection
+TKCode.Arc.GooeyMenuDirection.Down = 1 -> TKCode.Arc.GooeyMenuDirection
+TKCode.Arc.GooeyMenuDirection.Left = 2 -> TKCode.Arc.GooeyMenuDirection
+TKCode.Arc.GooeyMenuDirection.Right = 3 -> TKCode.Arc.GooeyMenuDirection
+TKCode.Arc.GooeyMenuDirection.Up = 0 -> TKCode.Arc.GooeyMenuDirection
+TKCode.Arc.GooeyMenuItem
+TKCode.Arc.GooeyMenuItem.Command.get -> System.Windows.Input.ICommand?
+TKCode.Arc.GooeyMenuItem.Command.set -> void
+TKCode.Arc.GooeyMenuItem.CommandParameter.get -> object?
+TKCode.Arc.GooeyMenuItem.CommandParameter.set -> void
+TKCode.Arc.GooeyMenuItem.Glyph.get -> Avalonia.Media.Geometry?
+TKCode.Arc.GooeyMenuItem.Glyph.set -> void
+TKCode.Arc.GooeyMenuItem.GooeyMenuItem() -> void
+TKCode.Arc.GooeyMenuItem.Id.get -> string?
+TKCode.Arc.GooeyMenuItem.Id.set -> void
+TKCode.Arc.GooeyMenuItem.IsDanger.get -> bool
+TKCode.Arc.GooeyMenuItem.IsDanger.set -> void
+TKCode.Arc.GooeyMenuItem.IsEnabled.get -> bool
+TKCode.Arc.GooeyMenuItem.IsEnabled.set -> void
+TKCode.Arc.GooeyMenuItem.IsVisible.get -> bool
+TKCode.Arc.GooeyMenuItem.IsVisible.set -> void
+TKCode.Arc.GooeyMenuItem.Label.get -> string?
+TKCode.Arc.GooeyMenuItem.Label.set -> void
+TKCode.Arc.GooeyMenuItem.Shortcut.get -> string?
+TKCode.Arc.GooeyMenuItem.Shortcut.set -> void
+TKCode.Arc.GooeyMenuItem.Tag.get -> object?
+TKCode.Arc.GooeyMenuItem.Tag.set -> void
+TKCode.Arc.GooeyMenuItemInvokedEventArgs
+TKCode.Arc.GooeyMenuItemInvokedEventArgs.GooeyMenuItemInvokedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.GooeyMenuItem! item, int index) -> void
+TKCode.Arc.GooeyMenuItemInvokedEventArgs.Index.get -> int
+TKCode.Arc.GooeyMenuItemInvokedEventArgs.Item.get -> TKCode.Arc.GooeyMenuItem!
+TKCode.Arc.GooeyMenuLabelSide
+TKCode.Arc.GooeyMenuLabelSide.End = 1 -> TKCode.Arc.GooeyMenuLabelSide
+TKCode.Arc.GooeyMenuLabelSide.Start = 0 -> TKCode.Arc.GooeyMenuLabelSide
+TKCode.Arc.GooeyMenuOpenChangedEventArgs
+TKCode.Arc.GooeyMenuOpenChangedEventArgs.GooeyMenuOpenChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, bool isOpen) -> void
+TKCode.Arc.GooeyMenuOpenChangedEventArgs.IsOpen.get -> bool
 TKCode.Arc.GravityWell
 TKCode.Arc.GravityWell.Columns.get -> int
 TKCode.Arc.GravityWell.Columns.set -> void
@@ -3649,6 +4223,40 @@ TKCode.Arc.ImageTrail.Sources.set -> void
 TKCode.Arc.ImageTrail.Spacing.get -> double
 TKCode.Arc.ImageTrail.Spacing.set -> void
 TKCode.Arc.ImageTrail.VisibleImages.get -> int
+TKCode.Arc.InfiniteMoodboard
+TKCode.Arc.InfiniteMoodboard.CellHeight.get -> double
+TKCode.Arc.InfiniteMoodboard.CellHeight.set -> void
+TKCode.Arc.InfiniteMoodboard.CellWidth.get -> double
+TKCode.Arc.InfiniteMoodboard.CellWidth.set -> void
+TKCode.Arc.InfiniteMoodboard.Close() -> void
+TKCode.Arc.InfiniteMoodboard.Friction.get -> double
+TKCode.Arc.InfiniteMoodboard.Friction.set -> void
+TKCode.Arc.InfiniteMoodboard.Gap.get -> double
+TKCode.Arc.InfiniteMoodboard.Gap.set -> void
+TKCode.Arc.InfiniteMoodboard.InfiniteMoodboard() -> void
+TKCode.Arc.InfiniteMoodboard.IsZoomEnabled.get -> bool
+TKCode.Arc.InfiniteMoodboard.IsZoomEnabled.set -> void
+TKCode.Arc.InfiniteMoodboard.ItemInvoked -> System.EventHandler<TKCode.Arc.InfiniteMoodboardItemInvokedEventArgs!>?
+TKCode.Arc.InfiniteMoodboard.Items.get -> System.Collections.Generic.IList<TKCode.Arc.MoodboardItem!>?
+TKCode.Arc.InfiniteMoodboard.Items.set -> void
+TKCode.Arc.InfiniteMoodboard.Label.get -> string!
+TKCode.Arc.InfiniteMoodboard.Label.set -> void
+TKCode.Arc.InfiniteMoodboard.Open(TKCode.Arc.MoodboardItem! item) -> void
+TKCode.Arc.InfiniteMoodboard.PanBy(Avalonia.Vector delta) -> void
+TKCode.Arc.InfiniteMoodboard.ResetView() -> void
+TKCode.Arc.InfiniteMoodboard.SelectedItem.get -> TKCode.Arc.MoodboardItem?
+TKCode.Arc.InfiniteMoodboard.SelectedItem.set -> void
+TKCode.Arc.InfiniteMoodboard.SelectionChanged -> System.EventHandler<TKCode.Arc.InfiniteMoodboardSelectionChangedEventArgs!>?
+TKCode.Arc.InfiniteMoodboard.ShowCaptions.get -> bool
+TKCode.Arc.InfiniteMoodboard.ShowCaptions.set -> void
+TKCode.Arc.InfiniteMoodboardItemInvokedEventArgs
+TKCode.Arc.InfiniteMoodboardItemInvokedEventArgs.Index.get -> int
+TKCode.Arc.InfiniteMoodboardItemInvokedEventArgs.InfiniteMoodboardItemInvokedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.MoodboardItem! item, int index) -> void
+TKCode.Arc.InfiniteMoodboardItemInvokedEventArgs.Item.get -> TKCode.Arc.MoodboardItem!
+TKCode.Arc.InfiniteMoodboardSelectionChangedEventArgs
+TKCode.Arc.InfiniteMoodboardSelectionChangedEventArgs.InfiniteMoodboardSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, TKCode.Arc.MoodboardItem? oldItem, TKCode.Arc.MoodboardItem? newItem) -> void
+TKCode.Arc.InfiniteMoodboardSelectionChangedEventArgs.NewItem.get -> TKCode.Arc.MoodboardItem?
+TKCode.Arc.InfiniteMoodboardSelectionChangedEventArgs.OldItem.get -> TKCode.Arc.MoodboardItem?
 TKCode.Arc.InkFluid
 TKCode.Arc.InkFluid.AccentInkBrush.get -> Avalonia.Media.IBrush?
 TKCode.Arc.InkFluid.AccentInkBrush.set -> void
@@ -4359,6 +4967,24 @@ TKCode.Arc.ModelTrainingPhase.Forward = 2 -> TKCode.Arc.ModelTrainingPhase
 TKCode.Arc.ModelTrainingPhase.Loss = 3 -> TKCode.Arc.ModelTrainingPhase
 TKCode.Arc.ModelTrainingPhase.Ready = 0 -> TKCode.Arc.ModelTrainingPhase
 TKCode.Arc.ModelTrainingPhase.Update = 5 -> TKCode.Arc.ModelTrainingPhase
+TKCode.Arc.MoodboardItem
+TKCode.Arc.MoodboardItem.AccentColor.get -> Avalonia.Media.Color?
+TKCode.Arc.MoodboardItem.AccentColor.set -> void
+TKCode.Arc.MoodboardItem.AspectRatio.get -> double
+TKCode.Arc.MoodboardItem.AspectRatio.set -> void
+TKCode.Arc.MoodboardItem.Caption.get -> string?
+TKCode.Arc.MoodboardItem.Caption.set -> void
+TKCode.Arc.MoodboardItem.Id.get -> string?
+TKCode.Arc.MoodboardItem.Id.set -> void
+TKCode.Arc.MoodboardItem.ImageSource.get -> TKCode.Arc.ImageSource?
+TKCode.Arc.MoodboardItem.ImageSource.set -> void
+TKCode.Arc.MoodboardItem.IsEnabled.get -> bool
+TKCode.Arc.MoodboardItem.IsEnabled.set -> void
+TKCode.Arc.MoodboardItem.IsVisible.get -> bool
+TKCode.Arc.MoodboardItem.IsVisible.set -> void
+TKCode.Arc.MoodboardItem.MoodboardItem() -> void
+TKCode.Arc.MoodboardItem.Title.get -> string?
+TKCode.Arc.MoodboardItem.Title.set -> void
 TKCode.Arc.MorphBlock
 TKCode.Arc.MorphBlock.IsCircle.get -> bool
 TKCode.Arc.MorphBlock.IsCircle.set -> void
@@ -4756,6 +5382,42 @@ TKCode.Arc.OrbitMenuActionEventArgs.OrbitMenuActionEventArgs(Avalonia.Interactiv
 TKCode.Arc.OrbitMenuActionTone
 TKCode.Arc.OrbitMenuActionTone.Danger = 1 -> TKCode.Arc.OrbitMenuActionTone
 TKCode.Arc.OrbitMenuActionTone.Neutral = 0 -> TKCode.Arc.OrbitMenuActionTone
+TKCode.Arc.PadlockToggle
+TKCode.Arc.PadlockToggle.AccentBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.PadlockToggle.AccentBrush.set -> void
+TKCode.Arc.PadlockToggle.IsLocked.get -> bool
+TKCode.Arc.PadlockToggle.IsLocked.set -> void
+TKCode.Arc.PadlockToggle.IsReadOnly.get -> bool
+TKCode.Arc.PadlockToggle.IsReadOnly.set -> void
+TKCode.Arc.PadlockToggle.Label.get -> string?
+TKCode.Arc.PadlockToggle.Label.set -> void
+TKCode.Arc.PadlockToggle.Lock() -> void
+TKCode.Arc.PadlockToggle.LockedChanged -> System.EventHandler<TKCode.Arc.PadlockToggleChangedEventArgs!>?
+TKCode.Arc.PadlockToggle.LockedDescription.get -> string!
+TKCode.Arc.PadlockToggle.LockedDescription.set -> void
+TKCode.Arc.PadlockToggle.LockedLabel.get -> string!
+TKCode.Arc.PadlockToggle.LockedLabel.set -> void
+TKCode.Arc.PadlockToggle.PadlockToggle() -> void
+TKCode.Arc.PadlockToggle.ShowLabel.get -> bool
+TKCode.Arc.PadlockToggle.ShowLabel.set -> void
+TKCode.Arc.PadlockToggle.Size.get -> double
+TKCode.Arc.PadlockToggle.Size.set -> void
+TKCode.Arc.PadlockToggle.Snapped -> System.EventHandler<TKCode.Arc.PadlockToggleSnapEventArgs!>?
+TKCode.Arc.PadlockToggle.Toggle() -> void
+TKCode.Arc.PadlockToggle.Unlock() -> void
+TKCode.Arc.PadlockToggle.UnlockedDescription.get -> string!
+TKCode.Arc.PadlockToggle.UnlockedDescription.set -> void
+TKCode.Arc.PadlockToggle.UnlockedLabel.get -> string!
+TKCode.Arc.PadlockToggle.UnlockedLabel.set -> void
+TKCode.Arc.PadlockToggle.ValueChanged -> System.EventHandler<TKCode.Arc.PadlockToggleChangedEventArgs!>?
+TKCode.Arc.PadlockToggleChangedEventArgs
+TKCode.Arc.PadlockToggleChangedEventArgs.IsLocked.get -> bool
+TKCode.Arc.PadlockToggleChangedEventArgs.NewValue.get -> bool
+TKCode.Arc.PadlockToggleChangedEventArgs.OldValue.get -> bool
+TKCode.Arc.PadlockToggleChangedEventArgs.PadlockToggleChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, bool oldValue, bool newValue) -> void
+TKCode.Arc.PadlockToggleSnapEventArgs
+TKCode.Arc.PadlockToggleSnapEventArgs.IsLocked.get -> bool
+TKCode.Arc.PadlockToggleSnapEventArgs.PadlockToggleSnapEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, bool isLocked) -> void
 TKCode.Arc.PageCurl
 TKCode.Arc.PageCurl.Hint.get -> object?
 TKCode.Arc.PageCurl.Hint.set -> void
@@ -5870,6 +6532,40 @@ TKCode.Arc.SpeculativeDecodingStatus
 TKCode.Arc.SpeculativeDecodingStatus.Error = 2 -> TKCode.Arc.SpeculativeDecodingStatus
 TKCode.Arc.SpeculativeDecodingStatus.Loading = 1 -> TKCode.Arc.SpeculativeDecodingStatus
 TKCode.Arc.SpeculativeDecodingStatus.Ready = 0 -> TKCode.Arc.SpeculativeDecodingStatus
+TKCode.Arc.SpoilerDust
+TKCode.Arc.SpoilerDust.BlurRadius.get -> double
+TKCode.Arc.SpoilerDust.BlurRadius.set -> void
+TKCode.Arc.SpoilerDust.Density.get -> double
+TKCode.Arc.SpoilerDust.Density.set -> void
+TKCode.Arc.SpoilerDust.Hide(Avalonia.Point? origin = null) -> void
+TKCode.Arc.SpoilerDust.Hint.get -> string?
+TKCode.Arc.SpoilerDust.Hint.set -> void
+TKCode.Arc.SpoilerDust.IsPaused.get -> bool
+TKCode.Arc.SpoilerDust.IsPaused.set -> void
+TKCode.Arc.SpoilerDust.IsRevealed.get -> bool
+TKCode.Arc.SpoilerDust.IsRevealed.set -> void
+TKCode.Arc.SpoilerDust.IsToggleable.get -> bool
+TKCode.Arc.SpoilerDust.IsToggleable.set -> void
+TKCode.Arc.SpoilerDust.Label.get -> string!
+TKCode.Arc.SpoilerDust.Label.set -> void
+TKCode.Arc.SpoilerDust.MaskTint.get -> Avalonia.Media.IBrush?
+TKCode.Arc.SpoilerDust.MaskTint.set -> void
+TKCode.Arc.SpoilerDust.Mode.get -> TKCode.Arc.SpoilerDustMode
+TKCode.Arc.SpoilerDust.Mode.set -> void
+TKCode.Arc.SpoilerDust.ParticleColor.get -> Avalonia.Media.IBrush?
+TKCode.Arc.SpoilerDust.ParticleColor.set -> void
+TKCode.Arc.SpoilerDust.Reveal(Avalonia.Point? origin = null) -> void
+TKCode.Arc.SpoilerDust.RevealedChanged -> System.EventHandler<TKCode.Arc.SpoilerDustRevealedChangedEventArgs!>?
+TKCode.Arc.SpoilerDust.Speed.get -> double
+TKCode.Arc.SpoilerDust.Speed.set -> void
+TKCode.Arc.SpoilerDust.SpoilerDust() -> void
+TKCode.Arc.SpoilerDust.Toggle(Avalonia.Point? origin = null) -> void
+TKCode.Arc.SpoilerDustMode
+TKCode.Arc.SpoilerDustMode.Media = 1 -> TKCode.Arc.SpoilerDustMode
+TKCode.Arc.SpoilerDustMode.Text = 0 -> TKCode.Arc.SpoilerDustMode
+TKCode.Arc.SpoilerDustRevealedChangedEventArgs
+TKCode.Arc.SpoilerDustRevealedChangedEventArgs.IsRevealed.get -> bool
+TKCode.Arc.SpoilerDustRevealedChangedEventArgs.Origin.get -> Avalonia.Point?
 TKCode.Arc.StickerPeel
 TKCode.Arc.StickerPeel.Label.get -> string!
 TKCode.Arc.StickerPeel.Label.set -> void
@@ -6762,8 +7458,11 @@ const TKCode.Arc.DesignTokens.CursorTrailDrawTokens.Identity = "CursorTrailDraw"
 const TKCode.Arc.DesignTokens.DateReelTokens.Identity = "DateReel" -> string!
 const TKCode.Arc.DesignTokens.DnsResolutionTokens.Identity = "DnsResolution" -> string!
 const TKCode.Arc.DesignTokens.DotGridTokens.Identity = "DotGrid" -> string!
+const TKCode.Arc.DesignTokens.DotMatrixLoaderTokens.Identity = "DotMatrixLoader" -> string!
 const TKCode.Arc.DesignTokens.EmojiPickerTokens.Identity = "EmojiPicker" -> string!
 const TKCode.Arc.DesignTokens.FeedbackMorphTokens.Identity = "FeedbackMorph" -> string!
+const TKCode.Arc.DesignTokens.FolderStackTokens.Identity = "FolderStack" -> string!
+const TKCode.Arc.DesignTokens.GestureOnboardingTokens.Identity = "GestureOnboarding" -> string!
 const TKCode.Arc.DesignTokens.GlassCardTokens.Identity = "GlassCard" -> string!
 const TKCode.Arc.DesignTokens.GlassMenuItemTokens.Identity = "GlassMenuItem" -> string!
 const TKCode.Arc.DesignTokens.GlassMenuSeparatorTokens.Identity = "GlassMenuSeparator" -> string!
@@ -6773,9 +7472,11 @@ const TKCode.Arc.DesignTokens.GlassSegmentTokens.Identity = "GlassSegment" -> st
 const TKCode.Arc.DesignTokens.GlassSegmentedTokens.Identity = "GlassSegmented" -> string!
 const TKCode.Arc.DesignTokens.GlassTabBarTokens.Identity = "GlassTabBar" -> string!
 const TKCode.Arc.DesignTokens.GlassTabTokens.Identity = "GlassTab" -> string!
+const TKCode.Arc.DesignTokens.GooeyMenuTokens.Identity = "GooeyMenu" -> string!
 const TKCode.Arc.DesignTokens.GravityWellTokens.Identity = "GravityWell" -> string!
 const TKCode.Arc.DesignTokens.HoloCardTokens.Identity = "HoloCard" -> string!
 const TKCode.Arc.DesignTokens.ImageTrailTokens.Identity = "ImageTrail" -> string!
+const TKCode.Arc.DesignTokens.InfiniteMoodboardTokens.Identity = "InfiniteMoodboard" -> string!
 const TKCode.Arc.DesignTokens.InkFluidTokens.Identity = "InkFluid" -> string!
 const TKCode.Arc.DesignTokens.KeycapKeyboardTokens.Identity = "KeycapKeyboard" -> string!
 const TKCode.Arc.DesignTokens.LightboxGalleryTokens.Identity = "LightboxGallery" -> string!
@@ -6794,6 +7495,7 @@ const TKCode.Arc.DesignTokens.NowPlayingTokens.Identity = "NowPlaying" -> string
 const TKCode.Arc.DesignTokens.OrbitLogosTokens.Identity = "OrbitLogos" -> string!
 const TKCode.Arc.DesignTokens.OrbitMenuActionTokens.Identity = "OrbitMenuAction" -> string!
 const TKCode.Arc.DesignTokens.OrbitMenuTokens.Identity = "OrbitMenu" -> string!
+const TKCode.Arc.DesignTokens.PadlockToggleTokens.Identity = "PadlockToggle" -> string!
 const TKCode.Arc.DesignTokens.PageCurlTokens.Identity = "PageCurl" -> string!
 const TKCode.Arc.DesignTokens.PhotoGridTokens.Identity = "PhotoGrid" -> string!
 const TKCode.Arc.DesignTokens.PrizeWheelTokens.Identity = "PrizeWheel" -> string!
@@ -6808,6 +7510,7 @@ const TKCode.Arc.DesignTokens.SheetStackTokens.Identity = "SheetStack" -> string
 const TKCode.Arc.DesignTokens.SkeletonMorphTokens.Identity = "SkeletonMorph" -> string!
 const TKCode.Arc.DesignTokens.SlideToConfirmTokens.Identity = "SlideToConfirm" -> string!
 const TKCode.Arc.DesignTokens.SpeculativeDecodingTokens.Identity = "SpeculativeDecoding" -> string!
+const TKCode.Arc.DesignTokens.SpoilerDustTokens.Identity = "SpoilerDust" -> string!
 const TKCode.Arc.DesignTokens.StickerPeelTokens.Identity = "StickerPeel" -> string!
 const TKCode.Arc.DesignTokens.StretchRefreshActivityRowTokens.Identity = "StretchRefreshActivityRow" -> string!
 const TKCode.Arc.DesignTokens.StretchRefreshTokens.Identity = "StretchRefresh" -> string!
@@ -6844,6 +7547,33 @@ const TKCode.Arc.Explainer.ReadyPseudoClass = ":ready" -> string!
 const TKCode.Arc.Explainer.RestartButtonPart = "PART_RestartButton" -> string!
 const TKCode.Arc.Explainer.StepButtonPart = "PART_StepButton" -> string!
 const TKCode.Arc.Explainer.SteppingPseudoClass = ":stepping" -> string!
+const TKCode.Arc.FolderStack.OpenPseudoClass = ":open" -> string!
+const TKCode.Arc.FolderStack.PreviewPseudoClass = ":preview" -> string!
+const TKCode.Arc.GestureOnboarding.CompactPseudoClass = ":compact" -> string!
+const TKCode.Arc.GestureOnboarding.CompletedPseudoClass = ":completed" -> string!
+const TKCode.Arc.GestureOnboarding.DescriptionPart = "PART_Description" -> string!
+const TKCode.Arc.GestureOnboarding.DonePillPart = "PART_DonePill" -> string!
+const TKCode.Arc.GestureOnboarding.DonePillTextPart = "PART_DonePillText" -> string!
+const TKCode.Arc.GestureOnboarding.EyebrowPart = "PART_Eyebrow" -> string!
+const TKCode.Arc.GestureOnboarding.NextGlyphPart = "PART_NextGlyph" -> string!
+const TKCode.Arc.GestureOnboarding.NextPart = "PART_Next" -> string!
+const TKCode.Arc.GestureOnboarding.NextTextPart = "PART_NextText" -> string!
+const TKCode.Arc.GestureOnboarding.NoProgressPseudoClass = ":no-progress" -> string!
+const TKCode.Arc.GestureOnboarding.PreviousPart = "PART_Previous" -> string!
+const TKCode.Arc.GestureOnboarding.ProgressRingPart = "PART_ProgressRing" -> string!
+const TKCode.Arc.GestureOnboarding.PromptBadgePart = "PART_PromptBadge" -> string!
+const TKCode.Arc.GestureOnboarding.PromptGlyphPart = "PART_PromptGlyph" -> string!
+const TKCode.Arc.GestureOnboarding.PromptTextPart = "PART_PromptText" -> string!
+const TKCode.Arc.GestureOnboarding.ReplayPart = "PART_Replay" -> string!
+const TKCode.Arc.GestureOnboarding.SkipPart = "PART_Skip" -> string!
+const TKCode.Arc.GestureOnboarding.StageFramePart = "PART_StageFrame" -> string!
+const TKCode.Arc.GestureOnboarding.StagePart = "PART_Stage" -> string!
+const TKCode.Arc.GestureOnboarding.StatusPart = "PART_Status" -> string!
+const TKCode.Arc.GestureOnboarding.StepDonePseudoClass = ":step-done" -> string!
+const TKCode.Arc.GestureOnboarding.StepDotsPart = "PART_StepDots" -> string!
+const TKCode.Arc.GestureOnboarding.StepListPart = "PART_StepList" -> string!
+const TKCode.Arc.GestureOnboarding.SummaryGlyphPart = "PART_SummaryGlyph" -> string!
+const TKCode.Arc.GestureOnboarding.TitlePart = "PART_Title" -> string!
 const TKCode.Arc.GlassCard.PanePart = "PART_Pane" -> string!
 const TKCode.Arc.GlassMenu.HighlightPart = "PART_Highlight" -> string!
 const TKCode.Arc.GlassMenu.OpenPseudoClass = ":open" -> string!
@@ -6876,6 +7606,8 @@ const TKCode.Arc.HoloCard.TiltOnlyPseudoClass = ":tilt-only" -> string!
 const TKCode.Arc.ImageTrail.LayerPart = "PART_Layer" -> string!
 const TKCode.Arc.ImageTrail.LoadersPart = "PART_Loaders" -> string!
 const TKCode.Arc.ImageTrail.RootPart = "PART_Root" -> string!
+const TKCode.Arc.InfiniteMoodboard.DraggingPseudoClass = ":dragging" -> string!
+const TKCode.Arc.InfiniteMoodboard.OpenPseudoClass = ":open" -> string!
 const TKCode.Arc.InkFluid.CanvasPart = "PART_Canvas" -> string!
 const TKCode.Arc.LinkUnfurlSamples.Channel = "Message #trail-club" -> string!
 const TKCode.Arc.LinkUnfurlSamples.Message = "Saturday's route is settled, details below " -> string!
@@ -6987,6 +7719,19 @@ const TKCode.Arc.SpeculativeDecoding.NarrowWidth = 560 -> double
 const TKCode.Arc.SpeculativeDecoding.ReplayPseudoClass = ":replay" -> string!
 const TKCode.Arc.SpeculativeDecoding.RetryPseudoClass = ":retry" -> string!
 const TKCode.Arc.SpeculativeDecodingSamples.Seed = 25 -> int
+const TKCode.Arc.SpoilerDust.AnimatingPseudoClass = ":animating" -> string!
+const TKCode.Arc.SpoilerDust.ClipPart = "PART_Clip" -> string!
+const TKCode.Arc.SpoilerDust.ConcealedPseudoClass = ":concealed" -> string!
+const TKCode.Arc.SpoilerDust.ContentHostPart = "PART_ContentHost" -> string!
+const TKCode.Arc.SpoilerDust.ContentPresenterPart = "PART_ContentPresenter" -> string!
+const TKCode.Arc.SpoilerDust.DustPart = "PART_Dust" -> string!
+const TKCode.Arc.SpoilerDust.MediaPseudoClass = ":media" -> string!
+const TKCode.Arc.SpoilerDust.PausedPseudoClass = ":paused" -> string!
+const TKCode.Arc.SpoilerDust.RevealedPseudoClass = ":revealed" -> string!
+const TKCode.Arc.SpoilerDust.RootPart = "PART_Root" -> string!
+const TKCode.Arc.SpoilerDust.StatusPart = "PART_Status" -> string!
+const TKCode.Arc.SpoilerDust.ToggleablePseudoClass = ":toggleable" -> string!
+const TKCode.Arc.SpoilerDust.VeilPart = "PART_Veil" -> string!
 const TKCode.Arc.StickerPeel.LayerPart = "PART_Layer" -> string!
 const TKCode.Arc.StickerPeel.StatusPart = "PART_Status" -> string!
 const TKCode.Arc.StretchRefreshSamples.CaughtUp = "You’re all caught up" -> string!
@@ -7134,6 +7879,12 @@ override TKCode.Arc.DnsResolution.OnPropertyChanged(Avalonia.AvaloniaPropertyCha
 override TKCode.Arc.DotGrid.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.DotGrid.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
 override TKCode.Arc.DotGrid.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.DotMatrixLoader.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.DotMatrixLoader.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.DotMatrixLoader.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.DotMatrixLoader.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.DotMatrixLoader.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.DotMatrixLoader.Render(Avalonia.Media.DrawingContext! context) -> void
 override TKCode.Arc.EmojiPicker.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.EmojiPicker.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.EmojiPicker.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -7148,6 +7899,17 @@ override TKCode.Arc.FeedbackMorph.OnAttachedToVisualTree(Avalonia.VisualTreeAtta
 override TKCode.Arc.FeedbackMorph.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.FeedbackMorph.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
 override TKCode.Arc.FeedbackMorph.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.FolderStack.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.FolderStack.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.FolderStack.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.FolderStack.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.FolderStack.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.FolderStack.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.FolderStack.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.GestureOnboarding.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.GestureOnboarding.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.GestureOnboarding.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.GestureOnboarding.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.GlassCard.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.GlassCard.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
 override TKCode.Arc.GlassCard.OnLoaded(Avalonia.Interactivity.RoutedEventArgs! e) -> void
@@ -7218,6 +7980,22 @@ override TKCode.Arc.GlassTabBar.OnPropertyChanged(Avalonia.AvaloniaPropertyChang
 override TKCode.Arc.GlassTabBar.OnUnloaded(Avalonia.Interactivity.RoutedEventArgs! e) -> void
 override TKCode.Arc.GlassTabBar.PrepareContainerForItemOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
 override TKCode.Arc.GlassTabBar.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.GooeyMenu.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.GooeyMenu.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.GooeyMenu.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnPointerCaptureLost(Avalonia.Input.PointerCaptureLostEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnPointerMoved(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
+override TKCode.Arc.GooeyMenu.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.GooeyMenuItem.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.GooeyMenuItem.ToString() -> string!
 override TKCode.Arc.GravityWell.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
 override TKCode.Arc.GravityWell.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
 override TKCode.Arc.GravityWell.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
@@ -7246,6 +8024,15 @@ override TKCode.Arc.ImageTrail.OnInitialized() -> void
 override TKCode.Arc.ImageTrail.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.ImageTrail.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
 override TKCode.Arc.ImageTrail.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.InfiniteMoodboard.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.InfiniteMoodboard.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnPointerWheelChanged(Avalonia.Input.PointerWheelEventArgs! e) -> void
+override TKCode.Arc.InfiniteMoodboard.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.InkFluid.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.InkFluid.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
 override TKCode.Arc.InkFluid.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
@@ -7374,6 +8161,22 @@ override TKCode.Arc.OrbitMenuAction.OnPointerPressed(Avalonia.Input.PointerPress
 override TKCode.Arc.OrbitMenuAction.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
 override TKCode.Arc.OrbitMenuAction.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.OrbitMenuAction.Render(Avalonia.Media.DrawingContext! context) -> void
+override TKCode.Arc.PadlockToggle.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.PadlockToggle.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.PadlockToggle.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.PadlockToggle.OnDataContextBeginUpdate() -> void
+override TKCode.Arc.PadlockToggle.OnDataContextEndUpdate() -> void
+override TKCode.Arc.PadlockToggle.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnKeyUp(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnPointerEntered(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnPointerMoved(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.PadlockToggle.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.PadlockToggle.Render(Avalonia.Media.DrawingContext! context) -> void
 override TKCode.Arc.PageCurl.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.PageCurl.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
 override TKCode.Arc.PageCurl.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
@@ -7472,6 +8275,20 @@ override TKCode.Arc.SpeculativeDecoding.OnApplyTemplate(Avalonia.Controls.Primit
 override TKCode.Arc.SpeculativeDecoding.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
 override TKCode.Arc.SpeculativeDecoding.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.SpeculativeDecoding.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.SpoilerDust.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnPointerCaptureLost(Avalonia.Input.PointerCaptureLostEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnPointerMoved(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
+override TKCode.Arc.SpoilerDust.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.SpoilerDust.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
 override TKCode.Arc.StickerPeel.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.StickerPeel.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
 override TKCode.Arc.StickerPeel.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
@@ -7580,6 +8397,7 @@ static TKCode.Arc.AgentLoopDefaults.CreateIterations() -> System.Collections.Gen
 static TKCode.Arc.AgentLoopDefaults.CreateModel() -> TKCode.Arc.ExplainerModel!
 static TKCode.Arc.AgentLoopLabels.FormatCompact(double tokens) -> string!
 static TKCode.Arc.ArcSpecialBuilderExtensions.UseArcSpecial(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.ArcSpecialBuilderExtensions.UseArcSpecial(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcSpecialBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
 static TKCode.Arc.BlackHoleOptions.operator !=(TKCode.Arc.BlackHoleOptions? left, TKCode.Arc.BlackHoleOptions? right) -> bool
 static TKCode.Arc.BlackHoleOptions.operator ==(TKCode.Arc.BlackHoleOptions? left, TKCode.Arc.BlackHoleOptions? right) -> bool
 static TKCode.Arc.BlackHoleSampleMessage.operator !=(TKCode.Arc.BlackHoleSampleMessage? left, TKCode.Arc.BlackHoleSampleMessage? right) -> bool
@@ -7652,10 +8470,16 @@ static TKCode.Arc.DesignTokens.DnsResolutionTokens.Descriptor.get -> TKCode.Arc.
 static TKCode.Arc.DesignTokens.DnsResolutionTokens.Key(TKCode.Arc.DesignTokens.DnsResolutionTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.DotGridTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.DotGridTokens.Key(TKCode.Arc.DesignTokens.DotGridTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.DotMatrixLoaderTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.DotMatrixLoaderTokens.Key(TKCode.Arc.DesignTokens.DotMatrixLoaderTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.EmojiPickerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.EmojiPickerTokens.Key(TKCode.Arc.DesignTokens.EmojiPickerTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.FeedbackMorphTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.FeedbackMorphTokens.Key(TKCode.Arc.DesignTokens.FeedbackMorphTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.FolderStackTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.FolderStackTokens.Key(TKCode.Arc.DesignTokens.FolderStackTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.GestureOnboardingTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.GestureOnboardingTokens.Key(TKCode.Arc.DesignTokens.GestureOnboardingTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.GlassCardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.GlassCardTokens.Key(TKCode.Arc.DesignTokens.GlassCardTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.GlassMenuItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
@@ -7674,12 +8498,16 @@ static TKCode.Arc.DesignTokens.GlassTabBarTokens.Descriptor.get -> TKCode.Arc.Ar
 static TKCode.Arc.DesignTokens.GlassTabBarTokens.Key(TKCode.Arc.DesignTokens.GlassTabBarTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.GlassTabTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.GlassTabTokens.Key(TKCode.Arc.DesignTokens.GlassTabTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.GooeyMenuTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.GooeyMenuTokens.Key(TKCode.Arc.DesignTokens.GooeyMenuTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.GravityWellTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.GravityWellTokens.Key(TKCode.Arc.DesignTokens.GravityWellTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.HoloCardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.HoloCardTokens.Key(TKCode.Arc.DesignTokens.HoloCardTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.ImageTrailTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.ImageTrailTokens.Key(TKCode.Arc.DesignTokens.ImageTrailTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.InfiniteMoodboardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.InfiniteMoodboardTokens.Key(TKCode.Arc.DesignTokens.InfiniteMoodboardTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.InkFluidTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.InkFluidTokens.Key(TKCode.Arc.DesignTokens.InkFluidTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.KeycapKeyboardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
@@ -7716,6 +8544,8 @@ static TKCode.Arc.DesignTokens.OrbitMenuActionTokens.Descriptor.get -> TKCode.Ar
 static TKCode.Arc.DesignTokens.OrbitMenuActionTokens.Key(TKCode.Arc.DesignTokens.OrbitMenuActionTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.OrbitMenuTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.OrbitMenuTokens.Key(TKCode.Arc.DesignTokens.OrbitMenuTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.PadlockToggleTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.PadlockToggleTokens.Key(TKCode.Arc.DesignTokens.PadlockToggleTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.PageCurlTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.PageCurlTokens.Key(TKCode.Arc.DesignTokens.PageCurlTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.PhotoGridTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
@@ -7744,6 +8574,8 @@ static TKCode.Arc.DesignTokens.SlideToConfirmTokens.Descriptor.get -> TKCode.Arc
 static TKCode.Arc.DesignTokens.SlideToConfirmTokens.Key(TKCode.Arc.DesignTokens.SlideToConfirmTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.SpeculativeDecodingTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.SpeculativeDecodingTokens.Key(TKCode.Arc.DesignTokens.SpeculativeDecodingTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.SpoilerDustTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.SpoilerDustTokens.Key(TKCode.Arc.DesignTokens.SpoilerDustTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.StickerPeelTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.DesignTokens.StickerPeelTokens.Key(TKCode.Arc.DesignTokens.StickerPeelTokenKind kind) -> object!
 static TKCode.Arc.DesignTokens.StretchRefreshActivityRowTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
@@ -7776,9 +8608,14 @@ static TKCode.Arc.DesignTokens.WindowRangeTokens.Descriptor.get -> TKCode.Arc.Ar
 static TKCode.Arc.DesignTokens.WindowRangeTokens.Key(TKCode.Arc.DesignTokens.WindowRangeTokenKind kind) -> object!
 static TKCode.Arc.EmojiPickerLabels.Default.get -> TKCode.Arc.EmojiPickerLabels!
 static TKCode.Arc.FeedbackMood.CreateDefaults() -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.FeedbackMood!>!
+static TKCode.Arc.GestureOnboarding.CreateDefaultSteps() -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.GestureOnboardingStep!>!
+static TKCode.Arc.GlassBackdrop.GetCache(Avalonia.Visual! element) -> Avalonia.Media.BackdropEffectCache?
 static TKCode.Arc.GlassBackdrop.GetIsLive(Avalonia.Visual! element) -> bool
+static TKCode.Arc.GlassBackdrop.GetMode(Avalonia.Visual! element) -> TKCode.Arc.GlassBackdropMode
 static TKCode.Arc.GlassBackdrop.GetSource(Avalonia.Visual! element) -> Avalonia.Visual?
+static TKCode.Arc.GlassBackdrop.SetCache(Avalonia.Visual! element, Avalonia.Media.BackdropEffectCache? value) -> void
 static TKCode.Arc.GlassBackdrop.SetIsLive(Avalonia.Visual! element, bool value) -> void
+static TKCode.Arc.GlassBackdrop.SetMode(Avalonia.Visual! element, TKCode.Arc.GlassBackdropMode value) -> void
 static TKCode.Arc.GlassBackdrop.SetSource(Avalonia.Visual! element, Avalonia.Visual? value) -> void
 static TKCode.Arc.GlassMenu.GetMenu(Avalonia.Controls.Control! element) -> TKCode.Arc.GlassMenu?
 static TKCode.Arc.GlassMenu.SetMenu(Avalonia.Controls.Control! element, TKCode.Arc.GlassMenu? value) -> void
@@ -8159,6 +8996,27 @@ static readonly TKCode.Arc.DotGrid.IsFadeEnabledProperty -> Avalonia.StyledPrope
 static readonly TKCode.Arc.DotGrid.IsRippleEnabledProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.DotGrid.RadiusProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.DotGrid.StrengthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.DotMatrixLoader.AccentBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.DotMatrixLoader.ErrorBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.DotMatrixLoader.ErrorLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DotMatrixLoader.FontFamilyProperty -> Avalonia.StyledProperty<Avalonia.Media.FontFamily!>!
+static readonly TKCode.Arc.DotMatrixLoader.FontSizeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.DotMatrixLoader.FontWeightProperty -> Avalonia.StyledProperty<Avalonia.Media.FontWeight>!
+static readonly TKCode.Arc.DotMatrixLoader.ForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.DotMatrixLoader.GridSizeProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.DotMatrixLoader.IdleLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DotMatrixLoader.InactiveBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.DotMatrixLoader.IsDecorativeProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.DotMatrixLoader.LabelPlacementProperty -> Avalonia.StyledProperty<TKCode.Arc.DotMatrixLabelPlacement>!
+static readonly TKCode.Arc.DotMatrixLoader.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DotMatrixLoader.ProgressProperty -> Avalonia.StyledProperty<double?>!
+static readonly TKCode.Arc.DotMatrixLoader.ShowLabelProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.DotMatrixLoader.SizePresetProperty -> Avalonia.StyledProperty<TKCode.Arc.DotMatrixLoaderSize>!
+static readonly TKCode.Arc.DotMatrixLoader.SizeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.DotMatrixLoader.StatusProperty -> Avalonia.StyledProperty<TKCode.Arc.DotMatrixLoaderStatus>!
+static readonly TKCode.Arc.DotMatrixLoader.SuccessBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.DotMatrixLoader.SuccessLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DotMatrixLoader.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.DotMatrixLoaderVariant>!
 static readonly TKCode.Arc.EmojiPicker.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
 static readonly TKCode.Arc.EmojiPicker.EmojiSelectedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.EmojiSelectedEventArgs!>!
 static readonly TKCode.Arc.EmojiPicker.IsPreviewVisibleProperty -> Avalonia.StyledProperty<bool>!
@@ -8205,7 +9063,54 @@ static readonly TKCode.Arc.FeedbackMorph.SubmitHandlerProperty -> Avalonia.Style
 static readonly TKCode.Arc.FeedbackMorph.SubmittedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.FeedbackMorphSubmittedEventArgs!>!
 static readonly TKCode.Arc.FeedbackMorph.SuccessLabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.FeedbackMorph.TitleProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FolderStack.CloseLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FolderStack.CountFormatProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FolderStack.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FolderStack.ItemInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.FolderStackItemInvokedEventArgs!>!
+static readonly TKCode.Arc.FolderStack.ItemsProperty -> Avalonia.DirectProperty<TKCode.Arc.FolderStack!, Avalonia.Collections.AvaloniaList<TKCode.Arc.FolderStackItem!>!>!
+static readonly TKCode.Arc.FolderStack.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.IEnumerable?>!
+static readonly TKCode.Arc.FolderStack.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FolderStack.MaxVisibleProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.FolderStack.OpenChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.FolderStackOpenChangedEventArgs!>!
+static readonly TKCode.Arc.FolderStack.OpenOnHoverProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FolderStack.PreviewLabelFormatProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.FolderStack.SelectedItemProperty -> Avalonia.StyledProperty<TKCode.Arc.FolderStackItem?>!
+static readonly TKCode.Arc.FolderStack.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.FolderStackSelectionChangedEventArgs!>!
+static readonly TKCode.Arc.FolderStackItem.AccentColorProperty -> Avalonia.StyledProperty<Avalonia.Media.Color?>!
+static readonly TKCode.Arc.FolderStackItem.AltProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FolderStackItem.IdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.FolderStackItem.ImageSourceProperty -> Avalonia.StyledProperty<TKCode.Arc.ImageSource?>!
+static readonly TKCode.Arc.FolderStackItem.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FolderStackItem.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.FolderStackItem.TitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.GestureOnboarding.AccentBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.GestureOnboarding.AutoAdvanceProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboarding.CoachDelayProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.GestureOnboarding.CompletedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.GestureOnboarding.CurrentIndexProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.GestureOnboarding.IsCompletedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboarding.IsPausedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboarding.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GestureOnboarding.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.GestureOnboardingSelectionChangedEventArgs!>!
+static readonly TKCode.Arc.GestureOnboarding.ShowProgressProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboarding.ShowSkipProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboarding.SkippedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.GestureOnboarding.SpeedProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.GestureOnboarding.StepCompletedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.GestureOnboardingStepCompletedEventArgs!>!
+static readonly TKCode.Arc.GestureOnboarding.StepsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.GestureOnboardingStep!>?>!
+static readonly TKCode.Arc.GestureOnboardingStep.CompletedLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GestureOnboardingStep.DescriptionProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GestureOnboardingStep.GestureProperty -> Avalonia.StyledProperty<TKCode.Arc.GestureKind>!
+static readonly TKCode.Arc.GestureOnboardingStep.HintProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GestureOnboardingStep.IdProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GestureOnboardingStep.IsCompletedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboardingStep.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboardingStep.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GestureOnboardingStep.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GestureOnboardingStep.TitleProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GlassBackdrop.CacheProperty -> Avalonia.AttachedProperty<Avalonia.Media.BackdropEffectCache?>!
 static readonly TKCode.Arc.GlassBackdrop.IsLiveProperty -> Avalonia.AttachedProperty<bool>!
+static readonly TKCode.Arc.GlassBackdrop.ModeProperty -> Avalonia.AttachedProperty<TKCode.Arc.GlassBackdropMode>!
 static readonly TKCode.Arc.GlassBackdrop.SourceProperty -> Avalonia.AttachedProperty<Avalonia.Visual?>!
 static readonly TKCode.Arc.GlassCard.MaxTiltProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.GlassCard.SheenIntensityProperty -> Avalonia.StyledProperty<double>!
@@ -8225,6 +9130,30 @@ static readonly TKCode.Arc.GlassTab.BadgeProperty -> Avalonia.StyledProperty<str
 static readonly TKCode.Arc.GlassTab.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
 static readonly TKCode.Arc.GlassTab.IsSelectedProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.GlassTabBar.ShowLabelsProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenu.CloseOnInvokeProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenu.CloseOnOutsideClickProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenu.DirectionProperty -> Avalonia.StyledProperty<TKCode.Arc.GooeyMenuDirection>!
+static readonly TKCode.Arc.GooeyMenu.GapProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.GooeyMenu.IsOpenChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.GooeyMenuOpenChangedEventArgs!>!
+static readonly TKCode.Arc.GooeyMenu.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenu.ItemInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.GooeyMenuItemInvokedEventArgs!>!
+static readonly TKCode.Arc.GooeyMenu.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<TKCode.Arc.GooeyMenuItem!>?>!
+static readonly TKCode.Arc.GooeyMenu.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.GooeyMenu.LabelSideProperty -> Avalonia.StyledProperty<TKCode.Arc.GooeyMenuLabelSide>!
+static readonly TKCode.Arc.GooeyMenu.LiquidBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.GooeyMenu.LiquidForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.GooeyMenu.SizeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.GooeyMenu.TriggerGlyphProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
+static readonly TKCode.Arc.GooeyMenuItem.CommandParameterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.GooeyMenuItem.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.GooeyMenuItem.GlyphProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
+static readonly TKCode.Arc.GooeyMenuItem.IdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.GooeyMenuItem.IsDangerProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenuItem.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenuItem.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.GooeyMenuItem.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.GooeyMenuItem.ShortcutProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.GooeyMenuItem.TagProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.GravityWell.ColumnsProperty -> Avalonia.StyledProperty<int>!
 static readonly TKCode.Arc.GravityWell.GapProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.GravityWell.LabelProperty -> Avalonia.StyledProperty<string!>!
@@ -8250,6 +9179,17 @@ static readonly TKCode.Arc.ImageTrail.LifetimeProperty -> Avalonia.StyledPropert
 static readonly TKCode.Arc.ImageTrail.MaxImagesProperty -> Avalonia.StyledProperty<int>!
 static readonly TKCode.Arc.ImageTrail.SourcesProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyList<TKCode.Arc.ImageSource!>?>!
 static readonly TKCode.Arc.ImageTrail.SpacingProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.InfiniteMoodboard.CellHeightProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.InfiniteMoodboard.CellWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.InfiniteMoodboard.FrictionProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.InfiniteMoodboard.GapProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.InfiniteMoodboard.IsZoomEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.InfiniteMoodboard.ItemInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.InfiniteMoodboardItemInvokedEventArgs!>!
+static readonly TKCode.Arc.InfiniteMoodboard.ItemsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IList<TKCode.Arc.MoodboardItem!>?>!
+static readonly TKCode.Arc.InfiniteMoodboard.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.InfiniteMoodboard.SelectedItemProperty -> Avalonia.StyledProperty<TKCode.Arc.MoodboardItem?>!
+static readonly TKCode.Arc.InfiniteMoodboard.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.InfiniteMoodboardSelectionChangedEventArgs!>!
+static readonly TKCode.Arc.InfiniteMoodboard.ShowCaptionsProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.InkFluid.AccentInkBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.InkFluid.ForceProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.InkFluid.InkBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
@@ -8395,6 +9335,14 @@ static readonly TKCode.Arc.ModelTraining.PhaseProperty -> Avalonia.DirectPropert
 static readonly TKCode.Arc.ModelTraining.SamplesProperty -> Avalonia.StyledProperty<int>!
 static readonly TKCode.Arc.ModelTraining.StepCountProperty -> Avalonia.StyledProperty<int>!
 static readonly TKCode.Arc.ModelTraining.TargetProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.MoodboardItem.AccentColorProperty -> Avalonia.StyledProperty<Avalonia.Media.Color?>!
+static readonly TKCode.Arc.MoodboardItem.AspectRatioProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.MoodboardItem.CaptionProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.MoodboardItem.IdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.MoodboardItem.ImageSourceProperty -> Avalonia.StyledProperty<TKCode.Arc.ImageSource?>!
+static readonly TKCode.Arc.MoodboardItem.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.MoodboardItem.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.MoodboardItem.TitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.MorphBlock.IsCircleProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.MorphBlock.IsResolvedProperty -> Avalonia.DirectProperty<TKCode.Arc.MorphBlock!, bool>!
 static readonly TKCode.Arc.MorphBlock.LineHeightProperty -> Avalonia.StyledProperty<double>!
@@ -8495,6 +9443,19 @@ static readonly TKCode.Arc.OrbitMenuAction.LabelProperty -> Avalonia.StyledPrope
 static readonly TKCode.Arc.OrbitMenuAction.ShadowProperty -> Avalonia.StyledProperty<Avalonia.Media.BoxShadows>!
 static readonly TKCode.Arc.OrbitMenuAction.SizeProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.OrbitMenuAction.ToneProperty -> Avalonia.StyledProperty<TKCode.Arc.OrbitMenuActionTone>!
+static readonly TKCode.Arc.PadlockToggle.AccentBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.PadlockToggle.IsLockedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.PadlockToggle.IsReadOnlyProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.PadlockToggle.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.PadlockToggle.LockedChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.PadlockToggleChangedEventArgs!>!
+static readonly TKCode.Arc.PadlockToggle.LockedDescriptionProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.PadlockToggle.LockedLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.PadlockToggle.ShowLabelProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.PadlockToggle.SizeProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.PadlockToggle.SnappedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.PadlockToggleSnapEventArgs!>!
+static readonly TKCode.Arc.PadlockToggle.UnlockedDescriptionProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.PadlockToggle.UnlockedLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.PadlockToggle.ValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.PadlockToggleChangedEventArgs!>!
 static readonly TKCode.Arc.PageCurl.HintProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.PageCurl.LabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.PageCurl.PageAspectProperty -> Avalonia.StyledProperty<double>!
@@ -8710,6 +9671,18 @@ static readonly TKCode.Arc.SpeculativeDecoding.TargetDetailProperty -> Avalonia.
 static readonly TKCode.Arc.SpeculativeDecoding.TargetLabelProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.SpeculativeDecoding.TokensProperty -> Avalonia.StyledProperty<Avalonia.Collections.AvaloniaList<TKCode.Arc.DecodeToken!>!>!
 static readonly TKCode.Arc.SpeculativeDecoding.TokensSourceProperty -> Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<TKCode.Arc.DecodeToken!>?>!
+static readonly TKCode.Arc.SpoilerDust.BlurRadiusProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.SpoilerDust.DensityProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.SpoilerDust.HintProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.SpoilerDust.IsPausedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SpoilerDust.IsRevealedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SpoilerDust.IsToggleableProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.SpoilerDust.LabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.SpoilerDust.MaskTintProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.SpoilerDust.ModeProperty -> Avalonia.StyledProperty<TKCode.Arc.SpoilerDustMode>!
+static readonly TKCode.Arc.SpoilerDust.ParticleColorProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.SpoilerDust.RevealedChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.SpoilerDustRevealedChangedEventArgs!>!
+static readonly TKCode.Arc.SpoilerDust.SpeedProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.StickerPeel.LabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.StickerPeel.PositionsChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.StickerPeelPositionsChangedEventArgs!>!
 static readonly TKCode.Arc.StickerPeel.PositionsProperty -> Avalonia.StyledProperty<System.Collections.Generic.IReadOnlyDictionary<string!, TKCode.Arc.StickerPlacement>?>!
@@ -8892,20 +9865,3 @@ virtual TKCode.Arc.VoiceRecorderLevelSource.Invoke(int take, int sample) -> doub
 ~override TKCode.Arc.StickerPlacement.ToString() -> string
 ~override TKCode.Arc.TocProgressPosition.Equals(object obj) -> bool
 ~override TKCode.Arc.TocProgressPosition.ToString() -> string
-static TKCode.Arc.ArcSpecialBuilderExtensions.UseArcSpecial(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.ArcSpecialBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
-TKCode.Arc.ArcSpecialBuilder
-TKCode.Arc.ArcSpecialBuilder.UseAll() -> TKCode.Arc.ArcSpecialBuilder!
-TKCode.Arc.ArcSpecialBuilder.UseConfirmPopover() -> TKCode.Arc.ArcSpecialBuilder!
-TKCode.Arc.ArcSpecialBuilder.UseEmojiPicker() -> TKCode.Arc.ArcSpecialBuilder!
-TKCode.Arc.ArcSpecialBuilder.UseGlass() -> TKCode.Arc.ArcSpecialBuilder!
-TKCode.Arc.ArcSpecialBuilder.UseTocProgress() -> TKCode.Arc.ArcSpecialBuilder!
-TKCode.Arc.ArcSpecialBuilder.UseUndoToast() -> TKCode.Arc.ArcSpecialBuilder!
-TKCode.Arc.GlassBackdropMode
-TKCode.Arc.GlassBackdropMode.Brush = 0 -> TKCode.Arc.GlassBackdropMode
-TKCode.Arc.GlassBackdropMode.Native = 1 -> TKCode.Arc.GlassBackdropMode
-static TKCode.Arc.GlassBackdrop.GetCache(Avalonia.Visual! element) -> Avalonia.Media.BackdropEffectCache?
-static TKCode.Arc.GlassBackdrop.GetMode(Avalonia.Visual! element) -> TKCode.Arc.GlassBackdropMode
-static TKCode.Arc.GlassBackdrop.SetCache(Avalonia.Visual! element, Avalonia.Media.BackdropEffectCache? value) -> void
-static TKCode.Arc.GlassBackdrop.SetMode(Avalonia.Visual! element, TKCode.Arc.GlassBackdropMode value) -> void
-static readonly TKCode.Arc.GlassBackdrop.CacheProperty -> Avalonia.AttachedProperty<Avalonia.Media.BackdropEffectCache?>!
-static readonly TKCode.Arc.GlassBackdrop.ModeProperty -> Avalonia.AttachedProperty<TKCode.Arc.GlassBackdropMode>!

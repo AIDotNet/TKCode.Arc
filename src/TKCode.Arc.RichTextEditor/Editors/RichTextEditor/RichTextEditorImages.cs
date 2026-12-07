@@ -17,6 +17,8 @@ internal sealed class RichTextEditorImageEntry
 {
     public IImage? Image { get; set; }
 
+    public bool OwnedByEditor { get; set; }
+
     public RichTextEditorImageState State { get; set; }
 }
 
@@ -53,18 +55,44 @@ internal sealed class RichTextEditorImageCache
     {
         if (src is null)
         {
+            foreach (var entry in _entries.Values)
+            {
+                DisposeEntry(entry);
+            }
             _entries.Clear();
             return;
         }
-        _entries.Remove(src);
+        if (_entries.Remove(src, out var removed))
+        {
+            DisposeEntry(removed);
+        }
+    }
+
+    private static void DisposeEntry(RichTextEditorImageEntry entry)
+    {
+        if (entry.OwnedByEditor && entry.Image is IDisposable disposable)
+        {
+            disposable.Dispose();
+        }
+        entry.Image = null;
     }
 
     private async Task LoadAsync(string src, RichTextEditorImageEntry entry)
     {
         try
         {
-            var task = HostLoader?.Invoke(src) ?? Task.Run(() => LoadDefaultAsync(src));
-            var bitmap = await task;
+            var hostTask = HostLoader?.Invoke(src);
+            var owned = hostTask is null;
+            var bitmap = await (hostTask ?? Task.Run(() => LoadDefaultAsync(src)));
+            if (!_entries.TryGetValue(src, out var current) || !ReferenceEquals(current, entry))
+            {
+                if (owned)
+                {
+                    bitmap?.Dispose();
+                }
+                return;
+            }
+            entry.OwnedByEditor = owned;
             entry.Image = bitmap;
             entry.State = bitmap is null ? RichTextEditorImageState.Failed : RichTextEditorImageState.Ready;
         }
@@ -88,12 +116,14 @@ internal sealed class RichTextEditorImageCache
             var header = value[..comma];
             var body = value[(comma + 1)..];
             var bytes = header.Contains(";base64", StringComparison.OrdinalIgnoreCase) ? Convert.FromBase64String(body) : System.Text.Encoding.UTF8.GetBytes(Uri.UnescapeDataString(body));
-            return new Bitmap(new MemoryStream(bytes));
+            using var ms = new MemoryStream(bytes, writable: false);
+            return new Bitmap(ms);
         }
         if (value.StartsWith("http:", StringComparison.OrdinalIgnoreCase) || value.StartsWith("https:", StringComparison.OrdinalIgnoreCase))
         {
             var bytes = await s_http.GetByteArrayAsync(value);
-            return new Bitmap(new MemoryStream(bytes));
+            using var ms = new MemoryStream(bytes, writable: false);
+            return new Bitmap(ms);
         }
         if (value.StartsWith("avares:", StringComparison.OrdinalIgnoreCase))
         {

@@ -169,6 +169,8 @@ internal sealed class DotGridField : Control
         {
             return;
         }
+        var solidDot = _dotBrush as ISolidColorBrush;
+        var solidActive = _activeBrush as ISolidColorBrush;
         for (var i = 0; i < simulation.Count; i++)
         {
             var glow = simulation.Glow(i);
@@ -180,15 +182,39 @@ internal sealed class DotGridField : Control
             // The resting color fades out under the growing active dot, so a dot lights up instead of switching.
             if (glow < 0.5)
             {
-                using (context.PushOpacity(1 - glow * 2))
+                var restOpacity = 1 - glow * 2;
+                if (solidDot is not null)
                 {
-                    context.DrawEllipse(_dotBrush, null, center, size, size);
+                    var quantized = Math.Round(restOpacity * 32) / 32;
+                    var brush = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solidDot.Color, quantized * solidDot.Opacity));
+                    context.DrawEllipse(brush, null, center, size, size);
+                }
+                else
+                {
+                    using (context.PushOpacity(restOpacity))
+                    {
+                        context.DrawEllipse(_dotBrush, null, center, size, size);
+                    }
                 }
             }
             var radius = size * (1 + glow);
-            using (context.PushOpacity(0.4 + 0.6 * glow))
+            var activeOpacity = 0.4 + 0.6 * glow;
+            if (activeOpacity >= 0.999)
             {
                 context.DrawEllipse(_activeBrush, null, center, radius, radius);
+            }
+            else if (solidActive is not null)
+            {
+                var quantized = Math.Round(activeOpacity * 32) / 32;
+                var brush = (IBrush)ArcTokenValueParser.Brush(ArcColor.WithOpacity(solidActive.Color, quantized * solidActive.Opacity));
+                context.DrawEllipse(brush, null, center, radius, radius);
+            }
+            else
+            {
+                using (context.PushOpacity(activeOpacity))
+                {
+                    context.DrawEllipse(_activeBrush, null, center, radius, radius);
+                }
             }
         }
     }

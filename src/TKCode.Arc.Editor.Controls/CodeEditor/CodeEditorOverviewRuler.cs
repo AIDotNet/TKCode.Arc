@@ -69,5 +69,6 @@ internal sealed class CodeEditorOverviewRuler : Control
         }
     }
 
-    private static IBrush ToBrush(Editor.RgbaColor color) => new SolidColorBrush(Color.FromArgb(color.A, color.R, color.G, color.B));
+    private static IBrush ToBrush(Editor.RgbaColor color)
+        => (IBrush)ArcTokenValueParser.Brush(Color.FromArgb(color.A, color.R, color.G, color.B));
 }

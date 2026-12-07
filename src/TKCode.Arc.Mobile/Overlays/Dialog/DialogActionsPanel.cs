@@ -28,63 +28,110 @@ internal sealed class DialogActionsPanel : Panel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        var visible = Children.Where(c => c.IsVisible).ToList();
-        var count = visible.Count;
+        var children = Children;
+        var count = 0;
+        var spacing = Spacing;
+        double naturalSum = 0;
+        double maxNaturalWidth = 0;
+        var naturalConstraint = new Size(double.PositiveInfinity, availableSize.Height);
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                continue;
+            }
+            count++;
+            child.Measure(naturalConstraint);
+            var w = child.DesiredSize.Width;
+            naturalSum += w;
+            if (w > maxNaturalWidth)
+            {
+                maxNaturalWidth = w;
+            }
+        }
         if (count == 0)
         {
             IsStacked = false;
             return default;
         }
-        var natural = new List<Size>();
-        foreach (var child in visible)
-        {
-            child.Measure(new Size(double.PositiveInfinity, availableSize.Height));
-            natural.Add(child.DesiredSize);
-        }
-        var column = double.IsInfinity(availableSize.Width) ? double.PositiveInfinity : (availableSize.Width - Spacing * (count - 1)) / count;
-        IsStacked = count > 2 || natural.Any(s => s.Width > column);
+        var column = double.IsInfinity(availableSize.Width) ? double.PositiveInfinity : (availableSize.Width - spacing * (count - 1)) / count;
+        IsStacked = count > 2 || maxNaturalWidth > column;
         if (IsStacked)
         {
             double width = 0;
             double height = 0;
-            foreach (var child in visible)
+            var stackConstraint = new Size(availableSize.Width, double.PositiveInfinity);
+            for (var i = 0; i < children.Count; i++)
             {
-                child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+                var child = children[i];
+                if (!child.IsVisible)
+                {
+                    continue;
+                }
+                child.Measure(stackConstraint);
                 width = Math.Max(width, child.DesiredSize.Width);
                 height += child.DesiredSize.Height;
             }
-            return new Size(width, height + Spacing * (count - 1));
+            return new Size(width, height + spacing * (count - 1));
         }
         double rowHeight = 0;
-        foreach (var child in visible)
+        var colConstraint = new Size(column, availableSize.Height);
+        for (var i = 0; i < children.Count; i++)
         {
-            child.Measure(new Size(column, availableSize.Height));
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                continue;
+            }
+            child.Measure(colConstraint);
             rowHeight = Math.Max(rowHeight, child.DesiredSize.Height);
         }
-        return new Size(double.IsInfinity(column) ? natural.Sum(s => s.Width) + Spacing * (count - 1) : availableSize.Width, rowHeight);
+        return new Size(double.IsInfinity(column) ? naturalSum + spacing * (count - 1) : availableSize.Width, rowHeight);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var visible = Children.Where(c => c.IsVisible).ToList();
-        if (visible.Count == 0)
+        var children = Children;
+        var count = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i].IsVisible)
+            {
+                count++;
+            }
+        }
+        if (count == 0)
         {
             return finalSize;
         }
+        var spacing = Spacing;
         if (IsStacked)
         {
             double y = 0;
-            foreach (var child in visible)
+            for (var i = 0; i < children.Count; i++)
             {
+                var child = children[i];
+                if (!child.IsVisible)
+                {
+                    continue;
+                }
                 child.Arrange(new Rect(0, y, finalSize.Width, child.DesiredSize.Height));
-                y += child.DesiredSize.Height + Spacing;
+                y += child.DesiredSize.Height + spacing;
             }
             return finalSize;
         }
-        var column = (finalSize.Width - Spacing * (visible.Count - 1)) / visible.Count;
-        for (var i = 0; i < visible.Count; i++)
+        var column = (finalSize.Width - spacing * (count - 1)) / count;
+        var index = 0;
+        for (var i = 0; i < children.Count; i++)
         {
-            visible[i].Arrange(new Rect(i * (column + Spacing), 0, column, finalSize.Height));
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                continue;
+            }
+            child.Arrange(new Rect(index * (column + spacing), 0, column, finalSize.Height));
+            index++;
         }
         return finalSize;
     }

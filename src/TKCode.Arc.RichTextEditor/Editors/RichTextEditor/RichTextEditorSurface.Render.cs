@@ -364,12 +364,14 @@ internal partial class RichTextEditorSurface
     private const int ImageGripPen = 3;
     private const int CircleMarkerPen = 4;
     private const int ToggleArrowPen = 5;
-    private const int PenSlotCount = 6;
+    private const int TodoCheckPen = 6;
+    private const int TodoBorderPen = 7;
+    private const int PenSlotCount = 8;
 
     /// <summary>The pen of <paramref name="slot"/> for <paramref name="brush"/>; rebuilt only when the brush object changed.</summary>
     private IPen PenFor(int slot, IBrush brush, double thickness, bool round = false)
     {
-        if (_pens[slot] is { } pen && ReferenceEquals(_penBrushes[slot], brush))
+        if (_pens[slot] is { } pen && ReferenceEquals(_penBrushes[slot], brush) && Math.Abs(pen.Thickness - thickness) < 0.001)
         {
             return pen;
         }
@@ -445,6 +447,20 @@ internal partial class RichTextEditorSurface
     /// <summary>The checkbox of the to-do item at <paramref name="block"/>, in surface coordinates.</summary>
     internal Rect TodoBoxBounds(int block) => TodoBoxRect(_views[block], _tops[block]);
 
+    /// <summary>Unit-box checkmark path (0..1 space) scaled to the to-do box in <see cref="DrawTodoBox"/>.</summary>
+    private static StreamGeometry BuildTodoTick()
+    {
+        var tick = new StreamGeometry();
+        using (var g = tick.Open())
+        {
+            g.BeginFigure(new Point(0.27, 0.53), false);
+            g.LineTo(new Point(0.44, 0.70));
+            g.LineTo(new Point(0.74, 0.32));
+            g.EndFigure(false);
+        }
+        return tick;
+    }
+
     private void DrawTodoBox(DrawingContext context, RichTextEditorBlockView view, double top, bool isChecked)
     {
         var box = TodoBoxRect(view, top);
@@ -453,20 +469,17 @@ internal partial class RichTextEditorSurface
             context.DrawRectangle(AccentBrush, null, new RoundedRect(box, 4));
             if (CheckBrush is { } check)
             {
-                var pen = new ImmutablePen(check.ToImmutable(), 1.6, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-                var tick = new StreamGeometry();
-                using (var g = tick.Open())
+                // Unit tick scaled by box width; pen thickness divided by box.Width stays 1.6 px after scaling.
+                var stroke = box.Width > 0 ? 1.6 / box.Width : 1.6;
+                var pen = PenFor(TodoCheckPen, check, stroke, round: true);
+                using (context.PushTransform(Matrix.CreateScale(box.Width, box.Height) * Matrix.CreateTranslation(box.X, box.Y)))
                 {
-                    g.BeginFigure(new Point(box.X + box.Width * 0.27, box.Y + box.Height * 0.53), false);
-                    g.LineTo(new Point(box.X + box.Width * 0.44, box.Y + box.Height * 0.70));
-                    g.LineTo(new Point(box.X + box.Width * 0.74, box.Y + box.Height * 0.32));
-                    g.EndFigure(false);
+                    context.DrawGeometry(null, pen, s_todoTick);
                 }
-                context.DrawGeometry(null, pen, tick);
             }
             return;
         }
-        var border = QuoteBarBrush is { } brush ? new ImmutablePen(brush.ToImmutable(), 1.5) : null;
+        var border = QuoteBarBrush is { } brush ? PenFor(TodoBorderPen, brush, 1.5) : null;
         context.DrawRectangle(null, border, new RoundedRect(box.Deflate(0.75), 3.5));
     }
 

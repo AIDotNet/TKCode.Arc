@@ -24,16 +24,40 @@ public static class ArcResourceReference
     /// <param name="key">The resource key (a boxed token or language kind).</param>
     /// <param name="serviceProvider">The XAML service provider given to the markup extension.</param>
     public static BindingBase Create(object key, IServiceProvider serviceProvider)
-        => new DynamicResourceExtension(key).ProvideValue(new OutsideTemplate(serviceProvider));
+    {
+        var extension = new DynamicResourceExtension(key);
+        if (serviceProvider.GetService(typeof(IAvaloniaXamlIlControlTemplateProvider)) is null)
+        {
+            return extension.ProvideValue(serviceProvider);
+        }
+        var wrapper = s_outsideTemplate ??= new OutsideTemplate();
+        var previous = wrapper.Swap(serviceProvider);
+        try
+        {
+            return extension.ProvideValue(wrapper);
+        }
+        finally
+        {
+            wrapper.Swap(previous);
+        }
+    }
+
+    [ThreadStatic]
+    private static OutsideTemplate? s_outsideTemplate;
 
     /// <summary>Answers every service like the XAML context, except that it is not inside a control template.</summary>
     private sealed class OutsideTemplate : IServiceProvider
     {
-        private readonly IServiceProvider _inner;
+        private IServiceProvider? _inner;
 
-        public OutsideTemplate(IServiceProvider inner) => _inner = inner;
+        public IServiceProvider? Swap(IServiceProvider? inner)
+        {
+            var previous = _inner;
+            _inner = inner;
+            return previous;
+        }
 
         public object? GetService(Type serviceType)
-            => serviceType == typeof(IAvaloniaXamlIlControlTemplateProvider) ? null : _inner.GetService(serviceType);
+            => serviceType == typeof(IAvaloniaXamlIlControlTemplateProvider) ? null : _inner?.GetService(serviceType);
     }
 }

@@ -174,6 +174,8 @@ internal sealed partial class RichTextEditorSurface : Control
     private readonly IPen?[] _pens = new IPen?[PenSlotCount];
     private readonly Dictionary<(double Radius, bool Collapsed), StreamGeometry> _toggleArrows = new();
     private static readonly StreamGeometry s_codeChevron = BuildCodeChevron();
+    private static readonly StreamGeometry s_todoTick = BuildTodoTick();
+    private RichTextEditorBlockView? _preeditView;
     private readonly RichTextEditorCaret _caret = new();
     private readonly RichTextEditorImeClient _ime;
     private ImmutableList<RichTextEditorBlock>? _laidOut;
@@ -351,6 +353,29 @@ internal sealed partial class RichTextEditorSurface : Control
     private bool ShowsCaret => IsKeyboardFocusWithin && Owner is { IsReadOnly: false } && Engine is { Selection.IsCollapsed: true, IsImageSelected: false };
 
     private const double ResizeGrip = 14;
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _preeditView?.Dispose();
+        _preeditView = null;
+        foreach (var view in _cache.Values)
+        {
+            view.Dispose();
+        }
+        _cache.Clear();
+        _views.Clear();
+        _laidOut = null;
+        _layoutWidth = double.NaN;
+        foreach (var layout in _markerLayouts.Values)
+        {
+            layout.Dispose();
+        }
+        _markerLayouts.Clear();
+        _placeholderLayout?.Dispose();
+        _placeholderLayout = null;
+        _placeholderKey = default;
+    }
 
     /// <summary>An image finished loading (or failed): its blocks lay out again at the picture's size.</summary>
     internal void OnImageChanged(string src)

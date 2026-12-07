@@ -191,6 +191,12 @@ internal sealed class InkFluidCanvas : Control
     {
         base.OnDetachedFromVisualTree(e);
         _resize.Stop();
+        _front?.Dispose();
+        _back?.Dispose();
+        _front = null;
+        _back = null;
+        _pixels = [];
+        _builtFor = default;
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

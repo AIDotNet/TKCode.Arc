@@ -243,7 +243,7 @@ internal sealed class SelectOptionView : Control
         _positions = entryIndices;
         _active = -1;
         _highlight.Hide(animate: false);
-        _texts.Clear();
+        ClearTextCache();
         RebuildLayout();
         InvalidateMeasure();
         _rows.InvalidateVisual();
@@ -252,10 +252,29 @@ internal sealed class SelectOptionView : Control
     /// <summary>Re-reads entry data (labels or groups changed) without changing the row list.</summary>
     public void Refresh()
     {
-        _texts.Clear();
+        ClearTextCache();
         RebuildLayout();
         InvalidateMeasure();
         _rows.InvalidateVisual();
+    }
+
+    private void ClearTextCache()
+    {
+        if (_texts.Count == 0)
+        {
+            return;
+        }
+        foreach (var layout in _texts.Values)
+        {
+            layout.Dispose();
+        }
+        _texts.Clear();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ClearTextCache();
     }
 
     /// <summary>Selection changed somewhere: repaint checks and emphasis.</summary>
@@ -551,7 +570,7 @@ internal sealed class SelectOptionView : Control
         {
             return 0;
         }
-        var layout = new TextLayout(text, new Typeface(family, FontStyle.Normal, weight), size, null, TextAlignment.Left,
+        using var layout = new TextLayout(text, new Typeface(family, FontStyle.Normal, weight), size, null, TextAlignment.Left,
             TextWrapping.NoWrap, TextTrimming.None, null, FlowDirection.LeftToRight, double.PositiveInfinity,
             double.PositiveInfinity, double.NaN, 0, 1, tabular ? s_tabular : null);
         return layout.WidthIncludingTrailingWhitespace;
@@ -673,16 +692,22 @@ internal sealed class SelectOptionView : Control
                                bool tabular = false)
     {
         var cacheKey = ((long)key << 4) | (long)variant;
-        if (_texts.TryGetValue(cacheKey, out var layout) && Math.Abs(layout.MaxWidth - Math.Max(0, maxWidth)) < 0.5)
+        var clampedMaxWidth = Math.Max(0, maxWidth);
+        if (_texts.TryGetValue(cacheKey, out var layout))
         {
-            return layout;
+            if (Math.Abs(layout.MaxWidth - clampedMaxWidth) < 0.5)
+            {
+                return layout;
+            }
+            layout.Dispose();
+            _texts.Remove(cacheKey);
         }
         if (_texts.Count > 512)
         {
-            _texts.Clear();
+            ClearTextCache();
         }
         layout = new TextLayout(text, Typeface(weight), size, brush, TextAlignment.Left, TextWrapping.NoWrap,
-            TextTrimming.CharacterEllipsis, null, FlowDirection.LeftToRight, Math.Max(0, maxWidth), double.PositiveInfinity,
+            TextTrimming.CharacterEllipsis, null, FlowDirection.LeftToRight, clampedMaxWidth, double.PositiveInfinity,
             double.NaN, 0, 1, tabular ? s_tabular : null);
         _texts[cacheKey] = layout;
         return layout;

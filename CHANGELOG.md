@@ -10,6 +10,38 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.3 - 2026-12-07
+
+Stable release of 1.3.3, consolidating `1.3.3-preview.1` through `1.3.3-preview.13` along with the new `FolderStack` component and a library-wide allocation, memory and visual-tree lifetime pass across every package. No existing public API changes since `1.3.3-preview.13`.
+
+### Highlights
+
+- **Modular package splits**: 10 new focused packages — `TKCode.Arc.Monarch`, `TKCode.Arc.DataGrid`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.Core`, `TKCode.Arc.Blocks.App`, `TKCode.Arc.Blocks.Ai`, `TKCode.Arc.Blocks.Analytics`, `TKCode.Arc.Blocks.Screens` and `TKCode.Arc.Blocks.Marketing` — plus the standalone `TKCode.Arc.GradientMesh` package, so apps reference (and ship) only what they use.
+- **Trim-safe on-demand & auto-registration**: source-generated per-component (`Use<Component>()`) and per-category (`Use<Category>()`) registration with cross-package dependency resolution, and consumer-side `<ArcAutoRegister>true</ArcAutoRegister>` / `UseArcAuto()` scanning — measured −90.6% Arc DLLs (trimmed) and −76.6% executable size (NativeAOT) on a typical app.
+- **New components**: 17 uiarc.dev components (`WaveText`, `LensRange`, `ChordDiagram`, `Beeswarm`, `PadlockToggle`, `DotMatrixLoader`, `GooeyMenu`, `SpoilerDust`, `GestureOnboarding`, `InfiniteMoodboard`, `OfficesMap`, `ManifestoScroll`, `ZoomIntoUi`, `AuroraHero`, `LogoField`, `FooterMarquee`, `GradientMesh`), `FolderStack`, `SearchBox`, `SplashScreen`, `FullScreenPanel` + window fullscreen, `ArcSmoothScroll`, and Calendar day decorations with built-in Chinese lunar & 24 solar terms.
+- **Monarch highlighting everywhere**: code highlighting moved onto Arc's own Monarch tokenizers (no TextMate): 7.7× faster streamed highlighting on average, about a tenth of the allocations, a 6× faster first block and no native libraries.
+- **Code editor**: cursor, selection, undo/redo and find API, and LSP semantic highlighting out of the box.
+- **Graphics3D**: beveled PBR card geometry, procedural studio softbox environment, HiDPI render scaling, and zero-copy GPU readback presentation on WebAssembly.
+- **C# 15 / .NET 11**: compact token descriptor emission, native Zstandard on `net11.0`, and opt-in Runtime Async (`<ArcRuntimeAsync>true</ArcRuntimeAsync>`; off by default so `net11.0` libraries keep running on Mono-based WebAssembly).
+- **Memory & allocations**: a library-wide pass — fire-and-forget motion without completion-task allocations, shared theme resource dictionaries, zero-cost smooth scrolling when disabled, lazy spinner loops, cached Lucide geometries, streaming image loads, and immutable pens and pooled visuals across render-heavy controls (details below).
+
+### Added
+
+- **Special components (`TKCode.Arc.Special`)**:
+  - `FolderStack` (`Galleries`): interactive photo folder with OKLab accent-tinted back plate and tab, 3D-hinged frosted glass front flap (`perspective(520) rotateX(-34°)` with native compositor backdrop blur and `ReduceTransparency` solid fallback), staggered arc card fan with hover/focus lift and neighbor nudge, fly-out centered preview with blurred scrim and caption, pooled card visuals, single-loop zero-allocation spring physics, and complete keyboard/accessibility support (`UseFolderStack()`).
+
+### Performance
+
+- **Motion (`TKCode.Arc.Core`)**: `MotionValue<T>` fire-and-forget animations no longer allocate a completion `Task` (new internal `Start` used across the controls), `ArcSpringEasing` instances for `(duration, bounce)` pairs are shared through a bounded thread-safe cache instead of allocated per transition, and stateless built-in easings are shared across theme parses.
+- **Smooth scrolling (`ArcSmoothScroll`)**: the wheel hook now attaches lazily on the first tunneled wheel event, so disabled or never-scrolled `ScrollViewer`s pay zero hook, router and handler allocations; spring specs are cached per presenter.
+- **Primitives**: `ArcSpinner` defers its animation loop and resource subscriptions until it is actually attached and visible (every `Button` template carries a hidden spinner that now stays idle), and `RollingDigits` releases its resources on visual-tree detach.
+- **Themes & scopes (`TKCode.Arc.Foundation`)**: `ArcThemeScope` instances that follow the application state share the manager's active resources (zero extra memory) or one cached `ResourceDictionary` per (isDark, density) pair instead of cloning the full token set per scope, and stale non-active scope dictionaries are dropped when the state changes.
+- **Localization (`TKCode.Arc.Foundation`)**: catalog resolution builds the fallback table chain once per language instead of walking it per entry, returning already-complete tables with zero allocation.
+- **Images (`ArcImage` / `ArcImageLoader`)**: `avares` and file streams are opened directly instead of copied into memory, and decoders downscale while decoding (`DecodeToWidth` / `DecodeToHeight`) so a large photo for a small card never holds its full pixel buffer.
+- **Icons (`TKCode.Arc.Icons.Lucide`)**: parsed icon geometries are cached per `LucideIconKind` instead of re-parsing the path data on every use.
+- **Rendering**: render-heavy controls and layers across `TKCode.Arc` (tables, charts, pickers, selects, sliders, text effects), `TKCode.Arc.DataGrid`, `TKCode.Arc.Editor.Controls`, `TKCode.Arc.RichTextEditor`, `TKCode.Arc.AdvancedCharts`, `TKCode.Arc.Special`, `TKCode.Arc.Blocks.*`, `TKCode.Arc.StreamMark`, `TKCode.Arc.Terminal`, `TKCode.Arc.Video` and `TKCode.Arc.Workflow` cache `ImmutablePen`s, geometries and brushes, release transient caches on visual-tree detach, and avoid per-frame allocations (`stackalloc` text paths, pooled visuals).
+- **Monarch (`TKCode.Arc.Monarch`)**: compiled lexers share a thread-safe bounded cache so editors can reuse them without unbounded growth.
+
 ## 1.3.3-preview.13 - 2026-12-07
 
 A hotfix preview that makes .NET 11 Runtime Async (`runtime-async=on`) opt-in (`<ArcRuntimeAsync>true</ArcRuntimeAsync>`) instead of default-on for `net11.0` builds, fixing runtime crashes when `net11.0` library assemblies run on Mono-based targets such as WebAssembly (`net11.0-browser`). Install it with `--version 1.3.3-preview.13` (or `--prerelease`).

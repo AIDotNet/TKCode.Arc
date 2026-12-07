@@ -94,15 +94,34 @@ internal static class MonarchCompile
         // handle escaped @@
         str = str.Replace('\x01', '@');
 
-        // handle $Sn (thread-safe cache so compiled lexers can be shared across editors)
+        // handle $Sn (thread-safe bounded cache so compiled lexers can be shared across editors without unbounded growth)
         if (handleSn && s_stateReference.IsMatch(str))
         {
+            const int MaxDynamicRegexCache = 128;
             var cache = new ConcurrentDictionary<string, Regex>(StringComparer.Ordinal);
+            var cacheCount = 0;
             var pattern = str;
-            return (null, state => cache.GetOrAdd(
-                state,
-                static (s, arg) => CreateRegex(arg.Lexer, MonarchCommon.SubstituteMatchesRe(arg.Lexer, arg.Pattern, s), cache: false),
-                (Lexer: lexer, Pattern: pattern)));
+            return (null, state =>
+            {
+                if (cache.TryGetValue(state, out var existing))
+                {
+                    return existing;
+                }
+                var compiled = CreateRegex(lexer, MonarchCommon.SubstituteMatchesRe(lexer, pattern, state), cache: false);
+                if (Volatile.Read(ref cacheCount) < MaxDynamicRegexCache)
+                {
+                    if (cache.TryAdd(state, compiled))
+                    {
+                        Interlocked.Increment(ref cacheCount);
+                        return compiled;
+                    }
+                    if (cache.TryGetValue(state, out var raced))
+                    {
+                        return raced;
+                    }
+                }
+                return compiled;
+            });
         }
 
         return (CreateRegex(lexer, str, cache: true), null);

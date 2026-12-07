@@ -16,7 +16,7 @@ public static class ArcTokens
     /// </summary>
     public static IDisposable Bind(StyledElement target, AvaloniaProperty property, ArcDesignTokenKind kind,
                                    BindingPriority priority = BindingPriority.Template)
-        => target.Bind(property, target.GetResourceObservable(kind), priority);
+        => target.Bind(property, target.GetResourceObservable(ArcDesignTokens.Key(kind)), priority);
 
     /// <summary>
     /// Binds the <c>CornerRadius</c> of a code-built part to an ArcDesign token and returns the target, so it follows the
@@ -41,7 +41,7 @@ public static class ArcTokens
     /// </summary>
     public static T Get<T>(Control owner, ArcDesignTokenKind kind)
     {
-        if (!owner.TryFindResource(kind, owner.ActualThemeVariant, out var value))
+        if (!owner.TryFindResource(ArcDesignTokens.Key(kind), owner.ActualThemeVariant, out var value))
         {
             throw new InvalidOperationException(
                 $"ArcDesign token '{kind}' was not found from {owner.GetType().Name}: is Arc set up (UseArc) and the control in a tree?");
@@ -63,12 +63,12 @@ public static class ArcTokens
     /// the owner is not in a themed tree yet (a control that reads its radii when it attaches may be built before that).
     /// </summary>
     public static CornerRadius GetCornerRadius(Control owner, ArcDesignTokenKind kind, CornerRadius fallback)
-        => owner.TryFindResource(kind, owner.ActualThemeVariant, out var value) && value is CornerRadius radius ? radius : fallback;
+        => owner.TryFindResource(ArcDesignTokens.Key(kind), owner.ActualThemeVariant, out var value) && value is CornerRadius radius ? radius : fallback;
 
     /// <summary>Reads a color token (brush tokens are unwrapped).</summary>
     public static Color GetColor(Control owner, ArcDesignTokenKind kind)
     {
-        if (owner.TryFindResource(kind, owner.ActualThemeVariant, out var value))
+        if (owner.TryFindResource(ArcDesignTokens.Key(kind), owner.ActualThemeVariant, out var value))
         {
             return value switch
             {
@@ -98,7 +98,7 @@ public sealed class ArcTokenValueExtension : MarkupExtension
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
         var application = Application.Current;
-        if (application is not null && application.TryGetResource(Kind, application.ActualThemeVariant, out var value) && value is not null)
+        if (application is not null && application.TryGetResource(ArcDesignTokens.Key(Kind), application.ActualThemeVariant, out var value) && value is not null)
         {
             return value;
         }

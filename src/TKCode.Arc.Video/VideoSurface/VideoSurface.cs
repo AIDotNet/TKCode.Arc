@@ -685,7 +685,8 @@ public class VideoSurface : Control
         return (capabilities & CompositionGpuImportedImageSynchronizationCapabilities.TimelineSemaphores) != 0 && player is IVideoTimelineSync;
     }
 
-    private bool UsesGpu(IVideoPlayer player) => _appliedTarget is { AcceptsGpu: true } && GpuHandleTypes(player).Count > 0;
+    private bool UsesGpu(IVideoPlayer player)
+        => _appliedTarget is { AcceptsGpu: true } && _interop is { IsLost: false } && !_gpuDisabled && !PreferBitmapPath && _compositor is not null;
 
     /// <summary>Tells the player where its frames go: the handle types this compositor imports and its adapter.</summary>
     private void ApplyFrameTarget()

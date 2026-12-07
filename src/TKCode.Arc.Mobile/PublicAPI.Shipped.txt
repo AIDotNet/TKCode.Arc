@@ -29,7 +29,82 @@ TKCode.Arc.Mobile.ActionSheetItem.IsChecked.get -> bool
 TKCode.Arc.Mobile.ActionSheetItem.IsChecked.set -> void
 TKCode.Arc.Mobile.ActionSheetItem.IsDestructive.get -> bool
 TKCode.Arc.Mobile.ActionSheetItem.IsDestructive.set -> void
+TKCode.Arc.Mobile.ArcMobileBuilder
+TKCode.Arc.Mobile.ArcMobileBuilder.UseActionSheet() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseActions() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseAll() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseBannerNotification() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseButton() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseCarouselPager() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseCheckbox() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseDateWheelPicker() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseDialog() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseIconButton() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseInfiniteScroll() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseListCell() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseListGroup() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseListItem() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseLists() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseModalPage() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseNavbar() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseNavigationStack() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseNumberStepper() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseOverlays() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UsePage() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UsePicker() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UsePinInput() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UsePullToRefresh() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseRadio() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseRadioCards() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseSegmented() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseSelection() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseSheet() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseShell() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseSideDrawer() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseSwipeableRow() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseSwitch() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseTabbar() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseTextArea() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseTextEditMenu() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseTextField() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseTextFields() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseToast() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseToolbar() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseTouchSlider() -> TKCode.Arc.Mobile.ArcMobileBuilder!
+TKCode.Arc.Mobile.ArcMobileBuilder.UseWheelPicker() -> TKCode.Arc.Mobile.ArcMobileBuilder!
 TKCode.Arc.Mobile.ArcMobileBuilderExtensions
+TKCode.Arc.Mobile.BannerNotification
+TKCode.Arc.Mobile.BannerNotification.ActionCommand.get -> System.Windows.Input.ICommand?
+TKCode.Arc.Mobile.BannerNotification.ActionCommand.set -> void
+TKCode.Arc.Mobile.BannerNotification.ActionCommandParameter.get -> object?
+TKCode.Arc.Mobile.BannerNotification.ActionCommandParameter.set -> void
+TKCode.Arc.Mobile.BannerNotification.ActionInvoked -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.Mobile.BannerNotification.ActionText.get -> string?
+TKCode.Arc.Mobile.BannerNotification.ActionText.set -> void
+TKCode.Arc.Mobile.BannerNotification.BannerNotification() -> void
+TKCode.Arc.Mobile.BannerNotification.CardOffset.get -> double
+TKCode.Arc.Mobile.BannerNotification.Dismissed -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.Mobile.BannerNotification.Duration.get -> System.TimeSpan
+TKCode.Arc.Mobile.BannerNotification.Duration.set -> void
+TKCode.Arc.Mobile.BannerNotification.Icon.get -> Avalonia.Media.Geometry?
+TKCode.Arc.Mobile.BannerNotification.Icon.set -> void
+TKCode.Arc.Mobile.BannerNotification.IsDismissible.get -> bool
+TKCode.Arc.Mobile.BannerNotification.IsDismissible.set -> void
+TKCode.Arc.Mobile.BannerNotification.IsOpen.get -> bool
+TKCode.Arc.Mobile.BannerNotification.IsOpen.set -> void
+TKCode.Arc.Mobile.BannerNotification.Message.get -> string?
+TKCode.Arc.Mobile.BannerNotification.Message.set -> void
+TKCode.Arc.Mobile.BannerNotification.Show(string! title, string? message = null, TKCode.Arc.Mobile.BannerTone tone = TKCode.Arc.Mobile.BannerTone.Neutral, System.TimeSpan? duration = null) -> void
+TKCode.Arc.Mobile.BannerNotification.Title.get -> string?
+TKCode.Arc.Mobile.BannerNotification.Title.set -> void
+TKCode.Arc.Mobile.BannerNotification.Tone.get -> TKCode.Arc.Mobile.BannerTone
+TKCode.Arc.Mobile.BannerNotification.Tone.set -> void
+TKCode.Arc.Mobile.BannerTone
+TKCode.Arc.Mobile.BannerTone.Danger = 4 -> TKCode.Arc.Mobile.BannerTone
+TKCode.Arc.Mobile.BannerTone.Info = 1 -> TKCode.Arc.Mobile.BannerTone
+TKCode.Arc.Mobile.BannerTone.Neutral = 0 -> TKCode.Arc.Mobile.BannerTone
+TKCode.Arc.Mobile.BannerTone.Success = 2 -> TKCode.Arc.Mobile.BannerTone
+TKCode.Arc.Mobile.BannerTone.Warning = 3 -> TKCode.Arc.Mobile.BannerTone
 TKCode.Arc.Mobile.Button
 TKCode.Arc.Mobile.Button.Button() -> void
 TKCode.Arc.Mobile.Button.Variant.get -> TKCode.Arc.Mobile.ButtonVariant
@@ -38,8 +113,67 @@ TKCode.Arc.Mobile.ButtonVariant
 TKCode.Arc.Mobile.ButtonVariant.Filled = 0 -> TKCode.Arc.Mobile.ButtonVariant
 TKCode.Arc.Mobile.ButtonVariant.Plain = 2 -> TKCode.Arc.Mobile.ButtonVariant
 TKCode.Arc.Mobile.ButtonVariant.Tinted = 1 -> TKCode.Arc.Mobile.ButtonVariant
+TKCode.Arc.Mobile.CarouselPageChangedEventArgs
+TKCode.Arc.Mobile.CarouselPageChangedEventArgs.CarouselPageChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, int oldIndex, int newIndex) -> void
+TKCode.Arc.Mobile.CarouselPageChangedEventArgs.NewIndex.get -> int
+TKCode.Arc.Mobile.CarouselPageChangedEventArgs.OldIndex.get -> int
+TKCode.Arc.Mobile.CarouselPager
+TKCode.Arc.Mobile.CarouselPager.AutoPlayInterval.get -> System.TimeSpan
+TKCode.Arc.Mobile.CarouselPager.AutoPlayInterval.set -> void
+TKCode.Arc.Mobile.CarouselPager.CarouselPager() -> void
+TKCode.Arc.Mobile.CarouselPager.GoTo(int index) -> void
+TKCode.Arc.Mobile.CarouselPager.ItemTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.Mobile.CarouselPager.ItemTemplate.set -> void
+TKCode.Arc.Mobile.CarouselPager.Items.get -> Avalonia.Collections.AvaloniaList<object?>!
+TKCode.Arc.Mobile.CarouselPager.ItemsSource.get -> System.Collections.IEnumerable?
+TKCode.Arc.Mobile.CarouselPager.ItemsSource.set -> void
+TKCode.Arc.Mobile.CarouselPager.Loop.get -> bool
+TKCode.Arc.Mobile.CarouselPager.Loop.set -> void
+TKCode.Arc.Mobile.CarouselPager.Next() -> void
+TKCode.Arc.Mobile.CarouselPager.PageCount.get -> int
+TKCode.Arc.Mobile.CarouselPager.Previous() -> void
+TKCode.Arc.Mobile.CarouselPager.SelectedIndex.get -> int
+TKCode.Arc.Mobile.CarouselPager.SelectedIndex.set -> void
+TKCode.Arc.Mobile.CarouselPager.SelectionChanged -> System.EventHandler<TKCode.Arc.Mobile.CarouselPageChangedEventArgs!>?
+TKCode.Arc.Mobile.CarouselPager.ShowIndicators.get -> bool
+TKCode.Arc.Mobile.CarouselPager.ShowIndicators.set -> void
+TKCode.Arc.Mobile.CarouselPager.TrackOffset.get -> double
 TKCode.Arc.Mobile.Checkbox
 TKCode.Arc.Mobile.Checkbox.Checkbox() -> void
+TKCode.Arc.Mobile.DateWheelMode
+TKCode.Arc.Mobile.DateWheelMode.Date = 0 -> TKCode.Arc.Mobile.DateWheelMode
+TKCode.Arc.Mobile.DateWheelMode.DateTime = 2 -> TKCode.Arc.Mobile.DateWheelMode
+TKCode.Arc.Mobile.DateWheelMode.Time = 1 -> TKCode.Arc.Mobile.DateWheelMode
+TKCode.Arc.Mobile.DateWheelPicker
+TKCode.Arc.Mobile.DateWheelPicker.CancelText.get -> string?
+TKCode.Arc.Mobile.DateWheelPicker.CancelText.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.ConfirmText.get -> string?
+TKCode.Arc.Mobile.DateWheelPicker.ConfirmText.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.DateWheelPicker() -> void
+TKCode.Arc.Mobile.DateWheelPicker.DisplayText.get -> string?
+TKCode.Arc.Mobile.DateWheelPicker.FormatString.get -> string?
+TKCode.Arc.Mobile.DateWheelPicker.FormatString.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.IsOpen.get -> bool
+TKCode.Arc.Mobile.DateWheelPicker.IsOpen.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.MaxYear.get -> int
+TKCode.Arc.Mobile.DateWheelPicker.MaxYear.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.MinYear.get -> int
+TKCode.Arc.Mobile.DateWheelPicker.MinYear.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.MinuteInterval.get -> int
+TKCode.Arc.Mobile.DateWheelPicker.MinuteInterval.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.Mode.get -> TKCode.Arc.Mobile.DateWheelMode
+TKCode.Arc.Mobile.DateWheelPicker.Mode.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.PlaceholderText.get -> string?
+TKCode.Arc.Mobile.DateWheelPicker.PlaceholderText.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.SelectedDateTime.get -> System.DateTime?
+TKCode.Arc.Mobile.DateWheelPicker.SelectedDateTime.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.SheetTitle.get -> string?
+TKCode.Arc.Mobile.DateWheelPicker.SheetTitle.set -> void
+TKCode.Arc.Mobile.DateWheelPicker.ValueChanged -> System.EventHandler<TKCode.Arc.Mobile.DateWheelValueChangedEventArgs!>?
+TKCode.Arc.Mobile.DateWheelValueChangedEventArgs
+TKCode.Arc.Mobile.DateWheelValueChangedEventArgs.DateWheelValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, System.DateTime? oldValue, System.DateTime? newValue) -> void
+TKCode.Arc.Mobile.DateWheelValueChangedEventArgs.NewValue.get -> System.DateTime?
+TKCode.Arc.Mobile.DateWheelValueChangedEventArgs.OldValue.get -> System.DateTime?
 TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind
 TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind.CheckExtent = 2 -> TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind
 TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind.CheckedContentMargin = 3 -> TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind
@@ -63,6 +197,19 @@ TKCode.Arc.Mobile.DesignTokens.ActionSheetTokenResourceExtension.Kind.get -> TKC
 TKCode.Arc.Mobile.DesignTokens.ActionSheetTokenResourceExtension.Kind.set -> void
 TKCode.Arc.Mobile.DesignTokens.ActionSheetTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.CardRadius = 3 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.HorizontalInset = 1 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.IconSize = 4 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.MaxWidth = 2 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.TopGap = 0 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.BannerNotificationTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.BannerNotificationTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokens
 TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind
 TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind.ContentPadding = 1 -> TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind
 TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind.DisabledOpacity = 5 -> TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind
@@ -77,6 +224,18 @@ TKCode.Arc.Mobile.DesignTokens.ButtonTokenResourceExtension.Kind.get -> TKCode.A
 TKCode.Arc.Mobile.DesignTokens.ButtonTokenResourceExtension.Kind.set -> void
 TKCode.Arc.Mobile.DesignTokens.ButtonTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.ButtonTokens
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.ActiveIndicatorWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.IndicatorSize = 0 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.IndicatorSpacing = 2 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.IndicatorStripHeight = 3 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.CarouselPagerTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.CarouselPagerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokens
 TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind
 TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind.BoxBorderWidth = 3 -> TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind
 TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind.BoxRadius = 2 -> TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind
@@ -93,6 +252,16 @@ TKCode.Arc.Mobile.DesignTokens.CheckboxTokenResourceExtension.Kind.get -> TKCode
 TKCode.Arc.Mobile.DesignTokens.CheckboxTokenResourceExtension.Kind.set -> void
 TKCode.Arc.Mobile.DesignTokens.CheckboxTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.CheckboxTokens
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind.HeaderHeight = 1 -> TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind.ValueMaxWidth = 0 -> TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.DateWheelPickerTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.DateWheelPickerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokens
 TKCode.Arc.Mobile.DesignTokens.DialogTokenKind
 TKCode.Arc.Mobile.DesignTokens.DialogTokenKind.PanelMargin = 2 -> TKCode.Arc.Mobile.DesignTokens.DialogTokenKind
 TKCode.Arc.Mobile.DesignTokens.DialogTokenKind.PanelMaxWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.DialogTokenKind
@@ -119,6 +288,18 @@ TKCode.Arc.Mobile.DesignTokens.IconButtonTokenResourceExtension.Kind.get -> TKCo
 TKCode.Arc.Mobile.DesignTokens.IconButtonTokenResourceExtension.Kind.set -> void
 TKCode.Arc.Mobile.DesignTokens.IconButtonTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.IconButtonTokens
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.ContentGap = 3 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.FooterMinHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.SpinnerSize = 1 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.SpinnerThickness = 2 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.InfiniteScrollTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.InfiniteScrollTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokens
 TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind
 TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind.ContentPadding = 1 -> TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind
 TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind.RowHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind
@@ -163,6 +344,20 @@ TKCode.Arc.Mobile.DesignTokens.ListItemTokenResourceExtension.ListItemTokenResou
 TKCode.Arc.Mobile.DesignTokens.ListItemTokenResourceExtension.ListItemTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.ListItemTokenKind kind) -> void
 TKCode.Arc.Mobile.DesignTokens.ListItemTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.ListItemTokens
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.ContentInset = 5 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.GrabberHeight = 4 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.GrabberWidth = 3 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.ScrimColor = 0 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.SheetRadius = 2 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.SheetTopGap = 1 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.ModalPageTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.ModalPageTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.ModalPageTokens
 TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind
 TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind.BackIconExtent = 4 -> TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind
 TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind.BarBorderThickness = 3 -> TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind
@@ -188,6 +383,19 @@ TKCode.Arc.Mobile.DesignTokens.NavigationStackTokenResourceExtension.NavigationS
 TKCode.Arc.Mobile.DesignTokens.NavigationStackTokenResourceExtension.NavigationStackTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.NavigationStackTokenKind kind) -> void
 TKCode.Arc.Mobile.DesignTokens.NavigationStackTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.DisabledOpacity = 4 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.IconExtent = 3 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.TouchTarget = 0 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.ValueMinWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.ValuePadding = 2 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.NumberStepperTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.NumberStepperTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.NumberStepperTokens
 TKCode.Arc.Mobile.DesignTokens.PageTokenKind
 TKCode.Arc.Mobile.DesignTokens.PageTokenKind.ContentInset = 0 -> TKCode.Arc.Mobile.DesignTokens.PageTokenKind
 TKCode.Arc.Mobile.DesignTokens.PageTokenResourceExtension
@@ -206,6 +414,20 @@ TKCode.Arc.Mobile.DesignTokens.PickerTokenResourceExtension.PickerTokenResourceE
 TKCode.Arc.Mobile.DesignTokens.PickerTokenResourceExtension.PickerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.PickerTokenKind kind) -> void
 TKCode.Arc.Mobile.DesignTokens.PickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.Mobile.DesignTokens.PickerTokens
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.ActiveBorderWidth = 4 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.BorderWidth = 3 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.CellHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.CellMaxWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.CellSpacing = 2 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.DisabledOpacity = 5 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.PinInputTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.PinInputTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.PinInputTokens
 TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind
 TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind.ArrowSize = 1 -> TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind
 TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind.IndicatorExtent = 0 -> TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind
@@ -298,6 +520,30 @@ TKCode.Arc.Mobile.DesignTokens.SheetTokenResourceExtension.ProvideValue(System.I
 TKCode.Arc.Mobile.DesignTokens.SheetTokenResourceExtension.SheetTokenResourceExtension() -> void
 TKCode.Arc.Mobile.DesignTokens.SheetTokenResourceExtension.SheetTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.SheetTokenKind kind) -> void
 TKCode.Arc.Mobile.DesignTokens.SheetTokens
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.ContentInset = 3 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.DefaultWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.MaxWidthRatio = 2 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.ScrimColor = 0 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.SideDrawerTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.SideDrawerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.SideDrawerTokens
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.ActionWidth = 0 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.DisabledOpacity = 3 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.IconExtent = 1 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.IconGap = 2 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.SwipeableRowTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.SwipeableRowTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokens
 TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind
 TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind.DisabledOpacity = 6 -> TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind
 TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind.ThumbOnMargin = 4 -> TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind
@@ -337,6 +583,18 @@ TKCode.Arc.Mobile.DesignTokens.TabbarTokenResourceExtension.ProvideValue(System.
 TKCode.Arc.Mobile.DesignTokens.TabbarTokenResourceExtension.TabbarTokenResourceExtension() -> void
 TKCode.Arc.Mobile.DesignTokens.TabbarTokenResourceExtension.TabbarTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.TabbarTokenKind kind) -> void
 TKCode.Arc.Mobile.DesignTokens.TabbarTokens
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.BorderWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.ContentPadding = 0 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.DisabledOpacity = 3 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.GlyphExtent = 2 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.TextAreaTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.TextAreaTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.TextAreaTokens
 TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind
 TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind.AnchorGap = 2 -> TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind
 TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind.ItemHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind
@@ -388,6 +646,29 @@ TKCode.Arc.Mobile.DesignTokens.ToolbarTokenResourceExtension.ProvideValue(System
 TKCode.Arc.Mobile.DesignTokens.ToolbarTokenResourceExtension.ToolbarTokenResourceExtension() -> void
 TKCode.Arc.Mobile.DesignTokens.ToolbarTokenResourceExtension.ToolbarTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.ToolbarTokenKind kind) -> void
 TKCode.Arc.Mobile.DesignTokens.ToolbarTokens
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.DisabledOpacity = 3 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.ThumbSize = 2 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.TouchTarget = 0 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.TrackHeight = 1 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.TouchSliderTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.TouchSliderTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.TouchSliderTokens
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind.BandInset = 1 -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind.DisabledOpacity = 2 -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind.ItemHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.Kind.set -> void
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.WheelPickerTokenResourceExtension() -> void
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.WheelPickerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind kind) -> void
+TKCode.Arc.Mobile.DesignTokens.WheelPickerTokens
 TKCode.Arc.Mobile.Dialog
 TKCode.Arc.Mobile.Dialog.CloseOnAction.get -> bool
 TKCode.Arc.Mobile.Dialog.CloseOnAction.set -> void
@@ -402,6 +683,17 @@ TKCode.Arc.Mobile.Dialog.Message.set -> void
 TKCode.Arc.Mobile.Dialog.Presence.get -> double
 TKCode.Arc.Mobile.Dialog.Title.get -> string?
 TKCode.Arc.Mobile.Dialog.Title.set -> void
+TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Error = 6 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Heavy = 3 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Light = 1 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Medium = 2 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Selection = 0 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Success = 4 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.HapticKind.Warning = 5 -> TKCode.Arc.Mobile.HapticKind
+TKCode.Arc.Mobile.Haptics
+TKCode.Arc.Mobile.IHapticsPlatform
+TKCode.Arc.Mobile.IHapticsPlatform.Trigger(TKCode.Arc.Mobile.HapticKind kind) -> void
 TKCode.Arc.Mobile.ITextEditMenuPlatform
 TKCode.Arc.Mobile.ITextEditMenuPlatform.Hide(Avalonia.Controls.TextBox! box) -> void
 TKCode.Arc.Mobile.ITextEditMenuPlatform.TryShow(Avalonia.Controls.TextBox! box, Avalonia.Rect anchor) -> bool
@@ -416,6 +708,29 @@ TKCode.Arc.Mobile.IconButtonVariant.Fab = 3 -> TKCode.Arc.Mobile.IconButtonVaria
 TKCode.Arc.Mobile.IconButtonVariant.Filled = 2 -> TKCode.Arc.Mobile.IconButtonVariant
 TKCode.Arc.Mobile.IconButtonVariant.Plain = 0 -> TKCode.Arc.Mobile.IconButtonVariant
 TKCode.Arc.Mobile.IconButtonVariant.Tinted = 1 -> TKCode.Arc.Mobile.IconButtonVariant
+TKCode.Arc.Mobile.InfiniteScroll
+TKCode.Arc.Mobile.InfiniteScroll.Command.get -> System.Windows.Input.ICommand?
+TKCode.Arc.Mobile.InfiniteScroll.Command.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.CommandParameter.get -> object?
+TKCode.Arc.Mobile.InfiniteScroll.CommandParameter.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.ErrorText.get -> string?
+TKCode.Arc.Mobile.InfiniteScroll.ErrorText.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.FinishedText.get -> string?
+TKCode.Arc.Mobile.InfiniteScroll.FinishedText.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.HasError.get -> bool
+TKCode.Arc.Mobile.InfiniteScroll.HasError.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.HasMore.get -> bool
+TKCode.Arc.Mobile.InfiniteScroll.HasMore.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.InfiniteScroll() -> void
+TKCode.Arc.Mobile.InfiniteScroll.IsLoading.get -> bool
+TKCode.Arc.Mobile.InfiniteScroll.IsLoading.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.LoadMoreRequested -> System.EventHandler<TKCode.Arc.Mobile.LoadMoreRequestedEventArgs!>?
+TKCode.Arc.Mobile.InfiniteScroll.LoadingText.get -> string?
+TKCode.Arc.Mobile.InfiniteScroll.LoadingText.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.Retry() -> void
+TKCode.Arc.Mobile.InfiniteScroll.Threshold.get -> double
+TKCode.Arc.Mobile.InfiniteScroll.Threshold.set -> void
+TKCode.Arc.Mobile.InfiniteScroll.TryLoadMore() -> bool
 TKCode.Arc.Mobile.KeyboardInsetSource
 TKCode.Arc.Mobile.KeyboardInsetSource.Changed -> System.EventHandler?
 TKCode.Arc.Mobile.KeyboardInsetSource.Duration.get -> System.TimeSpan?
@@ -442,6 +757,28 @@ TKCode.Arc.Mobile.ListItem.Subtitle.get -> string?
 TKCode.Arc.Mobile.ListItem.Subtitle.set -> void
 TKCode.Arc.Mobile.ListItem.Trailing.get -> object?
 TKCode.Arc.Mobile.ListItem.Trailing.set -> void
+TKCode.Arc.Mobile.LoadMoreRequestedEventArgs
+TKCode.Arc.Mobile.LoadMoreRequestedEventArgs.GetDeferral() -> System.IDisposable!
+TKCode.Arc.Mobile.ModalPage
+TKCode.Arc.Mobile.ModalPage.AvoidKeyboard.get -> bool
+TKCode.Arc.Mobile.ModalPage.AvoidKeyboard.set -> void
+TKCode.Arc.Mobile.ModalPage.Footer.get -> object?
+TKCode.Arc.Mobile.ModalPage.Footer.set -> void
+TKCode.Arc.Mobile.ModalPage.Header.get -> object?
+TKCode.Arc.Mobile.ModalPage.Header.set -> void
+TKCode.Arc.Mobile.ModalPage.IsDismissible.get -> bool
+TKCode.Arc.Mobile.ModalPage.IsDismissible.set -> void
+TKCode.Arc.Mobile.ModalPage.IsOpen.get -> bool
+TKCode.Arc.Mobile.ModalPage.IsOpen.set -> void
+TKCode.Arc.Mobile.ModalPage.IsScrollable.get -> bool
+TKCode.Arc.Mobile.ModalPage.IsScrollable.set -> void
+TKCode.Arc.Mobile.ModalPage.ModalPage() -> void
+TKCode.Arc.Mobile.ModalPage.Presentation.get -> TKCode.Arc.Mobile.ModalPagePresentation
+TKCode.Arc.Mobile.ModalPage.Presentation.set -> void
+TKCode.Arc.Mobile.ModalPage.SurfaceOffset.get -> double
+TKCode.Arc.Mobile.ModalPagePresentation
+TKCode.Arc.Mobile.ModalPagePresentation.FullScreen = 1 -> TKCode.Arc.Mobile.ModalPagePresentation
+TKCode.Arc.Mobile.ModalPagePresentation.Sheet = 0 -> TKCode.Arc.Mobile.ModalPagePresentation
 TKCode.Arc.Mobile.Navbar
 TKCode.Arc.Mobile.Navbar.BackCommand.get -> System.Windows.Input.ICommand?
 TKCode.Arc.Mobile.Navbar.BackCommand.set -> void
@@ -482,6 +819,28 @@ TKCode.Arc.Mobile.NavigationStack.Push(Avalonia.Controls.Control! page) -> void
 TKCode.Arc.Mobile.NavigationStack.Root.get -> Avalonia.Controls.Control?
 TKCode.Arc.Mobile.NavigationStack.Root.set -> void
 TKCode.Arc.Mobile.NavigationStack.Top.get -> Avalonia.Controls.Control?
+TKCode.Arc.Mobile.NumberStepper
+TKCode.Arc.Mobile.NumberStepper.Decrement() -> void
+TKCode.Arc.Mobile.NumberStepper.FormatString.get -> string?
+TKCode.Arc.Mobile.NumberStepper.FormatString.set -> void
+TKCode.Arc.Mobile.NumberStepper.FormattedValue.get -> string!
+TKCode.Arc.Mobile.NumberStepper.Increment() -> void
+TKCode.Arc.Mobile.NumberStepper.IsWrapping.get -> bool
+TKCode.Arc.Mobile.NumberStepper.IsWrapping.set -> void
+TKCode.Arc.Mobile.NumberStepper.Maximum.get -> double
+TKCode.Arc.Mobile.NumberStepper.Maximum.set -> void
+TKCode.Arc.Mobile.NumberStepper.Minimum.get -> double
+TKCode.Arc.Mobile.NumberStepper.Minimum.set -> void
+TKCode.Arc.Mobile.NumberStepper.NumberStepper() -> void
+TKCode.Arc.Mobile.NumberStepper.Step.get -> double
+TKCode.Arc.Mobile.NumberStepper.Step.set -> void
+TKCode.Arc.Mobile.NumberStepper.Value.get -> double
+TKCode.Arc.Mobile.NumberStepper.Value.set -> void
+TKCode.Arc.Mobile.NumberStepper.ValueChanged -> System.EventHandler<TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs!>?
+TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs
+TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs.NewValue.get -> double
+TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs.NumberStepperValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, double oldValue, double newValue) -> void
+TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs.OldValue.get -> double
 TKCode.Arc.Mobile.Page
 TKCode.Arc.Mobile.Page.AvoidKeyboard.get -> bool
 TKCode.Arc.Mobile.Page.AvoidKeyboard.set -> void
@@ -534,6 +893,28 @@ TKCode.Arc.Mobile.PickerSelectionChangedEventArgs.NewItem.get -> object?
 TKCode.Arc.Mobile.PickerSelectionChangedEventArgs.OldIndex.get -> int
 TKCode.Arc.Mobile.PickerSelectionChangedEventArgs.OldItem.get -> object?
 TKCode.Arc.Mobile.PickerSelectionChangedEventArgs.PickerSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object? oldItem, object? newItem, int oldIndex, int newIndex) -> void
+TKCode.Arc.Mobile.PinCodeEventArgs
+TKCode.Arc.Mobile.PinCodeEventArgs.Code.get -> string!
+TKCode.Arc.Mobile.PinCodeEventArgs.PinCodeEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, string! code) -> void
+TKCode.Arc.Mobile.PinInput
+TKCode.Arc.Mobile.PinInput.Clear() -> void
+TKCode.Arc.Mobile.PinInput.Code.get -> string!
+TKCode.Arc.Mobile.PinInput.Code.set -> void
+TKCode.Arc.Mobile.PinInput.CodeChanged -> System.EventHandler<TKCode.Arc.Mobile.PinCodeEventArgs!>?
+TKCode.Arc.Mobile.PinInput.Completed -> System.EventHandler<TKCode.Arc.Mobile.PinCodeEventArgs!>?
+TKCode.Arc.Mobile.PinInput.FocusInput() -> void
+TKCode.Arc.Mobile.PinInput.HasError.get -> bool
+TKCode.Arc.Mobile.PinInput.HasError.set -> void
+TKCode.Arc.Mobile.PinInput.IsComplete.get -> bool
+TKCode.Arc.Mobile.PinInput.Length.get -> int
+TKCode.Arc.Mobile.PinInput.Length.set -> void
+TKCode.Arc.Mobile.PinInput.MaskChar.get -> char?
+TKCode.Arc.Mobile.PinInput.MaskChar.set -> void
+TKCode.Arc.Mobile.PinInput.NumericOnly.get -> bool
+TKCode.Arc.Mobile.PinInput.NumericOnly.set -> void
+TKCode.Arc.Mobile.PinInput.PinInput() -> void
+TKCode.Arc.Mobile.PinInput.Placeholder.get -> string?
+TKCode.Arc.Mobile.PinInput.Placeholder.set -> void
 TKCode.Arc.Mobile.PullRefreshRequestedEventArgs
 TKCode.Arc.Mobile.PullRefreshRequestedEventArgs.GetDeferral() -> System.IDisposable!
 TKCode.Arc.Mobile.PullToRefresh
@@ -618,706 +999,6 @@ TKCode.Arc.Mobile.SheetDetentChangedEventArgs.SheetDetentChangedEventArgs(int in
 TKCode.Arc.Mobile.SheetDetents
 TKCode.Arc.Mobile.SheetDetents.SheetDetents() -> void
 TKCode.Arc.Mobile.SheetDetents.SheetDetents(System.Collections.Generic.IEnumerable<double>! values) -> void
-TKCode.Arc.Mobile.Switch
-TKCode.Arc.Mobile.Switch.Switch() -> void
-TKCode.Arc.Mobile.Tabbar
-TKCode.Arc.Mobile.Tabbar.Tabbar() -> void
-TKCode.Arc.Mobile.TabbarItem
-TKCode.Arc.Mobile.TabbarItem.Icon.get -> Avalonia.Media.Geometry?
-TKCode.Arc.Mobile.TabbarItem.Icon.set -> void
-TKCode.Arc.Mobile.TabbarItem.TabbarItem() -> void
-TKCode.Arc.Mobile.TextEditMenu
-TKCode.Arc.Mobile.TextEditMenu.TextEditMenu() -> void
-TKCode.Arc.Mobile.TextField
-TKCode.Arc.Mobile.TextField.Icon.get -> Avalonia.Media.Geometry?
-TKCode.Arc.Mobile.TextField.Icon.set -> void
-TKCode.Arc.Mobile.TextField.IsClearVisible.get -> bool
-TKCode.Arc.Mobile.TextField.ShowClearButton.get -> bool
-TKCode.Arc.Mobile.TextField.ShowClearButton.set -> void
-TKCode.Arc.Mobile.TextField.TextField() -> void
-TKCode.Arc.Mobile.Toast
-TKCode.Arc.Mobile.Toast.BottomOffset.get -> double
-TKCode.Arc.Mobile.Toast.BottomOffset.set -> void
-TKCode.Arc.Mobile.Toast.Count.get -> int
-TKCode.Arc.Mobile.Toast.DefaultDuration.get -> System.TimeSpan
-TKCode.Arc.Mobile.Toast.DefaultDuration.set -> void
-TKCode.Arc.Mobile.Toast.DismissAll() -> void
-TKCode.Arc.Mobile.Toast.MaxVisible.get -> int
-TKCode.Arc.Mobile.Toast.MaxVisible.set -> void
-TKCode.Arc.Mobile.Toast.Policy.get -> TKCode.Arc.Mobile.ToastPolicy
-TKCode.Arc.Mobile.Toast.Policy.set -> void
-TKCode.Arc.Mobile.Toast.Show(string! message, System.TimeSpan? duration = null, Avalonia.Media.Geometry? icon = null) -> void
-TKCode.Arc.Mobile.Toast.Toast() -> void
-TKCode.Arc.Mobile.ToastPolicy
-TKCode.Arc.Mobile.ToastPolicy.Replace = 1 -> TKCode.Arc.Mobile.ToastPolicy
-TKCode.Arc.Mobile.ToastPolicy.Stack = 0 -> TKCode.Arc.Mobile.ToastPolicy
-TKCode.Arc.Mobile.Toolbar
-TKCode.Arc.Mobile.Toolbar.Center.get -> object?
-TKCode.Arc.Mobile.Toolbar.Center.set -> void
-TKCode.Arc.Mobile.Toolbar.IsOpen.get -> bool
-TKCode.Arc.Mobile.Toolbar.IsOpen.set -> void
-TKCode.Arc.Mobile.Toolbar.Leading.get -> object?
-TKCode.Arc.Mobile.Toolbar.Leading.set -> void
-TKCode.Arc.Mobile.Toolbar.Presence.get -> double
-TKCode.Arc.Mobile.Toolbar.Toolbar() -> void
-TKCode.Arc.Mobile.Toolbar.Trailing.get -> object?
-TKCode.Arc.Mobile.Toolbar.Trailing.set -> void
-const TKCode.Arc.Mobile.ActionSheetItem.CheckedPseudoClass = ":checked" -> string!
-const TKCode.Arc.Mobile.Button.MinTouchTarget = 44 -> double
-const TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokens.Identity = "ActionSheetItem" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens.Identity = "ActionSheet" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ButtonTokens.Identity = "MobileButton" -> string!
-const TKCode.Arc.Mobile.DesignTokens.CheckboxTokens.Identity = "MobileCheckbox" -> string!
-const TKCode.Arc.Mobile.DesignTokens.DialogTokens.Identity = "MobileDialog" -> string!
-const TKCode.Arc.Mobile.DesignTokens.IconButtonTokens.Identity = "IconButton" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ListCellTokens.Identity = "ListCell" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ListGroupTokens.Identity = "ListGroup" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ListItemTokens.Identity = "ListItem" -> string!
-const TKCode.Arc.Mobile.DesignTokens.NavbarTokens.Identity = "Navbar" -> string!
-const TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens.Identity = "NavigationStack" -> string!
-const TKCode.Arc.Mobile.DesignTokens.PageTokens.Identity = "Page" -> string!
-const TKCode.Arc.Mobile.DesignTokens.PickerTokens.Identity = "Picker" -> string!
-const TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokens.Identity = "PullToRefresh" -> string!
-const TKCode.Arc.Mobile.DesignTokens.RadioCardTokens.Identity = "MobileRadioCard" -> string!
-const TKCode.Arc.Mobile.DesignTokens.RadioCardsTokens.Identity = "MobileRadioCards" -> string!
-const TKCode.Arc.Mobile.DesignTokens.RadioTokens.Identity = "Radio" -> string!
-const TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokens.Identity = "SegmentedItem" -> string!
-const TKCode.Arc.Mobile.DesignTokens.SegmentedTokens.Identity = "Segmented" -> string!
-const TKCode.Arc.Mobile.DesignTokens.SheetTokens.Identity = "Sheet" -> string!
-const TKCode.Arc.Mobile.DesignTokens.SwitchTokens.Identity = "MobileSwitch" -> string!
-const TKCode.Arc.Mobile.DesignTokens.TabbarItemTokens.Identity = "TabbarItem" -> string!
-const TKCode.Arc.Mobile.DesignTokens.TabbarTokens.Identity = "Tabbar" -> string!
-const TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokens.Identity = "TextEditMenu" -> string!
-const TKCode.Arc.Mobile.DesignTokens.TextFieldTokens.Identity = "TextField" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ToastTokens.Identity = "MobileToast" -> string!
-const TKCode.Arc.Mobile.DesignTokens.ToolbarTokens.Identity = "Toolbar" -> string!
-const TKCode.Arc.Mobile.IconButton.MinTouchTarget = 44 -> double
-const TKCode.Arc.Mobile.ListItem.LeadingPseudoClass = ":leading" -> string!
-const TKCode.Arc.Mobile.Navbar.LargeTitleExtent = 52 -> double
-const TKCode.Arc.Mobile.NavigationStack.EdgeWidth = 24 -> double
-const TKCode.Arc.Mobile.NavigationStack.ParallaxFraction = 0.3 -> double
-const TKCode.Arc.Mobile.Picker.PlaceholderPseudoClass = ":placeholder" -> string!
-const TKCode.Arc.Mobile.Picker.ValuePart = "PART_Value" -> string!
-const TKCode.Arc.Mobile.RadioCard.IconPart = "PART_Icon" -> string!
-const TKCode.Arc.Mobile.RadioCard.IconPseudoClass = ":icon" -> string!
-const TKCode.Arc.Mobile.RadioCard.NoIndicatorPseudoClass = ":no-indicator" -> string!
-const TKCode.Arc.Mobile.RadioCard.PressedPseudoClass = ":pressed" -> string!
-const TKCode.Arc.Mobile.RadioCard.SelectedPseudoClass = ":selected" -> string!
-const TKCode.Arc.Mobile.RadioCards.RingPart = "PART_Ring" -> string!
-const TKCode.Arc.Mobile.Toolbar.SlideDistance = 44 -> double
-override TKCode.Arc.Mobile.ActionSheet.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.ActionSheet.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.ActionSheet.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.ActionSheetItem.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Button.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Checkbox.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Checkbox.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Checkbox.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Dialog.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Dialog.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.Dialog.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Dialog.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.IconButton.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.ListCell.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.ListGroup.ClearContainerForItemOverride(Avalonia.Controls.Control! container) -> void
-override TKCode.Arc.Mobile.ListGroup.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
-override TKCode.Arc.Mobile.ListGroup.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
-override TKCode.Arc.Mobile.ListGroup.PrepareContainerForItemOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
-override TKCode.Arc.Mobile.ListGroup.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.ListItem.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.ListItem.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.ListItem.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Navbar.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.NavigationStack.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.NavigationStack.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.NavigationStack.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.NavigationStack.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.NavigationStack.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Page.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Page.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Page.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Page.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Page.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Page.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Picker.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Picker.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Picker.OnClick() -> void
-override TKCode.Arc.Mobile.Picker.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Picker.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.Picker.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Picker.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Picker.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.PullToRefresh.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.PullToRefresh.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.PullToRefresh.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Radio.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.Radio.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.RadioCard.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
-override TKCode.Arc.Mobile.RadioCard.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnPointerCaptureLost(Avalonia.Input.PointerCaptureLostEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCard.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.RadioCard.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.RadioCardOption.ToString() -> string!
-override TKCode.Arc.Mobile.RadioCards.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
-override TKCode.Arc.Mobile.RadioCards.ClearContainerForItemOverride(Avalonia.Controls.Control! container) -> void
-override TKCode.Arc.Mobile.RadioCards.ContainerForItemPreparedOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
-override TKCode.Arc.Mobile.RadioCards.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
-override TKCode.Arc.Mobile.RadioCards.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
-override TKCode.Arc.Mobile.RadioCards.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCards.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCards.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCards.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.RadioCards.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.RadioCards.PrepareContainerForItemOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
-override TKCode.Arc.Mobile.RadioCards.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Searchbar.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.Searchbar.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Segmented.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
-override TKCode.Arc.Mobile.Segmented.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
-override TKCode.Arc.Mobile.Segmented.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
-override TKCode.Arc.Mobile.Segmented.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Segmented.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Segmented.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Segmented.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.SegmentedItem.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Sheet.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Sheet.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Sheet.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Sheet.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
-override TKCode.Arc.Mobile.Sheet.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Sheet.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Switch.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Switch.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Switch.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Tabbar.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
-override TKCode.Arc.Mobile.Tabbar.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
-override TKCode.Arc.Mobile.Tabbar.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
-override TKCode.Arc.Mobile.Tabbar.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Tabbar.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Tabbar.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Tabbar.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.TabbarItem.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.TabbarItem.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.TextEditMenu.CreatePresenter() -> Avalonia.Controls.Control!
-override TKCode.Arc.Mobile.TextEditMenu.OnOpening(System.ComponentModel.CancelEventArgs! args) -> void
-override TKCode.Arc.Mobile.TextEditMenu.ShowAtCore(Avalonia.Controls.Control! placementTarget, bool showAtPointer = false) -> bool
-override TKCode.Arc.Mobile.TextField.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.TextField.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
-override TKCode.Arc.Mobile.TextField.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.TextField.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Toast.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Toast.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Toast.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.Mobile.Toast.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Toast.StyleKeyOverride.get -> System.Type!
-override TKCode.Arc.Mobile.Toolbar.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
-override TKCode.Arc.Mobile.Toolbar.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
-override TKCode.Arc.Mobile.Toolbar.StyleKeyOverride.get -> System.Type!
-static TKCode.Arc.Localization.TextEditMenuLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
-static TKCode.Arc.Localization.TextEditMenuLangResources.Format(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind, params object?[]! arguments) -> string!
-static TKCode.Arc.Localization.TextEditMenuLangResources.Get(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind) -> string!
-static TKCode.Arc.Localization.TextEditMenuLangResources.Index(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind) -> int
-static TKCode.Arc.Localization.TextEditMenuLangResources.Key(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind) -> object!
-static TKCode.Arc.Mobile.ArcMobileBuilderExtensions.UseArcMobile(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
-static TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens.Key(TKCode.Arc.Mobile.DesignTokens.ActionSheetTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ButtonTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ButtonTokens.Key(TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.CheckboxTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.CheckboxTokens.Key(TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.DialogTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.DialogTokens.Key(TKCode.Arc.Mobile.DesignTokens.DialogTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.IconButtonTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.IconButtonTokens.Key(TKCode.Arc.Mobile.DesignTokens.IconButtonTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ListCellTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ListCellTokens.Key(TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ListGroupTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ListGroupTokens.Key(TKCode.Arc.Mobile.DesignTokens.ListGroupTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ListItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ListItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.ListItemTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.NavbarTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.NavbarTokens.Key(TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens.Key(TKCode.Arc.Mobile.DesignTokens.NavigationStackTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.PageTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.PageTokens.Key(TKCode.Arc.Mobile.DesignTokens.PageTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.PickerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.PickerTokens.Key(TKCode.Arc.Mobile.DesignTokens.PickerTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokens.Key(TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.RadioCardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.RadioCardTokens.Key(TKCode.Arc.Mobile.DesignTokens.RadioCardTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.RadioCardsTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.RadioCardsTokens.Key(TKCode.Arc.Mobile.DesignTokens.RadioCardsTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.RadioTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.RadioTokens.Key(TKCode.Arc.Mobile.DesignTokens.RadioTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.SegmentedTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.SegmentedTokens.Key(TKCode.Arc.Mobile.DesignTokens.SegmentedTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.SheetTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.SheetTokens.Key(TKCode.Arc.Mobile.DesignTokens.SheetTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.SwitchTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.SwitchTokens.Key(TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.TabbarItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.TabbarItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.TabbarItemTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.TabbarTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.TabbarTokens.Key(TKCode.Arc.Mobile.DesignTokens.TabbarTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokens.Key(TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.TextFieldTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.TextFieldTokens.Key(TKCode.Arc.Mobile.DesignTokens.TextFieldTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ToastTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ToastTokens.Key(TKCode.Arc.Mobile.DesignTokens.ToastTokenKind kind) -> object!
-static TKCode.Arc.Mobile.DesignTokens.ToolbarTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
-static TKCode.Arc.Mobile.DesignTokens.ToolbarTokens.Key(TKCode.Arc.Mobile.DesignTokens.ToolbarTokenKind kind) -> object!
-static TKCode.Arc.Mobile.Dialog.GetIsDestructive(TKCode.Arc.Mobile.Button! button) -> bool
-static TKCode.Arc.Mobile.Dialog.SetIsDestructive(TKCode.Arc.Mobile.Button! button, bool value) -> void
-static TKCode.Arc.Mobile.Page.GetInheritedSafeArea(Avalonia.AvaloniaObject! element) -> Avalonia.Thickness
-static TKCode.Arc.Mobile.Page.GetKeyboardInset(Avalonia.AvaloniaObject! element) -> double
-static TKCode.Arc.Mobile.Page.GetKeyboardInsetSource(Avalonia.AvaloniaObject! element) -> TKCode.Arc.Mobile.KeyboardInsetSource?
-static TKCode.Arc.Mobile.Page.SetKeyboardInsetSource(Avalonia.AvaloniaObject! element, TKCode.Arc.Mobile.KeyboardInsetSource? value) -> void
-static TKCode.Arc.Mobile.SheetDetents.Parse(string! text) -> TKCode.Arc.Mobile.SheetDetents!
-static TKCode.Arc.Mobile.TextEditMenu.Platform.get -> TKCode.Arc.Mobile.ITextEditMenuPlatform?
-static TKCode.Arc.Mobile.TextEditMenu.Platform.set -> void
-static readonly TKCode.Arc.Mobile.ActionSheet.CancelTextProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.ActionSheet.HasHeaderProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.ActionSheet!, bool>!
-static readonly TKCode.Arc.Mobile.ActionSheet.MessageProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.ActionSheetItem.IsCheckedProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.ActionSheetItem.IsDestructiveProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Button.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.ButtonVariant>!
-static readonly TKCode.Arc.Mobile.Dialog.CloseOnActionProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Dialog.IsDestructiveProperty -> Avalonia.AttachedProperty<bool>!
-static readonly TKCode.Arc.Mobile.Dialog.IsDismissibleProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Dialog.IsOpenProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Dialog.MessageProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.Dialog.TitleProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.IconButton.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
-static readonly TKCode.Arc.Mobile.IconButton.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.IconButtonVariant>!
-static readonly TKCode.Arc.Mobile.ListGroup.FooterProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.ListGroup.HeaderProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.ListItem.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
-static readonly TKCode.Arc.Mobile.ListItem.LeadingProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.ListItem.ShowChevronProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.ListItem.SubtitleProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.ListItem.TrailingProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Navbar.BackCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
-static readonly TKCode.Arc.Mobile.Navbar.BackTextProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.Navbar.BarTitleOpacityProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Navbar!, double>!
-static readonly TKCode.Arc.Mobile.Navbar.CollapseProgressProperty -> Avalonia.StyledProperty<double>!
-static readonly TKCode.Arc.Mobile.Navbar.LargeTitleHeightProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Navbar!, double>!
-static readonly TKCode.Arc.Mobile.Navbar.LargeTitleProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Navbar.LeadingProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Navbar.ShowBackProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Navbar.TitleProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.Navbar.TrailingProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.NavigationStack.CanGoBackProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.NavigationStack!, bool>!
-static readonly TKCode.Arc.Mobile.NavigationStack.IsSwipeBackEnabledProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.NavigationStack.RootProperty -> Avalonia.StyledProperty<Avalonia.Controls.Control?>!
-static readonly TKCode.Arc.Mobile.Page.AvoidKeyboardProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Page.FooterProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Page.HeaderProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Page.InheritedSafeAreaProperty -> Avalonia.AttachedProperty<Avalonia.Thickness>!
-static readonly TKCode.Arc.Mobile.Page.IsScrollableProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Page.KeyboardInsetProperty -> Avalonia.AttachedProperty<double>!
-static readonly TKCode.Arc.Mobile.Page.KeyboardInsetSourceProperty -> Avalonia.AttachedProperty<TKCode.Arc.Mobile.KeyboardInsetSource?>!
-static readonly TKCode.Arc.Mobile.Page.OverlayProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Page.SafeAreaProperty -> Avalonia.StyledProperty<Avalonia.Thickness>!
-static readonly TKCode.Arc.Mobile.Page.UsePlatformSafeAreaProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Picker.CancelTextProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.Picker.DisplayMemberBindingProperty -> Avalonia.StyledProperty<Avalonia.Data.BindingBase?>!
-static readonly TKCode.Arc.Mobile.Picker.IsOpenProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Picker.ItemInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.PickerItemInvokedEventArgs!>!
-static readonly TKCode.Arc.Mobile.Picker.ItemTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
-static readonly TKCode.Arc.Mobile.Picker.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.IEnumerable?>!
-static readonly TKCode.Arc.Mobile.Picker.PlaceholderTextProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.Picker.SelectedIndexProperty -> Avalonia.StyledProperty<int>!
-static readonly TKCode.Arc.Mobile.Picker.SelectedItemProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Picker.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.PickerSelectionChangedEventArgs!>!
-static readonly TKCode.Arc.Mobile.Picker.SheetMessageProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.Picker.SheetTitleProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.PullToRefresh.CommandParameterProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.PullToRefresh.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
-static readonly TKCode.Arc.Mobile.PullToRefresh.IsRefreshingProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.PullToRefresh.PullThresholdProperty -> Avalonia.StyledProperty<double>!
-static readonly TKCode.Arc.Mobile.RadioCard.DescriptionProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.RadioCard.IconProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.RadioCard.IsSelectedProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.RadioCardOption.DescriptionProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.RadioCardOption.IconProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.RadioCardOption.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.RadioCardOption.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.RadioCardOption.LabelProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.RadioCardOption.ValueProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.RadioCards.ColumnsProperty -> Avalonia.StyledProperty<int>!
-static readonly TKCode.Arc.Mobile.RadioCards.ShowIndicatorProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Searchbar.SubmittedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
-static readonly TKCode.Arc.Mobile.Sheet.DetentIndexProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Sheet!, int>!
-static readonly TKCode.Arc.Mobile.Sheet.DetentsProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.SheetDetents?>!
-static readonly TKCode.Arc.Mobile.Sheet.EffectiveSafeAreaBottomProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Sheet!, double>!
-static readonly TKCode.Arc.Mobile.Sheet.InitialDetentIndexProperty -> Avalonia.StyledProperty<int>!
-static readonly TKCode.Arc.Mobile.Sheet.IsDismissibleProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Sheet.IsOpenProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Sheet.MaxHeightFractionProperty -> Avalonia.StyledProperty<double>!
-static readonly TKCode.Arc.Mobile.Sheet.SafeAreaBottomProperty -> Avalonia.StyledProperty<double>!
-static readonly TKCode.Arc.Mobile.Sheet.TitleProperty -> Avalonia.StyledProperty<string?>!
-static readonly TKCode.Arc.Mobile.TabbarItem.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
-static readonly TKCode.Arc.Mobile.TextField.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
-static readonly TKCode.Arc.Mobile.TextField.IsClearVisibleProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TextField!, bool>!
-static readonly TKCode.Arc.Mobile.TextField.ShowClearButtonProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Toast.BottomOffsetProperty -> Avalonia.StyledProperty<double>!
-static readonly TKCode.Arc.Mobile.Toast.DefaultDurationProperty -> Avalonia.StyledProperty<System.TimeSpan>!
-static readonly TKCode.Arc.Mobile.Toast.MaxVisibleProperty -> Avalonia.StyledProperty<int>!
-static readonly TKCode.Arc.Mobile.Toast.PolicyProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.ToastPolicy>!
-static readonly TKCode.Arc.Mobile.Toolbar.CenterProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Toolbar.IsOpenProperty -> Avalonia.StyledProperty<bool>!
-static readonly TKCode.Arc.Mobile.Toolbar.LeadingProperty -> Avalonia.StyledProperty<object?>!
-static readonly TKCode.Arc.Mobile.Toolbar.TrailingProperty -> Avalonia.StyledProperty<object?>!
-TKCode.Arc.Mobile.BannerNotification
-TKCode.Arc.Mobile.BannerNotification.ActionCommand.get -> System.Windows.Input.ICommand?
-TKCode.Arc.Mobile.BannerNotification.ActionCommand.set -> void
-TKCode.Arc.Mobile.BannerNotification.ActionCommandParameter.get -> object?
-TKCode.Arc.Mobile.BannerNotification.ActionCommandParameter.set -> void
-TKCode.Arc.Mobile.BannerNotification.ActionInvoked -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
-TKCode.Arc.Mobile.BannerNotification.ActionText.get -> string?
-TKCode.Arc.Mobile.BannerNotification.ActionText.set -> void
-TKCode.Arc.Mobile.BannerNotification.BannerNotification() -> void
-TKCode.Arc.Mobile.BannerNotification.CardOffset.get -> double
-TKCode.Arc.Mobile.BannerNotification.Dismissed -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
-TKCode.Arc.Mobile.BannerNotification.Duration.get -> System.TimeSpan
-TKCode.Arc.Mobile.BannerNotification.Duration.set -> void
-TKCode.Arc.Mobile.BannerNotification.Icon.get -> Avalonia.Media.Geometry?
-TKCode.Arc.Mobile.BannerNotification.Icon.set -> void
-TKCode.Arc.Mobile.BannerNotification.IsDismissible.get -> bool
-TKCode.Arc.Mobile.BannerNotification.IsDismissible.set -> void
-TKCode.Arc.Mobile.BannerNotification.IsOpen.get -> bool
-TKCode.Arc.Mobile.BannerNotification.IsOpen.set -> void
-TKCode.Arc.Mobile.BannerNotification.Message.get -> string?
-TKCode.Arc.Mobile.BannerNotification.Message.set -> void
-TKCode.Arc.Mobile.BannerNotification.Show(string! title, string? message = null, TKCode.Arc.Mobile.BannerTone tone = TKCode.Arc.Mobile.BannerTone.Neutral, System.TimeSpan? duration = null) -> void
-TKCode.Arc.Mobile.BannerNotification.Title.get -> string?
-TKCode.Arc.Mobile.BannerNotification.Title.set -> void
-TKCode.Arc.Mobile.BannerNotification.Tone.get -> TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.BannerNotification.Tone.set -> void
-TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.BannerTone.Danger = 4 -> TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.BannerTone.Info = 1 -> TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.BannerTone.Neutral = 0 -> TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.BannerTone.Success = 2 -> TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.BannerTone.Warning = 3 -> TKCode.Arc.Mobile.BannerTone
-TKCode.Arc.Mobile.CarouselPageChangedEventArgs
-TKCode.Arc.Mobile.CarouselPageChangedEventArgs.CarouselPageChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, int oldIndex, int newIndex) -> void
-TKCode.Arc.Mobile.CarouselPageChangedEventArgs.NewIndex.get -> int
-TKCode.Arc.Mobile.CarouselPageChangedEventArgs.OldIndex.get -> int
-TKCode.Arc.Mobile.CarouselPager
-TKCode.Arc.Mobile.CarouselPager.AutoPlayInterval.get -> System.TimeSpan
-TKCode.Arc.Mobile.CarouselPager.AutoPlayInterval.set -> void
-TKCode.Arc.Mobile.CarouselPager.CarouselPager() -> void
-TKCode.Arc.Mobile.CarouselPager.GoTo(int index) -> void
-TKCode.Arc.Mobile.CarouselPager.ItemTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
-TKCode.Arc.Mobile.CarouselPager.ItemTemplate.set -> void
-TKCode.Arc.Mobile.CarouselPager.Items.get -> Avalonia.Collections.AvaloniaList<object?>!
-TKCode.Arc.Mobile.CarouselPager.ItemsSource.get -> System.Collections.IEnumerable?
-TKCode.Arc.Mobile.CarouselPager.ItemsSource.set -> void
-TKCode.Arc.Mobile.CarouselPager.Loop.get -> bool
-TKCode.Arc.Mobile.CarouselPager.Loop.set -> void
-TKCode.Arc.Mobile.CarouselPager.Next() -> void
-TKCode.Arc.Mobile.CarouselPager.PageCount.get -> int
-TKCode.Arc.Mobile.CarouselPager.Previous() -> void
-TKCode.Arc.Mobile.CarouselPager.SelectedIndex.get -> int
-TKCode.Arc.Mobile.CarouselPager.SelectedIndex.set -> void
-TKCode.Arc.Mobile.CarouselPager.SelectionChanged -> System.EventHandler<TKCode.Arc.Mobile.CarouselPageChangedEventArgs!>?
-TKCode.Arc.Mobile.CarouselPager.ShowIndicators.get -> bool
-TKCode.Arc.Mobile.CarouselPager.ShowIndicators.set -> void
-TKCode.Arc.Mobile.CarouselPager.TrackOffset.get -> double
-TKCode.Arc.Mobile.DateWheelMode
-TKCode.Arc.Mobile.DateWheelMode.Date = 0 -> TKCode.Arc.Mobile.DateWheelMode
-TKCode.Arc.Mobile.DateWheelMode.DateTime = 2 -> TKCode.Arc.Mobile.DateWheelMode
-TKCode.Arc.Mobile.DateWheelMode.Time = 1 -> TKCode.Arc.Mobile.DateWheelMode
-TKCode.Arc.Mobile.DateWheelPicker
-TKCode.Arc.Mobile.DateWheelPicker.CancelText.get -> string?
-TKCode.Arc.Mobile.DateWheelPicker.CancelText.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.ConfirmText.get -> string?
-TKCode.Arc.Mobile.DateWheelPicker.ConfirmText.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.DateWheelPicker() -> void
-TKCode.Arc.Mobile.DateWheelPicker.DisplayText.get -> string?
-TKCode.Arc.Mobile.DateWheelPicker.FormatString.get -> string?
-TKCode.Arc.Mobile.DateWheelPicker.FormatString.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.IsOpen.get -> bool
-TKCode.Arc.Mobile.DateWheelPicker.IsOpen.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.MaxYear.get -> int
-TKCode.Arc.Mobile.DateWheelPicker.MaxYear.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.MinYear.get -> int
-TKCode.Arc.Mobile.DateWheelPicker.MinYear.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.MinuteInterval.get -> int
-TKCode.Arc.Mobile.DateWheelPicker.MinuteInterval.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.Mode.get -> TKCode.Arc.Mobile.DateWheelMode
-TKCode.Arc.Mobile.DateWheelPicker.Mode.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.PlaceholderText.get -> string?
-TKCode.Arc.Mobile.DateWheelPicker.PlaceholderText.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.SelectedDateTime.get -> System.DateTime?
-TKCode.Arc.Mobile.DateWheelPicker.SelectedDateTime.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.SheetTitle.get -> string?
-TKCode.Arc.Mobile.DateWheelPicker.SheetTitle.set -> void
-TKCode.Arc.Mobile.DateWheelPicker.ValueChanged -> System.EventHandler<TKCode.Arc.Mobile.DateWheelValueChangedEventArgs!>?
-TKCode.Arc.Mobile.DateWheelValueChangedEventArgs
-TKCode.Arc.Mobile.DateWheelValueChangedEventArgs.DateWheelValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, System.DateTime? oldValue, System.DateTime? newValue) -> void
-TKCode.Arc.Mobile.DateWheelValueChangedEventArgs.NewValue.get -> System.DateTime?
-TKCode.Arc.Mobile.DateWheelValueChangedEventArgs.OldValue.get -> System.DateTime?
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.CardRadius = 3 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.HorizontalInset = 1 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.IconSize = 4 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.MaxWidth = 2 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind.TopGap = 0 -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.BannerNotificationTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.BannerNotificationTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokens
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.ActiveIndicatorWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.IndicatorSize = 0 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.IndicatorSpacing = 2 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind.IndicatorStripHeight = 3 -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.CarouselPagerTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.CarouselPagerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokens
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind.HeaderHeight = 1 -> TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind.ValueMaxWidth = 0 -> TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.DateWheelPickerTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.DateWheelPickerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokens
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.ContentGap = 3 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.FooterMinHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.SpinnerSize = 1 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind.SpinnerThickness = 2 -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.InfiniteScrollTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.InfiniteScrollTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokens
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.ContentInset = 5 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.GrabberHeight = 4 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.GrabberWidth = 3 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.ScrimColor = 0 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.SheetRadius = 2 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind.SheetTopGap = 1 -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.ModalPageTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.ModalPageTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.ModalPageTokens
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.DisabledOpacity = 4 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.IconExtent = 3 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.TouchTarget = 0 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.ValueMinWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind.ValuePadding = 2 -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.NumberStepperTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.NumberStepperTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.NumberStepperTokens
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.ActiveBorderWidth = 4 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.BorderWidth = 3 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.CellHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.CellMaxWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.CellSpacing = 2 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind.DisabledOpacity = 5 -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.PinInputTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.PinInputTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.PinInputTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.PinInputTokens
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.ContentInset = 3 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.DefaultWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.MaxWidthRatio = 2 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind.ScrimColor = 0 -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.SideDrawerTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenResourceExtension.SideDrawerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.SideDrawerTokens
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.ActionWidth = 0 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.DisabledOpacity = 3 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.IconExtent = 1 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind.IconGap = 2 -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.SwipeableRowTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenResourceExtension.SwipeableRowTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokens
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.BorderWidth = 1 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.ContentPadding = 0 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.DisabledOpacity = 3 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind.GlyphExtent = 2 -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.TextAreaTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokenResourceExtension.TextAreaTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.TextAreaTokens
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.DisabledOpacity = 3 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.ThumbSize = 2 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.TouchTarget = 0 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind.TrackHeight = 1 -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.TouchSliderTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenResourceExtension.TouchSliderTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.TouchSliderTokens
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind.BandInset = 1 -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind.DisabledOpacity = 2 -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind.ItemHeight = 0 -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.Kind.get -> TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.Kind.set -> void
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.WheelPickerTokenResourceExtension() -> void
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenResourceExtension.WheelPickerTokenResourceExtension(TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind kind) -> void
-TKCode.Arc.Mobile.DesignTokens.WheelPickerTokens
-TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Error = 6 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Heavy = 3 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Light = 1 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Medium = 2 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Selection = 0 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Success = 4 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.HapticKind.Warning = 5 -> TKCode.Arc.Mobile.HapticKind
-TKCode.Arc.Mobile.Haptics
-TKCode.Arc.Mobile.IHapticsPlatform
-TKCode.Arc.Mobile.IHapticsPlatform.Trigger(TKCode.Arc.Mobile.HapticKind kind) -> void
-TKCode.Arc.Mobile.InfiniteScroll
-TKCode.Arc.Mobile.InfiniteScroll.Command.get -> System.Windows.Input.ICommand?
-TKCode.Arc.Mobile.InfiniteScroll.Command.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.CommandParameter.get -> object?
-TKCode.Arc.Mobile.InfiniteScroll.CommandParameter.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.ErrorText.get -> string?
-TKCode.Arc.Mobile.InfiniteScroll.ErrorText.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.FinishedText.get -> string?
-TKCode.Arc.Mobile.InfiniteScroll.FinishedText.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.HasError.get -> bool
-TKCode.Arc.Mobile.InfiniteScroll.HasError.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.HasMore.get -> bool
-TKCode.Arc.Mobile.InfiniteScroll.HasMore.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.InfiniteScroll() -> void
-TKCode.Arc.Mobile.InfiniteScroll.IsLoading.get -> bool
-TKCode.Arc.Mobile.InfiniteScroll.IsLoading.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.LoadMoreRequested -> System.EventHandler<TKCode.Arc.Mobile.LoadMoreRequestedEventArgs!>?
-TKCode.Arc.Mobile.InfiniteScroll.LoadingText.get -> string?
-TKCode.Arc.Mobile.InfiniteScroll.LoadingText.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.Retry() -> void
-TKCode.Arc.Mobile.InfiniteScroll.Threshold.get -> double
-TKCode.Arc.Mobile.InfiniteScroll.Threshold.set -> void
-TKCode.Arc.Mobile.InfiniteScroll.TryLoadMore() -> bool
-TKCode.Arc.Mobile.LoadMoreRequestedEventArgs
-TKCode.Arc.Mobile.LoadMoreRequestedEventArgs.GetDeferral() -> System.IDisposable!
-TKCode.Arc.Mobile.ModalPage
-TKCode.Arc.Mobile.ModalPage.AvoidKeyboard.get -> bool
-TKCode.Arc.Mobile.ModalPage.AvoidKeyboard.set -> void
-TKCode.Arc.Mobile.ModalPage.Footer.get -> object?
-TKCode.Arc.Mobile.ModalPage.Footer.set -> void
-TKCode.Arc.Mobile.ModalPage.Header.get -> object?
-TKCode.Arc.Mobile.ModalPage.Header.set -> void
-TKCode.Arc.Mobile.ModalPage.IsDismissible.get -> bool
-TKCode.Arc.Mobile.ModalPage.IsDismissible.set -> void
-TKCode.Arc.Mobile.ModalPage.IsOpen.get -> bool
-TKCode.Arc.Mobile.ModalPage.IsOpen.set -> void
-TKCode.Arc.Mobile.ModalPage.IsScrollable.get -> bool
-TKCode.Arc.Mobile.ModalPage.IsScrollable.set -> void
-TKCode.Arc.Mobile.ModalPage.ModalPage() -> void
-TKCode.Arc.Mobile.ModalPage.Presentation.get -> TKCode.Arc.Mobile.ModalPagePresentation
-TKCode.Arc.Mobile.ModalPage.Presentation.set -> void
-TKCode.Arc.Mobile.ModalPage.SurfaceOffset.get -> double
-TKCode.Arc.Mobile.ModalPagePresentation
-TKCode.Arc.Mobile.ModalPagePresentation.FullScreen = 1 -> TKCode.Arc.Mobile.ModalPagePresentation
-TKCode.Arc.Mobile.ModalPagePresentation.Sheet = 0 -> TKCode.Arc.Mobile.ModalPagePresentation
-TKCode.Arc.Mobile.NumberStepper
-TKCode.Arc.Mobile.NumberStepper.Decrement() -> void
-TKCode.Arc.Mobile.NumberStepper.FormatString.get -> string?
-TKCode.Arc.Mobile.NumberStepper.FormatString.set -> void
-TKCode.Arc.Mobile.NumberStepper.FormattedValue.get -> string!
-TKCode.Arc.Mobile.NumberStepper.Increment() -> void
-TKCode.Arc.Mobile.NumberStepper.IsWrapping.get -> bool
-TKCode.Arc.Mobile.NumberStepper.IsWrapping.set -> void
-TKCode.Arc.Mobile.NumberStepper.Maximum.get -> double
-TKCode.Arc.Mobile.NumberStepper.Maximum.set -> void
-TKCode.Arc.Mobile.NumberStepper.Minimum.get -> double
-TKCode.Arc.Mobile.NumberStepper.Minimum.set -> void
-TKCode.Arc.Mobile.NumberStepper.NumberStepper() -> void
-TKCode.Arc.Mobile.NumberStepper.Step.get -> double
-TKCode.Arc.Mobile.NumberStepper.Step.set -> void
-TKCode.Arc.Mobile.NumberStepper.Value.get -> double
-TKCode.Arc.Mobile.NumberStepper.Value.set -> void
-TKCode.Arc.Mobile.NumberStepper.ValueChanged -> System.EventHandler<TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs!>?
-TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs
-TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs.NewValue.get -> double
-TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs.NumberStepperValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, double oldValue, double newValue) -> void
-TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs.OldValue.get -> double
-TKCode.Arc.Mobile.PinCodeEventArgs
-TKCode.Arc.Mobile.PinCodeEventArgs.Code.get -> string!
-TKCode.Arc.Mobile.PinCodeEventArgs.PinCodeEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, string! code) -> void
-TKCode.Arc.Mobile.PinInput
-TKCode.Arc.Mobile.PinInput.Clear() -> void
-TKCode.Arc.Mobile.PinInput.Code.get -> string!
-TKCode.Arc.Mobile.PinInput.Code.set -> void
-TKCode.Arc.Mobile.PinInput.CodeChanged -> System.EventHandler<TKCode.Arc.Mobile.PinCodeEventArgs!>?
-TKCode.Arc.Mobile.PinInput.Completed -> System.EventHandler<TKCode.Arc.Mobile.PinCodeEventArgs!>?
-TKCode.Arc.Mobile.PinInput.FocusInput() -> void
-TKCode.Arc.Mobile.PinInput.HasError.get -> bool
-TKCode.Arc.Mobile.PinInput.HasError.set -> void
-TKCode.Arc.Mobile.PinInput.IsComplete.get -> bool
-TKCode.Arc.Mobile.PinInput.Length.get -> int
-TKCode.Arc.Mobile.PinInput.Length.set -> void
-TKCode.Arc.Mobile.PinInput.MaskChar.get -> char?
-TKCode.Arc.Mobile.PinInput.MaskChar.set -> void
-TKCode.Arc.Mobile.PinInput.NumericOnly.get -> bool
-TKCode.Arc.Mobile.PinInput.NumericOnly.set -> void
-TKCode.Arc.Mobile.PinInput.PinInput() -> void
-TKCode.Arc.Mobile.PinInput.Placeholder.get -> string?
-TKCode.Arc.Mobile.PinInput.Placeholder.set -> void
 TKCode.Arc.Mobile.SideDrawer
 TKCode.Arc.Mobile.SideDrawer.Closed -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
 TKCode.Arc.Mobile.SideDrawer.DrawerWidth.get -> double
@@ -1384,10 +1065,18 @@ TKCode.Arc.Mobile.SwipeableRow.OpenTrailing() -> void
 TKCode.Arc.Mobile.SwipeableRow.SwipeOffset.get -> double
 TKCode.Arc.Mobile.SwipeableRow.SwipeableRow() -> void
 TKCode.Arc.Mobile.SwipeableRow.TrailingActions.get -> Avalonia.Collections.AvaloniaList<TKCode.Arc.Mobile.SwipeRowAction!>!
+TKCode.Arc.Mobile.Switch
+TKCode.Arc.Mobile.Switch.Switch() -> void
+TKCode.Arc.Mobile.Tabbar
+TKCode.Arc.Mobile.Tabbar.Tabbar() -> void
+TKCode.Arc.Mobile.TabbarItem
 TKCode.Arc.Mobile.TabbarItem.Badge.get -> string?
 TKCode.Arc.Mobile.TabbarItem.Badge.set -> void
+TKCode.Arc.Mobile.TabbarItem.Icon.get -> Avalonia.Media.Geometry?
+TKCode.Arc.Mobile.TabbarItem.Icon.set -> void
 TKCode.Arc.Mobile.TabbarItem.ShowBadgeDot.get -> bool
 TKCode.Arc.Mobile.TabbarItem.ShowBadgeDot.set -> void
+TKCode.Arc.Mobile.TabbarItem.TabbarItem() -> void
 TKCode.Arc.Mobile.TextArea
 TKCode.Arc.Mobile.TextArea.CounterText.get -> string?
 TKCode.Arc.Mobile.TextArea.IsClearVisible.get -> bool
@@ -1397,6 +1086,42 @@ TKCode.Arc.Mobile.TextArea.ShowClearButton.set -> void
 TKCode.Arc.Mobile.TextArea.ShowCounter.get -> bool
 TKCode.Arc.Mobile.TextArea.ShowCounter.set -> void
 TKCode.Arc.Mobile.TextArea.TextArea() -> void
+TKCode.Arc.Mobile.TextEditMenu
+TKCode.Arc.Mobile.TextEditMenu.TextEditMenu() -> void
+TKCode.Arc.Mobile.TextField
+TKCode.Arc.Mobile.TextField.Icon.get -> Avalonia.Media.Geometry?
+TKCode.Arc.Mobile.TextField.Icon.set -> void
+TKCode.Arc.Mobile.TextField.IsClearVisible.get -> bool
+TKCode.Arc.Mobile.TextField.ShowClearButton.get -> bool
+TKCode.Arc.Mobile.TextField.ShowClearButton.set -> void
+TKCode.Arc.Mobile.TextField.TextField() -> void
+TKCode.Arc.Mobile.Toast
+TKCode.Arc.Mobile.Toast.BottomOffset.get -> double
+TKCode.Arc.Mobile.Toast.BottomOffset.set -> void
+TKCode.Arc.Mobile.Toast.Count.get -> int
+TKCode.Arc.Mobile.Toast.DefaultDuration.get -> System.TimeSpan
+TKCode.Arc.Mobile.Toast.DefaultDuration.set -> void
+TKCode.Arc.Mobile.Toast.DismissAll() -> void
+TKCode.Arc.Mobile.Toast.MaxVisible.get -> int
+TKCode.Arc.Mobile.Toast.MaxVisible.set -> void
+TKCode.Arc.Mobile.Toast.Policy.get -> TKCode.Arc.Mobile.ToastPolicy
+TKCode.Arc.Mobile.Toast.Policy.set -> void
+TKCode.Arc.Mobile.Toast.Show(string! message, System.TimeSpan? duration = null, Avalonia.Media.Geometry? icon = null) -> void
+TKCode.Arc.Mobile.Toast.Toast() -> void
+TKCode.Arc.Mobile.ToastPolicy
+TKCode.Arc.Mobile.ToastPolicy.Replace = 1 -> TKCode.Arc.Mobile.ToastPolicy
+TKCode.Arc.Mobile.ToastPolicy.Stack = 0 -> TKCode.Arc.Mobile.ToastPolicy
+TKCode.Arc.Mobile.Toolbar
+TKCode.Arc.Mobile.Toolbar.Center.get -> object?
+TKCode.Arc.Mobile.Toolbar.Center.set -> void
+TKCode.Arc.Mobile.Toolbar.IsOpen.get -> bool
+TKCode.Arc.Mobile.Toolbar.IsOpen.set -> void
+TKCode.Arc.Mobile.Toolbar.Leading.get -> object?
+TKCode.Arc.Mobile.Toolbar.Leading.set -> void
+TKCode.Arc.Mobile.Toolbar.Presence.get -> double
+TKCode.Arc.Mobile.Toolbar.Toolbar() -> void
+TKCode.Arc.Mobile.Toolbar.Trailing.get -> object?
+TKCode.Arc.Mobile.Toolbar.Trailing.set -> void
 TKCode.Arc.Mobile.TouchSlider
 TKCode.Arc.Mobile.TouchSlider.FormatString.get -> string?
 TKCode.Arc.Mobile.TouchSlider.FormatString.set -> void
@@ -1439,37 +1164,102 @@ TKCode.Arc.Mobile.WheelPickerSelectionChangedEventArgs.NewItem.get -> object?
 TKCode.Arc.Mobile.WheelPickerSelectionChangedEventArgs.OldIndex.get -> int
 TKCode.Arc.Mobile.WheelPickerSelectionChangedEventArgs.OldItem.get -> object?
 TKCode.Arc.Mobile.WheelPickerSelectionChangedEventArgs.WheelPickerSelectionChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object? oldItem, object? newItem, int oldIndex, int newIndex) -> void
+const TKCode.Arc.Mobile.ActionSheetItem.CheckedPseudoClass = ":checked" -> string!
+const TKCode.Arc.Mobile.Button.MinTouchTarget = 44 -> double
+const TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokens.Identity = "ActionSheetItem" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens.Identity = "ActionSheet" -> string!
 const TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokens.Identity = "BannerNotification" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ButtonTokens.Identity = "MobileButton" -> string!
 const TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokens.Identity = "CarouselPager" -> string!
+const TKCode.Arc.Mobile.DesignTokens.CheckboxTokens.Identity = "MobileCheckbox" -> string!
 const TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokens.Identity = "DateWheelPicker" -> string!
+const TKCode.Arc.Mobile.DesignTokens.DialogTokens.Identity = "MobileDialog" -> string!
+const TKCode.Arc.Mobile.DesignTokens.IconButtonTokens.Identity = "IconButton" -> string!
 const TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokens.Identity = "InfiniteScroll" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ListCellTokens.Identity = "ListCell" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ListGroupTokens.Identity = "ListGroup" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ListItemTokens.Identity = "ListItem" -> string!
 const TKCode.Arc.Mobile.DesignTokens.ModalPageTokens.Identity = "ModalPage" -> string!
+const TKCode.Arc.Mobile.DesignTokens.NavbarTokens.Identity = "Navbar" -> string!
+const TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens.Identity = "NavigationStack" -> string!
 const TKCode.Arc.Mobile.DesignTokens.NumberStepperTokens.Identity = "NumberStepper" -> string!
+const TKCode.Arc.Mobile.DesignTokens.PageTokens.Identity = "Page" -> string!
+const TKCode.Arc.Mobile.DesignTokens.PickerTokens.Identity = "Picker" -> string!
 const TKCode.Arc.Mobile.DesignTokens.PinInputTokens.Identity = "PinInput" -> string!
+const TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokens.Identity = "PullToRefresh" -> string!
+const TKCode.Arc.Mobile.DesignTokens.RadioCardTokens.Identity = "MobileRadioCard" -> string!
+const TKCode.Arc.Mobile.DesignTokens.RadioCardsTokens.Identity = "MobileRadioCards" -> string!
+const TKCode.Arc.Mobile.DesignTokens.RadioTokens.Identity = "Radio" -> string!
+const TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokens.Identity = "SegmentedItem" -> string!
+const TKCode.Arc.Mobile.DesignTokens.SegmentedTokens.Identity = "Segmented" -> string!
+const TKCode.Arc.Mobile.DesignTokens.SheetTokens.Identity = "Sheet" -> string!
 const TKCode.Arc.Mobile.DesignTokens.SideDrawerTokens.Identity = "SideDrawer" -> string!
 const TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokens.Identity = "SwipeableRow" -> string!
+const TKCode.Arc.Mobile.DesignTokens.SwitchTokens.Identity = "MobileSwitch" -> string!
+const TKCode.Arc.Mobile.DesignTokens.TabbarItemTokens.Identity = "TabbarItem" -> string!
+const TKCode.Arc.Mobile.DesignTokens.TabbarTokens.Identity = "Tabbar" -> string!
 const TKCode.Arc.Mobile.DesignTokens.TextAreaTokens.Identity = "MobileTextArea" -> string!
+const TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokens.Identity = "TextEditMenu" -> string!
+const TKCode.Arc.Mobile.DesignTokens.TextFieldTokens.Identity = "TextField" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ToastTokens.Identity = "MobileToast" -> string!
+const TKCode.Arc.Mobile.DesignTokens.ToolbarTokens.Identity = "Toolbar" -> string!
 const TKCode.Arc.Mobile.DesignTokens.TouchSliderTokens.Identity = "TouchSlider" -> string!
 const TKCode.Arc.Mobile.DesignTokens.WheelPickerTokens.Identity = "WheelPicker" -> string!
+const TKCode.Arc.Mobile.IconButton.MinTouchTarget = 44 -> double
+const TKCode.Arc.Mobile.ListItem.LeadingPseudoClass = ":leading" -> string!
+const TKCode.Arc.Mobile.Navbar.LargeTitleExtent = 52 -> double
+const TKCode.Arc.Mobile.NavigationStack.EdgeWidth = 24 -> double
+const TKCode.Arc.Mobile.NavigationStack.ParallaxFraction = 0.3 -> double
+const TKCode.Arc.Mobile.Picker.PlaceholderPseudoClass = ":placeholder" -> string!
+const TKCode.Arc.Mobile.Picker.ValuePart = "PART_Value" -> string!
+const TKCode.Arc.Mobile.RadioCard.IconPart = "PART_Icon" -> string!
+const TKCode.Arc.Mobile.RadioCard.IconPseudoClass = ":icon" -> string!
+const TKCode.Arc.Mobile.RadioCard.NoIndicatorPseudoClass = ":no-indicator" -> string!
+const TKCode.Arc.Mobile.RadioCard.PressedPseudoClass = ":pressed" -> string!
+const TKCode.Arc.Mobile.RadioCard.SelectedPseudoClass = ":selected" -> string!
+const TKCode.Arc.Mobile.RadioCards.RingPart = "PART_Ring" -> string!
+const TKCode.Arc.Mobile.Toolbar.SlideDistance = 44 -> double
+override TKCode.Arc.Mobile.ActionSheet.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.ActionSheet.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.ActionSheet.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.ActionSheetItem.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.BannerNotification.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.BannerNotification.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.BannerNotification.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.BannerNotification.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.BannerNotification.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Button.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.CarouselPager.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.CarouselPager.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.CarouselPager.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.CarouselPager.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.Mobile.CarouselPager.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.CarouselPager.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Checkbox.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Checkbox.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Checkbox.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.DateWheelPicker.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.DateWheelPicker.OnClick() -> void
 override TKCode.Arc.Mobile.DateWheelPicker.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.DateWheelPicker.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.DateWheelPicker.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Dialog.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Dialog.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.Dialog.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Dialog.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.IconButton.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.InfiniteScroll.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.InfiniteScroll.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.InfiniteScroll.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.ListCell.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.ListGroup.ClearContainerForItemOverride(Avalonia.Controls.Control! container) -> void
+override TKCode.Arc.Mobile.ListGroup.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
+override TKCode.Arc.Mobile.ListGroup.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
+override TKCode.Arc.Mobile.ListGroup.PrepareContainerForItemOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
+override TKCode.Arc.Mobile.ListGroup.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.ListItem.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.ListItem.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.ListItem.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.ModalPage.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.ModalPage.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.ModalPage.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -1477,16 +1267,80 @@ override TKCode.Arc.Mobile.ModalPage.OnGotFocus(Avalonia.Input.FocusChangedEvent
 override TKCode.Arc.Mobile.ModalPage.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.Mobile.ModalPage.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.ModalPage.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Navbar.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.NavigationStack.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.NavigationStack.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.NavigationStack.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.NavigationStack.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.NavigationStack.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.NumberStepper.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.NumberStepper.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.NumberStepper.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.Mobile.NumberStepper.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.NumberStepper.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Page.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Page.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Page.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Page.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Page.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Page.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Picker.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Picker.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Picker.OnClick() -> void
+override TKCode.Arc.Mobile.Picker.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Picker.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.Picker.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Picker.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Picker.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.PinInput.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.PinInput.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
 override TKCode.Arc.Mobile.PinInput.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
 override TKCode.Arc.Mobile.PinInput.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.PinInput.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.PullToRefresh.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.PullToRefresh.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.PullToRefresh.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Radio.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.Radio.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.RadioCard.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.Mobile.RadioCard.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnPointerCaptureLost(Avalonia.Input.PointerCaptureLostEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCard.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.RadioCard.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.RadioCardOption.ToString() -> string!
+override TKCode.Arc.Mobile.RadioCards.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.Mobile.RadioCards.ClearContainerForItemOverride(Avalonia.Controls.Control! container) -> void
+override TKCode.Arc.Mobile.RadioCards.ContainerForItemPreparedOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
+override TKCode.Arc.Mobile.RadioCards.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
+override TKCode.Arc.Mobile.RadioCards.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
+override TKCode.Arc.Mobile.RadioCards.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCards.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCards.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCards.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.RadioCards.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.RadioCards.PrepareContainerForItemOverride(Avalonia.Controls.Control! container, object? item, int index) -> void
+override TKCode.Arc.Mobile.RadioCards.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Searchbar.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.Searchbar.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Segmented.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.Mobile.Segmented.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
+override TKCode.Arc.Mobile.Segmented.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
+override TKCode.Arc.Mobile.Segmented.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Segmented.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Segmented.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Segmented.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.SegmentedItem.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Sheet.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Sheet.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Sheet.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Sheet.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.Mobile.Sheet.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Sheet.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.SideDrawer.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.SideDrawer.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.SideDrawer.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -1498,10 +1352,37 @@ override TKCode.Arc.Mobile.SwipeableRow.OnAttachedToVisualTree(Avalonia.VisualTr
 override TKCode.Arc.Mobile.SwipeableRow.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Mobile.SwipeableRow.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.SwipeableRow.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Switch.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Switch.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Switch.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Tabbar.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.Mobile.Tabbar.CreateContainerForItemOverride(object? item, int index, object? recycleKey) -> Avalonia.Controls.Control!
+override TKCode.Arc.Mobile.Tabbar.NeedsContainerOverride(object? item, int index, out object? recycleKey) -> bool
+override TKCode.Arc.Mobile.Tabbar.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Tabbar.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Tabbar.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Tabbar.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.TabbarItem.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.TabbarItem.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.TextArea.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.TextArea.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
 override TKCode.Arc.Mobile.TextArea.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.TextArea.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.TextEditMenu.CreatePresenter() -> Avalonia.Controls.Control!
+override TKCode.Arc.Mobile.TextEditMenu.OnOpening(System.ComponentModel.CancelEventArgs! args) -> void
+override TKCode.Arc.Mobile.TextEditMenu.ShowAtCore(Avalonia.Controls.Control! placementTarget, bool showAtPointer = false) -> bool
+override TKCode.Arc.Mobile.TextField.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.TextField.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.Mobile.TextField.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.TextField.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Toast.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Toast.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Toast.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Mobile.Toast.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Toast.StyleKeyOverride.get -> System.Type!
+override TKCode.Arc.Mobile.Toolbar.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.Mobile.Toolbar.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.Mobile.Toolbar.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Mobile.TouchSlider.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
 override TKCode.Arc.Mobile.TouchSlider.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.Mobile.TouchSlider.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
@@ -1512,35 +1393,110 @@ override TKCode.Arc.Mobile.WheelPicker.OnDetachedFromVisualTree(Avalonia.VisualT
 override TKCode.Arc.Mobile.WheelPicker.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.Mobile.WheelPicker.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Mobile.WheelPicker.StyleKeyOverride.get -> System.Type!
+static TKCode.Arc.Localization.TextEditMenuLangResources.Catalog.get -> TKCode.Arc.Localization.ArcLanguageCatalog!
+static TKCode.Arc.Localization.TextEditMenuLangResources.Format(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind, params object?[]! arguments) -> string!
+static TKCode.Arc.Localization.TextEditMenuLangResources.Get(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind) -> string!
+static TKCode.Arc.Localization.TextEditMenuLangResources.Index(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind) -> int
+static TKCode.Arc.Localization.TextEditMenuLangResources.Key(TKCode.Arc.Localization.TextEditMenuLangResourceKind kind) -> object!
+static TKCode.Arc.Mobile.ArcMobileBuilderExtensions.UseArcMobile(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.Mobile.ArcMobileBuilderExtensions.UseArcMobile(this TKCode.Arc.ArcBuilder! builder, System.Action<TKCode.Arc.Mobile.ArcMobileBuilder!>! configure) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.ActionSheetItemTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ActionSheetTokens.Key(TKCode.Arc.Mobile.DesignTokens.ActionSheetTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokens.Key(TKCode.Arc.Mobile.DesignTokens.BannerNotificationTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ButtonTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ButtonTokens.Key(TKCode.Arc.Mobile.DesignTokens.ButtonTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokens.Key(TKCode.Arc.Mobile.DesignTokens.CarouselPagerTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.CheckboxTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.CheckboxTokens.Key(TKCode.Arc.Mobile.DesignTokens.CheckboxTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokens.Key(TKCode.Arc.Mobile.DesignTokens.DateWheelPickerTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.DialogTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.DialogTokens.Key(TKCode.Arc.Mobile.DesignTokens.DialogTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.IconButtonTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.IconButtonTokens.Key(TKCode.Arc.Mobile.DesignTokens.IconButtonTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokens.Key(TKCode.Arc.Mobile.DesignTokens.InfiniteScrollTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ListCellTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ListCellTokens.Key(TKCode.Arc.Mobile.DesignTokens.ListCellTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ListGroupTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ListGroupTokens.Key(TKCode.Arc.Mobile.DesignTokens.ListGroupTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ListItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ListItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.ListItemTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.ModalPageTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.ModalPageTokens.Key(TKCode.Arc.Mobile.DesignTokens.ModalPageTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.NavbarTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.NavbarTokens.Key(TKCode.Arc.Mobile.DesignTokens.NavbarTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.NavigationStackTokens.Key(TKCode.Arc.Mobile.DesignTokens.NavigationStackTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.NumberStepperTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.NumberStepperTokens.Key(TKCode.Arc.Mobile.DesignTokens.NumberStepperTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.PageTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.PageTokens.Key(TKCode.Arc.Mobile.DesignTokens.PageTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.PickerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.PickerTokens.Key(TKCode.Arc.Mobile.DesignTokens.PickerTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.PinInputTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.PinInputTokens.Key(TKCode.Arc.Mobile.DesignTokens.PinInputTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokens.Key(TKCode.Arc.Mobile.DesignTokens.PullToRefreshTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.RadioCardTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.RadioCardTokens.Key(TKCode.Arc.Mobile.DesignTokens.RadioCardTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.RadioCardsTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.RadioCardsTokens.Key(TKCode.Arc.Mobile.DesignTokens.RadioCardsTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.RadioTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.RadioTokens.Key(TKCode.Arc.Mobile.DesignTokens.RadioTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.SegmentedItemTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.SegmentedTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.SegmentedTokens.Key(TKCode.Arc.Mobile.DesignTokens.SegmentedTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.SheetTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.SheetTokens.Key(TKCode.Arc.Mobile.DesignTokens.SheetTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.SideDrawerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.SideDrawerTokens.Key(TKCode.Arc.Mobile.DesignTokens.SideDrawerTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokens.Key(TKCode.Arc.Mobile.DesignTokens.SwipeableRowTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.SwitchTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.SwitchTokens.Key(TKCode.Arc.Mobile.DesignTokens.SwitchTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.TabbarItemTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.TabbarItemTokens.Key(TKCode.Arc.Mobile.DesignTokens.TabbarItemTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.TabbarTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.TabbarTokens.Key(TKCode.Arc.Mobile.DesignTokens.TabbarTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.TextAreaTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.TextAreaTokens.Key(TKCode.Arc.Mobile.DesignTokens.TextAreaTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokens.Key(TKCode.Arc.Mobile.DesignTokens.TextEditMenuTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.TextFieldTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.TextFieldTokens.Key(TKCode.Arc.Mobile.DesignTokens.TextFieldTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ToastTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ToastTokens.Key(TKCode.Arc.Mobile.DesignTokens.ToastTokenKind kind) -> object!
+static TKCode.Arc.Mobile.DesignTokens.ToolbarTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.Mobile.DesignTokens.ToolbarTokens.Key(TKCode.Arc.Mobile.DesignTokens.ToolbarTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.TouchSliderTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.TouchSliderTokens.Key(TKCode.Arc.Mobile.DesignTokens.TouchSliderTokenKind kind) -> object!
 static TKCode.Arc.Mobile.DesignTokens.WheelPickerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
 static TKCode.Arc.Mobile.DesignTokens.WheelPickerTokens.Key(TKCode.Arc.Mobile.DesignTokens.WheelPickerTokenKind kind) -> object!
+static TKCode.Arc.Mobile.Dialog.GetIsDestructive(TKCode.Arc.Mobile.Button! button) -> bool
+static TKCode.Arc.Mobile.Dialog.SetIsDestructive(TKCode.Arc.Mobile.Button! button, bool value) -> void
 static TKCode.Arc.Mobile.Haptics.IsEnabled.get -> bool
 static TKCode.Arc.Mobile.Haptics.IsEnabled.set -> void
 static TKCode.Arc.Mobile.Haptics.Platform.get -> TKCode.Arc.Mobile.IHapticsPlatform?
 static TKCode.Arc.Mobile.Haptics.Platform.set -> void
 static TKCode.Arc.Mobile.Haptics.Trigger(TKCode.Arc.Mobile.HapticKind kind) -> void
+static TKCode.Arc.Mobile.Page.GetInheritedSafeArea(Avalonia.AvaloniaObject! element) -> Avalonia.Thickness
+static TKCode.Arc.Mobile.Page.GetKeyboardInset(Avalonia.AvaloniaObject! element) -> double
+static TKCode.Arc.Mobile.Page.GetKeyboardInsetSource(Avalonia.AvaloniaObject! element) -> TKCode.Arc.Mobile.KeyboardInsetSource?
+static TKCode.Arc.Mobile.Page.SetKeyboardInsetSource(Avalonia.AvaloniaObject! element, TKCode.Arc.Mobile.KeyboardInsetSource? value) -> void
+static TKCode.Arc.Mobile.SheetDetents.Parse(string! text) -> TKCode.Arc.Mobile.SheetDetents!
+static TKCode.Arc.Mobile.TextEditMenu.Platform.get -> TKCode.Arc.Mobile.ITextEditMenuPlatform?
+static TKCode.Arc.Mobile.TextEditMenu.Platform.set -> void
+static readonly TKCode.Arc.Mobile.ActionSheet.CancelTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.ActionSheet.HasHeaderProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.ActionSheet!, bool>!
+static readonly TKCode.Arc.Mobile.ActionSheet.MessageProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.ActionSheetItem.IsCheckedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.ActionSheetItem.IsDestructiveProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.BannerNotification.ActionCommandParameterProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Mobile.BannerNotification.ActionCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
 static readonly TKCode.Arc.Mobile.BannerNotification.ActionInvokedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
@@ -1553,6 +1509,7 @@ static readonly TKCode.Arc.Mobile.BannerNotification.IsOpenProperty -> Avalonia.
 static readonly TKCode.Arc.Mobile.BannerNotification.MessageProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.BannerNotification.TitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.BannerNotification.ToneProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.BannerTone>!
+static readonly TKCode.Arc.Mobile.Button.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.ButtonVariant>!
 static readonly TKCode.Arc.Mobile.CarouselPager.AutoPlayIntervalProperty -> Avalonia.StyledProperty<System.TimeSpan>!
 static readonly TKCode.Arc.Mobile.CarouselPager.ItemTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
 static readonly TKCode.Arc.Mobile.CarouselPager.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.IEnumerable?>!
@@ -1574,6 +1531,14 @@ static readonly TKCode.Arc.Mobile.DateWheelPicker.PlaceholderTextProperty -> Ava
 static readonly TKCode.Arc.Mobile.DateWheelPicker.SelectedDateTimeProperty -> Avalonia.StyledProperty<System.DateTime?>!
 static readonly TKCode.Arc.Mobile.DateWheelPicker.SheetTitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.DateWheelPicker.ValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.DateWheelValueChangedEventArgs!>!
+static readonly TKCode.Arc.Mobile.Dialog.CloseOnActionProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Dialog.IsDestructiveProperty -> Avalonia.AttachedProperty<bool>!
+static readonly TKCode.Arc.Mobile.Dialog.IsDismissibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Dialog.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Dialog.MessageProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.Dialog.TitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.IconButton.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
+static readonly TKCode.Arc.Mobile.IconButton.VariantProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.IconButtonVariant>!
 static readonly TKCode.Arc.Mobile.InfiniteScroll.CommandParameterProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Mobile.InfiniteScroll.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
 static readonly TKCode.Arc.Mobile.InfiniteScroll.ErrorTextProperty -> Avalonia.StyledProperty<string?>!
@@ -1583,6 +1548,13 @@ static readonly TKCode.Arc.Mobile.InfiniteScroll.HasMoreProperty -> Avalonia.Sty
 static readonly TKCode.Arc.Mobile.InfiniteScroll.IsLoadingProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.InfiniteScroll.LoadingTextProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.InfiniteScroll.ThresholdProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.ListGroup.FooterProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.ListGroup.HeaderProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.ListItem.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
+static readonly TKCode.Arc.Mobile.ListItem.LeadingProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.ListItem.ShowChevronProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.ListItem.SubtitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.ListItem.TrailingProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Mobile.ModalPage.AvoidKeyboardProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.ModalPage.FooterProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Mobile.ModalPage.HeaderProperty -> Avalonia.StyledProperty<object?>!
@@ -1590,6 +1562,19 @@ static readonly TKCode.Arc.Mobile.ModalPage.IsDismissibleProperty -> Avalonia.St
 static readonly TKCode.Arc.Mobile.ModalPage.IsOpenProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.ModalPage.IsScrollableProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.ModalPage.PresentationProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.ModalPagePresentation>!
+static readonly TKCode.Arc.Mobile.Navbar.BackCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.Mobile.Navbar.BackTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.Navbar.BarTitleOpacityProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Navbar!, double>!
+static readonly TKCode.Arc.Mobile.Navbar.CollapseProgressProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.Navbar.LargeTitleHeightProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Navbar!, double>!
+static readonly TKCode.Arc.Mobile.Navbar.LargeTitleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Navbar.LeadingProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Navbar.ShowBackProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Navbar.TitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.Navbar.TrailingProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.NavigationStack.CanGoBackProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.NavigationStack!, bool>!
+static readonly TKCode.Arc.Mobile.NavigationStack.IsSwipeBackEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.NavigationStack.RootProperty -> Avalonia.StyledProperty<Avalonia.Controls.Control?>!
 static readonly TKCode.Arc.Mobile.NumberStepper.FormatStringProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.NumberStepper.FormattedValueProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.NumberStepper!, string!>!
 static readonly TKCode.Arc.Mobile.NumberStepper.IsWrappingProperty -> Avalonia.StyledProperty<bool>!
@@ -1598,6 +1583,28 @@ static readonly TKCode.Arc.Mobile.NumberStepper.MinimumProperty -> Avalonia.Styl
 static readonly TKCode.Arc.Mobile.NumberStepper.StepProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.Mobile.NumberStepper.ValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.NumberStepperValueChangedEventArgs!>!
 static readonly TKCode.Arc.Mobile.NumberStepper.ValueProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.Page.AvoidKeyboardProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Page.FooterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Page.HeaderProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Page.InheritedSafeAreaProperty -> Avalonia.AttachedProperty<Avalonia.Thickness>!
+static readonly TKCode.Arc.Mobile.Page.IsScrollableProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Page.KeyboardInsetProperty -> Avalonia.AttachedProperty<double>!
+static readonly TKCode.Arc.Mobile.Page.KeyboardInsetSourceProperty -> Avalonia.AttachedProperty<TKCode.Arc.Mobile.KeyboardInsetSource?>!
+static readonly TKCode.Arc.Mobile.Page.OverlayProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Page.SafeAreaProperty -> Avalonia.StyledProperty<Avalonia.Thickness>!
+static readonly TKCode.Arc.Mobile.Page.UsePlatformSafeAreaProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Picker.CancelTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.Picker.DisplayMemberBindingProperty -> Avalonia.StyledProperty<Avalonia.Data.BindingBase?>!
+static readonly TKCode.Arc.Mobile.Picker.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Picker.ItemInvokedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.PickerItemInvokedEventArgs!>!
+static readonly TKCode.Arc.Mobile.Picker.ItemTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.Mobile.Picker.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.IEnumerable?>!
+static readonly TKCode.Arc.Mobile.Picker.PlaceholderTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.Picker.SelectedIndexProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.Mobile.Picker.SelectedItemProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Picker.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.PickerSelectionChangedEventArgs!>!
+static readonly TKCode.Arc.Mobile.Picker.SheetMessageProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.Picker.SheetTitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.PinInput.CodeChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.PinCodeEventArgs!>!
 static readonly TKCode.Arc.Mobile.PinInput.CodeProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.Mobile.PinInput.CompletedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.Mobile.PinCodeEventArgs!>!
@@ -1607,6 +1614,31 @@ static readonly TKCode.Arc.Mobile.PinInput.LengthProperty -> Avalonia.StyledProp
 static readonly TKCode.Arc.Mobile.PinInput.MaskCharProperty -> Avalonia.StyledProperty<char?>!
 static readonly TKCode.Arc.Mobile.PinInput.NumericOnlyProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.PinInput.PlaceholderProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.PullToRefresh.CommandParameterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.PullToRefresh.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly TKCode.Arc.Mobile.PullToRefresh.IsRefreshingProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.PullToRefresh.PullThresholdProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.RadioCard.DescriptionProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.RadioCard.IconProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.RadioCard.IsSelectedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.RadioCardOption.DescriptionProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.RadioCardOption.IconProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.RadioCardOption.IsEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.RadioCardOption.IsVisibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.RadioCardOption.LabelProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.RadioCardOption.ValueProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.RadioCards.ColumnsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.Mobile.RadioCards.ShowIndicatorProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Searchbar.SubmittedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.Mobile.Sheet.DetentIndexProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Sheet!, int>!
+static readonly TKCode.Arc.Mobile.Sheet.DetentsProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.SheetDetents?>!
+static readonly TKCode.Arc.Mobile.Sheet.EffectiveSafeAreaBottomProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.Sheet!, double>!
+static readonly TKCode.Arc.Mobile.Sheet.InitialDetentIndexProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.Mobile.Sheet.IsDismissibleProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Sheet.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Sheet.MaxHeightFractionProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.Sheet.SafeAreaBottomProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.Sheet.TitleProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.SideDrawer.ClosedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
 static readonly TKCode.Arc.Mobile.SideDrawer.DrawerWidthProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.Mobile.SideDrawer.EnableSwipeToCloseProperty -> Avalonia.StyledProperty<bool>!
@@ -1629,12 +1661,24 @@ static readonly TKCode.Arc.Mobile.SwipeableRow.AllowFullSwipeProperty -> Avaloni
 static readonly TKCode.Arc.Mobile.SwipeableRow.IsOpenProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.SwipeableRow.OpenSideProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.SwipeableRow!, TKCode.Arc.Mobile.SwipeRowSide>!
 static readonly TKCode.Arc.Mobile.TabbarItem.BadgeProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.Mobile.TabbarItem.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
 static readonly TKCode.Arc.Mobile.TabbarItem.ShowBadgeDotProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.TextArea.CounterTextProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TextArea!, string?>!
 static readonly TKCode.Arc.Mobile.TextArea.IsClearVisibleProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TextArea!, bool>!
 static readonly TKCode.Arc.Mobile.TextArea.IsCounterVisibleProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TextArea!, bool>!
 static readonly TKCode.Arc.Mobile.TextArea.ShowClearButtonProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Mobile.TextArea.ShowCounterProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.TextField.IconProperty -> Avalonia.StyledProperty<Avalonia.Media.Geometry?>!
+static readonly TKCode.Arc.Mobile.TextField.IsClearVisibleProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TextField!, bool>!
+static readonly TKCode.Arc.Mobile.TextField.ShowClearButtonProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Toast.BottomOffsetProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.Mobile.Toast.DefaultDurationProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.Mobile.Toast.MaxVisibleProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.Mobile.Toast.PolicyProperty -> Avalonia.StyledProperty<TKCode.Arc.Mobile.ToastPolicy>!
+static readonly TKCode.Arc.Mobile.Toolbar.CenterProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Toolbar.IsOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Mobile.Toolbar.LeadingProperty -> Avalonia.StyledProperty<object?>!
+static readonly TKCode.Arc.Mobile.Toolbar.TrailingProperty -> Avalonia.StyledProperty<object?>!
 static readonly TKCode.Arc.Mobile.TouchSlider.FormatStringProperty -> Avalonia.StyledProperty<string?>!
 static readonly TKCode.Arc.Mobile.TouchSlider.FormattedValueProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TouchSlider!, string!>!
 static readonly TKCode.Arc.Mobile.TouchSlider.IsDraggingProperty -> Avalonia.DirectProperty<TKCode.Arc.Mobile.TouchSlider!, bool>!

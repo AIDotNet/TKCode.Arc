@@ -104,6 +104,10 @@ public class QuickAccessToolBar : TemplatedControl
             _languages.Changed += OnLanguageChanged;
         }
         ApplyText();
+        if (Ribbon is not null && _proxies.Count == 0)
+        {
+            Rebuild();
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -114,6 +118,11 @@ public class QuickAccessToolBar : TemplatedControl
             _languages.Changed -= OnLanguageChanged;
             _languages = null;
         }
+        foreach (var proxy in _proxies)
+        {
+            proxy.Detach();
+        }
+        _proxies.Clear();
     }
 
     private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => ApplyText();

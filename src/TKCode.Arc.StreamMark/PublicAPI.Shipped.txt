@@ -771,6 +771,8 @@ StreamMark.Avalonia.Rendering.RenderContext
 StreamMark.Avalonia.Rendering.RenderContext.Entry.get -> int
 StreamMark.Avalonia.Rendering.RenderContext.HtmlBackground.get -> StreamMark.Core.Model.CssColor?
 StreamMark.Avalonia.Rendering.RenderContext.ImageBaseUri.get -> string?
+StreamMark.Avalonia.Rendering.RenderContext.ImageMaxSize.get -> Avalonia.Size?
+StreamMark.Avalonia.Rendering.RenderContext.ImageMaxSize.init -> void
 StreamMark.Avalonia.Rendering.RenderContext.Inherited.get -> StreamMark.Core.Model.HtmlTextStyle?
 StreamMark.Avalonia.Rendering.RenderContext.Plugins.get -> StreamMark.Avalonia.Plugins.PluginRegistry!
 StreamMark.Avalonia.Rendering.RenderContext.RenderContext(StreamMark.Avalonia.Rendering.MarkdownStyle! style, StreamMark.Avalonia.Extensions.MarkdownServices! services, StreamMark.Avalonia.Selection.SelectionModel! selection, int entry, StreamMark.Avalonia.Rendering.StreamingState? streaming, StreamMark.Avalonia.Plugins.BlockStateStore? state = null, string? imageBaseUri = null) -> void
@@ -2147,9 +2149,11 @@ static StreamMark.Avalonia.Extensions.LinkPolicy.operator !=(StreamMark.Avalonia
 static StreamMark.Avalonia.Extensions.LinkPolicy.operator ==(StreamMark.Avalonia.Extensions.LinkPolicy? left, StreamMark.Avalonia.Extensions.LinkPolicy? right) -> bool
 static StreamMark.Avalonia.Extensions.MarkdownServices.Default.get -> StreamMark.Avalonia.Extensions.MarkdownServices!
 static StreamMark.Avalonia.Extensions.MarkdownServices.GetImageBaseUri(Avalonia.AvaloniaObject! target) -> string?
+static StreamMark.Avalonia.Extensions.MarkdownServices.GetImageMaxSize(Avalonia.AvaloniaObject! target) -> Avalonia.Size?
 static StreamMark.Avalonia.Extensions.MarkdownServices.GetServices(Avalonia.AvaloniaObject! target) -> StreamMark.Avalonia.Extensions.MarkdownServices!
 static StreamMark.Avalonia.Extensions.MarkdownServices.ResolveImageUrl(string! url, string? baseUri) -> string!
 static StreamMark.Avalonia.Extensions.MarkdownServices.SetImageBaseUri(Avalonia.AvaloniaObject! target, string? value) -> void
+static StreamMark.Avalonia.Extensions.MarkdownServices.SetImageMaxSize(Avalonia.AvaloniaObject! target, Avalonia.Size? value) -> void
 static StreamMark.Avalonia.Extensions.MarkdownServices.SetServices(Avalonia.AvaloniaObject! target, StreamMark.Avalonia.Extensions.MarkdownServices! value) -> void
 static StreamMark.Avalonia.Images.HttpsFetcher.CreateDefaultHandler() -> System.Net.Http.SocketsHttpHandler!
 static StreamMark.Avalonia.Images.ImageCacheHeaders.None.get -> StreamMark.Avalonia.Images.ImageCacheHeaders!
@@ -2358,6 +2362,7 @@ static StreamMark.Core.Streaming.DocumentSnapshot.Empty.get -> StreamMark.Core.S
 static StreamMark.Core.Streaming.SnapshotDiff.Compute(StreamMark.Core.Streaming.DocumentSnapshot? previous, StreamMark.Core.Streaming.DocumentSnapshot! next) -> System.Collections.Generic.List<StreamMark.Core.Streaming.DiffOp>!
 static StreamMark.Core.Streaming.SnapshotEdit.Compute(StreamMark.Core.Streaming.DocumentSnapshot? previous, StreamMark.Core.Streaming.DocumentSnapshot! next) -> StreamMark.Core.Streaming.SnapshotEdit!
 static readonly StreamMark.Avalonia.Extensions.MarkdownServices.ImageBaseUriProperty -> Avalonia.AttachedProperty<string?>!
+static readonly StreamMark.Avalonia.Extensions.MarkdownServices.ImageMaxSizeProperty -> Avalonia.AttachedProperty<Avalonia.Size?>!
 static readonly StreamMark.Avalonia.Extensions.MarkdownServices.ServicesProperty -> Avalonia.AttachedProperty<StreamMark.Avalonia.Extensions.MarkdownServices!>!
 static readonly StreamMark.Avalonia.Images.ImageDiskCache.DefaultFreshness -> System.TimeSpan
 static readonly StreamMark.Avalonia.MarkdownView.DocumentProperty -> Avalonia.StyledProperty<StreamMark.Core.Streaming.StreamingDocument?>!

@@ -144,6 +144,14 @@ internal sealed class RichTextEditorBlockHandle
         Hide();
     }
 
+    public void StopTimers()
+    {
+        _hideTimer.Stop();
+        _aimTimer.Stop();
+        _position.Stop();
+        _opacity.Stop();
+    }
+
     /// <summary>Hides the handle after a short grace period, so the pointer can cross the gap between the text and the handle.</summary>
     private void ScheduleHide()
     {

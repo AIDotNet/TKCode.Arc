@@ -14,6 +14,7 @@ internal sealed class ObservedItems
 {
     private readonly Action<AvaloniaObject?> _changed;
     private HashSet<AvaloniaObject> _items = new(ReferenceEqualityComparer.Instance);
+    private HashSet<AvaloniaObject>? _scratch;
     private IEnumerable? _source;
     private INotifyCollectionChanged? _notifier;
 
@@ -62,15 +63,25 @@ internal sealed class ObservedItems
 
     private void Resync()
     {
-        var current = new HashSet<AvaloniaObject>(ReferenceEqualityComparer.Instance);
-        if (_source is not null)
+        if (_source is null)
         {
-            foreach (var item in _source)
+            if (_items.Count > 0)
             {
-                if (item is AvaloniaObject observable)
+                foreach (var item in _items)
                 {
-                    current.Add(observable);
+                    item.PropertyChanged -= OnItemChanged;
                 }
+                _items.Clear();
+            }
+            return;
+        }
+        var current = _scratch ?? new HashSet<AvaloniaObject>(ReferenceEqualityComparer.Instance);
+        current.Clear();
+        foreach (var item in _source)
+        {
+            if (item is AvaloniaObject observable)
+            {
+                current.Add(observable);
             }
         }
         foreach (var item in _items)
@@ -87,6 +98,8 @@ internal sealed class ObservedItems
                 item.PropertyChanged += OnItemChanged;
             }
         }
+        _items.Clear();
+        _scratch = _items;
         _items = current;
     }
 }

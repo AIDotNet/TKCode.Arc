@@ -7,12 +7,17 @@ namespace TKCode.Arc.Primitives;
 /// <summary>A decoded picture: the bitmap and the size it was before it was scaled down for its slot.</summary>
 internal sealed class ArcImageFrame
 {
-    public ArcImageFrame(Bitmap bitmap, Size naturalSize, PixelSize naturalPixels, bool isReduced)
+    private readonly bool _ownsBitmap;
+    private int _refs;
+
+    public ArcImageFrame(Bitmap bitmap, Size naturalSize, PixelSize naturalPixels, bool isReduced, bool ownsBitmap = true)
     {
         Bitmap = bitmap;
         NaturalSize = naturalSize;
         NaturalPixels = naturalPixels;
         IsReduced = isReduced;
+        _ownsBitmap = ownsBitmap;
+        _refs = ownsBitmap ? 1 : 0;
     }
 
     public Bitmap Bitmap { get; }
@@ -27,6 +32,22 @@ internal sealed class ArcImageFrame
     public bool IsReduced { get; }
 
     public long Bytes => (long)Bitmap.PixelSize.Width * Bitmap.PixelSize.Height * 4;
+
+    public void AddRef()
+    {
+        if (_ownsBitmap)
+        {
+            Interlocked.Increment(ref _refs);
+        }
+    }
+
+    public void Release()
+    {
+        if (_ownsBitmap && Interlocked.Decrement(ref _refs) == 0)
+        {
+            Bitmap.Dispose();
+        }
+    }
 
     /// <summary>Whether this frame has enough pixels for a slot of <paramref name="slotPixels"/> drawn with <paramref name="stretch"/>.</summary>
     public bool Covers(Size slotPixels, Stretch stretch)
@@ -53,6 +74,8 @@ public static class ArcImageCache
         public required Task<ArcImageFrame> Task { get; init; }
         public required CancellationTokenSource Cancellation { get; init; }
         public int Waiters;
+        public bool Settled;
+        public ArcImageFrame? Frame;
     }
 
     private static readonly Dictionary<string, LinkedListNode<(string Key, ArcImageFrame Frame)>> s_entries = new(StringComparer.Ordinal);
@@ -88,12 +111,17 @@ public static class ArcImageCache
         {
             s_order.Remove(node);
             s_bytes -= node.Value.Frame.Bytes;
+            node.Value.Frame.Release();
         }
     }
 
     /// <summary>Drops every cached picture.</summary>
     public static void Clear()
     {
+        foreach (var entry in s_order)
+        {
+            entry.Frame.Release();
+        }
         s_entries.Clear();
         s_order.Clear();
         s_bytes = 0;
@@ -106,6 +134,7 @@ public static class ArcImageCache
             s_order.Remove(node);
             s_order.AddFirst(node);
             frame = node.Value.Frame;
+            frame.AddRef();
             return true;
         }
         frame = null!;
@@ -139,17 +168,27 @@ public static class ArcImageCache
         pending.Waiters++;
         try
         {
-            return await pending.Task.WaitAsync(cancellationToken);
+            var frame = await pending.Task.WaitAsync(cancellationToken);
+            frame.AddRef();
+            return frame;
         }
         finally
         {
             pending.Waiters--;
-            if (pending.Waiters == 0 && !pending.Task.IsCompleted)
+            if (pending.Waiters == 0)
             {
-                pending.Cancellation.Cancel();
-                if (s_pending.TryGetValue(key, out var current) && ReferenceEquals(current, pending))
+                if (pending.Settled)
                 {
-                    s_pending.Remove(key);
+                    pending.Frame?.Release();
+                    pending.Frame = null;
+                }
+                else if (!pending.Task.IsCompleted)
+                {
+                    pending.Cancellation.Cancel();
+                    if (s_pending.TryGetValue(key, out var current) && ReferenceEquals(current, pending))
+                    {
+                        s_pending.Remove(key);
+                    }
                 }
             }
         }
@@ -157,9 +196,10 @@ public static class ArcImageCache
 
     private static async Task Settle(string key, Pending pending)
     {
+        ArcImageFrame? frame = null;
         try
         {
-            var frame = await pending.Task;
+            frame = await pending.Task;
             Store(key, frame);
         }
         catch (Exception)
@@ -168,10 +208,23 @@ public static class ArcImageCache
         }
         finally
         {
+            pending.Settled = true;
+            if (frame is not null)
+            {
+                if (pending.Waiters == 0)
+                {
+                    frame.Release();
+                }
+                else
+                {
+                    pending.Frame = frame;
+                }
+            }
             if (s_pending.TryGetValue(key, out var current) && ReferenceEquals(current, pending))
             {
                 s_pending.Remove(key);
             }
+            pending.Cancellation.Dispose();
         }
     }
 
@@ -181,11 +234,13 @@ public static class ArcImageCache
         {
             s_order.Remove(old);
             s_bytes -= old.Value.Frame.Bytes;
+            old.Value.Frame.Release();
         }
         if (frame.Bytes > s_maxBytes)
         {
             return;
         }
+        frame.AddRef();
         s_entries[key] = s_order.AddFirst((key, frame));
         s_bytes += frame.Bytes;
         Trim();
@@ -198,6 +253,7 @@ public static class ArcImageCache
             s_order.RemoveLast();
             s_entries.Remove(last.Value.Key);
             s_bytes -= last.Value.Frame.Bytes;
+            last.Value.Frame.Release();
         }
     }
 }
@@ -212,50 +268,55 @@ internal static class ArcImageDecoder
                                                       CancellationToken cancellationToken)
     {
         var stream = await loader.OpenAsync(source, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        // Decoding is CPU work: off the UI thread on the desktop (WebAssembly without threads runs it inline).
-        return await Task.Run(() =>
+        try
         {
-            using (stream)
-            {
-                return Decode(stream, slotPixels, stretch);
-            }
-        }, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            // Decoding is CPU work: off the UI thread on the desktop (WebAssembly without threads runs it inline).
+            return await Task.Run(() => Decode(stream, slotPixels, stretch), cancellationToken);
+        }
+        finally
+        {
+            stream.Dispose();
+        }
     }
 
     public static ArcImageFrame Decode(Stream stream, Size? slotPixels, Stretch stretch)
     {
+        MemoryStream? ownedCopy = null;
         if (!stream.CanSeek)
         {
-            var copy = new MemoryStream();
-            stream.CopyTo(copy);
-            copy.Position = 0;
-            stream = copy;
+            ownedCopy = new MemoryStream();
+            stream.CopyTo(ownedCopy);
+            ownedCopy.Position = 0;
+            stream = ownedCopy;
         }
-        // When the file header gives the picture's size and the slot needs far fewer pixels, the decoder samples the
-        // picture down while it decodes (DecodeToWidth / DecodeToHeight): a 4000×3000 photo for a 400×300 card never
-        // holds its 48 MB of pixels. The decoder reports no DPI, so the picture's own size is its pixel size, as the
-        // whole-picture path's Bitmap.Size is for these formats.
-        if (slotPixels is { } slot && ArcImageHeader.TryReadSize(stream, out var headerPixels)
-            && TargetPixels(headerPixels, slot, stretch) is { } sampled
-            && headerPixels.Width > sampled.Width * ReduceThreshold && headerPixels.Height > sampled.Height * ReduceThreshold)
+        using (ownedCopy)
         {
-            var reduced = headerPixels.Width >= headerPixels.Height
-                ? Bitmap.DecodeToWidth(stream, sampled.Width, BitmapInterpolationMode.HighQuality)
-                : Bitmap.DecodeToHeight(stream, sampled.Height, BitmapInterpolationMode.HighQuality);
-            return new ArcImageFrame(reduced, new Size(headerPixels.Width, headerPixels.Height), headerPixels, isReduced: true);
+            // When the file header gives the picture's size and the slot needs far fewer pixels, the decoder samples the
+            // picture down while it decodes (DecodeToWidth / DecodeToHeight): a 4000×3000 photo for a 400×300 card never
+            // holds its 48 MB of pixels. The decoder reports no DPI, so the picture's own size is its pixel size, as the
+            // whole-picture path's Bitmap.Size is for these formats.
+            if (slotPixels is { } slot && ArcImageHeader.TryReadSize(stream, out var headerPixels)
+                && TargetPixels(headerPixels, slot, stretch) is { } sampled
+                && headerPixels.Width > sampled.Width * ReduceThreshold && headerPixels.Height > sampled.Height * ReduceThreshold)
+            {
+                var reduced = headerPixels.Width >= headerPixels.Height
+                    ? Bitmap.DecodeToWidth(stream, sampled.Width, BitmapInterpolationMode.HighQuality)
+                    : Bitmap.DecodeToHeight(stream, sampled.Height, BitmapInterpolationMode.HighQuality);
+                return new ArcImageFrame(reduced, new Size(headerPixels.Width, headerPixels.Height), headerPixels, isReduced: true);
+            }
+            var bitmap = new Bitmap(stream);
+            var natural = bitmap.Size;
+            var pixels = bitmap.PixelSize;
+            if (slotPixels is { } slotSize && TargetPixels(pixels, slotSize, stretch) is { } target &&
+                pixels.Width > target.Width * ReduceThreshold && pixels.Height > target.Height * ReduceThreshold)
+            {
+                var reduced = bitmap.CreateScaledBitmap(target, BitmapInterpolationMode.HighQuality);
+                bitmap.Dispose();
+                return new ArcImageFrame(reduced, natural, pixels, isReduced: true);
+            }
+            return new ArcImageFrame(bitmap, natural, pixels, isReduced: false);
         }
-        var bitmap = new Bitmap(stream);
-        var natural = bitmap.Size;
-        var pixels = bitmap.PixelSize;
-        if (slotPixels is { } slotSize && TargetPixels(pixels, slotSize, stretch) is { } target &&
-            pixels.Width > target.Width * ReduceThreshold && pixels.Height > target.Height * ReduceThreshold)
-        {
-            var reduced = bitmap.CreateScaledBitmap(target, BitmapInterpolationMode.HighQuality);
-            bitmap.Dispose();
-            return new ArcImageFrame(reduced, natural, pixels, isReduced: true);
-        }
-        return new ArcImageFrame(bitmap, natural, pixels, isReduced: false);
     }
 
     /// <summary>

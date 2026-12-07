@@ -307,13 +307,25 @@ public partial class SankeyFlow
             var rect = RectOf(pose);
             var flow = trace is not null && i < trace.NodeFlow.Length ? trace.NodeFlow[i] : 0;
             var opacity = trace is not null && flow <= 0 ? 1 - (1 - DimmedOpacity) * dim : 1;
-            using (context.PushOpacity(opacity))
+            if (pose.Extent > 0.01)
             {
-                if (pose.Extent > 0.01)
+                if (opacity >= 0.999)
                 {
                     context.DrawRectangle(p.Brush(p.Series(item.Column % 4)), null, new RoundedRect(rect, radius));
                     if (flow > 0 && i < _model.Nodes.Count)
                     {
+                        DrawNodeBand(context, trace!, pose, flow / Math.Max(1e-9, _model.Nodes[i].Value), i, front, dim, radius);
+                    }
+                }
+                else if (flow <= 0 || i >= _model.Nodes.Count)
+                {
+                    context.DrawRectangle(p.Brush(p.Series(item.Column % 4), opacity), null, new RoundedRect(rect, radius));
+                }
+                else
+                {
+                    using (context.PushOpacity(opacity))
+                    {
+                        context.DrawRectangle(p.Brush(p.Series(item.Column % 4)), null, new RoundedRect(rect, radius));
                         DrawNodeBand(context, trace!, pose, flow / Math.Max(1e-9, _model.Nodes[i].Value), i, front, dim, radius);
                     }
                 }
@@ -335,13 +347,22 @@ public partial class SankeyFlow
             EnsureText();
             var dim = _dim.Value;
             var trace = dim > 0.001 ? _trace : null;
-            using var fade = context.PushOpacity(_reveal.Fade);
+            var revealFade = _reveal.Fade;
+            using var fade = revealFade < 0.999 ? context.PushOpacity(revealFade) : default(DrawingContext.PushedState?);
             for (var i = 0; i < _model.Nodes.Count && i < _nodeNames.Count && i < _nodeItems.Count; i++)
             {
                 var dimmed = trace is not null && i < trace.NodeFlow.Length && trace.NodeFlow[i] <= 0;
-                using (context.PushOpacity(dimmed ? 1 - (1 - DimmedOpacity) * dim : 1))
+                var labelOpacity = dimmed ? 1 - (1 - DimmedOpacity) * dim : 1;
+                if (labelOpacity >= 0.999)
                 {
                     DrawNodeLabel(context, i, _nodeItems[i].Drawn);
+                }
+                else
+                {
+                    using (context.PushOpacity(labelOpacity))
+                    {
+                        DrawNodeLabel(context, i, _nodeItems[i].Drawn);
+                    }
                 }
             }
         }

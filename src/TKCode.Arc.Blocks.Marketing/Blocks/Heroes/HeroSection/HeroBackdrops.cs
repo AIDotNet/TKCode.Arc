@@ -216,16 +216,9 @@ internal sealed class HeroMeshView : Control
                 context.FillRectangle(brush, new Rect(0, 0, 1, 1));
             }
         }
-        if (HeroGrain.Tile(Grain) is { } grain)
+        if (HeroGrain.TileBrush(Grain) is { } grainBrush)
         {
-            var source = new Rect(0, 0, HeroGrain.Size, HeroGrain.Size);
-            for (var y = 0d; y < bounds.Height; y += HeroGrain.Size)
-            {
-                for (var x = 0d; x < bounds.Width; x += HeroGrain.Size)
-                {
-                    context.DrawImage(grain, source, new Rect(x, y, HeroGrain.Size, HeroGrain.Size));
-                }
-            }
+            context.FillRectangle(grainBrush, bounds);
         }
     }
 }
@@ -234,21 +227,38 @@ internal sealed class HeroMeshView : Control
 internal static class HeroGrain
 {
     public const int Size = 192;
-    private static readonly Dictionary<int, Bitmap?> s_cache = new();
+    private const int MaxCachedTiles = 16;
+    private static readonly Dictionary<int, (Bitmap? Bitmap, ImageBrush? Brush)> s_cache = new();
 
-    public static Bitmap? Tile(double grain)
+    public static Bitmap? Tile(double grain) => GetEntry(grain).Bitmap;
+
+    public static ImageBrush? TileBrush(double grain) => GetEntry(grain).Brush;
+
+    private static (Bitmap? Bitmap, ImageBrush? Brush) GetEntry(double grain)
     {
         var key = (int)Math.Round(grain * 100);
         if (key <= 0)
         {
-            return null;
+            return default;
         }
-        if (!s_cache.TryGetValue(key, out var tile))
+        if (!s_cache.TryGetValue(key, out var entry))
         {
-            tile = Create(grain);
-            s_cache[key] = tile;
+            var tile = Create(grain);
+            var brush = tile is null
+                ? null
+                : new ImageBrush(tile)
+                {
+                    TileMode = TileMode.Tile,
+                    Stretch = Stretch.None,
+                    DestinationRect = new RelativeRect(0, 0, Size, Size, RelativeUnit.Absolute)
+                };
+            entry = (tile, brush);
+            if (s_cache.Count < MaxCachedTiles)
+            {
+                s_cache[key] = entry;
+            }
         }
-        return tile;
+        return entry;
     }
 
     private static double Noise(int x, int y, double seed)

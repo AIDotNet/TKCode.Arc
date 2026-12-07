@@ -295,6 +295,9 @@ TKCode.Arc.DesignTokens.ArcDesignTokenResourceExtension.Kind.get -> TKCode.Arc.D
 TKCode.Arc.DesignTokens.ArcDesignTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.ArcDesignTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.ArcDesignTokens
+TKCode.Arc.FieldVariant
+TKCode.Arc.FieldVariant.Ghost = 1 -> TKCode.Arc.FieldVariant
+TKCode.Arc.FieldVariant.Outline = 0 -> TKCode.Arc.FieldVariant
 TKCode.Arc.Gestures.DragAxis
 TKCode.Arc.Gestures.DragAxis.Both = 0 -> TKCode.Arc.Gestures.DragAxis
 TKCode.Arc.Gestures.DragAxis.Horizontal = 1 -> TKCode.Arc.Gestures.DragAxis
@@ -486,6 +489,7 @@ TKCode.Arc.Motion.ArcLinearEasing
 TKCode.Arc.Motion.ArcLinearEasing.ArcLinearEasing(double[]! points) -> void
 TKCode.Arc.Motion.ArcMotion
 TKCode.Arc.Motion.ArcMotionPresets
+TKCode.Arc.Motion.ArcSmoothScroll
 TKCode.Arc.Motion.ArcSpring
 TKCode.Arc.Motion.ArcSpring.Gentle = 4 -> TKCode.Arc.Motion.ArcSpring
 TKCode.Arc.Motion.ArcSpring.Morph = 2 -> TKCode.Arc.Motion.ArcSpring
@@ -1343,6 +1347,7 @@ const TKCode.Arc.Motion.ArcBusyPulse.MinOpacity = 0.45 -> double
 const TKCode.Arc.Motion.ArcBusyPulse.Period = 1.8 -> double
 const TKCode.Arc.Motion.ArcMotion.FullPseudoClass = ":motion-full" -> string!
 const TKCode.Arc.Motion.ArcMotion.ReducedPseudoClass = ":motion-reduced" -> string!
+const TKCode.Arc.Motion.ArcSmoothScroll.DefaultStepSize = 50 -> double
 const TKCode.Arc.Primitives.ArcBlur.MaxRadius = 10 -> double
 const TKCode.Arc.Primitives.ArcBlur.Step = 0.25 -> double
 const TKCode.Arc.Primitives.ArcViewport.DefaultCompactWidth = 640 -> double
@@ -1351,6 +1356,9 @@ const TKCode.Arc.Primitives.PathMorphSampler.DefaultSamples = 48 -> int
 const TKCode.Arc.Primitives.SubmenuSafeZone.Bleed = 5 -> double
 override TKCode.Arc.ArcAccentColors.GetHashCode() -> int
 override TKCode.Arc.ArcGlyph.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.ArcGlyph.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ArcGlyph.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ArcGlyph.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.ArcGlyph.Render(Avalonia.Media.DrawingContext! context) -> void
 override TKCode.Arc.ArcNeutralColors.Equals(object? obj) -> bool
 override TKCode.Arc.ArcNeutralColors.GetHashCode() -> int
@@ -1406,6 +1414,7 @@ override TKCode.Arc.Primitives.ArcRing.OnSizeChanged(Avalonia.Controls.SizeChang
 override TKCode.Arc.Primitives.ArcRing.Render(Avalonia.Media.DrawingContext! context) -> void
 override TKCode.Arc.Primitives.ArcShrinkRow.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
 override TKCode.Arc.Primitives.ArcShrinkRow.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.Primitives.ArcSpinner.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Primitives.ArcSpinner.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Primitives.ArcSpinner.Render(Avalonia.Media.DrawingContext! context) -> void
 override TKCode.Arc.Primitives.DecoratedTextBlock.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
@@ -1422,6 +1431,7 @@ override TKCode.Arc.Primitives.PresenceHost.OnAttachedToVisualTree(Avalonia.Visu
 override TKCode.Arc.Primitives.PresenceHost.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Primitives.RollingDigits.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
 override TKCode.Arc.Primitives.RollingDigits.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.Primitives.RollingDigits.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
 override TKCode.Arc.Primitives.RollingDigits.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.Primitives.RollingDigits.Render(Avalonia.Media.DrawingContext! context) -> void
 override TKCode.Arc.Primitives.SharedElementFrame.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
@@ -1462,6 +1472,7 @@ static TKCode.Arc.ArcColor.Lerp(Avalonia.Media.Color from, Avalonia.Media.Color 
 static TKCode.Arc.ArcColor.LerpOklab(Avalonia.Media.Color from, Avalonia.Media.Color to, double t) -> Avalonia.Media.Color
 static TKCode.Arc.ArcColor.WithOpacity(Avalonia.Media.Color color, double opacity) -> Avalonia.Media.Color
 static TKCode.Arc.ArcCoreBuilderExtensions.UseArcCore(this TKCode.Arc.ArcBuilder! builder) -> TKCode.Arc.ArcBuilder!
+static TKCode.Arc.ArcCoreBuilderExtensions.UseArcSmoothScrolling(this TKCode.Arc.ArcBuilder! builder, bool enabled = true) -> TKCode.Arc.ArcBuilder!
 static TKCode.Arc.ArcIcons.Parse(string! data) -> Avalonia.Media.Geometry!
 static TKCode.Arc.ArcNeutralColors.operator !=(TKCode.Arc.ArcNeutralColors? left, TKCode.Arc.ArcNeutralColors? right) -> bool
 static TKCode.Arc.ArcNeutralColors.operator ==(TKCode.Arc.ArcNeutralColors? left, TKCode.Arc.ArcNeutralColors? right) -> bool
@@ -1526,6 +1537,15 @@ static TKCode.Arc.Motion.ArcMotion.SetLevel(Avalonia.AvaloniaObject! element, TK
 static TKCode.Arc.Motion.ArcMotion.SetMaxFrameRate(Avalonia.AvaloniaObject! element, double value) -> void
 static TKCode.Arc.Motion.ArcMotion.SetTracks(Avalonia.Controls.Control! element, bool value) -> void
 static TKCode.Arc.Motion.ArcMotionPresets.Get(TKCode.Arc.Motion.ArcSpring spring) -> TKCode.Arc.Motion.SpringSpec
+static TKCode.Arc.Motion.ArcSmoothScroll.DefaultEnabled.get -> bool
+static TKCode.Arc.Motion.ArcSmoothScroll.DefaultEnabled.set -> void
+static TKCode.Arc.Motion.ArcSmoothScroll.GetDuration(Avalonia.AvaloniaObject! element) -> System.TimeSpan
+static TKCode.Arc.Motion.ArcSmoothScroll.GetIsEnabled(Avalonia.AvaloniaObject! element) -> bool?
+static TKCode.Arc.Motion.ArcSmoothScroll.GetStepSize(Avalonia.AvaloniaObject! element) -> double
+static TKCode.Arc.Motion.ArcSmoothScroll.IsEffectivelyEnabled(Avalonia.AvaloniaObject! element) -> bool
+static TKCode.Arc.Motion.ArcSmoothScroll.SetDuration(Avalonia.AvaloniaObject! element, System.TimeSpan value) -> void
+static TKCode.Arc.Motion.ArcSmoothScroll.SetIsEnabled(Avalonia.AvaloniaObject! element, bool? value) -> void
+static TKCode.Arc.Motion.ArcSmoothScroll.SetStepSize(Avalonia.AvaloniaObject! element, double value) -> void
 static TKCode.Arc.Motion.ArcSpringEasing.For(TKCode.Arc.Motion.ArcSpring spring) -> TKCode.Arc.Motion.ArcSpringEasing!
 static TKCode.Arc.Motion.MotionSpec.InstantSpec.operator !=(TKCode.Arc.Motion.MotionSpec.InstantSpec? left, TKCode.Arc.Motion.MotionSpec.InstantSpec? right) -> bool
 static TKCode.Arc.Motion.MotionSpec.InstantSpec.operator ==(TKCode.Arc.Motion.MotionSpec.InstantSpec? left, TKCode.Arc.Motion.MotionSpec.InstantSpec? right) -> bool
@@ -1656,6 +1676,10 @@ static readonly TKCode.Arc.Motion.ArcMotionPresets.StaggerItem -> System.TimeSpa
 static readonly TKCode.Arc.Motion.ArcMotionPresets.StaggerLine -> System.TimeSpan
 static readonly TKCode.Arc.Motion.ArcMotionPresets.StaggerWord -> System.TimeSpan
 static readonly TKCode.Arc.Motion.ArcMotionPresets.Standard -> System.TimeSpan
+static readonly TKCode.Arc.Motion.ArcSmoothScroll.DefaultDuration -> System.TimeSpan
+static readonly TKCode.Arc.Motion.ArcSmoothScroll.DurationProperty -> Avalonia.AttachedProperty<System.TimeSpan>!
+static readonly TKCode.Arc.Motion.ArcSmoothScroll.IsEnabledProperty -> Avalonia.AttachedProperty<bool?>!
+static readonly TKCode.Arc.Motion.ArcSmoothScroll.StepSizeProperty -> Avalonia.AttachedProperty<double>!
 static readonly TKCode.Arc.Motion.MotionSpec.Instant -> TKCode.Arc.Motion.MotionSpec!
 static readonly TKCode.Arc.Motion.MotionVectors.Color -> TKCode.Arc.Motion.IMotionVector<Avalonia.Media.Color>!
 static readonly TKCode.Arc.Motion.MotionVectors.CornerRadius -> TKCode.Arc.Motion.IMotionVector<Avalonia.CornerRadius>!
@@ -2013,6 +2037,3 @@ virtual TKCode.Arc.Primitives.ArcPopup.OnPlacementResolved(Avalonia.Controls.Pri
 ~static TKCode.Arc.ArcIcons.Zap.get -> Avalonia.Media.Geometry
 ~static TKCode.Arc.ArcIcons.ZoomIn.get -> Avalonia.Media.Geometry
 ~static TKCode.Arc.ArcIcons.ZoomOut.get -> Avalonia.Media.Geometry
-override TKCode.Arc.ArcGlyph.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.ArcGlyph.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
-override TKCode.Arc.ArcGlyph.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void

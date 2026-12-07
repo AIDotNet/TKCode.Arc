@@ -90,16 +90,40 @@ public static class ArcThemeScope
         host.Refresh();
     }
 
+    private sealed class ScopeResourceProvider : ResourceProvider
+    {
+        private IResourceProvider? _target;
+
+        public override bool HasResources => _target is { HasResources: true };
+
+        public void SetTarget(IResourceProvider? target)
+        {
+            _target = target;
+            RaiseResourcesChanged();
+        }
+
+        public override bool TryGetResource(object key, ThemeVariant? theme, out object? value)
+        {
+            if (_target is not null)
+            {
+                return _target.TryGetResource(key, theme, out value);
+            }
+            value = null;
+            return false;
+        }
+    }
+
     private sealed class ScopeHost : IDisposable
     {
         private readonly StyledElement _element;
-        private readonly ResourceDictionary _tokens = new();
+        private readonly ScopeResourceProvider _provider = new();
+        private ResourceDictionary? _fixedTokens;
         private ArcThemeManager? _manager;
 
         public ScopeHost(StyledElement element)
         {
             _element = element;
-            element.Resources.MergedDictionaries.Add(_tokens);
+            element.Resources.MergedDictionaries.Add(_provider);
             element.AttachedToLogicalTree += OnAttached;
             element.DetachedFromLogicalTree += OnDetached;
             if (((ILogical)element).IsAttachedToLogicalTree)
@@ -129,10 +153,19 @@ public static class ArcThemeScope
                 state = state.With(t => t.Density(fixedDensity));
             }
             var isDark = state.ResolveIsDark(manager.SystemIsDark);
-            // Without a fixed state the scope differs from the application only in appearance and/or density, so it
-            // shares the manager's cached values for that (isDark, density) pair.
-            var values = fixedState is null ? manager.GetCachedValues(isDark, state.Density) : manager.Compute(state, isDark);
-            ArcTokenCalculator.Publish(_tokens, values);
+            if (fixedState is null)
+            {
+                // Shares the manager's active Resources (zero extra memory) or its single cached ResourceDictionary
+                // for that (isDark, density) pair instead of cloning the full token set per scope.
+                _fixedTokens = null;
+                _provider.SetTarget(manager.GetScopeResources(isDark, state.Density));
+            }
+            else
+            {
+                _fixedTokens ??= new ResourceDictionary();
+                ArcTokenCalculator.Publish(_fixedTokens, manager.Compute(state, isDark));
+                _provider.SetTarget(_fixedTokens);
+            }
             var variant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
             if (_element is ThemeVariantScope scope)
             {
@@ -149,7 +182,9 @@ public static class ArcThemeScope
             Unsubscribe();
             _element.AttachedToLogicalTree -= OnAttached;
             _element.DetachedFromLogicalTree -= OnDetached;
-            _element.Resources.MergedDictionaries.Remove(_tokens);
+            _element.Resources.MergedDictionaries.Remove(_provider);
+            _provider.SetTarget(null);
+            _fixedTokens = null;
         }
 
         private void OnAttached(object? sender, LogicalTreeAttachmentEventArgs e)

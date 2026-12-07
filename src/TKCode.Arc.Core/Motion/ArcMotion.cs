@@ -124,7 +124,7 @@ public sealed class ArcMotion
             {
                 if (!_valid)
                 {
-                    _level = _root.TryFindResource(ArcDesignTokenKind.MotionMode, _root.ActualThemeVariant, out var mode)
+                    _level = _root.TryFindResource(ArcDesignTokens.Key(ArcDesignTokenKind.MotionMode), _root.ActualThemeVariant, out var mode)
                         ? Parse(mode as string)
                         : ArcMotionLevel.Full;
                     _valid = true;
@@ -184,7 +184,7 @@ public sealed class ArcMotion
     {
         if (ResourceRoot(control) is not { } root)
         {
-            return control.TryFindResource(ArcDesignTokenKind.MotionMode, out var detached) ? Parse(detached as string) : ArcMotionLevel.Full;
+            return control.TryFindResource(ArcDesignTokens.Key(ArcDesignTokenKind.MotionMode), out var detached) ? Parse(detached as string) : ArcMotionLevel.Full;
         }
         return SourceFor(root).Level;
     }
@@ -246,6 +246,10 @@ public sealed class ArcMotion
             Activate(s_pending[i]);
         }
         s_pending.RemoveRange(0, count);
+        if (s_pending.Count == 0 && s_pending.Capacity > 1024)
+        {
+            s_pending.TrimExcess();
+        }
     }
 
     private static void OnUnloaded(object? sender, RoutedEventArgs e)
