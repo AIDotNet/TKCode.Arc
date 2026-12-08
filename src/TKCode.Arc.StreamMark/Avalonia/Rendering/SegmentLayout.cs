@@ -70,9 +70,10 @@ public sealed class SegmentLayout : IDisposable
             }
         }
         var position = restart < _lines.Count ? _lines[restart].Start : 0;
+        var disposeOwnedRuns = cache is null;
         for (var i = restart; i < _lines.Count; i++)
         {
-            DisposeLine(_lines[i].Text);
+            DisposeLine(_lines[i].Text, disposeOwnedRuns);
         }
         _lines.RemoveRange(restart, _lines.Count - restart);
         MaxWidth = maxWidth;
@@ -84,7 +85,7 @@ public sealed class SegmentLayout : IDisposable
         }
         else
         {
-            FormatFrom(source, position, textLength, maxWidth, fixedHeight, natural, restart == 0 ? cache : null);
+            FormatFrom(source, position, textLength, maxWidth, fixedHeight, natural, restart == 0 ? cache : null, disposeOwnedRuns);
         }
         if (_lines.Count == 0)
         {
@@ -95,7 +96,7 @@ public sealed class SegmentLayout : IDisposable
     }
 
     private void FormatFrom(ITextSource source, int position, int textLength, double maxWidth, TextParagraphProperties fixedHeight,
-        TextParagraphProperties natural, TextRunCache? cache)
+        TextParagraphProperties natural, TextRunCache? cache, bool disposeOwnedRuns)
     {
         var formatter = TextFormatter.Current;
         TextLineBreak? previous = null;
@@ -109,7 +110,7 @@ public sealed class SegmentLayout : IDisposable
             if (Overflows(line))
             {
                 // 固定行高会把整行裁到该高度：行内有更高的对象（图片、大公式）时这一行用自然行高
-                DisposeLine(line);
+                DisposeLine(line, disposeOwnedRuns);
                 line = formatter.FormatLine(source, position, maxWidth, natural, null, null);
                 if (line is null)
                 {
@@ -118,7 +119,7 @@ public sealed class SegmentLayout : IDisposable
             }
             if (line.Length <= 0)
             {
-                DisposeLine(line);
+                DisposeLine(line, disposeOwnedRuns);
                 break;
             }
             _lines.Add(new Line(line, position, line.Length, IsEmpty: false));
@@ -365,19 +366,24 @@ public sealed class SegmentLayout : IDisposable
     {
         foreach (var line in _lines)
         {
-            DisposeLine(line.Text);
+            DisposeLine(line.Text, disposeOwnedRuns: true);
         }
         _lines.Clear();
     }
 
-    private static void DisposeLine(TextLine line)
+    private static void DisposeLine(TextLine line, bool disposeOwnedRuns)
     {
-        var runs = line.TextRuns;
-        for (var i = 0; i < runs.Count; i++)
+        // ShapedTextRun 底层缓冲区由 Avalonia / TextRunCache 管理，绝不能在外部 Dispose（否则缓存复用时
+        // ShapedBuffer.SplitAscending 会越界崩溃）；仅在无活跃缓存时释放 StreamMark 自有的行内对象 run。
+        if (disposeOwnedRuns)
         {
-            if (runs[i] is IDisposable disposable)
+            var runs = line.TextRuns;
+            for (var i = 0; i < runs.Count; i++)
             {
-                disposable.Dispose();
+                if (runs[i] is DrawableTextRun and not ShapedTextRun and IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
             }
         }
         line.Dispose();

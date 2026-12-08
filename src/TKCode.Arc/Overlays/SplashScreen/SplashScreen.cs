@@ -271,6 +271,7 @@ public class SplashScreen : ContentControl
     private int _generation;
     private int _minDurationGeneration;
     private bool _isClosing;
+    private bool _usingControlOpacityFallback;
 
     public SplashScreen()
     {
@@ -319,7 +320,16 @@ public class SplashScreen : ContentControl
         }
         if (IsOpen)
         {
-            EnterCore(animate: false);
+            if (_opacity is not null)
+            {
+                // EnterCore already ran (e.g. Show() was called before the template first applied); sync the surface
+                // without cancelling the running enter animation or resetting AutoCloseAfter.
+                ApplyVisualState();
+            }
+            else
+            {
+                EnterCore(animate: false);
+            }
         }
         else
         {
@@ -362,6 +372,10 @@ public class SplashScreen : ContentControl
                 ScheduleAutoClose();
                 EnterCore(animate: IsLoaded && EnterTransition != SplashTransition.None);
                 Opened?.Invoke(this, EventArgs.Empty);
+            }
+            else if (!this.IsAttachedToVisualTree() && _surface is null)
+            {
+                HideImmediate();
             }
             else
             {
@@ -576,8 +590,14 @@ public class SplashScreen : ContentControl
         var allowSpatial = ArcMotion.GetEffectiveLevel(this) == ArcMotionLevel.Full;
         if (_surface is null)
         {
+            _usingControlOpacityFallback = true;
             Opacity = opacity;
             return;
+        }
+        if (_usingControlOpacityFallback)
+        {
+            _usingControlOpacityFallback = false;
+            Opacity = 1;
         }
         _surface.Opacity = opacity;
         if (!allowSpatial || _activeTransition is SplashTransition.None or SplashTransition.Fade)

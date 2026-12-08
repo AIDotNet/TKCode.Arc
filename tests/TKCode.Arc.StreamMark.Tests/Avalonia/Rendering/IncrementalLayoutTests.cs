@@ -142,6 +142,42 @@ public sealed class IncrementalLayoutTests(ITestOutputHelper output)
         });
     }
 
+    [Fact]
+    public async Task ReflowAcrossWidths_DoesNotDisposeCachedShapedRuns()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            const string markdown = """
+                | Property | Type | Default | Description |
+                |---|---|---|---|
+                | `EnterDuration` | `TimeSpan` | `00:00:00.2400000` | Duration of the entrance transition (default 240 ms). |
+                | `MinimumDuration` | `TimeSpan` | `00:00:00` | Minimum time the splash screen remains open before playing its exit transition (default 0). |
+                | `BlocksInput` | `bool` | `true` | When true (default), blocks pointer hit-testing to underlying content while open. |
+                """;
+            var stream = new MarkdownStream(smooth: false, fadeDuration: TimeSpan.Zero);
+            var view = new MarkdownView { Stream = stream };
+            var window = new Window { Width = 1200, Height = 800, Content = view };
+            window.Show();
+            stream.Push(markdown);
+            stream.Complete();
+            await stream.Document.WhenIdle();
+            view.ApplyLatest();
+            await HeadlessApp.Settle(3);
+
+            // Repeatedly narrow and widen the view so TableBlockView and TextSegmentView reflow with an active TextRunCache.
+            double[] widths = [800, 560, 420, 320, 640, 1000];
+            foreach (var w in widths)
+            {
+                view.Measure(new global::Avalonia.Size(w, double.PositiveInfinity));
+                view.Arrange(new global::Avalonia.Rect(0, 0, w, view.DesiredSize.Height));
+                await HeadlessApp.Settle(1);
+                Assert.True(view.DesiredSize.Height > 0);
+            }
+
+            window.Close();
+        });
+    }
+
     private static async Task<double> MeasureAppendCost(int length)
     {
         var stream = new MarkdownStream(smooth: false, fadeDuration: TimeSpan.Zero);

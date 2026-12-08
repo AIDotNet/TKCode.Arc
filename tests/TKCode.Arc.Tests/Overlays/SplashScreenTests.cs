@@ -75,4 +75,56 @@ public class SplashScreenTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void SplashScreen_StartingClosed_ShowsVisiblyWhenOpened()
+    {
+        var closing = 0;
+        var closed = 0;
+        var splash = new SplashScreen
+        {
+            IsOpen = false,
+            Title = "Arc Studio",
+            Subtitle = "Component workspace",
+            StatusText = "Loading workspace...",
+            EnterTransition = SplashTransition.Fade
+        };
+        splash.Closing += (_, _) => closing++;
+        splash.Closed += (_, _) => closed++;
+
+        // Starting closed before attach must not raise Closing/Closed prematurely.
+        closing.ShouldBe(0);
+        closed.ShouldBe(0);
+
+        var window = TestHelpers.Show(splash, TKCode.Arc.Motion.ArcMotionLevel.Full);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            splash.IsOpen.ShouldBeFalse();
+            splash.IsVisible.ShouldBeFalse();
+
+            // Calling Show() applies the template for the first time and must restore control Opacity to 1.
+            splash.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            splash.IsOpen.ShouldBeTrue();
+            splash.IsVisible.ShouldBeTrue();
+            splash.IsHitTestVisible.ShouldBeTrue();
+            splash.Opacity.ShouldBe(1.0, 1e-6);
+
+            // Closing and re-opening a second time also keeps control Opacity at 1.
+            splash.Close();
+            Dispatcher.UIThread.RunJobs();
+            splash.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            splash.IsOpen.ShouldBeTrue();
+            splash.IsVisible.ShouldBeTrue();
+            splash.Opacity.ShouldBe(1.0, 1e-6);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
