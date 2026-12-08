@@ -10,6 +10,23 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.4-preview.2 - 2026-12-09
+
+A patch preview fixing Markdown text reflow and `SplashScreen` reopening, further optimizing `ServerRack` steady-state rendering, and updating the project templates for modular block packages and current dependencies. No existing public API changes. Install it with `--version 1.3.4-preview.2` (or `--prerelease`).
+
+### Changed
+
+- `TKCode.Arc.Templates`: updated `Microsoft.Extensions.DependencyInjection` to 11.0.0 for `net10.0`+ and cross-platform templates (keeping 10.0.15 on `net8.0`), updated `xunit.runner.visualstudio` to 4.0.2, replaced umbrella `TKCode.Arc.Blocks` references with domain-specific `TKCode.Arc.Blocks.{App,Ai,Analytics,Screens}` packages plus selective registration, enabled Monarch highlighting for streamed Markdown code blocks in `tkcode-arc-ai-chat`, added `net11.0-browser` support to `tkcode-arc-xplat`, aligned the library sample/test project settings, and guarded settings-store directory creation.
+
+### Fixed
+
+- `StreamMark` (`TKCode.Arc.StreamMark`): repeated width reflow no longer disposes shaped text runs owned by Avalonia's `TextRunCache`, preventing use-after-dispose crashes in table and text segment layout.
+- `SplashScreen` (`TKCode.Arc`): opening a splash screen whose initial template was applied while closed now restores control opacity correctly, including after closing and reopening it.
+
+### Performance
+
+- `ServerRack` (`TKCode.Arc.Special`): replaced the full-stage `OpacityMask` save-layer with lightweight edge overlays, pre-baked reusable procedural textures and render caches, skipped settled spring integration, cached uptime/network/percent strings and layout state, and reduced steady-state simulation hot-path allocations to effectively zero.
+
 ## 1.3.4-preview.1 - 2026-12-09
 
 A patch preview adding the interactive `ServerRack` component in `TKCode.Arc.Special` alongside `FolderStack` spring, bitmap-cache, and incremental-update performance improvements. No existing public API changes. Install it with `--version 1.3.4-preview.1` (or `--prerelease`).
