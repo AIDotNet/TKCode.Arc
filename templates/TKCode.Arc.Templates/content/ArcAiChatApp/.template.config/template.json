@@ -13,7 +13,7 @@
   "identity": "TKCode.Arc.Templates.AiChat",
   "groupIdentity": "TKCode.Arc.Templates.AiChat",
   "name": "TKCode.Arc AI Chat App",
-  "description": "An AI chat client built with TKCode.Arc: a conversation list, a streaming Markdown chat with reasoning, attachments and a model picker, conversations saved between runs. A local sample responder streams the replies; plug in any model client (no vendor SDK included). MVVM and dependency injection.",
+  "description": "An AI chat client built with TKCode.Arc: a conversation list, a streaming Markdown chat with syntax-highlighted code blocks, reasoning, attachments and a model picker, conversations saved between runs. A local sample responder streams the replies; plug in any model client (no vendor SDK included). MVVM and dependency injection.",
   "shortName": "tkcode-arc-ai-chat",
   "defaultName": "ArcApp",
   "sourceName": "ArcStarterApp",
@@ -167,7 +167,23 @@
       "type": "computed",
       "value": "(false)"
     },
-    "UsesBlocks": {
+    "UsesBlocksApp": {
+      "type": "computed",
+      "value": "(true)"
+    },
+    "UsesBlocksAi": {
+      "type": "computed",
+      "value": "(true)"
+    },
+    "UsesBlocksAnalytics": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesBlocksScreens": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesHighlighting": {
       "type": "computed",
       "value": "(true)"
     },
@@ -198,6 +214,10 @@
     "IsAiChat": {
       "type": "computed",
       "value": "(true)"
+    },
+    "IsDevtool": {
+      "type": "computed",
+      "value": "(false)"
     },
     "IsWorkflow": {
       "type": "computed",

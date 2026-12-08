@@ -39,7 +39,7 @@
         {
           "choice": "sidebar",
           "displayName": "Sidebar",
-          "description": "A collapsible sidebar with icons (TKCode.Arc.Blocks), a top bar and page switching."
+          "description": "A collapsible sidebar with icons (TKCode.Arc.Blocks.App), a top bar and page switching."
         },
         {
           "choice": "header",
@@ -139,6 +139,10 @@
         {
           "choice": "net10.0",
           "description": ".NET 10 (LTS)"
+        },
+        {
+          "choice": "net11.0",
+          "description": ".NET 11 (needs the .NET 11 SDK)"
         }
       ]
     },
@@ -316,9 +320,25 @@
       "type": "computed",
       "value": "(i18n)"
     },
-    "UsesBlocks": {
+    "UsesBlocksApp": {
       "type": "computed",
       "value": "(layout == \"sidebar\")"
+    },
+    "UsesBlocksAi": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesBlocksAnalytics": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesBlocksScreens": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesHighlighting": {
+      "type": "computed",
+      "value": "(false)"
     },
     "UsesSidebar": {
       "type": "computed",
@@ -357,6 +377,10 @@
       "value": "(false)"
     },
     "IsAiChat": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "IsDevtool": {
       "type": "computed",
       "value": "(false)"
     },

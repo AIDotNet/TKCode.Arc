@@ -20,8 +20,8 @@
 <!--#if (UsesDi) -->
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="__DI_VERSION__" />
 <!--#endif -->
-<!--#if (UsesBlocks) -->
-        <PackageReference Include="TKCode.Arc.Blocks" Version="__ARC_VERSION__" />
+<!--#if (UsesBlocksApp) -->
+        <PackageReference Include="TKCode.Arc.Blocks.App" Version="__ARC_VERSION__" />
 <!--#endif -->
 <!--#if (UsesDock) -->
         <PackageReference Include="TKCode.Arc.Dock" Version="__ARC_VERSION__" />

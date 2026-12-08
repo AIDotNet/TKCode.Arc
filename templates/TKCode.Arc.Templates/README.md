@@ -50,7 +50,7 @@ dotnet run
 | `--ui-language` | `en-US`, `zh-CN`, `zh-TW` | `en-US` | The language of the UI text; with `--i18n`, the language the app starts in. |
 | `--tests` | | off | A headless test project (xunit.v3, Avalonia.Headless.XUnit) and a solution: the app goes to `<name>/`, the tests to `<name>.Tests/`. |
 | `--custom-titlebar` | | off | Arc's title bar (`ArcWindow`) instead of the system's. |
-| `-f`, `--framework` | `net10.0`, `net8.0`, `net11.0` | `net10.0` | The target framework. `net11.0` needs the .NET 11 SDK; `tkcode-arc-xplat` has `net10.0` only. |
+| `-f`, `--framework` | `net10.0`, `net8.0`, `net11.0` | `net10.0` | The target framework. `net11.0` needs the .NET 11 SDK; `tkcode-arc-xplat` supports `net10.0` and `net11.0`. |
 | `--accent` | `Neutral`, `Violet`, `Blue`, `Green`, `Amber`, `Orange`, `Coral`, `Rose` | `Neutral` | The accent color the app starts with. |
 | `--no-restore` | | | Skips the restore after the project is created. |
 
@@ -59,7 +59,7 @@ dotnet run
 Every layout puts its content in `Views/MainView.axaml`; `Views/MainWindow.axaml` is the desktop window around it.
 
 - **blank**: a top bar with the app name and a `ThemeSwitcher`, over one page with a welcome card.
-- **sidebar**: the `Sidebar` from `TKCode.Arc.Blocks` with Lucide icons, the selected-page highlight and a collapse to a
+- **sidebar**: the `Sidebar` from `TKCode.Arc.Blocks.App` with Lucide icons, the selected-page highlight and a collapse to a
   64 px icon rail (from the top bar's toggle, or Cmd+B / Ctrl+B in the sidebar). Three sample pages (Home, Projects,
   Settings) switch in place; Projects lists sample data with a "New project" action, and Settings chooses the
   appearance and the accent through `ArcTheme.Apply`.
@@ -70,7 +70,7 @@ Every layout puts its content in `Views/MainView.axaml`; `Views/MainWindow.axaml
 ### Cross-platform
 
 ```bash
-dotnet workload install wasm-tools-net10    # once; with the .NET 10 SDK: wasm-tools
+dotnet workload install wasm-tools-net10    # once for net10.0 with the .NET 11 SDK (or wasm-tools for net11.0 / .NET 10 SDK)
 dotnet new tkcode-arc-xplat -n MyApp --layout sidebar
 cd MyApp
 dotnet run --project MyApp.Desktop
@@ -86,7 +86,7 @@ subset (SIL Open Font License) because a browser gives the canvas no system font
 ```text
 MyApp/
   MyApp.csproj        TKCode.Arc, TKCode.Arc.Fonts, TKCode.Arc.Icons.Lucide, Avalonia.Desktop and Avalonia.Fonts.Inter
-                      (+ TKCode.Arc.Blocks, TKCode.Arc.Dock, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection)
+                      (+ TKCode.Arc.Blocks.App, TKCode.Arc.Dock, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection)
   Program.cs          the desktop entry point
   AppSetup.cs         UseArcApp(): fonts, UseArc(...) with the packages, the languages and the start-up theme
   App.cs              creates the main window (desktop) or the main view (browser); Arc needs no App.axaml
@@ -122,7 +122,7 @@ dotnet new tkcode-arc-analytics -n Insights
 | Template | What it has |
 |---|---|
 | `tkcode-arc-admin` | A sign-in screen (`LoginSplit`; the sample accounts' password is `demo`), then a sidebar with a dashboard (`MetricCard`, `LineChart`), customers (`Table` with search, a status filter, paging and a detail `Drawer`), team (`TeamMembers`, `RolesPermissions`), billing (`BillingOverview`) and settings (`SettingsPage`); a command palette (Cmd+K / Ctrl+K) and notifications in the top bar. |
-| `tkcode-arc-ai-chat` | A conversation list beside `AiChat`: streamed Markdown replies with reasoning, attachments, a model menu and suggestions. `SampleResponder` streams prepared replies without any model; its comment shows a responder over `Microsoft.Extensions.AI`'s `IChatClient`. The conversations are saved in `conversations.json` beside the settings. |
+| `tkcode-arc-ai-chat` | A conversation list beside `AiChat`: streamed Markdown replies with Monarch syntax-highlighted code blocks (`TKCode.Arc.Highlighting`), reasoning, attachments, a model menu and suggestions. `SampleResponder` streams prepared replies without any model; its comment shows a responder over `Microsoft.Extensions.AI`'s `IChatClient`. The conversations are saved in `conversations.json` beside the settings. |
 | `tkcode-arc-workflow` | A step palette, an editable `WorkflowCanvas` (drag to connect, Delete, undo and redo, Arrange) with a minimap and zoom, an inspector for the selected step and Run, which walks the steps. The workflow is saved in `workflow.json` beside the settings; Import and Export read and write the same JSON. |
 | `tkcode-arc-projects` | A sidebar with a `KanbanBoard` (drag cards, quick add, card details), a `GanttTimeline`, a `WeekCalendar` and a `ReleaseReadiness` checklist. |
 | `tkcode-arc-analytics` | A page switch over `KpiDrilldown`, `RevenueExplorer`, `CohortRetention`, `UsageForecast` and `UptimeStatus`. |

@@ -1,26 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+<!--#if (UsesI18n) -->
+             xmlns:l="using:ArcStarterApp.Localization"
+             xmlns:views="using:ArcStarterApp.Views"
+<!--#endif -->
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
 <!--#if (UsesMvvm) -->
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
-<!--#if (UsesI18n) -->
-             xmlns:l="using:ArcStarterApp.Localization"
-             xmlns:views="using:ArcStarterApp.Views"
-<!--#endif -->
-             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              xmlns:vm="using:ArcStarterApp.ViewModels"
-             x:Class="ArcStarterApp.Views.MainView"
-             x:DataType="vm:MainViewModel">
-<!--#else -->
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
-<!--#if (UsesI18n) -->
-             xmlns:l="using:ArcStarterApp.Localization"
-             xmlns:views="using:ArcStarterApp.Views"
+             x:DataType="vm:MainViewModel"
 <!--#endif -->
-             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              x:Class="ArcStarterApp.Views.MainView">
-<!--#endif -->
     <DockPanel>
         <!-- The top bar: the app name and the light/dark switch. -->
         <Border DockPanel.Dock="Top"

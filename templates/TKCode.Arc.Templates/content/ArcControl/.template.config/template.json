@@ -84,7 +84,7 @@
       "description": "How to register the app's own controls.",
       "manualInstructions": [
         {
-          "text": "Arc finds a control's theme and tokens only once the app's assembly is registered with UseArc(...). Do it once, for all of the app's controls: the comment at the top of the control's .cs file has the line to add in Program.cs."
+          "text": "Arc finds a control's theme and tokens only once the app's assembly is registered with UseArc(...). Do it once, for all of the app's controls: the comment at the top of the control's .cs file has the line to add in AppSetup.cs (or Program.cs)."
         }
       ],
       "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",

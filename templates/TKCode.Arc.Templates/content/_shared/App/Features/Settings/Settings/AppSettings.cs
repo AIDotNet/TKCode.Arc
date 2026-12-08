@@ -87,7 +87,7 @@ public sealed class AppSettings
         _store.Write(JsonSerializer.Serialize(this, AppSettingsJsonContext.Default.AppSettings));
     }
 
-    /// <summary>The start-up theme: the saved appearance and accent (Program.cs passes this to <c>WithTheme</c>).</summary>
+    /// <summary>The start-up theme: the saved appearance and accent (AppSetup.cs passes this to <c>WithTheme</c>).</summary>
     public void ApplyTheme(ArcThemeBuilder theme)
     {
         theme.Appearance(Appearance);

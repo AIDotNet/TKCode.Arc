@@ -20,15 +20,38 @@ public static class AppSetup
     public static AppBuilder UseArcApp(this AppBuilder builder) =>
         builder.WithInterFont()     // Inter for body text (Avalonia.Fonts.Inter)
                .WithArcFonts()      // Geist for display text, Geist Mono for code (TKCode.Arc.Fonts)
+               // For PublishTrimmed, NativeAOT or WebAssembly, set <ArcAutoRegister>true</ArcAutoRegister> and call UseArcAuto()
+               // to register only the controls this app uses.
                .UseArc(arc => arc
 #if (UsesI18n)
                    // The languages and the one to start in (Localization/AppLanguages.cs); ArcLanguage.Set switches.
                    .UseLanguages(AppLanguages.Initial, AppLanguages.Supported)
 #endif
-#if (UsesBlocks)
-                   .UseArcBlocks()   // Arc's controls and the page-level blocks (Sidebar); registers UseArcControls() too
-#else
+#if (!UsesBlocksApp && !UsesBlocksAi && !UsesBlocksAnalytics && !UsesBlocksScreens)
                    .UseArcControls() // Arc's controls, themes and design tokens
+#endif
+#if (UsesBlocksApp && !IsScenario)
+                   .UseArcControls() // Arc's controls, themes and design tokens
+                   .UseArcBlocksApp(static b => b.UseSidebar()) // only Sidebar; call UseArcBlocksApp() for all app blocks
+#elif (IsDevtool)
+                   .UseArcControls() // Arc's controls, themes and design tokens
+                   .UseArcBlocksApp(static b => b.UseCommandPalette()) // only CommandPaletteDialog; call UseArcBlocksApp() for all app blocks
+#elif (IsAiChat)
+                   .UseArcBlocksApp(static b => b.UseSidebar()) // the conversation sidebar
+#elif (UsesBlocksApp)
+                   .UseArcBlocksApp() // app blocks (Sidebar, auth, settings, billing, ...); registers UseArcControls() too
+#endif
+#if (UsesBlocksAi)
+                   .UseArcBlocksAi() // AI chat blocks (AiChat); registers UseArcControls() and Markdown too
+#endif
+#if (UsesHighlighting)
+                   .UseArcHighlighting() // syntax highlighting for Markdown code blocks (Monarch)
+#endif
+#if (UsesBlocksAnalytics)
+                   .UseArcBlocksAnalytics() // analytics blocks; registers UseArcControls() too
+#endif
+#if (UsesBlocksScreens)
+                   .UseArcBlocksScreens() // full-screen blocks (KanbanBoard, GanttTimeline, WeekCalendar)
 #endif
 #if (UsesDock)
                    .UseArcDock()     // the dock layout (TKCode.Arc.Dock)

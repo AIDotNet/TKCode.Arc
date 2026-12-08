@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
     <!-- The browser host (WebAssembly). Start it from the solution folder (dotnet run with the project option set to
          ArcStarterApp.Browser), then open the address it prints.
-         Building it needs the WebAssembly build tools once: dotnet workload install wasm-tools-net10 with the .NET 11 SDK,
-         or wasm-tools with the .NET 10 SDK. -->
+         Building it needs the WebAssembly build tools once: dotnet workload install wasm-tools-net10 (for net10.0 under
+         the .NET 11 SDK), or dotnet workload install wasm-tools (for net11.0 under the .NET 11 SDK, or net10.0 under
+         the .NET 10 SDK). -->
     <PropertyGroup>
         <TargetFramework>net10.0-browser</TargetFramework>
         <Nullable>enable</Nullable>

@@ -20,10 +20,26 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="__MVVM_VERSION__" />
 <!--#endif -->
 <!--#if (UsesDi) -->
+<!--#if (framework == "net8.0") -->
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="__DI_NET8_VERSION__" />
+<!--#else -->
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="__DI_VERSION__" />
 <!--#endif -->
-<!--#if (UsesBlocks) -->
-        <PackageReference Include="TKCode.Arc.Blocks" Version="__ARC_VERSION__" />
+<!--#endif -->
+<!--#if (UsesBlocksApp) -->
+        <PackageReference Include="TKCode.Arc.Blocks.App" Version="__ARC_VERSION__" />
+<!--#endif -->
+<!--#if (UsesBlocksAi) -->
+        <PackageReference Include="TKCode.Arc.Blocks.Ai" Version="__ARC_VERSION__" />
+<!--#endif -->
+<!--#if (UsesHighlighting) -->
+        <PackageReference Include="TKCode.Arc.Highlighting" Version="__ARC_VERSION__" />
+<!--#endif -->
+<!--#if (UsesBlocksAnalytics) -->
+        <PackageReference Include="TKCode.Arc.Blocks.Analytics" Version="__ARC_VERSION__" />
+<!--#endif -->
+<!--#if (UsesBlocksScreens) -->
+        <PackageReference Include="TKCode.Arc.Blocks.Screens" Version="__ARC_VERSION__" />
 <!--#endif -->
 <!--#if (UsesDock) -->
         <PackageReference Include="TKCode.Arc.Dock" Version="__ARC_VERSION__" />

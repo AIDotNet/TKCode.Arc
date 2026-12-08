@@ -167,9 +167,25 @@
       "type": "computed",
       "value": "(false)"
     },
-    "UsesBlocks": {
+    "UsesBlocksApp": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesBlocksAi": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesBlocksAnalytics": {
       "type": "computed",
       "value": "(true)"
+    },
+    "UsesBlocksScreens": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "UsesHighlighting": {
+      "type": "computed",
+      "value": "(false)"
     },
     "UsesDock": {
       "type": "computed",
@@ -196,6 +212,10 @@
       "value": "(true)"
     },
     "IsAiChat": {
+      "type": "computed",
+      "value": "(false)"
+    },
+    "IsDevtool": {
       "type": "computed",
       "value": "(false)"
     },

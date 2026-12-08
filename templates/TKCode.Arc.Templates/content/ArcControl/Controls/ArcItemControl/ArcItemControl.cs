@@ -4,7 +4,7 @@ using Avalonia.Controls.Primitives;
 namespace ArcItemNamespace.Controls;
 
 // Arc finds this control's theme (Themes/ArcItemControlTheme.axaml) and its token values only once the app's assembly
-// is registered. Do it once for all of the app's controls, in Program.cs inside UseArc(...):
+// is registered. Do it once for all of the app's controls, in AppSetup.cs (or Program.cs) inside UseArc(...):
 //     .UsePackage("ArcItemAssemblyName", static p => TKCode.Arc.Generated.ArcItemAssemblyIdentifier.ArcGeneratedAssets.AddTo(p))
 // (an app made with dotnet new tkcode-arc has this line commented out, ready to use). The generated class exists as soon
 // as the project has one token class or theme file.

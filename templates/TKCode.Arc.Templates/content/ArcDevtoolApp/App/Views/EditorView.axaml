@@ -4,8 +4,8 @@
              xmlns:m="using:ArcStarterApp.Models"
              x:Class="ArcStarterApp.Views.EditorView"
              x:DataType="m:EditorDocument">
-    <!-- The editor of one file. Arc has no code editor; for syntax highlighting and folding, put a code editor control
-         here (AvaloniaEdit, for example) and bind it to Text the same way. -->
+    <!-- The editor of one file. For syntax highlighting, folding and multi-cursor editing, add the
+         TKCode.Arc.Editor.Controls package (UseArcCodeEditor()) and replace this Textarea with arc:CodeEditor. -->
     <arc:Textarea x:Name="Editor"
                   Margin="8"
                   Text="{Binding Text}"

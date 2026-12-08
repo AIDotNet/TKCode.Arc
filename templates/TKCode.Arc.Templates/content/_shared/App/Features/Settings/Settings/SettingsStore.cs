@@ -32,7 +32,10 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
     {
         try
         {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+            if (System.IO.Path.GetDirectoryName(Path) is { Length: > 0 } directory)
+            {
+                Directory.CreateDirectory(directory);
+            }
             // Write a temporary file and move it over the old one, so a crash mid-write never leaves half a file.
             var temporary = Path + ".tmp";
             File.WriteAllText(temporary, json);

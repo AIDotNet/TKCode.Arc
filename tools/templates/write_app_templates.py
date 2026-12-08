@@ -35,7 +35,7 @@ def symbols(xplat):
     s=O()
     s["layout"]=choice("The window layout.","Layout","blank",[
         {"choice":"blank","displayName":"Blank","description":"A top bar with the app name and a theme switch over one page."},
-        {"choice":"sidebar","displayName":"Sidebar","description":"A collapsible sidebar with icons (TKCode.Arc.Blocks), a top bar and page switching."},
+        {"choice":"sidebar","displayName":"Sidebar","description":"A collapsible sidebar with icons (TKCode.Arc.Blocks.App), a top bar and page switching."},
         {"choice":"header","displayName":"Header","description":"A top bar whose page switch (SegmentedControl) changes the page below it."},
         {"choice":"dock","displayName":"Dock","description":"An IDE-style dock layout (TKCode.Arc.Dock): tool panes, document tabs, drag to dock or float, the layout saved."}])
     s["mvvm"]=choice("How the views get their data and actions.","MVVM","none",[
@@ -54,8 +54,8 @@ def symbols(xplat):
     s["framework"]=O([("type","parameter"),("datatype","choice"),("description","The target framework."),("displayName","Framework"),("defaultValue","net10.0"),("replaces","net10.0"),
         ("choices",[{"choice":"net10.0","description":".NET 10 (LTS)"},{"choice":"net8.0","description":".NET 8 (LTS)"},{"choice":"net11.0","description":".NET 11 (needs the .NET 11 SDK)"}])])
     if xplat:
-        # The browser host has no net8.0 (Avalonia.Browser targets net8.0-browser, but Arc's browser support is tested on net10.0).
-        s["framework"]["choices"]=[{"choice":"net10.0","description":".NET 10 (LTS)"}]
+        # Avalonia.Browser 12.2+ targets net10.0-browser and net11.0-browser (no net8.0).
+        s["framework"]["choices"]=[{"choice":"net10.0","description":".NET 10 (LTS)"},{"choice":"net11.0","description":".NET 11 (needs the .NET 11 SDK)"}]
     s["accent"]=O([("type","parameter"),("datatype","choice"),("description","The accent color the app starts with (ArcAccentPreset)."),("displayName","Accent"),("defaultValue","Neutral"),("replaces","Neutral"),
         ("onlyIf",[{"after":"ArcAccentPreset."}]),("choices",[{"choice":c} for c in ["Neutral","Violet","Blue","Green","Amber","Orange","Coral","Rose"]])])
     s["skipRestore"]=flag("Skips the automatic restore of the project on create.","Skip restore","false")
@@ -71,7 +71,11 @@ def symbols(xplat):
     s["UsesDi"]=computed("(di)")
     s["UsesSettings"]=computed("(settings)")
     s["UsesI18n"]=computed("(i18n)")
-    s["UsesBlocks"]=computed('(layout == "sidebar")')
+    s["UsesBlocksApp"]=computed('(layout == "sidebar")')
+    s["UsesBlocksAi"]=computed("(false)")
+    s["UsesBlocksAnalytics"]=computed("(false)")
+    s["UsesBlocksScreens"]=computed("(false)")
+    s["UsesHighlighting"]=computed("(false)")
     s["UsesSidebar"]=computed('(layout == "sidebar")')
     s["UsesDock"]=computed('(layout == "dock")')
     s["HasNavigation"]=computed('(layout == "sidebar" || layout == "header")')
@@ -82,6 +86,7 @@ def symbols(xplat):
     s["HasSolution"]=computed("(true)" if xplat else "(tests)")
     s["IsScenario"]=computed("(false)")
     s["IsAiChat"]=computed("(false)")
+    s["IsDevtool"]=computed("(false)")
     s["IsWorkflow"]=computed("(false)")
     s["UsesWorkflow"]=computed("(false)")
     return s
@@ -163,8 +168,9 @@ def scenario(folder, identity, name, short, desc, size, flags, navigation, extra
         s[key]=base_symbols[key]
     for token,value in zip(("ArcWindowWidth","ArcWindowHeight","ArcWindowMinWidth","ArcWindowMinHeight"),size):
         s[token[3:]]={"type":"generated","generator":"constant","replaces":token,"parameters":{"value":value}}
-    fixed={"UsesMvvm":True,"UsesDi":True,"UsesSettings":True,"UsesI18n":False,"UsesBlocks":True,"UsesDock":False,"UsesSidebar":False,
-           "HasNavigation":navigation,"NeedsCjkFont":False,"IsXplat":False,"IsScenario":True,"IsAiChat":False,"IsWorkflow":False,"UsesWorkflow":False}
+    fixed={"UsesMvvm":True,"UsesDi":True,"UsesSettings":True,"UsesI18n":False,"UsesBlocksApp":False,"UsesBlocksAi":False,
+           "UsesBlocksAnalytics":False,"UsesBlocksScreens":False,"UsesHighlighting":False,"UsesDock":False,"UsesSidebar":False,
+           "HasNavigation":navigation,"NeedsCjkFont":False,"IsXplat":False,"IsScenario":True,"IsAiChat":False,"IsDevtool":False,"IsWorkflow":False,"UsesWorkflow":False}
     fixed.update(flags)
     for key,value in fixed.items():
         s[key]=computed("(true)" if value else "(false)")
@@ -192,22 +198,22 @@ def scenario(folder, identity, name, short, desc, size, flags, navigation, extra
 scenarios=[
     scenario("ArcAdminApp","TKCode.Arc.Templates.Admin","TKCode.Arc Admin App","tkcode-arc-admin",
         "A SaaS admin app built with TKCode.Arc: sign-in, a dashboard with metrics and a chart, a customer table with search, filters, paging and a detail drawer, team members and roles, billing and settings, a command palette and notifications. Sample data behind service interfaces; MVVM and dependency injection.",
-        ("1280","800","1100","600"),{"UsesSidebar":True},True,[("Layouts/Navigation/Models/","Models/",["Project.cs"])]),
+        ("1280","800","1100","600"),{"UsesBlocksApp":True,"UsesSidebar":True},True,[("Layouts/Navigation/Models/","Models/",["Project.cs"])]),
     scenario("ArcAiChatApp","TKCode.Arc.Templates.AiChat","TKCode.Arc AI Chat App","tkcode-arc-ai-chat",
-        "An AI chat client built with TKCode.Arc: a conversation list, a streaming Markdown chat with reasoning, attachments and a model picker, conversations saved between runs. A local sample responder streams the replies; plug in any model client (no vendor SDK included). MVVM and dependency injection.",
-        ("1200","780","800","520"),{"UsesSidebar":True,"IsAiChat":True},False),
+        "An AI chat client built with TKCode.Arc: a conversation list, a streaming Markdown chat with syntax-highlighted code blocks, reasoning, attachments and a model picker, conversations saved between runs. A local sample responder streams the replies; plug in any model client (no vendor SDK included). MVVM and dependency injection.",
+        ("1200","780","800","520"),{"UsesBlocksApp":True,"UsesBlocksAi":True,"UsesHighlighting":True,"UsesSidebar":True,"IsAiChat":True},False),
     scenario("ArcDevtoolApp","TKCode.Arc.Templates.Devtool","TKCode.Arc Developer Tool","tkcode-arc-devtool",
         "An IDE-style developer tool built with TKCode.Arc: a dock layout with a file explorer, editor tabs, a property grid, build output and problems, a command palette and a saved layout that reopens the files. MVVM and dependency injection.",
-        ("1280","800","900","560"),{"UsesDock":True},False),
+        ("1280","800","900","560"),{"UsesBlocksApp":True,"UsesDock":True,"IsDevtool":True},False),
     scenario("ArcWorkflowApp","TKCode.Arc.Templates.Workflow","TKCode.Arc Workflow Editor","tkcode-arc-workflow",
         "A workflow editor built with TKCode.Arc: a step palette, an editable flow canvas with connections, undo, automatic layout, a minimap and zoom, a step inspector, a simulated run and JSON import and export, the workflow saved between runs. MVVM and dependency injection.",
-        ("1280","800","900","560"),{"UsesBlocks":False,"UsesWorkflow":True,"IsWorkflow":True},False),
+        ("1280","800","900","560"),{"UsesWorkflow":True,"IsWorkflow":True},False),
     scenario("ArcProjectsApp","TKCode.Arc.Templates.Projects","TKCode.Arc Project Planner","tkcode-arc-projects",
         "A project planning app built with TKCode.Arc: a sidebar with a Kanban board, a Gantt timeline, a week calendar and a release checklist, from sample data behind a service interface. MVVM and dependency injection.",
-        ("1280","820","960","600"),{"UsesSidebar":True},True),
+        ("1280","820","960","600"),{"UsesBlocksApp":True,"UsesBlocksScreens":True,"UsesSidebar":True},True),
     scenario("ArcAnalyticsApp","TKCode.Arc.Templates.Analytics","TKCode.Arc Analytics Dashboard","tkcode-arc-analytics",
         "An analytics dashboard built with TKCode.Arc: KPIs with drill-down, revenue by month, cohort retention, a usage forecast with a budget and a service status page, from sample data behind a service interface. MVVM and dependency injection.",
-        ("1280","860","960","600"),{},True),
+        ("1280","860","960","600"),{"UsesBlocksAnalytics":True},True),
 ]
 
 def scenario_host_config():
