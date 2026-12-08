@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
 using TKCode.Arc.Motion;
@@ -88,6 +89,7 @@ internal sealed partial class ServerRackStage : Control
     private const double PlinthMarginTop = 8.0;
     private const double PlinthHeight = 18.0;
     private const double LidOverhang = 48.0;
+    private const double BrowserIdleFrameInterval = 1.0 / 30.0;
 
     private static readonly Geometry s_powerGlyph = ArcIcons.Parse("M12 2v10 M18.4 6.6a9 9 0 1 1-12.77.04"); // Lucide "power"
     private static readonly Geometry s_okGlyph = ArcIcons.CircleCheck;
@@ -108,6 +110,9 @@ internal sealed partial class ServerRackStage : Control
     private readonly Dictionary<string, ServerRackUnitState> _states = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (ServerRackFocusTarget Unit, ServerRackFocusTarget Power, ServerRackFocusTarget Cycle)> _targets = new(StringComparer.Ordinal);
     private readonly Dictionary<TextCacheKey, TextLayout> _textCache = [];
+    private readonly Dictionary<Color, ImmutableSolidColorBrush> _textBrushCache = [];
+    private readonly Dictionary<(int W, int H), (StreamGeometry Holes, StreamGeometry Edges)> _ventGeoCache = [];
+    private readonly Dictionary<(int W, int H), StreamGeometry> _driveVentGeoCache = [];
 
     // Cached layout geometry
     private double _containerWidth = 640.0;
@@ -125,7 +130,18 @@ internal sealed partial class ServerRackStage : Control
     private double _wellWidth = 578.0;
     private double _wellHeight;
     private double _stageHeight;
-    private double _lastMaskHeight = -1.0;
+
+    // Cached static layout geometries (rebuilt only on resize)
+    private bool _layoutGeometriesDirty = true;
+    private StreamGeometry? _topVentDotsGeo;
+    private StreamGeometry? _mountHolesGeo;
+    private StreamGeometry? _mountHoleRimsGeo;
+    private StreamGeometry? _lidVentDotsGeo;
+    private double _lidVentDotsWidth = -1.0;
+
+    // Dirty tracking for focus target arrangement (avoids arranging 24 controls when drawers are still)
+    private bool _focusTargetsDirty = true;
+    private double _lastArrangedCamY = double.NaN;
 
     // Simulation state
     private string? _openTarget;
@@ -150,6 +166,7 @@ internal sealed partial class ServerRackStage : Control
     private bool _interacted;
     private bool _dragging;
     private bool _needsRestartLoop;
+    private double _browserIdleAccum;
 
     // Focus tracking
     private ServerRackFocusTarget? _focusedTarget;
@@ -159,8 +176,9 @@ internal sealed partial class ServerRackStage : Control
     private DragSession? _drag;
     private double _suppressClickUntil;
 
-    // Theme palette & font
+    // Theme palette, immutable render cache & font
     private ServerRackPalette _palette;
+    private ServerRackRenderCache? _cache;
     private FontFamily _fontFamily = FontFamily.Default;
     private double _typeXS = 12.0;
     private double _typeSM = 14.0;
@@ -211,12 +229,17 @@ internal sealed partial class ServerRackStage : Control
 
     public void UpdatePalette(ServerRackPalette palette, FontFamily fontFamily, double typeXS, double typeSM, double typeBase)
     {
+        var paletteChanged = _cache is null || _palette != palette;
         var fontChanged = !Equals(_fontFamily, fontFamily) || Math.Abs(_typeXS - typeXS) > 0.01 || Math.Abs(_typeSM - typeSM) > 0.01 || Math.Abs(_typeBase - typeBase) > 0.01;
         _palette = palette;
         _fontFamily = fontFamily;
         _typeXS = typeXS;
         _typeSM = typeSM;
         _typeBase = typeBase;
+        if (paletteChanged)
+        {
+            _cache = ServerRackRenderCache.Build(palette);
+        }
         if (fontChanged)
         {
             ClearTextCache();
@@ -263,7 +286,6 @@ internal sealed partial class ServerRackStage : Control
             }
         }
 
-        // Remove stale states
         if (_states.Count != seen.Count)
         {
             var stale = new List<string>();
@@ -360,6 +382,7 @@ internal sealed partial class ServerRackStage : Control
             _camV = 0;
         }
 
+        _focusTargetsDirty = true;
         InvalidateArrange();
         InvalidateVisual();
         EnsureLoop();
@@ -435,7 +458,6 @@ internal sealed partial class ServerRackStage : Control
 
     private void RebuildFocusTargets()
     {
-        // Clear old targets
         foreach (var entry in _targets.Values)
         {
             VisualChildren.Remove(entry.Unit);
@@ -463,6 +485,7 @@ internal sealed partial class ServerRackStage : Control
             VisualChildren.Add(cycleTarget);
             UpdateTargetAccessibility(st);
         }
+        _focusTargetsDirty = true;
     }
 
     private void UpdateTargetAccessibility(ServerRackUnitState st)
@@ -516,14 +539,25 @@ internal sealed partial class ServerRackStage : Control
         }
         _wellHeight = y;
         _stageHeight = StagePadTop + RackTopPad + _wellHeight + PlinthMarginTop + PlinthHeight + StagePadBottom;
+        _layoutGeometriesDirty = true;
+        _focusTargetsDirty = true;
+        _ventGeoCache.Clear();
+        _driveVentGeoCache.Clear();
     }
 
     private void UpdateRackHorizontalBounds(double availableWidth)
     {
         var inner = Math.Max(0, availableWidth - 2.0 * StagePadSide);
         var maxRack = _owner.RackMaxWidth > 0 ? _owner.RackMaxWidth : 640.0;
-        _rackWidth = Math.Min(inner, maxRack);
-        _rackLeft = (availableWidth - _rackWidth) * 0.5;
+        var nextRackW = Math.Min(inner, maxRack);
+        var nextRackL = (availableWidth - nextRackW) * 0.5;
+        if (Math.Abs(nextRackW - _rackWidth) > 0.25 || Math.Abs(nextRackL - _rackLeft) > 0.25)
+        {
+            _layoutGeometriesDirty = true;
+            _focusTargetsDirty = true;
+        }
+        _rackWidth = nextRackW;
+        _rackLeft = nextRackL;
         _wellLeft = _rackLeft + _frameWidth;
         _wellTop = StagePadTop + RackTopPad;
         _wellWidth = Math.Max(0, _rackWidth - 2.0 * _frameWidth);
@@ -561,45 +595,33 @@ internal sealed partial class ServerRackStage : Control
     protected override Size ArrangeOverride(Size finalSize)
     {
         UpdateRackHorizontalBounds(finalSize.Width);
-        UpdateStageOpacityMask(finalSize.Height);
-        ArrangeFocusTargets();
+        _focusTargetsDirty = true;
+        ArrangeFocusTargetsIfNeeded();
         return finalSize;
     }
 
-    private void UpdateStageOpacityMask(double height)
-    {
-        if (height <= 24.0 || Math.Abs(height - _lastMaskHeight) < 0.5)
-        {
-            return;
-        }
-        _lastMaskHeight = height;
-        var topStop = Math.Clamp(14.0 / height, 0.0, 0.25);
-        var botStop = Math.Clamp(1.0 - 10.0 / height, 0.75, 1.0);
-        OpacityMask = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.0),
-                new GradientStop(Colors.Black, topStop),
-                new GradientStop(Colors.Black, botStop),
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-            ]
-        };
-    }
-
-    private void ArrangeFocusTargets()
+    private void ArrangeFocusTargetsIfNeeded()
     {
         var camY = _cam + _bump;
+        var camMoved = _focusTargetsDirty || double.IsNaN(_lastArrangedCamY) || Math.Abs(camY - _lastArrangedCamY) > 0.5;
+
         for (var i = 0; i < _ordered.Count; i++)
         {
             var st = _ordered[i];
+            var u = ServerRackMath.Clamp(st.S, 0.0, 1.4);
+            var dy = st.S * _lidDepth + 2.2 * st.Hover * (1.0 - 0.6 * u) + 2.0 * st.Pop;
+
+            if (!camMoved && !double.IsNaN(st.LastArrangedDy) && Math.Abs(dy - st.LastArrangedDy) <= 0.5)
+            {
+                continue;
+            }
+            st.LastArrangedDy = dy;
+
             if (!_targets.TryGetValue(st.Id, out var pair))
             {
                 continue;
             }
-            var faceRect = GetUnitFaceRect(st, camY);
+            var faceRect = new Rect(_wellLeft, _wellTop + st.Top + camY + dy, _wellWidth, Math.Max(0, st.Height - 1.0));
             pair.Unit.Arrange(faceRect);
 
             var powerRect = GetPowerButtonRect(st, faceRect);
@@ -612,8 +634,14 @@ internal sealed partial class ServerRackStage : Control
             }
             else
             {
-                pair.Cycle.Arrange(new Rect(0, 0, 0, 0));
+                pair.Cycle.Arrange(default);
             }
+        }
+
+        if (camMoved)
+        {
+            _lastArrangedCamY = camY;
+            _focusTargetsDirty = false;
         }
     }
 
@@ -668,11 +696,52 @@ internal sealed partial class ServerRackStage : Control
         }
     }
 
+    private bool HasInteractiveMotion()
+    {
+        if (_dragging || _pointerIn || _waveActive || _needsRestartLoop ||
+            Math.Abs(_cam - _camTarget) > 0.05 || Math.Abs(_camV) > 0.05 ||
+            Math.Abs(_sway) > 1e-4 || Math.Abs(_bump) > 1e-3)
+        {
+            return true;
+        }
+        for (var i = 0; i < _ordered.Count; i++)
+        {
+            var st = _ordered[i];
+            if (st.IsDragging || st.IsRestarting || st.GlintElapsed >= 0 || st.BloomElapsed >= 0 ||
+                Math.Abs(st.V) > 1e-3 || Math.Abs(st.S - st.Target) > 1e-3 ||
+                Math.Abs(st.HoverV) > 1e-3 || Math.Abs(st.PressV) > 1e-3 ||
+                Math.Abs(st.Pop) > 1e-3 || Math.Abs(st.PopV) > 1e-3 ||
+                Math.Abs(st.ScrewV) > 0.05 || Math.Abs(st.ChartV) > 1e-3 ||
+                st.Click > 0.01 || st.Fade < 0.995)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private bool OnFrame(double dt)
     {
         dt = Math.Min(0.05, Math.Max(0.0, dt));
+
+        // On WebAssembly, pace passive idle telemetry to ~30fps while keeping all interactions/animations at full 60fps.
+        if (OperatingSystem.IsBrowser() && !HasInteractiveMotion())
+        {
+            _browserIdleAccum += dt;
+            if (_browserIdleAccum < BrowserIdleFrameInterval)
+            {
+                return ArcMotion.GetEffectiveLevel(this) != ArcMotionLevel.Off || _needsRestartLoop;
+            }
+            dt = Math.Min(0.05, _browserIdleAccum);
+            _browserIdleAccum = 0.0;
+        }
+        else
+        {
+            _browserIdleAccum = 0.0;
+        }
+
         StepSimulation(dt);
-        ArrangeFocusTargets();
+        ArrangeFocusTargetsIfNeeded();
         InvalidateVisual();
         return ArcMotion.GetEffectiveLevel(this) != ArcMotionLevel.Off || _needsRestartLoop;
     }
@@ -686,7 +755,6 @@ internal sealed partial class ServerRackStage : Control
 
         var restartSec = Math.Max(0.8, _owner.RestartDuration.TotalSeconds);
 
-        // Specular light tracking or slow ambient drift
         var lightTarget = reduced
             ? 0.5
             : _pointerIn
@@ -702,7 +770,6 @@ internal sealed partial class ServerRackStage : Control
             ServerRackMath.StepSpring(ref _light, ref _lightV, lightTarget, 5.5, 1.0, dt);
         }
 
-        // Camera pan, rack sway & vertical impact bump
         UpdateCameraTarget();
         if (reduced)
         {
@@ -734,12 +801,18 @@ internal sealed partial class ServerRackStage : Control
             }
         }
 
+        var clickDecay = Math.Exp(-dt / 0.14);
+        var ringDecay = Math.Exp(-dt / 0.25);
+        var powerUpBlend = 1.0 - Math.Exp(-dt / 0.14);
+        var powerDownBlend = 1.0 - Math.Exp(-dt / 0.07);
+        var labelBlend = 1.0 - Math.Exp(-dt / 0.08);
+        var fadeBlend = 1.0 - Math.Exp(-dt / 0.06);
+
         var totalDraw = 0.0;
         for (var i = 0; i < _ordered.Count; i++)
         {
             var st = _ordered[i];
 
-            // Drawer spring with hard stops + bounce + latch flash + rack sway/bump
             if (!st.IsDragging)
             {
                 if (reduced)
@@ -747,7 +820,7 @@ internal sealed partial class ServerRackStage : Control
                     st.S = st.Target;
                     st.V = 0;
                 }
-                else
+                else if (Math.Abs(st.S - st.Target) > 1e-5 || Math.Abs(st.V) > 1e-5)
                 {
                     var prevS = st.S;
                     var opening = st.Target >= 0.5;
@@ -779,17 +852,19 @@ internal sealed partial class ServerRackStage : Control
                 }
             }
 
-            // Hover / focus / press / pop / thumbscrews / reduced-motion fade
             if (reduced)
             {
                 st.Hover = st.Press = st.Pop = 0.0;
                 st.HoverV = st.PressV = st.PopV = 0.0;
                 st.Screw = st.S > 0.04 ? -150.0 : 0.0;
                 st.ScrewV = 0.0;
-                st.Fade += (1.0 - st.Fade) * (1.0 - Math.Exp(-dt / 0.06));
-                if (1.0 - st.Fade < 0.01)
+                if (st.Fade < 1.0)
                 {
-                    st.Fade = 1.0;
+                    st.Fade += (1.0 - st.Fade) * fadeBlend;
+                    if (1.0 - st.Fade < 0.01)
+                    {
+                        st.Fade = 1.0;
+                    }
                 }
             }
             else
@@ -802,7 +877,6 @@ internal sealed partial class ServerRackStage : Control
                 ServerRackMath.StepSpring(ref st.Screw, ref st.ScrewV, st.S > 0.04 ? -150.0 : 0.0, 9.0, 0.50, dt);
             }
 
-            // Button press scale springs
             var pwScaleTarget = st.PowerPressed ? 0.84 : 1.0;
             var cycScaleTarget = st.CyclePressed && st.Status != ServerRackUnitStatus.Restarting ? 0.96 : 1.0;
             if (reduced)
@@ -816,20 +890,26 @@ internal sealed partial class ServerRackStage : Control
                 ServerRackMath.StepSpring(ref st.CycleScale, ref st.CycleScaleV, cycScaleTarget, st.CyclePressed ? 42.0 : 20.0, 0.65, dt);
             }
 
-            st.Click *= Math.Exp(-dt / 0.14);
+            if (st.Click > 1e-4)
+            {
+                st.Click *= clickDecay;
+                if (st.Click < 1e-4)
+                {
+                    st.Click = 0.0;
+                }
+            }
 
-            // Sparkline draw-in and live dot pop
             if (st.S < 0.02 && st.Target < 0.5 && !st.IsDragging)
             {
                 st.Chart = 0.0;
                 st.ChartV = 0.0;
-                Array.Clear(st.Dots);
-                Array.Clear(st.DotsV);
+                st.Dots[0] = st.Dots[1] = st.Dots[2] = 0.0;
+                st.DotsV[0] = st.DotsV[1] = st.DotsV[2] = 0.0;
             }
             else if (reduced)
             {
                 st.Chart = 1.0;
-                Array.Fill(st.Dots, 1.0);
+                st.Dots[0] = st.Dots[1] = st.Dots[2] = 1.0;
             }
             else
             {
@@ -842,7 +922,6 @@ internal sealed partial class ServerRackStage : Control
                 }
             }
 
-            // Power cycle progression
             if (st.IsRestarting)
             {
                 st.RestartElapsed += dt;
@@ -852,7 +931,6 @@ internal sealed partial class ServerRackStage : Control
                 }
             }
 
-            // Recovery celebration animations
             if (st.GlintElapsed >= 0.0)
             {
                 st.GlintElapsed += dt;
@@ -878,7 +956,6 @@ internal sealed partial class ServerRackStage : Control
                 }
             }
 
-            // Cycle button sliding label transitions (0=Power cycle, 1=Restarting, 2=Back online)
             var desiredLabel = st.Status == ServerRackUnitStatus.Restarting
                 ? 1
                 : st.BackOnlineRemaining > 0.0 && st.Status == ServerRackUnitStatus.Healthy
@@ -892,9 +969,9 @@ internal sealed partial class ServerRackStage : Control
                 {
                     st.CycleLabelProgress[l] = target;
                 }
-                else
+                else if (Math.Abs(st.CycleLabelProgress[l] - target) > 0.005)
                 {
-                    st.CycleLabelProgress[l] += (target - st.CycleLabelProgress[l]) * (1.0 - Math.Exp(-dt / 0.08));
+                    st.CycleLabelProgress[l] += (target - st.CycleLabelProgress[l]) * labelBlend;
                     if (Math.Abs(st.CycleLabelProgress[l] - target) < 0.005)
                     {
                         st.CycleLabelProgress[l] = target;
@@ -904,15 +981,24 @@ internal sealed partial class ServerRackStage : Control
 
             var phase = st.GetRestartPhase(restartSec);
             var powered = phase is not (ServerRackRestartPhase.Shutdown or ServerRackRestartPhase.Off) ? 1.0 : 0.0;
-            st.Power += (powered - st.Power) * (1.0 - Math.Exp(-dt / (powered > 0.5 ? 0.14 : 0.07)));
-            if (Math.Abs(powered - st.Power) < 0.002)
+            if (Math.Abs(powered - st.Power) > 0.002)
             {
-                st.Power = powered;
+                st.Power += (powered - st.Power) * (powered > 0.5 ? powerUpBlend : powerDownBlend);
+                if (Math.Abs(powered - st.Power) < 0.002)
+                {
+                    st.Power = powered;
+                }
             }
 
-            st.Ring *= Math.Exp(-dt / 0.25);
+            if (st.Ring > 1e-4)
+            {
+                st.Ring *= ringDecay;
+                if (st.Ring < 1e-4)
+                {
+                    st.Ring = 0.0;
+                }
+            }
 
-            // Advance telemetry every 0.5 s of scaled time
             st.Phase += simDt / 0.5;
             while (st.Phase >= 1.0)
             {
@@ -921,7 +1007,6 @@ internal sealed partial class ServerRackStage : Control
                 st.SparkDirty = true;
             }
 
-            // Activity LEDs (Poisson blink process)
             var cpuNow = ServerRackMath.Clamp(ServerRackMath.SampleHead(st.Cpu, st.Phase));
             var blinkRate = phase == ServerRackRestartPhase.Boot
                 ? 18.0
@@ -940,29 +1025,36 @@ internal sealed partial class ServerRackStage : Control
                     st.Act = 0.6 + 0.4 * st.NextRandom();
                 }
 
-                for (var k = 0; k < st.Leds.Length; k++)
+                if (st.Leds.Length > 0)
                 {
-                    st.Leds[k] *= (float)Math.Exp(-stepDt / 0.05);
-                    if (st.NextRandom() < 1.0 - Math.Exp(-(0.55 * blinkRate) * st.Weights[k] * stepDt))
+                    var ledDecay = (float)Math.Exp(-stepDt / 0.05);
+                    var rateBase = 0.55 * blinkRate * stepDt;
+                    for (var k = 0; k < st.Leds.Length; k++)
                     {
-                        st.Leds[k] = (float)(0.7 + 0.3 * st.NextRandom());
+                        st.Leds[k] *= ledDecay;
+                        if (st.NextRandom() < 1.0 - Math.Exp(-rateBase * st.Weights[k]))
+                        {
+                            st.Leds[k] = (float)(0.7 + 0.3 * st.NextRandom());
+                        }
                     }
                 }
             }
 
-            // Cooling fan speed & rotation angle
-            var fanTarget = phase is ServerRackRestartPhase.Shutdown or ServerRackRestartPhase.Off
-                ? 0.0
-                : phase == ServerRackRestartPhase.Boot
-                    ? 2.6
-                    : 0.7 + 1.5 * cpuNow;
-            var fanDt = phase != ServerRackRestartPhase.None ? dt : simDt;
-            if (fanDt > 0.0)
+            if (st.Kind == ServerRackUnitKind.Server && st.Size == 2)
             {
-                st.Fan += (fanTarget - st.Fan) * (1.0 - Math.Exp(-fanDt / (fanTarget < st.Fan ? 1.3 : 0.6)));
-                if (!reduced)
+                var fanTarget = phase is ServerRackRestartPhase.Shutdown or ServerRackRestartPhase.Off
+                    ? 0.0
+                    : phase == ServerRackRestartPhase.Boot
+                        ? 2.6
+                        : 0.7 + 1.5 * cpuNow;
+                var fanDt = phase != ServerRackRestartPhase.None ? dt : simDt;
+                if (fanDt > 0.0)
                 {
-                    st.FanAngle = (st.FanAngle + 360.0 * st.Fan * fanDt) % 360.0;
+                    st.Fan += (fanTarget - st.Fan) * (1.0 - Math.Exp(-fanDt / (fanTarget < st.Fan ? 1.3 : 0.6)));
+                    if (!reduced)
+                    {
+                        st.FanAngle = (st.FanAngle + 360.0 * st.Fan * fanDt) % 360.0;
+                    }
                 }
             }
 
@@ -979,7 +1071,6 @@ internal sealed partial class ServerRackStage : Control
             : _powerDraw + (totalDraw - _powerDraw) * (1.0 - Math.Exp(-dt / 0.35));
         _owner.UpdatePowerDrawText(_powerDraw);
 
-        // Auto-open the default/faulty unit 0.7s after first entering view
         if (!_entered && _clock > 0.7)
         {
             _entered = true;
@@ -1047,15 +1138,20 @@ internal sealed partial class ServerRackStage : Control
         {
             return cached;
         }
-        if (_textCache.Count > 256)
+        if (_textCache.Count > 512)
         {
             ClearTextCache();
+        }
+        if (!_textBrushCache.TryGetValue(color, out var brush))
+        {
+            brush = new ImmutableSolidColorBrush(color);
+            _textBrushCache[color] = brush;
         }
         var layout = new TextLayout(
             text,
             new Typeface(_fontFamily, FontStyle.Normal, weight),
             fontSize,
-            new SolidColorBrush(color),
+            brush,
             TextAlignment.Left,
             TextWrapping.NoWrap,
             double.IsPositiveInfinity(maxWidth) ? TextTrimming.None : TextTrimming.CharacterEllipsis,
@@ -1085,5 +1181,9 @@ internal sealed partial class ServerRackStage : Control
         base.OnDetachedFromVisualTree(e);
         _loop.Stop();
         ClearTextCache();
+        _textBrushCache.Clear();
+        _ventGeoCache.Clear();
+        _driveVentGeoCache.Clear();
+        _layoutGeometriesDirty = true;
     }
 }

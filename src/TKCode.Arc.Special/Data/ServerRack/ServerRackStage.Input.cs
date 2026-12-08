@@ -6,6 +6,9 @@ namespace TKCode.Arc;
 
 internal sealed partial class ServerRackStage
 {
+    private static readonly Cursor s_handCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor s_dragCursor = new(StandardCursorType.SizeNorthSouth);
+
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
@@ -41,7 +44,7 @@ internal sealed partial class ServerRackStage
                     st.PressTarget = 0;
                     _dragging = true;
                     _interacted = true;
-                    Cursor = new Cursor(StandardCursorType.SizeNorthSouth);
+                    Cursor = s_dragCursor;
                     EnsureLoop();
                     return;
                 }
@@ -270,11 +273,11 @@ internal sealed partial class ServerRackStage
         {
             Cursor = h.State.Status == ServerRackUnitStatus.Restarting
                 ? Cursor.Default
-                : new Cursor(StandardCursorType.Hand);
+                : s_handCursor;
         }
         else if (hit is not null)
         {
-            Cursor = new Cursor(StandardCursorType.Hand);
+            Cursor = s_handCursor;
         }
         else
         {

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
@@ -16,7 +15,6 @@ internal sealed partial class ServerRackStage
             return;
         }
 
-        // Transparent hit surface across entire stage
         context.FillRectangle(Brushes.Transparent, bounds);
 
         if (_ordered.Count == 0 || _rackWidth <= 0)
@@ -24,7 +22,8 @@ internal sealed partial class ServerRackStage
             return;
         }
 
-        var textures = ServerRackTextures.Get(_palette);
+        var cache = _cache ??= ServerRackRenderCache.Build(_palette);
+        var textures = cache.Textures;
         var reduced = !ArcMotion.IsFull(this);
         var restartSec = Math.Max(0.8, _owner.RestartDuration.TotalSeconds);
 
@@ -32,30 +31,34 @@ internal sealed partial class ServerRackStage
         var rackHeight = RackTopPad + _wellHeight + PlinthMarginTop + PlinthHeight;
         var rackRect = new Rect(_rackLeft, rackTop, _rackWidth, rackHeight);
 
-        // Whole-rack transform: camera pan + vertical impact bump + bottom-pivoted sway
-        var pivotX = rackRect.X + rackRect.Width * 0.5;
-        var pivotY = rackRect.Bottom;
-        var rackMatrix = Matrix.Identity;
-        if (Math.Abs(_sway) > 1e-4)
-        {
-            rackMatrix *= Matrix.CreateTranslation(-pivotX, -pivotY)
-                * Matrix.CreateRotation(_sway * Math.PI / 180.0)
-                * Matrix.CreateTranslation(pivotX, pivotY);
-        }
+        EnsureLayoutGeometries(rackRect);
+
         var camY = _cam + _bump;
-        if (Math.Abs(camY) > 1e-3)
+        var hasRackTransform = Math.Abs(_sway) > 1e-4 || Math.Abs(camY) > 1e-3;
+        var rackMatrix = Matrix.Identity;
+        if (hasRackTransform)
         {
-            rackMatrix *= Matrix.CreateTranslation(0, camY);
+            if (Math.Abs(_sway) > 1e-4)
+            {
+                var pivotX = rackRect.X + rackRect.Width * 0.5;
+                var pivotY = rackRect.Bottom;
+                rackMatrix *= Matrix.CreateTranslation(-pivotX, -pivotY)
+                    * Matrix.CreateRotation(_sway * Math.PI / 180.0)
+                    * Matrix.CreateTranslation(pivotX, pivotY);
+            }
+            if (Math.Abs(camY) > 1e-3)
+            {
+                rackMatrix *= Matrix.CreateTranslation(0, camY);
+            }
         }
 
-        using (context.PushTransform(rackMatrix))
+        using (hasRackTransform ? context.PushTransform(rackMatrix) : default)
         {
-            DrawFloorShadow(context, rackRect);
-            DrawChassisFrame(context, rackRect, textures);
-            DrawPlinthAndFeet(context, rackRect);
-            DrawWellAndMountHoles(context);
+            DrawFloorShadow(context, rackRect, cache);
+            DrawChassisFrame(context, rackRect, cache);
+            DrawPlinthAndFeet(context, rackRect, cache);
+            DrawWellAndMountHoles(context, cache);
 
-            // Compute max extension for veil dimming and classify z-order passes
             var maxExtend = 0.0;
             for (var i = 0; i < _ordered.Count; i++)
             {
@@ -68,7 +71,7 @@ internal sealed partial class ServerRackStage
                 var st = _ordered[i];
                 if (GetUnitZLayer(st) == 1)
                 {
-                    DrawUnit(context, st, textures, reduced, restartSec);
+                    DrawUnit(context, st, cache, textures, reduced, restartSec);
                 }
             }
 
@@ -76,11 +79,10 @@ internal sealed partial class ServerRackStage
             if (maxExtend > 0.004)
             {
                 var wellRect = new Rect(_wellLeft, _wellTop, _wellWidth, _wellHeight);
-                context.DrawRectangle(
-                    new SolidColorBrush(Oklch.WithAlpha(_palette.Veil, (_palette.Veil.A / 255.0) * maxExtend)),
-                    null,
-                    wellRect,
-                    2.0, 2.0);
+                using (maxExtend < 0.995 ? context.PushOpacity(maxExtend) : default)
+                {
+                    context.DrawRectangle(cache.VeilBrush, null, wellRect, 2.0, 2.0);
+                }
             }
 
             // Pass 2: hovered/lifted units (z-index 2)
@@ -89,20 +91,79 @@ internal sealed partial class ServerRackStage
                 var st = _ordered[i];
                 if (GetUnitZLayer(st) == 2)
                 {
-                    DrawUnit(context, st, textures, reduced, restartSec);
+                    DrawUnit(context, st, cache, textures, reduced, restartSec);
                 }
             }
 
-            // Pass 3: extended / open drawer (z-index 3, on top of veil and all other units)
+            // Pass 3: extended / open drawer (z-index 3)
             for (var i = 0; i < _ordered.Count; i++)
             {
                 var st = _ordered[i];
                 if (GetUnitZLayer(st) == 3)
                 {
-                    DrawUnit(context, st, textures, reduced, restartSec);
+                    DrawUnit(context, st, cache, textures, reduced, restartSec);
                 }
             }
         }
+
+        // Top 14px & bottom 10px edge fade overlays (replaces expensive full-stage OpacityMask SaveLayer!)
+        context.FillRectangle(cache.StageFadeTopGrad, new Rect(0, 0, bounds.Width, 14.0));
+        context.FillRectangle(cache.StageFadeBottomGrad, new Rect(0, Math.Max(0, bounds.Height - 10.0), bounds.Width, 10.0));
+    }
+
+    private void EnsureLayoutGeometries(Rect rackRect)
+    {
+        if (!_layoutGeometriesDirty)
+        {
+            return;
+        }
+        _layoutGeometriesDirty = false;
+
+        // Top chassis vent dots (single batched StreamGeometry)
+        var topDots = new StreamGeometry();
+        using (var gc = topDots.Open())
+        {
+            var ventLeft = rackRect.X + rackRect.Width * 0.24;
+            var ventRight = rackRect.X + rackRect.Width * 0.76;
+            var ventCy = rackRect.Y + 6.0;
+            for (var dx = ventLeft + 1.5; dx <= ventRight - 1.5; dx += 6.0)
+            {
+                AddTinyRect(gc, dx - 1.1, ventCy - 1.1, 2.2, 2.2);
+            }
+        }
+        _topVentDotsGeo = topDots;
+
+        // Standard EIA 1/3-U cage-nut mounting holes along left & right frame posts (2 batched StreamGeometries)
+        var holes = new StreamGeometry();
+        var rims = new StreamGeometry();
+        using (var hc = holes.Open())
+        using (var rc = rims.Open())
+        {
+            var step = _uHeight / 3.0;
+            var leftX = _wellLeft - _frameWidth * 0.5 - 2.0;
+            var rightX = _wellLeft + _wellWidth + _frameWidth * 0.5 - 2.0;
+            for (var y = 0.0; y + step <= _wellHeight + 0.5; y += step)
+            {
+                var holeY = _wellTop + y + (step - 3.5);
+                AddTinyRect(hc, leftX, holeY, 4.0, 3.0);
+                AddTinyRect(hc, rightX, holeY, 4.0, 3.0);
+                AddTinyRect(rc, leftX, holeY + 3.0, 4.0, 0.5);
+                AddTinyRect(rc, rightX, holeY + 3.0, 4.0, 0.5);
+            }
+        }
+        _mountHolesGeo = holes;
+        _mountHoleRimsGeo = rims;
+        _lidVentDotsGeo = null;
+        _lidVentDotsWidth = -1.0;
+    }
+
+    private static void AddTinyRect(StreamGeometryContext gc, double x, double y, double w, double h)
+    {
+        gc.BeginFigure(new Point(x, y), isFilled: true);
+        gc.LineTo(new Point(x + w, y));
+        gc.LineTo(new Point(x + w, y + h));
+        gc.LineTo(new Point(x, y + h));
+        gc.EndFigure(isClosed: true);
     }
 
     private int GetUnitZLayer(ServerRackUnitState st)
@@ -116,165 +177,85 @@ internal sealed partial class ServerRackStage
         return dy > 0.05 ? 2 : 1;
     }
 
-    private void DrawFloorShadow(DrawingContext context, Rect rackRect)
+    private void DrawFloorShadow(DrawingContext context, Rect rackRect, ServerRackRenderCache cache)
     {
         var shadowRect = new Rect(
             rackRect.X + rackRect.Width * 0.06,
             rackRect.Bottom,
             rackRect.Width * 0.88,
             18.0);
-        var brush = new RadialGradientBrush
+        var alpha = _palette.Floor.A / 255.0;
+        if (alpha <= 0.005)
         {
-            Center = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.50, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.55, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(_palette.Floor, 0.0),
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-            ]
-        };
-        context.FillRectangle(brush, shadowRect);
+            return;
+        }
+        var bmp = cache.Textures.SoftShadowTop;
+        var src = new Rect(0, 0, bmp.PixelSize.Width, bmp.PixelSize.Height);
+        using (alpha < 0.995 ? context.PushOpacity(alpha) : default)
+        {
+            context.DrawImage(bmp, src, shadowRect);
+        }
     }
 
-    private void DrawChassisFrame(DrawingContext context, Rect rackRect, ServerRackTextureSet textures)
+    private void DrawChassisFrame(DrawingContext context, Rect rackRect, ServerRackRenderCache cache)
     {
-        var radii = new CornerRadius(12, 12, 5, 5);
-        var rounded = new RoundedRect(rackRect, radii);
+        var rounded = new RoundedRect(rackRect, new CornerRadius(12, 12, 5, 5));
+        context.DrawRectangle(cache.ChassisBaseGrad, null, rounded);
 
-        // Vertical powder-coat base gradient
-        var baseGrad = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(_palette.FrameHi, 0.0),
-                new GradientStop(_palette.Frame, 0.10),
-                new GradientStop(_palette.FrameLo, 1.0)
-            ]
-        };
-        context.DrawRectangle(baseGrad, null, rounded);
-
-        // Clipped powder-coat texture tile + edge specular sheen + inset bevel
         using (context.PushClip(rounded))
         {
-            // Tile 160x160 powder grain
-            var tile = textures.PowderGrain;
-            var srcRect = new Rect(0, 0, tile.PixelSize.Width, tile.PixelSize.Height);
-            for (var ty = rackRect.Y; ty < rackRect.Bottom; ty += 160.0)
-            {
-                for (var tx = rackRect.X; tx < rackRect.Right; tx += 160.0)
-                {
-                    context.DrawImage(tile, srcRect, new Rect(tx, ty, 160.0, 160.0));
-                }
-            }
-
-            // Edge vertical sheen
-            var sideGrad = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.06), 0.0),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.025),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.975),
-                    new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.04), 1.0)
-                ]
-            };
-            context.FillRectangle(sideGrad, rackRect);
-
-            // Top inset highlight line
-            context.FillRectangle(new SolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.12)), new Rect(rackRect.X, rackRect.Y, rackRect.Width, 1.0));
+            context.FillRectangle(cache.Textures.PowderTileBrush, rackRect);
+            context.FillRectangle(cache.ChassisSideGrad, rackRect);
+            context.FillRectangle(cache.ChassisTopLineBrush, new Rect(rackRect.X, rackRect.Y, rackRect.Width, 1.0));
         }
 
-        // Outer inset border (1px dark)
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.45)), 1.0), rounded);
+        context.DrawRectangle(null, cache.ChassisBorderPen, rounded);
 
-        // Top chassis vent dot strip (left 24%..76%, y = +6, 6px pitch, 1px radius)
-        var ventLeft = rackRect.X + rackRect.Width * 0.24;
-        var ventRight = rackRect.X + rackRect.Width * 0.76;
-        var ventCy = rackRect.Y + 6.0;
-        var dotBrush = new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.75));
-        for (var dx = ventLeft + 1.5; dx <= ventRight - 1.5; dx += 6.0)
+        if (_topVentDotsGeo is not null)
         {
-            context.DrawEllipse(dotBrush, null, new Point(dx, ventCy), 1.15, 1.15);
+            context.DrawGeometry(cache.TopVentDotBrush, null, _topVentDotsGeo);
         }
     }
 
-    private void DrawPlinthAndFeet(DrawingContext context, Rect rackRect)
+    private void DrawPlinthAndFeet(DrawingContext context, Rect rackRect, ServerRackRenderCache cache)
     {
-        // Rubber feet sticking 5px below plinth
-        var footBrush = new SolidColorBrush(Oklch.ToColor(0.14, 0, 0));
         var footRadii = new CornerRadius(0, 0, 3, 3);
-        context.DrawRectangle(footBrush, null, new RoundedRect(new Rect(rackRect.X + 18.0, rackRect.Bottom - 1.0, 26.0, 6.0), footRadii));
-        context.DrawRectangle(footBrush, null, new RoundedRect(new Rect(rackRect.Right - 18.0 - 26.0, rackRect.Bottom - 1.0, 26.0, 6.0), footRadii));
+        context.DrawRectangle(cache.FootBrush, null, new RoundedRect(new Rect(rackRect.X + 18.0, rackRect.Bottom - 1.0, 26.0, 6.0), footRadii));
+        context.DrawRectangle(cache.FootBrush, null, new RoundedRect(new Rect(rackRect.Right - 18.0 - 26.0, rackRect.Bottom - 1.0, 26.0, 6.0), footRadii));
 
-        // Plinth bar
         var plinthRect = new Rect(rackRect.X, rackRect.Bottom - PlinthHeight, rackRect.Width, PlinthHeight);
-        var plinthRadii = new CornerRadius(0, 0, 5, 5);
-        var plinthRounded = new RoundedRect(plinthRect, plinthRadii);
-        context.DrawRectangle(new SolidColorBrush(_palette.FrameLo), null, plinthRounded);
+        var plinthRounded = new RoundedRect(plinthRect, new CornerRadius(0, 0, 5, 5));
+        context.DrawRectangle(cache.FrameLoBrush, null, plinthRounded);
 
         using (context.PushClip(plinthRounded))
         {
-            var topShadow = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.ToColor(0, 0, 0, 0.35), 0.0),
-                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.35)
-                ]
-            };
-            context.FillRectangle(topShadow, plinthRect);
-            context.FillRectangle(new SolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.06)), new Rect(plinthRect.X, plinthRect.Y, plinthRect.Width, 1.0));
+            context.FillRectangle(cache.PlinthTopShadowGrad, plinthRect);
+            context.FillRectangle(cache.PlinthTopLineBrush, new Rect(plinthRect.X, plinthRect.Y, plinthRect.Width, 1.0));
         }
     }
 
-    private void DrawWellAndMountHoles(DrawingContext context)
+    private void DrawWellAndMountHoles(DrawingContext context, ServerRackRenderCache cache)
     {
         var wellRect = new Rect(_wellLeft, _wellTop, _wellWidth, _wellHeight);
         var wellRounded = new RoundedRect(wellRect, 2.0);
-        context.DrawRectangle(new SolidColorBrush(_palette.Cavity), new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55)), 1.0), wellRounded);
+        context.DrawRectangle(cache.CavityBrush, cache.WellBorderPen, wellRounded);
 
-        // Top inset shadow inside cavity
         using (context.PushClip(wellRounded))
         {
-            var insetTop = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.ToColor(0, 0, 0, 0.60), 0.0),
-                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-                ]
-            };
-            context.FillRectangle(insetTop, new Rect(wellRect.X, wellRect.Y, wellRect.Width, 6.0));
+            context.FillRectangle(cache.CavityTopShadowGrad, new Rect(wellRect.X, wellRect.Y, wellRect.Width, 6.0));
         }
 
-        // Standard EIA 1/3-U cage-nut mounting holes along left & right frame posts
-        var step = _uHeight / 3.0;
-        var leftX = _wellLeft - _frameWidth * 0.5 - 2.0;
-        var rightX = _wellLeft + _wellWidth + _frameWidth * 0.5 - 2.0;
-        var holeBrush = new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.85));
-        var rimBrush = new SolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.10));
-
-        for (var y = 0.0; y + step <= _wellHeight + 0.5; y += step)
+        if (_mountHolesGeo is not null)
         {
-            var holeY = _wellTop + y + (step - 3.5);
-            context.FillRectangle(holeBrush, new Rect(leftX, holeY, 4.0, 3.0));
-            context.FillRectangle(rimBrush, new Rect(leftX, holeY + 3.0, 4.0, 0.5));
-            context.FillRectangle(holeBrush, new Rect(rightX, holeY, 4.0, 3.0));
-            context.FillRectangle(rimBrush, new Rect(rightX, holeY + 3.0, 4.0, 0.5));
+            context.DrawGeometry(cache.MountHoleBrush, null, _mountHolesGeo);
+        }
+        if (_mountHoleRimsGeo is not null)
+        {
+            context.DrawGeometry(cache.MountHoleRimBrush, null, _mountHoleRimsGeo);
         }
     }
 
-    private void DrawUnit(DrawingContext context, ServerRackUnitState st, ServerRackTextureSet textures, bool reduced, double restartSec)
+    private void DrawUnit(DrawingContext context, ServerRackUnitState st, ServerRackRenderCache cache, ServerRackTextureSet textures, bool reduced, double restartSec)
     {
         var d = st.S;
         var u = ServerRackMath.Clamp(d, 0.0, 1.4);
@@ -282,26 +263,29 @@ internal sealed partial class ServerRackStage
         var scale = 1.0 + 0.026 * u + 0.005 * st.Hover - 0.008 * st.Press + 0.014 * st.Pop;
         var unitAlpha = st.Fade < 1.0 ? 0.3 + 0.7 * st.Fade : 1.0;
 
-        using var opacityPush = unitAlpha < 0.999 ? context.PushOpacity(unitAlpha) : default;
+        using var opacityPush = unitAlpha < 0.995 ? context.PushOpacity(unitAlpha) : default;
 
-        // 1. Slot: telescopic rails + sliding lid + telemetry glass display (behind drawer faceplate)
-        var slotVisible = d > 0.0005 || dy > 0.25;
-        if (slotVisible)
+        // 1. Slot: telescopic rails + sliding lid + telemetry glass display
+        if (d > 0.0005 || dy > 0.25)
         {
-            DrawSlotAndLid(context, st, textures, dy, u, reduced, restartSec);
+            DrawSlotAndLid(context, st, cache, textures, dy, u, reduced, restartSec);
         }
 
-        // 2. Drawer faceplate (translated & scaled around its own center)
+        // 2. Drawer faceplate
         var restFace = new Rect(_wellLeft, _wellTop + st.Top, _wellWidth, Math.Max(0, st.Height - 1.0));
-        var cx = restFace.X + restFace.Width * 0.5;
-        var cy = restFace.Y + restFace.Height * 0.5;
-        var drawerMatrix = Matrix.CreateTranslation(-cx, -cy)
-            * Matrix.CreateScale(scale, scale)
-            * Matrix.CreateTranslation(cx, cy + dy);
-
-        using (context.PushTransform(drawerMatrix))
+        var hasTransform = Math.Abs(dy) > 1e-3 || Math.Abs(scale - 1.0) > 1e-4;
+        var drawerMatrix = Matrix.Identity;
+        if (hasTransform)
         {
-            // Drop shadow cast beneath extended drawer
+            var cx = restFace.X + restFace.Width * 0.5;
+            var cy = restFace.Y + restFace.Height * 0.5;
+            drawerMatrix = Matrix.CreateTranslation(-cx, -cy)
+                * Matrix.CreateScale(scale, scale)
+                * Matrix.CreateTranslation(cx, cy + dy);
+        }
+
+        using (hasTransform ? context.PushTransform(drawerMatrix) : default)
+        {
             if (u > 0.005)
             {
                 var dropRect = new Rect(
@@ -309,43 +293,39 @@ internal sealed partial class ServerRackStage
                     restFace.Bottom - 5.0 + 5.0 * u,
                     restFace.Width * 0.94,
                     24.0 * (0.45 + u));
-                var dropBrush = new RadialGradientBrush
+                var dropAlpha = (_palette.Drop.A / 255.0) * ServerRackMath.Clamp(u);
+                if (dropAlpha > 0.005)
                 {
-                    Center = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
-                    GradientOrigin = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
-                    RadiusX = new RelativeScalar(0.50, RelativeUnit.Relative),
-                    RadiusY = new RelativeScalar(0.60, RelativeUnit.Relative),
-                    GradientStops =
-                    [
-                        new GradientStop(Oklch.WithAlpha(_palette.Drop, (_palette.Drop.A / 255.0) * ServerRackMath.Clamp(u)), 0.0),
-                        new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-                    ]
-                };
-                context.FillRectangle(dropBrush, dropRect);
+                    var bmp = textures.SoftShadowTop;
+                    var src = new Rect(0, 0, bmp.PixelSize.Width, bmp.PixelSize.Height);
+                    using (dropAlpha < 0.995 ? context.PushOpacity(dropAlpha) : default)
+                    {
+                        context.DrawImage(bmp, src, dropRect);
+                    }
+                }
             }
 
-            DrawFaceplate(context, st, restFace, textures, u, reduced, restartSec);
+            DrawFaceplate(context, st, restFace, cache, textures, u, reduced, restartSec);
         }
 
-        // 3. Keyboard focus ring (drawn outside clip, only when :focus-visible)
+        // 3. Keyboard focus ring (only when :focus-visible)
         if (_focusedVisible && _focusedTarget is not null && string.Equals(_focusedTarget.UnitId, st.Id, StringComparison.Ordinal))
         {
             if (_focusedTarget.Kind == ServerRackTargetKind.Unit)
             {
-                using (context.PushTransform(drawerMatrix))
+                using (hasTransform ? context.PushTransform(drawerMatrix) : default)
                 {
-                    var ringRect = restFace.Inflate(2.0);
-                    context.DrawRectangle(null, new Pen(new SolidColorBrush(_palette.FocusRing), 2.0), new RoundedRect(ringRect, 5.0));
+                    context.DrawRectangle(null, cache.FocusRingPen, new RoundedRect(restFace.Inflate(2.0), 5.0));
                 }
             }
             else if (_focusedTarget.Kind == ServerRackTargetKind.PowerButton)
             {
-                using (context.PushTransform(drawerMatrix))
+                using (hasTransform ? context.PushTransform(drawerMatrix) : default)
                 {
                     var pw = st.Size == 2 ? 20.0 : 16.0;
                     var px = restFace.X + _earWidth + _colGap + pw * 0.5;
                     var py = restFace.Y + restFace.Height * 0.5;
-                    context.DrawEllipse(null, new Pen(new SolidColorBrush(_palette.FocusRing), 2.0), new Point(px, py), pw * 0.5 + 3.0, pw * 0.5 + 3.0);
+                    context.DrawEllipse(null, cache.FocusRingPen, new Point(px, py), pw * 0.5 + 3.0, pw * 0.5 + 3.0);
                 }
             }
         }
@@ -355,6 +335,7 @@ internal sealed partial class ServerRackStage
         DrawingContext context,
         ServerRackUnitState st,
         Rect face,
+        ServerRackRenderCache cache,
         ServerRackTextureSet textures,
         double u,
         bool reduced,
@@ -365,10 +346,9 @@ internal sealed partial class ServerRackStage
 
         using (context.PushClip(faceRounded))
         {
-            // Brushed aluminum base
             context.DrawImage(textures.BrushedMetal, srcBrushed, face);
 
-            // Moving vertical specular sheen
+            // Moving vertical specular sheen (single cached ImmutableLinearGradientBrush + PushOpacity)
             var rowFrac = _wellHeight > 0 ? (st.Top + st.Height * 0.5) / _wellHeight : 0.5;
             var sheenW = 0.46 * face.Width;
             var sheenX = _light * face.Width * 1.25 - 0.125 * face.Width - sheenW * 0.5
@@ -377,74 +357,65 @@ internal sealed partial class ServerRackStage
             var sheenOpacity = ServerRackMath.Clamp(0.5 + (1.0 - rowFrac) * 0.22 + 0.3 * u + 0.25 * st.Hover + 0.5 * st.Pop);
             if (sheenOpacity > 0.01)
             {
-                var sheenGrad = new LinearGradientBrush
+                using (sheenOpacity < 0.995 ? context.PushOpacity(sheenOpacity) : default)
                 {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                    GradientStops =
-                    [
-                        new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.0),
-                        new GradientStop(Oklch.WithAlpha(_palette.SpecSoft, (_palette.SpecSoft.A / 255.0) * sheenOpacity), 0.30),
-                        new GradientStop(Oklch.WithAlpha(_palette.Spec, (_palette.Spec.A / 255.0) * sheenOpacity), 0.50),
-                        new GradientStop(Oklch.WithAlpha(_palette.SpecSoft, (_palette.SpecSoft.A / 255.0) * sheenOpacity), 0.70),
-                        new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0)
-                    ]
-                };
-                context.FillRectangle(sheenGrad, new Rect(face.X + sheenX, face.Y, sheenW, face.Height));
+                    context.FillRectangle(cache.SpecularSheenGrad, new Rect(face.X + sheenX, face.Y, sheenW, face.Height));
+                }
             }
 
-            // Left & right rack ears (with crease grooves, thumbscrews and 2U handles)
-            DrawRackEar(context, st, new Rect(face.X, face.Y, _earWidth, face.Height), isEnd: false, textures);
-            DrawRackEar(context, st, new Rect(face.Right - _earWidth, face.Y, _earWidth, face.Height), isEnd: true, textures);
+            DrawRackEar(context, st, new Rect(face.X, face.Y, _earWidth, face.Height), isEnd: false, cache, textures);
+            DrawRackEar(context, st, new Rect(face.Right - _earWidth, face.Y, _earWidth, face.Height), isEnd: true, cache, textures);
 
-            // Compute restart phase & lamp test helper
             var phase = st.GetRestartPhase(restartSec);
             var bootElapsed = phase == ServerRackRestartPhase.Boot ? st.RestartElapsed - 0.30 * restartSec : -1.0;
-            double Lamp(double idx) => bootElapsed >= 0.0 && !reduced
-                ? ServerRackMath.SinPulse((bootElapsed - 0.035 * idx) / 0.20)
-                : 0.0;
 
             var cpuNow = ServerRackMath.Clamp(ServerRackMath.SampleHead(st.Cpu, st.Phase));
 
-            // Layout inner faceplate columns:
-            // [ear] [gap] [controls: power + health LED + act LED] [gap] [label] [gap] [middle: vent/grille/ports/drives] [gap] [readout] [gap] [ear]
             var compact480 = _containerWidth <= 480.0;
             var compact380 = _containerWidth <= 380.0;
             var pw = st.Size == 2 ? 20.0 : 16.0;
             var ctrlGap = compact380 ? 4.0 : 5.0;
 
             var x = face.X + _earWidth + _colGap;
-            // Power button + glowing ring
             var powerCx = x + pw * 0.5;
             var powerCy = face.Y + face.Height * 0.5;
-            var ringOpacity = ServerRackMath.Clamp(Math.Max(Math.Max(0.85 * st.Power, st.Ring), Lamp(0)));
-            DrawPowerButton(context, st, powerCx, powerCy, pw, ringOpacity);
+            var ringLamp = bootElapsed >= 0.0 && !reduced ? ServerRackMath.SinPulse(bootElapsed / 0.20) : 0.0;
+            var ringOpacity = ServerRackMath.Clamp(Math.Max(Math.Max(0.85 * st.Power, st.Ring), ringLamp));
+            DrawPowerButton(context, st, powerCx, powerCy, pw, ringOpacity, cache, textures);
             x += pw + 3.0 + ctrlGap;
 
-            // Health LED + recovery bloom + green wave scale
-            var (healthTone, healthOpacity) = ComputeHealthLed(st, phase, reduced);
-            var healthFinal = ServerRackMath.Clamp(Math.Max(healthOpacity, Lamp(1)));
+            // Health LED
+            var (healthKind, healthOpacity) = ComputeHealthLed(st, phase, reduced);
+            var healthLamp = bootElapsed >= 0.0 && !reduced ? ServerRackMath.SinPulse((bootElapsed - 0.035) / 0.20) : 0.0;
+            var healthFinal = ServerRackMath.Clamp(Math.Max(healthOpacity, healthLamp));
             var waveBoost = 0.0;
             if (_waveActive && !reduced)
             {
                 var dist = Math.Abs(st.Index - _waveOrigin);
                 waveBoost = ServerRackMath.SinPulse((_waveTime - 0.07 * dist) / 0.45) * (dist == 0 ? 1.0 : 0.7);
             }
-            DrawLed(context, x + 3.0, powerCy, healthTone, healthFinal, 1.0 + 0.9 * waveBoost, st.BloomElapsed);
+            var healthSprite = healthKind switch
+            {
+                1 => textures.LedGlowWarn,
+                2 => textures.LedGlowAct,
+                _ => textures.LedGlowOk
+            };
+            DrawLed(context, x + 3.0, powerCy, healthSprite, healthFinal, 1.0 + 0.9 * waveBoost, st.BloomElapsed, cache, textures);
             x += 6.0 + ctrlGap;
 
             // Activity LED
             var actBase = reduced
                 ? (phase == ServerRackRestartPhase.Off ? 0.0 : (0.3 + 0.6 * cpuNow) * st.Power)
                 : st.Act * st.Power;
-            var actOpacity = ServerRackMath.Clamp(Math.Max(actBase, Lamp(2)));
-            DrawLed(context, x + 3.0, powerCy, _palette.LedAct, actOpacity, 1.0, -1.0);
+            var actLamp = bootElapsed >= 0.0 && !reduced ? ServerRackMath.SinPulse((bootElapsed - 0.070) / 0.20) : 0.0;
+            var actOpacity = ServerRackMath.Clamp(Math.Max(actBase, actLamp));
+            DrawLed(context, x + 3.0, powerCy, textures.LedGlowAct, actOpacity, 1.0, -1.0, cache, textures);
             x += 6.0 + _colGap;
 
             // Right-aligned recessed LCD readout
             var readoutMinW = compact480 ? 34.0 : (st.Size == 2 ? 46.0 : 40.0);
             var readoutPadX = compact480 ? 4.0 : 6.0;
-            var (readoutText, readoutColor) = ComputeReadout(st, phase, cpuNow);
+            var (readoutText, readoutToneKind, readoutColor) = ComputeReadout(st, phase, cpuNow);
             var readoutTextLayout = string.IsNullOrEmpty(readoutText)
                 ? null
                 : GetTextLayout(readoutText, _typeXS, FontWeight.Medium, readoutColor, tabular: true);
@@ -452,7 +423,7 @@ internal sealed partial class ServerRackStage
             var readoutH = ServerRackMath.Clamp(face.Height * 0.55, 16.0, 22.0);
             var readoutX = face.Right - _earWidth - _colGap - readoutW;
             var readoutRect = new Rect(readoutX, face.Y + (face.Height - readoutH) * 0.5, readoutW, readoutH);
-            DrawReadout(context, readoutRect, readoutTextLayout, readoutColor, ServerRackMath.Clamp(0.2 + 0.8 * st.Power));
+            DrawReadout(context, readoutRect, readoutTextLayout, readoutToneKind, ServerRackMath.Clamp(0.2 + 0.8 * st.Power), cache);
 
             // Label (Name + optional Role)
             var showRole = !string.IsNullOrWhiteSpace(st.Unit.Role) && (st.Size == 2 || !compact480);
@@ -463,7 +434,6 @@ internal sealed partial class ServerRackStage
             var rightBound = readoutRect.X - _colGap;
             var availableForLabelAndMid = Math.Max(0, rightBound - x);
             var desiredLabelW = Math.Max(nameFull.WidthIncludingTrailingWhitespace, roleFull?.WidthIncludingTrailingWhitespace ?? 0);
-            // Keep label readable while leaving room for hardware detail
             var maxLabelW = compact380 && st.Kind == ServerRackUnitKind.Server && st.Size == 1
                 ? availableForLabelAndMid
                 : Math.Min(desiredLabelW, Math.Max(56.0, availableForLabelAndMid * 0.42));
@@ -471,36 +441,36 @@ internal sealed partial class ServerRackStage
 
             DrawFaceLabel(context, st, x, face.Y, face.Height, labelW, nameFontSize, showRole);
 
-            // Middle hardware graphic (vents / 2U fans + hex grille / 24 switch ports / 12 drive bays)
+            // Middle hardware graphic
             var midX = x + labelW + _colGap;
             var midW = rightBound - midX;
             if (midW > 10.0)
             {
                 if (st.Kind == ServerRackUnitKind.Switch)
                 {
-                    DrawSwitchPorts(context, st, new Rect(midX, face.Y + face.Height * 0.16, midW, face.Height * 0.68), reduced, Lamp);
+                    DrawSwitchPorts(context, st, new Rect(midX, face.Y + face.Height * 0.16, midW, face.Height * 0.68), reduced, bootElapsed, cache);
                 }
                 else if (st.Kind == ServerRackUnitKind.Storage)
                 {
-                    DrawStorageDrives(context, st, new Rect(midX, face.Y + face.Height * 0.10, midW, face.Height * 0.80), reduced, Lamp);
+                    DrawStorageDrives(context, st, new Rect(midX, face.Y + face.Height * 0.10, midW, face.Height * 0.80), reduced, bootElapsed, cache);
                 }
                 else if (st.Size == 2)
                 {
-                    DrawFanGrille(context, st, new Rect(midX, face.Y + face.Height * 0.12, midW, face.Height * 0.76), textures, reduced);
+                    DrawFanGrille(context, st, new Rect(midX, face.Y + face.Height * 0.12, midW, face.Height * 0.76), cache, textures, reduced);
                 }
                 else if (!compact380)
                 {
-                    DrawVentSlots(context, new Rect(midX, face.Y + face.Height * 0.22, midW, face.Height * 0.56));
+                    DrawVentSlots(context, new Rect(midX, face.Y + face.Height * 0.22, midW, face.Height * 0.56), cache);
                 }
             }
 
-            // Inset faceplate bevels (top hi, bottom lo, left side, right lo)
-            context.FillRectangle(new SolidColorBrush(_palette.BevelHi), new Rect(face.X, face.Y, face.Width, 1.0));
-            context.FillRectangle(new SolidColorBrush(_palette.BevelLo), new Rect(face.X, face.Bottom - 1.0, face.Width, 1.0));
-            context.FillRectangle(new SolidColorBrush(_palette.BevelSide), new Rect(face.X, face.Y, 1.0, face.Height));
-            context.FillRectangle(new SolidColorBrush(_palette.BevelLo), new Rect(face.Right - 1.0, face.Y, 1.0, face.Height));
+            // Inset faceplate bevels
+            context.FillRectangle(cache.BevelHiBrush, new Rect(face.X, face.Y, face.Width, 1.0));
+            context.FillRectangle(cache.BevelLoBrush, new Rect(face.X, face.Bottom - 1.0, face.Width, 1.0));
+            context.FillRectangle(cache.BevelSideBrush, new Rect(face.X, face.Y, 1.0, face.Height));
+            context.FillRectangle(cache.BevelLoBrush, new Rect(face.Right - 1.0, face.Y, 1.0, face.Height));
 
-            // Recovery celebration light sweep glint (skewX(-18deg), -110% -> +280% over 1s)
+            // Recovery celebration light sweep glint
             if (st.GlintElapsed >= 0.0 && st.GlintElapsed < 1.0)
             {
                 var gp = ServerRackMath.CubicBezier(0.3, 0.6, 0.2, 1.0, st.GlintElapsed);
@@ -518,62 +488,42 @@ internal sealed partial class ServerRackStage
                     gAlpha = 0.9 * (1.0 - (st.GlintElapsed - 0.72) / 0.28);
                 }
 
-                var glintW = face.Width * 0.38;
-                var tx = (-1.10 + 3.90 * gp) * glintW;
-                var glintH = face.Height * 1.4;
-                var skewRad = -18.0 * Math.PI / 180.0;
-                var skewMatrix = new Matrix(1, 0, Math.Tan(skewRad), 1, face.X + tx, face.Y - face.Height * 0.2);
-
-                using (context.PushTransform(skewMatrix))
+                if (gAlpha > 0.01)
                 {
-                    var tint = Oklch.WithAlpha(_palette.GlintTint, (_palette.GlintTint.A / 255.0) * ServerRackMath.Clamp(gAlpha));
-                    var glintGrad = new LinearGradientBrush
+                    var glintW = face.Width * 0.38;
+                    var tx = (-1.10 + 3.90 * gp) * glintW;
+                    var glintH = face.Height * 1.4;
+                    var skewRad = -18.0 * Math.PI / 180.0;
+                    var skewMatrix = new Matrix(1, 0, Math.Tan(skewRad), 1, face.X + tx, face.Y - face.Height * 0.2);
+
+                    using (context.PushTransform(skewMatrix))
+                    using (gAlpha < 0.995 ? context.PushOpacity(gAlpha) : default)
                     {
-                        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                        EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                        GradientStops =
-                        [
-                            new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.0),
-                            new GradientStop(tint, 0.50),
-                            new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0)
-                        ]
-                    };
-                    context.FillRectangle(glintGrad, new Rect(0, 0, glintW, glintH));
+                        context.FillRectangle(cache.GlintSweepGrad, new Rect(0, 0, glintW, glintH));
+                    }
                 }
             }
         }
     }
 
-    private void DrawRackEar(DrawingContext context, ServerRackUnitState st, Rect earRect, bool isEnd, ServerRackTextureSet textures)
+    private void DrawRackEar(DrawingContext context, ServerRackUnitState st, Rect earRect, bool isEnd, ServerRackRenderCache cache, ServerRackTextureSet textures)
     {
-        var earShade = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(isEnd ? 1 : 0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(isEnd ? 0 : 1, 0, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0, 0, 0, 0.05), 0.0),
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-            ]
-        };
-        context.FillRectangle(earShade, earRect);
+        context.FillRectangle(isEnd ? cache.EarEndGrad : cache.EarStartGrad, earRect);
 
-        // Crease line separating ear from main faceplate
         if (!isEnd)
         {
-            context.FillRectangle(new SolidColorBrush(_palette.CreaseLo), new Rect(earRect.Right - 1.0, earRect.Y, 1.0, earRect.Height));
-            context.FillRectangle(new SolidColorBrush(_palette.CreaseHi), new Rect(earRect.Right - 2.0, earRect.Y, 1.0, earRect.Height));
+            context.FillRectangle(cache.CreaseLoBrush, new Rect(earRect.Right - 1.0, earRect.Y, 1.0, earRect.Height));
+            context.FillRectangle(cache.CreaseHiBrush, new Rect(earRect.Right - 2.0, earRect.Y, 1.0, earRect.Height));
         }
         else
         {
-            context.FillRectangle(new SolidColorBrush(_palette.CreaseLo), new Rect(earRect.X, earRect.Y, 1.0, earRect.Height));
-            context.FillRectangle(new SolidColorBrush(_palette.CreaseHi), new Rect(earRect.X + 1.0, earRect.Y, 1.0, earRect.Height));
+            context.FillRectangle(cache.CreaseLoBrush, new Rect(earRect.X, earRect.Y, 1.0, earRect.Height));
+            context.FillRectangle(cache.CreaseHiBrush, new Rect(earRect.X + 1.0, earRect.Y, 1.0, earRect.Height));
         }
 
         var cx = earRect.X + earRect.Width * 0.5;
         if (st.Size == 2)
         {
-            // Top screw, central pull handle, bottom screw (space-evenly)
             var handleH = earRect.Height * 0.36;
             var freeSpace = Math.Max(0, earRect.Height - 2.0 * _screwSize - handleH);
             var gap = freeSpace / 4.0;
@@ -581,127 +531,80 @@ internal sealed partial class ServerRackStage
             var handleTop = earRect.Y + 2.0 * gap + _screwSize;
             var botScrewCy = handleTop + handleH + gap + _screwSize * 0.5;
 
-            var sIdx0 = isEnd ? 2 : 0;
-            var sIdx1 = isEnd ? 3 : 1;
-            DrawThumbscrew(context, st, sIdx0, cx, topScrewCy, textures);
-            DrawPullHandle(context, new Rect(cx - _handleWidth * 0.5, handleTop, _handleWidth, handleH));
-            DrawThumbscrew(context, st, sIdx1, cx, botScrewCy, textures);
+            DrawThumbscrew(context, st, isEnd ? 2 : 0, cx, topScrewCy, cache, textures);
+            DrawPullHandle(context, new Rect(cx - _handleWidth * 0.5, handleTop, _handleWidth, handleH), cache);
+            DrawThumbscrew(context, st, isEnd ? 3 : 1, cx, botScrewCy, cache, textures);
         }
         else
         {
-            DrawThumbscrew(context, st, isEnd ? 1 : 0, cx, earRect.Y + earRect.Height * 0.5, textures);
+            DrawThumbscrew(context, st, isEnd ? 1 : 0, cx, earRect.Y + earRect.Height * 0.5, cache, textures);
         }
     }
 
-    private void DrawThumbscrew(DrawingContext context, ServerRackUnitState st, int screwIndex, double cx, double cy, ServerRackTextureSet textures)
+    private void DrawThumbscrew(DrawingContext context, ServerRackUnitState st, int screwIndex, double cx, double cy, ServerRackRenderCache cache, ServerRackTextureSet textures)
     {
         var r = _screwSize * 0.5;
-        // Shadow & rim beneath screw
-        context.DrawEllipse(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.30)), null, new Point(cx, cy + 1.0), r + 0.5, r + 0.5);
-        context.DrawEllipse(null, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.35)), 0.75), new Point(cx, cy), r + 0.25, r + 0.25);
+        var dst = new Rect(cx - r, cy - r, _screwSize, _screwSize);
+        context.DrawEllipse(cache.DropBlackBrush, null, new Point(cx, cy + 1.0), r + 0.5, r + 0.5);
 
-        // Rotating knurled screw head
         var angleDeg = st.ScrewBase + 67.0 * screwIndex + st.Screw;
         var rot = Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateRotation(angleDeg * Math.PI / 180.0) * Matrix.CreateTranslation(cx, cy);
+        var headSrc = new Rect(0, 0, textures.ScrewHead.PixelSize.Width, textures.ScrewHead.PixelSize.Height);
         using (context.PushTransform(rot))
         {
-            var src = new Rect(0, 0, textures.ScrewHead.PixelSize.Width, textures.ScrewHead.PixelSize.Height);
-            context.DrawImage(textures.ScrewHead, src, new Rect(cx - r, cy - r, _screwSize, _screwSize));
+            context.DrawImage(textures.ScrewHead, headSrc, dst);
         }
 
-        // Fixed directional specular dome overlay (light stays fixed as screw spins)
-        var domeHi = new RadialGradientBrush
-        {
-            Center = new RelativePoint(0.34, 0.28, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.34, 0.28, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.46, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.46, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.75), 0.0),
-                new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0)
-            ]
-        };
-        context.DrawEllipse(domeHi, null, new Point(cx, cy), r, r);
-
-        var domeLo = new RadialGradientBrush
-        {
-            Center = new RelativePoint(0.68, 0.78, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.68, 0.78, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.52, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.52, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0, 0, 0, 0.28), 0.0),
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-            ]
-        };
-        context.DrawEllipse(domeLo, null, new Point(cx, cy), r, r);
+        // Fixed specular dome overlay (single pre-baked sprite instead of 2 RadialGradientBrushes!)
+        var domeSrc = new Rect(0, 0, textures.ScrewDomeOverlay.PixelSize.Width, textures.ScrewDomeOverlay.PixelSize.Height);
+        context.DrawImage(textures.ScrewDomeOverlay, domeSrc, dst);
     }
 
-    private void DrawPullHandle(DrawingContext context, Rect rect)
+    private void DrawPullHandle(DrawingContext context, Rect rect, ServerRackRenderCache cache)
     {
-        // Drop shadow
-        context.DrawRectangle(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.30)), null, new RoundedRect(rect.Translate(new Vector(0.8, 1.0)), 3.0));
-        var grad = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(_palette.ScrewLo, 0.0),
-                new GradientStop(_palette.ScrewHi, 0.38),
-                new GradientStop(_palette.Screw, 0.62),
-                new GradientStop(_palette.ScrewLo, 1.0)
-            ]
-        };
-        context.DrawRectangle(grad, null, new RoundedRect(rect, 3.0));
+        context.DrawRectangle(cache.HandleShadowBrush, null, new RoundedRect(rect.Translate(new Vector(0.8, 1.0)), 3.0));
+        context.DrawRectangle(cache.HandleGrad, null, new RoundedRect(rect, 3.0));
     }
 
-    private void DrawPowerButton(DrawingContext context, ServerRackUnitState st, double cx, double cy, double pw, double ringOpacity)
+    private void DrawPowerButton(
+        DrawingContext context,
+        ServerRackUnitState st,
+        double cx,
+        double cy,
+        double pw,
+        double ringOpacity,
+        ServerRackRenderCache cache,
+        ServerRackTextureSet textures)
     {
         var r = pw * 0.5;
         var scale = st.PowerScale;
-        var mat = Math.Abs(scale - 1.0) > 0.002
+        var scaled = Math.Abs(scale - 1.0) > 0.002;
+        var mat = scaled
             ? Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(cx, cy)
             : Matrix.Identity;
 
-        using (context.PushTransform(mat))
+        using (scaled ? context.PushTransform(mat) : default)
         {
-            // Glowing green ring around power button (inset -3.5px)
             if (ringOpacity > 0.01)
             {
-                var rr = r + 3.5;
-                var ledOk = _palette.LedOk;
-                context.DrawEllipse(null, new Pen(new SolidColorBrush(Oklch.WithAlpha(ledOk, 0.25 * ringOpacity)), 5.0), new Point(cx, cy), rr, rr);
-                context.DrawEllipse(null, new Pen(new SolidColorBrush(Oklch.WithAlpha(ledOk, ringOpacity)), 1.5), new Point(cx, cy), rr, rr);
+                var ringHalf = (r + 3.5) / 0.68;
+                var ringSrc = new Rect(0, 0, textures.PowerRingGlow.PixelSize.Width, textures.PowerRingGlow.PixelSize.Height);
+                using (ringOpacity < 0.995 ? context.PushOpacity(ringOpacity) : default)
+                {
+                    context.DrawImage(textures.PowerRingGlow, ringSrc, new Rect(cx - ringHalf, cy - ringHalf, ringHalf * 2.0, ringHalf * 2.0));
+                }
             }
 
-            // Outer bevel highlight + bezel ring
-            context.DrawEllipse(null, new Pen(new SolidColorBrush(_palette.BevelHi), 1.5), new Point(cx, cy + 1.0), r + 1.0, r + 1.0);
-            context.DrawEllipse(null, new Pen(new SolidColorBrush(_palette.Bezel), 1.5), new Point(cx, cy), r + 0.75, r + 0.75);
+            var capHalf = r / 0.80;
+            var capSrc = new Rect(0, 0, textures.PowerButtonCap.PixelSize.Width, textures.PowerButtonCap.PixelSize.Height);
+            context.DrawImage(textures.PowerButtonCap, capSrc, new Rect(cx - capHalf, cy - capHalf, capHalf * 2.0, capHalf * 2.0));
 
-            // Metallic radial button cap
-            var capGrad = new RadialGradientBrush
-            {
-                Center = new RelativePoint(0.42, 0.34, RelativeUnit.Relative),
-                GradientOrigin = new RelativePoint(0.42, 0.34, RelativeUnit.Relative),
-                RadiusX = new RelativeScalar(0.70, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.70, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(_palette.ScrewHi, 0.0),
-                    new GradientStop(_palette.Screw, 0.55),
-                    new GradientStop(_palette.ScrewLo, 1.0)
-                ]
-            };
-            context.DrawEllipse(capGrad, null, new Point(cx, cy), r, r);
-
-            // Lucide Power glyph (11px for 2U, 9px for 1U, strokeWidth 2.25)
-            var iconSize = st.Size == 2 ? 11.0 : 9.0;
+            var is2U = st.Size == 2;
+            var iconSize = is2U ? 11.0 : 9.0;
             var iconScale = iconSize / 24.0;
-            var iconColor = st.PowerHovered ? _palette.Ink : _palette.InkSoft;
-            var iconPen = new Pen(new SolidColorBrush(iconColor), 2.25 / iconScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            var iconPen = is2U
+                ? (st.PowerHovered ? cache.PowerIcon2UHoverPen : cache.PowerIcon2UNormalPen)
+                : (st.PowerHovered ? cache.PowerIcon1UHoverPen : cache.PowerIcon1UNormalPen);
             var iconMat = Matrix.CreateScale(iconScale, iconScale) * Matrix.CreateTranslation(cx - iconSize * 0.5, cy - iconSize * 0.5);
             using (context.PushTransform(iconMat))
             {
@@ -710,34 +613,35 @@ internal sealed partial class ServerRackStage
         }
     }
 
-    private (Color Tone, double Opacity) ComputeHealthLed(ServerRackUnitState st, ServerRackRestartPhase phase, bool reduced)
+    // Tone kind: 0 = ok, 1 = warn, 2 = boot/act
+    private (int ToneKind, double Opacity) ComputeHealthLed(ServerRackUnitState st, ServerRackRestartPhase phase, bool reduced)
     {
-        Color tone;
+        int toneKind;
         double opacity;
         if (phase == ServerRackRestartPhase.Shutdown)
         {
-            tone = st.RestartWasError ? _palette.LedWarn : _palette.LedOk;
+            toneKind = st.RestartWasError ? 1 : 0;
             opacity = st.Power;
         }
         else if (phase == ServerRackRestartPhase.Off)
         {
-            tone = _palette.LedOk;
+            toneKind = 0;
             opacity = 0.0;
         }
         else if (phase == ServerRackRestartPhase.Boot)
         {
-            tone = _palette.LedAct;
+            toneKind = 2;
             opacity = reduced || Math.Sin(st.RestartElapsed * Math.PI * 6.4) > 0.0 ? 1.0 : 0.12;
         }
         else if (st.Status == ServerRackUnitStatus.Error)
         {
-            tone = _palette.LedWarn;
+            toneKind = 1;
             var pulse = 0.5 + 0.5 * Math.Cos(_simTime * Math.PI * 2.4);
             opacity = reduced ? 1.0 : 0.1 + 0.9 * pulse * pulse;
         }
         else
         {
-            tone = _palette.LedOk;
+            toneKind = 0;
             opacity = reduced ? 1.0 : 0.8 + 0.2 * (0.5 + 0.5 * Math.Sin(1.4 * _simTime + st.Index));
         }
 
@@ -745,153 +649,90 @@ internal sealed partial class ServerRackStage
         {
             opacity *= st.NextRandom() > 0.5 ? 1.0 : 0.15;
         }
-        return (tone, opacity);
+        return (toneKind, opacity);
     }
 
-    private void DrawLed(DrawingContext context, double cx, double cy, Color tone, double opacity, double scale, double bloomElapsed)
+    private void DrawLed(
+        DrawingContext context,
+        double cx,
+        double cy,
+        Avalonia.Media.Imaging.WriteableBitmap glowSprite,
+        double opacity,
+        double scale,
+        double bloomElapsed,
+        ServerRackRenderCache cache,
+        ServerRackTextureSet textures)
     {
-        const double r = 3.0;
-        // Dark LED socket with bottom bevel highlight
-        context.DrawEllipse(null, new Pen(new SolidColorBrush(_palette.BevelHi), 0.6), new Point(cx, cy + 0.5), r, r);
-        var socketBrush = new RadialGradientBrush
-        {
-            Center = new RelativePoint(0.40, 0.35, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.40, 0.35, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.65, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.65, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.42, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.16, 0, 0), 1.0)
-            ]
-        };
-        context.DrawEllipse(socketBrush, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.60)), 0.5), new Point(cx, cy), r, r);
+        // Pre-baked dark socket sprite (single DrawImage)
+        var sockSrc = new Rect(0, 0, textures.LedSocket.PixelSize.Width, textures.LedSocket.PixelSize.Height);
+        context.DrawImage(textures.LedSocket, sockSrc, new Rect(cx - 3.6, cy - 3.6, 7.2, 7.2));
 
-        // Lit LED core + dual radial glow
+        // Pre-baked 3-layer glow + dome sprite (single DrawImage instead of 4 RadialGradientBrushes!)
         if (opacity > 0.01)
         {
-            var litR = r * scale;
-            // Wide soft bloom (12px)
-            var wideGlow = new RadialGradientBrush
+            var half = 13.0 * scale;
+            var src = new Rect(0, 0, glowSprite.PixelSize.Width, glowSprite.PixelSize.Height);
+            using (opacity < 0.995 ? context.PushOpacity(opacity) : default)
             {
-                Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.WithAlpha(tone, 0.32 * opacity), 0.0),
-                    new GradientStop(Oklch.WithAlpha(tone, 0.0), 1.0)
-                ]
-            };
-            context.DrawEllipse(wideGlow, null, new Point(cx, cy), litR + 10.0, litR + 10.0);
-
-            // Tight halo (4px)
-            var tightGlow = new RadialGradientBrush
-            {
-                Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.WithAlpha(tone, 0.85 * opacity), 0.0),
-                    new GradientStop(Oklch.WithAlpha(tone, 0.0), 1.0)
-                ]
-            };
-            context.DrawEllipse(tightGlow, null, new Point(cx, cy), litR + 4.0, litR + 4.0);
-
-            // Bright hot-center LED dome
-            var dome = new RadialGradientBrush
-            {
-                Center = new RelativePoint(0.42, 0.38, RelativeUnit.Relative),
-                GradientOrigin = new RelativePoint(0.42, 0.38, RelativeUnit.Relative),
-                RadiusX = new RelativeScalar(0.60, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.60, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.WithAlpha(Colors.White, opacity), 0.0),
-                    new GradientStop(Oklch.WithAlpha(tone, opacity), 0.58),
-                    new GradientStop(Oklch.WithAlpha(tone, opacity), 1.0)
-                ]
-            };
-            context.DrawEllipse(dome, null, new Point(cx, cy), litR, litR);
+                context.DrawImage(glowSprite, src, new Rect(cx - half, cy - half, half * 2.0, half * 2.0));
+            }
         }
 
-        // Recovery celebration bloom ring (scale 0.6 -> 4.6, opacity 0.95 -> 0 over 820ms)
+        // Recovery celebration bloom ring
         if (bloomElapsed >= 0.0 && bloomElapsed < 0.82)
         {
             var bp = ServerRackMath.CubicBezier(0.16, 1.0, 0.3, 1.0, bloomElapsed / 0.82);
-            var br = (r + 1.0) * (0.6 + 4.0 * bp);
+            var br = 4.0 * (0.6 + 4.0 * bp);
             var ba = 0.95 * (1.0 - bp);
             if (ba > 0.01)
             {
-                var ledOk = _palette.LedOk;
-                context.DrawEllipse(null, new Pen(new SolidColorBrush(Oklch.WithAlpha(ledOk, 0.35 * ba)), 4.5), new Point(cx, cy), br, br);
-                context.DrawEllipse(null, new Pen(new SolidColorBrush(Oklch.WithAlpha(ledOk, ba)), 1.5), new Point(cx, cy), br, br);
+                using (ba < 0.995 ? context.PushOpacity(ba) : default)
+                {
+                    context.DrawEllipse(null, cache.BloomOuterPen, new Point(cx, cy), br, br);
+                    context.DrawEllipse(null, cache.BloomInnerPen, new Point(cx, cy), br, br);
+                }
             }
         }
     }
 
-    private (string Text, Color Color) ComputeReadout(ServerRackUnitState st, ServerRackRestartPhase phase, double cpuNow)
+    private (string Text, int ToneKind, Color Color) ComputeReadout(ServerRackUnitState st, ServerRackRestartPhase phase, double cpuNow)
     {
         if (phase == ServerRackRestartPhase.Off || (phase == ServerRackRestartPhase.Shutdown && st.Power < 0.3))
         {
-            return (string.Empty, _palette.LcdOk);
+            return (string.Empty, 0, _palette.LcdOk);
         }
         if (phase == ServerRackRestartPhase.Boot)
         {
-            return ("Boot", _palette.LcdBoot);
+            return ("Boot", 2, _palette.LcdBoot);
         }
         if (st.Status == ServerRackUnitStatus.Error || (phase == ServerRackRestartPhase.Shutdown && st.RestartWasError))
         {
-            return ("Fault", _palette.LedWarn);
+            return ("Fault", 1, _palette.LedWarn);
         }
-        return (ServerRackMath.FormatPercent(cpuNow), _palette.LcdOk);
+        return (ServerRackMath.FormatPercent(cpuNow), 0, _palette.LcdOk);
     }
 
-    private void DrawReadout(DrawingContext context, Rect rect, TextLayout? layout, Color lcdColor, double textOpacity)
+    private void DrawReadout(DrawingContext context, Rect rect, TextLayout? layout, int toneKind, double textOpacity, ServerRackRenderCache cache)
     {
         var rounded = new RoundedRect(rect, 4.0);
-        // Bottom bevel highlight
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(_palette.BevelHi), 0.75), new RoundedRect(rect.Translate(new Vector(0, 0.5)), 4.0));
-
-        var bg = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.22, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.13, 0, 0), 1.0)
-            ]
-        };
-        context.DrawRectangle(bg, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.80)), 0.75), rounded);
+        context.DrawRectangle(null, cache.BevelHiPen075, new RoundedRect(rect.Translate(new Vector(0, 0.5)), 4.0));
+        context.DrawRectangle(cache.ReadoutBgGrad, cache.ReadoutBorderPen, rounded);
 
         if (layout is not null && textOpacity > 0.01)
         {
             var tx = rect.X + (rect.Width - layout.WidthIncludingTrailingWhitespace) * 0.5;
             var ty = rect.Y + (rect.Height - layout.Height) * 0.5;
-            // Subtle LCD glow behind digits
-            var glowBrush = new RadialGradientBrush
+            var glow = toneKind switch
             {
-                Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-                RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.WithAlpha(lcdColor, 0.22 * textOpacity), 0.0),
-                    new GradientStop(Oklch.WithAlpha(lcdColor, 0.0), 1.0)
-                ]
+                1 => cache.ReadoutGlowWarn,
+                2 => cache.ReadoutGlowBoot,
+                _ => cache.ReadoutGlowOk
             };
             using (context.PushClip(rounded))
+            using (textOpacity < 0.995 ? context.PushOpacity(textOpacity) : default)
             {
-                context.FillRectangle(glowBrush, rect);
-                using (context.PushOpacity(textOpacity))
-                {
-                    layout.Draw(context, new Point(tx, ty));
-                }
+                context.FillRectangle(glow, rect);
+                layout.Draw(context, new Point(tx, ty));
             }
         }
     }
@@ -934,58 +775,60 @@ internal sealed partial class ServerRackStage
         }
     }
 
-    private void DrawVentSlots(DrawingContext context, Rect rect)
+    private void DrawVentSlots(DrawingContext context, Rect rect, ServerRackRenderCache cache)
     {
         if (rect.Width < 12.0)
         {
             return;
         }
-        var rowH = rect.Height * 0.42;
-        var row1Y = rect.Y;
-        var row2Y = rect.Bottom - rowH;
-        var holeBrush = new SolidColorBrush(_palette.Hole);
-        var edgeBrush = new SolidColorBrush(_palette.SlotEdge);
-
-        // Soft edge fade by skipping outer 5px
-        var innerLeft = rect.X + 4.0;
-        var innerRight = rect.Right - 4.0;
-        for (var x = innerLeft; x + 3.2 <= innerRight; x += 6.0)
+        var key = ((int)Math.Round(rect.Width), (int)Math.Round(rect.Height));
+        if (!_ventGeoCache.TryGetValue(key, out var pair))
         {
-            context.FillRectangle(holeBrush, new Rect(x, row1Y, 2.5, rowH));
-            context.FillRectangle(edgeBrush, new Rect(x + 2.5, row1Y, 0.7, rowH));
+            var rowH = rect.Height * 0.42;
+            var row2Y = rect.Height - rowH;
+            var innerLeft = 4.0;
+            var innerRight = rect.Width - 4.0;
+            var holes = new StreamGeometry();
+            var edges = new StreamGeometry();
+            using (var hc = holes.Open())
+            using (var ec = edges.Open())
+            {
+                for (var x = innerLeft; x + 3.2 <= innerRight; x += 6.0)
+                {
+                    AddTinyRect(hc, x, 0.0, 2.5, rowH);
+                    AddTinyRect(ec, x + 2.5, 0.0, 0.7, rowH);
+                }
+                for (var x = innerLeft + 3.0; x + 3.2 <= innerRight; x += 6.0)
+                {
+                    AddTinyRect(hc, x, row2Y, 2.5, rowH);
+                    AddTinyRect(ec, x + 2.5, row2Y, 0.7, rowH);
+                }
+            }
+            pair = (holes, edges);
+            _ventGeoCache[key] = pair;
         }
-        for (var x = innerLeft + 3.0; x + 3.2 <= innerRight; x += 6.0)
+
+        using (context.PushTransform(Matrix.CreateTranslation(rect.X, rect.Y)))
         {
-            context.FillRectangle(holeBrush, new Rect(x, row2Y, 2.5, rowH));
-            context.FillRectangle(edgeBrush, new Rect(x + 2.5, row2Y, 0.7, rowH));
+            context.DrawGeometry(cache.VentHoleBrush, null, pair.Holes);
+            context.DrawGeometry(cache.VentEdgeBrush, null, pair.Edges);
         }
     }
 
-    private void DrawFanGrille(DrawingContext context, ServerRackUnitState st, Rect rect, ServerRackTextureSet textures, bool reduced)
+    private void DrawFanGrille(
+        DrawingContext context,
+        ServerRackUnitState st,
+        Rect rect,
+        ServerRackRenderCache cache,
+        ServerRackTextureSet textures,
+        bool reduced)
     {
         var rounded = new RoundedRect(rect, 3.0);
-        // Bottom bevel highlight
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(_palette.BevelHi), 0.6), new RoundedRect(rect.Translate(new Vector(0, 0.5)), 3.0));
-
-        // Dark radial recess behind fans
-        var bg = new RadialGradientBrush
-        {
-            Center = new RelativePoint(0.5, 0.45, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.5, 0.45, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.65, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.75, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.25, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.09, 0, 0), 0.75),
-                new GradientStop(Oklch.ToColor(0.09, 0, 0), 1.0)
-            ]
-        };
-        context.DrawRectangle(bg, null, rounded);
+        context.DrawRectangle(null, cache.BevelHiPen06, new RoundedRect(rect.Translate(new Vector(0, 0.5)), 3.0));
+        context.DrawRectangle(cache.FanRecessGrad, null, rounded);
 
         using (context.PushClip(rounded))
         {
-            // Two spinning 5-blade fan rotors (justify-content: space-around, height 94%)
             var fanDia = rect.Height * 0.94;
             var fanR = fanDia * 0.5;
             var fanBmp = reduced ? textures.FanRotorCrisp : textures.FanRotorBlurred;
@@ -993,12 +836,13 @@ internal sealed partial class ServerRackStage
             var cy = rect.Y + rect.Height * 0.5;
             var c1 = rect.X + rect.Width * 0.25;
             var c2 = rect.X + rect.Width * 0.75;
+            var angleRad = st.FanAngle * Math.PI / 180.0;
 
             for (var f = 0; f < 2; f++)
             {
                 var fcx = f == 0 ? c1 : c2;
                 var rot = Matrix.CreateTranslation(-fcx, -cy)
-                    * Matrix.CreateRotation(st.FanAngle * Math.PI / 180.0)
+                    * Matrix.CreateRotation(angleRad)
                     * Matrix.CreateTranslation(fcx, cy);
                 using (context.PushTransform(rot))
                 {
@@ -1006,23 +850,15 @@ internal sealed partial class ServerRackStage
                 }
             }
 
-            // Brushed aluminum perforated hex mesh overlay (drawn at 0.5x scale for exact 6x5.2px cells)
-            var mesh = textures.HexGrilleMask;
-            var meshTileW = mesh.PixelSize.Width * 0.5;
-            var meshTileH = mesh.PixelSize.Height * 0.5;
-            var meshSrc = new Rect(0, 0, mesh.PixelSize.Width, mesh.PixelSize.Height);
-            for (var mx = rect.X; mx < rect.Right; mx += meshTileW)
-            {
-                context.DrawImage(mesh, meshSrc, new Rect(mx, rect.Y, meshTileW, meshTileH));
-            }
+            // Single tiled ImageBrush fill for hex mesh overlay
+            context.FillRectangle(textures.HexGrilleTileBrush, rect);
         }
 
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.50)), 0.75), rounded);
+        context.DrawRectangle(null, cache.FanBorderPen, rounded);
     }
 
-    private void DrawSwitchPorts(DrawingContext context, ServerRackUnitState st, Rect rect, bool reduced, Func<double, double> lamp)
+    private void DrawSwitchPorts(DrawingContext context, ServerRackUnitState st, Rect rect, bool reduced, double bootElapsed, ServerRackRenderCache cache)
     {
-        // grid-template-columns: repeat(auto-fill, minmax(10px, 1fr)), 2 rows, 3px gap
         const double gap = 3.0;
         var cols = Math.Max(1, (int)Math.Floor((rect.Width + gap) / (10.0 + gap)));
         cols = Math.Min(12, cols);
@@ -1033,20 +869,6 @@ internal sealed partial class ServerRackStage
             return;
         }
 
-        var portBg = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.10, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.19, 0, 0), 1.0)
-            ]
-        };
-        var tabBrush = new SolidColorBrush(Oklch.ToColor(0.06, 0, 0));
-        var bevelBrush = new SolidColorBrush(_palette.BevelHi);
-        var ledAct = _palette.LedAct;
-
         var totalVisible = Math.Min(ServerRackMath.SwitchPortCount, cols * 2);
         for (var i = 0; i < totalVisible; i++)
         {
@@ -1054,29 +876,31 @@ internal sealed partial class ServerRackStage
             var c = i % cols;
             var px = rect.X + c * (cellW + gap);
             var py = rect.Y + r * (cellH + gap);
-            var pRect = new Rect(px, py, cellW, cellH);
 
-            context.FillRectangle(bevelBrush, new Rect(px, py + cellH, cellW, 0.5));
-            context.DrawRectangle(portBg, null, new RoundedRect(pRect, 1.5));
-            context.FillRectangle(tabBrush, new Rect(px + cellW * 0.30, py + cellH * 0.70, cellW * 0.40, cellH * 0.30));
+            context.FillRectangle(cache.BevelHiBrush, new Rect(px, py + cellH, cellW, 0.5));
+            context.DrawRectangle(cache.SwitchPortBgGrad, null, new RoundedRect(new Rect(px, py, cellW, cellH), 1.5));
+            context.FillRectangle(cache.SwitchTabBrush, new Rect(px + cellW * 0.30, py + cellH * 0.70, cellW * 0.40, cellH * 0.30));
 
             var plugged = !ServerRackMath.IsUnpluggedSwitchPort(i);
             var baseOp = plugged
                 ? (reduced ? 0.6 : 0.26 + 0.74 * (i < st.Leds.Length ? st.Leds[i] : 0)) * st.Power
                 : 0.0;
-            var op = ServerRackMath.Clamp(Math.Max(baseOp, lamp(3.0 + 0.35 * i)));
+            var lampVal = bootElapsed >= 0.0 && !reduced ? ServerRackMath.SinPulse((bootElapsed - 0.035 * (3.0 + 0.35 * i)) / 0.20) : 0.0;
+            var op = ServerRackMath.Clamp(Math.Max(baseOp, lampVal));
             if (op > 0.01)
             {
                 var ledRect = new Rect(px + 1.5, py + 1.5, 3.0, 2.0);
-                context.DrawRectangle(new SolidColorBrush(Oklch.WithAlpha(ledAct, 0.45 * op)), null, new RoundedRect(ledRect.Inflate(1.5), 2.0));
-                context.DrawRectangle(new SolidColorBrush(Oklch.WithAlpha(ledAct, op)), null, new RoundedRect(ledRect, 1.0));
+                using (op < 0.995 ? context.PushOpacity(op) : default)
+                {
+                    context.DrawRectangle(cache.LedActHaloBrush, null, new RoundedRect(ledRect.Inflate(1.5), 2.0));
+                    context.DrawRectangle(cache.LedActBrush, null, new RoundedRect(ledRect, 1.0));
+                }
             }
         }
     }
 
-    private void DrawStorageDrives(DrawingContext context, ServerRackUnitState st, Rect rect, bool reduced, Func<double, double> lamp)
+    private void DrawStorageDrives(DrawingContext context, ServerRackUnitState st, Rect rect, bool reduced, double bootElapsed, ServerRackRenderCache cache)
     {
-        // 6x2 grid of hot-swap drive caddies, 3px gap
         const int cols = 6;
         const int rows = 2;
         const double gap = 3.0;
@@ -1087,22 +911,30 @@ internal sealed partial class ServerRackStage
             return;
         }
 
-        var driveBg = new LinearGradientBrush
+        // Batched mini-vent stripes across all 12 drives (1 DrawGeometry instead of ~60 FillRectangle calls!)
+        var ventKey = ((int)Math.Round(rect.Width), (int)Math.Round(rect.Height));
+        if (!_driveVentGeoCache.TryGetValue(ventKey, out var driveVents))
         {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.32, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.20, 0, 0), 1.0)
-            ]
-        };
-        var borderPen = new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.65)), 0.75);
-        var topHilite = new SolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.12));
-        var bevelBrush = new SolidColorBrush(_palette.BevelHi);
-        var darkSocket = new SolidColorBrush(Oklch.ToColor(0.12, 0, 0));
-        var ventDark = new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55));
-        var ledAct = _palette.LedAct;
+            driveVents = new StreamGeometry();
+            using (var gc = driveVents.Open())
+            {
+                for (var i = 0; i < ServerRackMath.StorageDriveCount; i++)
+                {
+                    var r = i / cols;
+                    var c = i % cols;
+                    var dx = c * (cellW + gap);
+                    var dy = r * (cellH + gap);
+                    var vx0 = dx + cellW * 0.16;
+                    var vx1 = dx + cellW * 0.66;
+                    var vy = dy + cellH * 0.5 - 1.5;
+                    for (var vx = vx0; vx + 1.0 <= vx1; vx += 3.0)
+                    {
+                        AddTinyRect(gc, vx, vy, 1.0, 3.0);
+                    }
+                }
+            }
+            _driveVentGeoCache[ventKey] = driveVents;
+        }
 
         for (var i = 0; i < ServerRackMath.StorageDriveCount; i++)
         {
@@ -1110,39 +942,38 @@ internal sealed partial class ServerRackStage
             var c = i % cols;
             var dx = rect.X + c * (cellW + gap);
             var dy = rect.Y + r * (cellH + gap);
-            var dRect = new Rect(dx, dy, cellW, cellH);
 
-            context.FillRectangle(bevelBrush, new Rect(dx, dy + cellH, cellW, 0.5));
-            context.DrawRectangle(driveBg, borderPen, new RoundedRect(dRect, 2.0));
-            context.FillRectangle(topHilite, new Rect(dx + 1.0, dy + 0.75, Math.Max(0, cellW - 2.0), 0.75));
+            context.FillRectangle(cache.BevelHiBrush, new Rect(dx, dy + cellH, cellW, 0.5));
+            context.DrawRectangle(cache.DriveBgGrad, cache.DriveBorderPen, new RoundedRect(new Rect(dx, dy, cellW, cellH), 2.0));
+            context.FillRectangle(cache.DriveTopHiliteBrush, new Rect(dx + 1.0, dy + 0.75, Math.Max(0, cellW - 2.0), 0.75));
 
-            // Mini vent grille stripes in middle-left
-            var vx0 = dx + cellW * 0.16;
-            var vx1 = dx + cellW * 0.66;
-            var vy = dy + cellH * 0.5 - 1.5;
-            for (var vx = vx0; vx + 1.0 <= vx1; vx += 3.0)
-            {
-                context.FillRectangle(ventDark, new Rect(vx, vy, 1.0, 3.0));
-            }
-
-            // Drive activity LED dot at right 12%
             var lcx = dx + cellW * 0.88 - 1.5;
             var lcy = dy + cellH * 0.5;
-            context.DrawEllipse(darkSocket, null, new Point(lcx, lcy), 1.5, 1.5);
+            context.DrawEllipse(cache.DriveDarkSocketBrush, null, new Point(lcx, lcy), 1.5, 1.5);
 
             var baseOp = (reduced ? 0.6 : 0.16 + 0.84 * (i < st.Leds.Length ? st.Leds[i] : 0)) * st.Power;
-            var op = ServerRackMath.Clamp(Math.Max(baseOp, lamp(3.0 + 0.35 * i)));
+            var lampVal = bootElapsed >= 0.0 && !reduced ? ServerRackMath.SinPulse((bootElapsed - 0.035 * (3.0 + 0.35 * i)) / 0.20) : 0.0;
+            var op = ServerRackMath.Clamp(Math.Max(baseOp, lampVal));
             if (op > 0.01)
             {
-                context.DrawEllipse(new SolidColorBrush(Oklch.WithAlpha(ledAct, 0.45 * op)), null, new Point(lcx, lcy), 3.2, 3.2);
-                context.DrawEllipse(new SolidColorBrush(Oklch.WithAlpha(ledAct, op)), null, new Point(lcx, lcy), 1.5, 1.5);
+                using (op < 0.995 ? context.PushOpacity(op) : default)
+                {
+                    context.DrawEllipse(cache.LedActHaloBrush, null, new Point(lcx, lcy), 3.2, 3.2);
+                    context.DrawEllipse(cache.LedActBrush, null, new Point(lcx, lcy), 1.5, 1.5);
+                }
             }
+        }
+
+        using (context.PushTransform(Matrix.CreateTranslation(rect.X, rect.Y)))
+        {
+            context.DrawGeometry(cache.DriveVentDarkBrush, null, driveVents);
         }
     }
 
     private void DrawSlotAndLid(
         DrawingContext context,
         ServerRackUnitState st,
+        ServerRackRenderCache cache,
         ServerRackTextureSet textures,
         double dy,
         double u,
@@ -1156,32 +987,21 @@ internal sealed partial class ServerRackStage
             var lidOffsetY = dy - _lidDepth - LidOverhang;
             var midRailOffsetY = 0.55 * dy - _lidDepth - LidOverhang;
 
-            // Telescopic 3-layer rails on left and right sides
-            DrawTelescopicRailSide(context, slotRect, isEnd: false, lidOffsetY, midRailOffsetY, lidH, st.Click);
-            DrawTelescopicRailSide(context, slotRect, isEnd: true, lidOffsetY, midRailOffsetY, lidH, st.Click);
+            DrawTelescopicRailSide(context, slotRect, isEnd: false, lidOffsetY, midRailOffsetY, lidH, st.Click, cache);
+            DrawTelescopicRailSide(context, slotRect, isEnd: true, lidOffsetY, midRailOffsetY, lidH, st.Click, cache);
 
-            // Sliding brushed-metal lid
             var lidX = slotRect.X + _earWidth - 1.0;
             var lidW = Math.Max(0, slotRect.Width - 2.0 * (_earWidth - 1.0));
             var lidRect = new Rect(lidX, slotRect.Y + lidOffsetY, lidW, lidH);
-            DrawLid(context, st, lidRect, textures, lidOffsetY, u, reduced, restartSec);
+            DrawLid(context, st, lidRect, cache, textures, lidOffsetY, u, reduced, restartSec);
 
-            // Dark mouth shadow at top of bay opening
             var mouthOp = ServerRackMath.Clamp(5.0 * st.S);
             if (mouthOp > 0.01)
             {
-                var mouthGrad = new LinearGradientBrush
+                using (mouthOp < 0.995 ? context.PushOpacity(mouthOp) : default)
                 {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                    GradientStops =
-                    [
-                        new GradientStop(Oklch.ToColor(0, 0, 0, 0.60 * mouthOp), 0.0),
-                        new GradientStop(Oklch.ToColor(0, 0, 0, 0.20 * mouthOp), 0.45),
-                        new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-                    ]
-                };
-                context.FillRectangle(mouthGrad, new Rect(slotRect.X, slotRect.Y, slotRect.Width, 18.0));
+                    context.FillRectangle(cache.MouthShadowGrad, new Rect(slotRect.X, slotRect.Y, slotRect.Width, 18.0));
+                }
             }
         }
     }
@@ -1193,145 +1013,96 @@ internal sealed partial class ServerRackStage
         double lidOffsetY,
         double midRailOffsetY,
         double railH,
-        double latchFlash)
+        double latchFlash,
+        ServerRackRenderCache cache)
     {
-        // 1. Dark outer channel (moves with lid)
         var chX = isEnd ? slotRect.Right - _earWidth : slotRect.X;
-        var chRect = new Rect(chX, slotRect.Y + lidOffsetY, _earWidth, railH);
-        var chGrad = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(isEnd ? 1 : 0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(isEnd ? 0 : 1, 0, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.07, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.15, 0, 0), 0.70),
-                new GradientStop(Oklch.ToColor(0.10, 0, 0), 1.0)
-            ]
-        };
-        context.FillRectangle(chGrad, chRect);
+        context.FillRectangle(isEnd ? cache.RailChannelEndGrad : cache.RailChannelStartGrad, new Rect(chX, slotRect.Y + lidOffsetY, _earWidth, railH));
 
-        // 2. Ball-bearing middle rail (telescopes at 0.55x speed!)
         var midW = _earWidth * 0.66;
         var midX = isEnd ? slotRect.Right - _earWidth * 0.10 - midW : slotRect.X + _earWidth * 0.10;
         var midRect = new Rect(midX, slotRect.Y + midRailOffsetY, midW, railH);
-        var midGrad = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.32, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.58, 0, 0), 0.40),
-                new GradientStop(Oklch.ToColor(0.46, 0, 0), 0.60),
-                new GradientStop(Oklch.ToColor(0.28, 0, 0), 1.0)
-            ]
-        };
-        context.DrawRectangle(midGrad, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.60)), 0.75), new RoundedRect(midRect, 1.0));
+        context.DrawRectangle(cache.RailMiddleGrad, cache.RailMidBorderPen, new RoundedRect(midRect, 1.0));
 
-        // Ball bearings every 7px down middle rail
+        // Ball bearings every 7px down middle rail (only visible portion)
         var ballCx = midRect.X + midRect.Width * 0.5;
-        var ballRing = new SolidColorBrush(Oklch.ToColor(0.42, 0, 0));
-        var ballCore = new SolidColorBrush(Oklch.ToColor(0.82, 0, 0));
         var visTop = Math.Max(midRect.Y + 3.5, slotRect.Y - 4.0);
         var visBot = Math.Min(midRect.Bottom - 6.0, slotRect.Bottom);
         var startBall = midRect.Y + Math.Ceiling((visTop - midRect.Y) / 7.0) * 7.0;
         for (var by = startBall; by <= visBot; by += 7.0)
         {
-            context.DrawEllipse(ballRing, null, new Point(ballCx, by), 1.6, 1.6);
-            context.DrawEllipse(ballCore, null, new Point(ballCx, by), 1.1, 1.1);
+            context.FillRectangle(cache.RailBallRingBrush, new Rect(ballCx - 1.5, by - 1.5, 3.0, 3.0));
+            context.FillRectangle(cache.RailBallCoreBrush, new Rect(ballCx - 1.0, by - 1.0, 2.0, 2.0));
         }
 
-        // Dark bottom bumper cap + white latch flash on hard-stop hit
-        context.FillRectangle(new SolidColorBrush(Oklch.ToColor(0.22, 0, 0)), new Rect(midRect.X, midRect.Bottom - 4.0, midRect.Width, 4.0));
+        context.FillRectangle(cache.RailBumperBrush, new Rect(midRect.X, midRect.Bottom - 4.0, midRect.Width, 4.0));
         if (latchFlash > 0.01)
         {
             var capRect = new Rect(midRect.X - 1.0, midRect.Bottom - 5.0, midRect.Width + 2.0, 5.0);
-            context.DrawRectangle(new SolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.45 * latchFlash)), null, new RoundedRect(capRect.Inflate(2.5), 2.5));
-            context.DrawRectangle(new SolidColorBrush(Oklch.ToColor(0.95, 0, 0, latchFlash)), null, new RoundedRect(capRect, 1.0));
+            using (latchFlash < 0.995 ? context.PushOpacity(latchFlash) : default)
+            {
+                context.DrawRectangle(cache.RailLatchGlowBrush, null, new RoundedRect(capRect.Inflate(2.5), 2.5));
+                context.DrawRectangle(cache.RailLatchBrush, null, new RoundedRect(capRect, 1.0));
+            }
         }
 
-        // 3. Bright inner rail (moves at 1x speed with lid)
         var inW = _earWidth * 0.32;
         var inX = isEnd ? slotRect.Right - _earWidth * 0.62 - inW : slotRect.X + _earWidth * 0.62;
-        var inRect = new Rect(inX, slotRect.Y + lidOffsetY, inW, railH);
-        var inGrad = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.56, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.88, 0, 0), 0.45),
-                new GradientStop(Oklch.ToColor(0.70, 0, 0), 0.65),
-                new GradientStop(Oklch.ToColor(0.48, 0, 0), 1.0)
-            ]
-        };
-        context.DrawRectangle(inGrad, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.50)), 0.75), new RoundedRect(inRect, 1.0));
+        context.DrawRectangle(cache.RailInnerGrad, cache.RailInBorderPen, new RoundedRect(new Rect(inX, slotRect.Y + lidOffsetY, inW, railH), 1.0));
     }
 
     private void DrawLid(
         DrawingContext context,
         ServerRackUnitState st,
         Rect lidRect,
+        ServerRackRenderCache cache,
         ServerRackTextureSet textures,
         double lidOffsetY,
         double u,
         bool reduced,
         double restartSec)
     {
-        var lidRadii = new CornerRadius(3, 3, 0, 0);
-        var lidRounded = new RoundedRect(lidRect, lidRadii);
+        var lidRounded = new RoundedRect(lidRect, new CornerRadius(3, 3, 0, 0));
         var srcBrushed = new Rect(0, 0, textures.BrushedMetal.PixelSize.Width, textures.BrushedMetal.PixelSize.Height);
 
         using (context.PushClip(lidRounded))
         {
-            // Brushed aluminum lid surface + top depth shadow
             context.DrawImage(textures.BrushedMetal, srcBrushed, lidRect);
-            var depthShade = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.ToColor(0, 0, 0, 0.16), 0.0),
-                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.34)
-                ]
-            };
-            context.FillRectangle(depthShade, lidRect);
+            context.FillRectangle(cache.LidDepthShadeGrad, lidRect);
 
-            // Moving vertical light band gliding across lid as drawer slides
             var lidSheenY = 0.3 * _lidDepth - lidOffsetY - 40.0;
             var lidSheenOp = ServerRackMath.Clamp(0.45 + Math.Min(0.55, 0.25 * Math.Abs(st.V)));
-            var lidSheenGrad = new LinearGradientBrush
+            using (lidSheenOp < 0.995 ? context.PushOpacity(lidSheenOp) : default)
             {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.0),
-                    new GradientStop(Oklch.WithAlpha(_palette.SpecSoft, (_palette.SpecSoft.A / 255.0) * lidSheenOp), 0.50),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0)
-                ]
-            };
-            context.FillRectangle(lidSheenGrad, new Rect(lidRect.X, lidRect.Y + lidSheenY, lidRect.Width, 80.0));
-
-            // Row of vent dot perforations just above the recessed display panel
-            var panelH = _lidDepth - 22.0;
-            var dotCy = lidRect.Bottom - panelH - 11.0 - 2.5;
-            var dotBrush = new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55));
-            for (var dx = lidRect.X + lidRect.Width * 0.24 + 1.5; dx <= lidRect.X + lidRect.Width * 0.76 - 1.5; dx += 7.0)
-            {
-                context.DrawEllipse(dotBrush, null, new Point(dx, dotCy), 1.25, 1.25);
+                context.FillRectangle(cache.LidSheenGrad, new Rect(lidRect.X, lidRect.Y + lidSheenY, lidRect.Width, 80.0));
             }
 
-            // Left/right inset bevels on lid
-            context.FillRectangle(new SolidColorBrush(_palette.BevelHi), new Rect(lidRect.X, lidRect.Y, 1.0, lidRect.Height));
-            context.FillRectangle(new SolidColorBrush(_palette.BevelLo), new Rect(lidRect.Right - 1.0, lidRect.Y, 1.0, lidRect.Height));
+            // Cached lid vent perforations (1 DrawGeometry instead of ~30 DrawEllipse calls!)
+            var panelH = _lidDepth - 22.0;
+            if (_lidVentDotsGeo is null || Math.Abs(_lidVentDotsWidth - lidRect.Width) > 0.5)
+            {
+                _lidVentDotsWidth = lidRect.Width;
+                var dots = new StreamGeometry();
+                using (var gc = dots.Open())
+                {
+                    for (var dx = lidRect.Width * 0.24 + 1.5; dx <= lidRect.Width * 0.76 - 1.5; dx += 7.0)
+                    {
+                        AddTinyRect(gc, dx - 1.2, -1.2, 2.4, 2.4);
+                    }
+                }
+                _lidVentDotsGeo = dots;
+            }
+            var dotCy = lidRect.Bottom - panelH - 13.5;
+            using (context.PushTransform(Matrix.CreateTranslation(lidRect.X, dotCy)))
+            {
+                context.DrawGeometry(cache.LidVentDotBrush, null, _lidVentDotsGeo);
+            }
 
-            // Recessed dark glass display panel
+            context.FillRectangle(cache.BevelHiBrush, new Rect(lidRect.X, lidRect.Y, 1.0, lidRect.Height));
+            context.FillRectangle(cache.BevelLoBrush, new Rect(lidRect.Right - 1.0, lidRect.Y, 1.0, lidRect.Height));
+
             var panelRect = new Rect(lidRect.X + 6.0, lidRect.Bottom - 6.0 - panelH, Math.Max(0, lidRect.Width - 12.0), panelH);
-            DrawLidDisplayPanel(context, st, panelRect, u, reduced, restartSec);
+            DrawLidDisplayPanel(context, st, panelRect, u, reduced, restartSec, cache);
         }
     }
 
@@ -1341,7 +1112,8 @@ internal sealed partial class ServerRackStage
         Rect panelRect,
         double u,
         bool reduced,
-        double restartSec)
+        double restartSec,
+        ServerRackRenderCache cache)
     {
         if (panelRect.Width <= 16.0 || panelRect.Height <= 16.0)
         {
@@ -1349,62 +1121,33 @@ internal sealed partial class ServerRackStage
         }
 
         var panelRounded = new RoundedRect(panelRect, 10.0);
-        // Bottom bevel highlight around display cutout
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(_palette.BevelHi), 1.0), new RoundedRect(panelRect.Translate(new Vector(0, 1.0)), 10.0));
-
-        // Dark glass display background
-        var panelBg = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.ToColor(0.225, 0, 0), 0.0),
-                new GradientStop(Oklch.ToColor(0.16, 0, 0), 1.0)
-            ]
-        };
-        context.DrawRectangle(panelBg, new Pen(new SolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55)), 1.0), panelRounded);
+        context.DrawRectangle(null, cache.BevelHiPen10, new RoundedRect(panelRect.Translate(new Vector(0, 1.0)), 10.0));
+        context.DrawRectangle(cache.PanelBgGrad, cache.PanelBorderPen, panelRounded);
 
         var glassInk = Oklch.ToColor(0.96, 0, 0);
         var glassMuted = Oklch.ToColor(0.72, 0, 0);
-        var glassLine = Oklch.ToColor(1.0, 0, 0, 0.08);
         var isError = st.Status == ServerRackUnitStatus.Error;
         var isRestarting = st.Status == ServerRackUnitStatus.Restarting;
-        var isBackOnline = st.BackOnlineRemaining > 0.0 && st.Status == ServerRackUnitStatus.Healthy;
         var compact480 = _containerWidth <= 480.0;
         var wide640 = _containerWidth >= 640.0;
 
         using (context.PushClip(panelRounded))
         {
-            // Top subtle inset glass rim
-            context.FillRectangle(new SolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.09)), new Rect(panelRect.X, panelRect.Y, panelRect.Width, 1.0));
+            context.FillRectangle(cache.GlassRimBrush, new Rect(panelRect.X, panelRect.Y, panelRect.Width, 1.0));
 
-            // Tilted glass reflection shifting with drawer extension (-26 * u)
             var glassRect = new Rect(
                 panelRect.X - panelRect.Width * 0.10,
                 panelRect.Y - panelRect.Height * 0.30 - 26.0 * u,
                 panelRect.Width * 1.20,
                 panelRect.Height * 1.20);
-            var glassGrad = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0.2, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.09), 0.0),
-                    new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.03), 0.38),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.40)
-                ]
-            };
-            context.FillRectangle(glassGrad, glassRect);
+            context.FillRectangle(cache.GlassReflectionGrad, glassRect);
 
-            // Top restart progress bar
             if (st.IsRestarting)
             {
                 var prog = ServerRackMath.Clamp(st.RestartElapsed / restartSec);
                 var barW = Math.Max(0, panelRect.Width - 24.0) * prog;
                 context.DrawRectangle(
-                    new SolidColorBrush(_palette.Spark),
+                    cache.SparkBrush,
                     null,
                     new RoundedRect(new Rect(panelRect.X + 12.0, panelRect.Y, barW, 2.0), new CornerRadius(0, 0, 2, 2)));
             }
@@ -1413,21 +1156,18 @@ internal sealed partial class ServerRackStage
             var padY = compact480 ? 8.0 : 10.0;
             var rowGap = compact480 ? 6.0 : 8.0;
 
-            // Top row (status note + Power cycle button) with wake animation
             var wake = reduced ? 1.0 : ServerRackMath.EaseOutCubic(2.2 * st.Chart);
             var wakeOp = 0.15 + 0.85 * wake;
             var wakeDy = wake >= 1.0 ? 0.0 : (1.0 - wake) * 5.0;
             var topRowRect = new Rect(panelRect.X + padX, panelRect.Y + padY, Math.Max(0, panelRect.Width - 2.0 * padX), 28.0);
 
-            using (context.PushOpacity(wakeOp))
-            using (context.PushTransform(Matrix.CreateTranslation(0, wakeDy)))
+            using (wakeOp < 0.995 ? context.PushOpacity(wakeOp) : default)
+            using (Math.Abs(wakeDy) > 0.01 ? context.PushTransform(Matrix.CreateTranslation(0, wakeDy)) : default)
             {
-                // Power cycle pill button on right
                 var btnW = compact480 ? 96.0 : 108.0;
                 var btnRect = new Rect(topRowRect.Right - btnW, topRowRect.Y, btnW, 28.0);
-                DrawLidCycleButton(context, st, btnRect, isError, isRestarting, glassInk, glassMuted, reduced);
+                DrawLidCycleButton(context, st, btnRect, isError, isRestarting, glassInk, glassMuted, reduced, cache);
 
-                // Status icon + note text on left
                 var noteMaxW = Math.Max(0, btnRect.X - topRowRect.X - 10.0);
                 var phase = st.GetRestartPhase(restartSec);
                 var noteText = phase == ServerRackRestartPhase.Boot
@@ -1436,15 +1176,14 @@ internal sealed partial class ServerRackStage
                         ? "Shutting down"
                         : isError
                             ? st.Issue
-                            : ServerRackMath.FormatUptime(_clock - st.UpStart);
+                            : st.GetCachedUptime(_clock - st.UpStart);
 
-                var noteIconColor = isError ? _palette.LedWarn : isRestarting ? _palette.Spark : _palette.LedOk;
                 var noteTextColor = isError ? glassInk : glassMuted;
                 var noteGlyph = isError ? s_warnGlyph : isRestarting ? s_cycleGlyph : s_okGlyph;
+                var iconPen = isError ? cache.NoteWarnIconPen : isRestarting ? cache.NoteBusyIconPen : cache.NoteOkIconPen;
 
                 var iconY = topRowRect.Y + (28.0 - 16.0) * 0.5;
-                var iconScale = 16.0 / 24.0;
-                var iconPen = new Pen(new SolidColorBrush(noteIconColor), 1.75 / iconScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+                const double iconScale = 16.0 / 24.0;
                 var iconMat = Matrix.CreateScale(iconScale, iconScale) * Matrix.CreateTranslation(topRowRect.X, iconY);
                 if (isRestarting && !reduced)
                 {
@@ -1464,14 +1203,12 @@ internal sealed partial class ServerRackStage
                 }
             }
 
-            // Bottom row: 3 equal-column live metric sparklines (CPU, Memory, Network)
             var metricsTop = topRowRect.Bottom + rowGap;
             var metricsH = Math.Max(0, panelRect.Bottom - padY - metricsTop);
             var metricsRect = new Rect(panelRect.X + padX, metricsTop, Math.Max(0, panelRect.Width - 2.0 * padX), metricsH);
-            DrawMetricsGrid(context, st, metricsRect, isError, glassInk, glassMuted, glassLine, compact480, wide640, reduced);
+            DrawMetricsGrid(context, st, metricsRect, isError, glassInk, glassMuted, compact480, wide640, reduced, cache);
         }
 
-        // Keyboard focus ring on lid Power cycle button
         if (_focusedVisible && _focusedTarget is not null &&
             _focusedTarget.Kind == ServerRackTargetKind.LidCycleButton &&
             string.Equals(_focusedTarget.UnitId, st.Id, StringComparison.Ordinal))
@@ -1480,7 +1217,7 @@ internal sealed partial class ServerRackStage
             var padY = compact480 ? 8.0 : 10.0;
             var btnW = compact480 ? 96.0 : 108.0;
             var btnRect = new Rect(panelRect.Right - padX - btnW, panelRect.Y + padY, btnW, 28.0).Inflate(2.0);
-            context.DrawRectangle(null, new Pen(new SolidColorBrush(_palette.FocusRing), 2.0), new RoundedRect(btnRect, 16.0));
+            context.DrawRectangle(null, cache.FocusRingPen, new RoundedRect(btnRect, 16.0));
         }
     }
 
@@ -1492,42 +1229,45 @@ internal sealed partial class ServerRackStage
         bool isRestarting,
         Color glassInk,
         Color glassMuted,
-        bool reduced)
+        bool reduced,
+        ServerRackRenderCache cache)
     {
-        var cx = btnRect.X + btnRect.Width * 0.5;
-        var cy = btnRect.Y + btnRect.Height * 0.5;
         var scale = st.CycleScale;
-        var mat = Math.Abs(scale - 1.0) > 0.002
-            ? Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(cx, cy)
+        var scaled = Math.Abs(scale - 1.0) > 0.002;
+        var mat = scaled
+            ? Matrix.CreateTranslation(-(btnRect.X + btnRect.Width * 0.5), -(btnRect.Y + btnRect.Height * 0.5))
+              * Matrix.CreateScale(scale, scale)
+              * Matrix.CreateTranslation(btnRect.X + btnRect.Width * 0.5, btnRect.Y + btnRect.Height * 0.5)
             : Matrix.Identity;
 
-        using (context.PushTransform(mat))
+        using (scaled ? context.PushTransform(mat) : default)
         {
             var rounded = new RoundedRect(btnRect, 14.0);
-            Color bg, fg, border;
+            IBrush bg;
+            Color fg;
+            IPen? border;
+            IPen iconPen;
             if (isError)
             {
-                bg = st.CycleHovered ? Colors.White : Oklch.ToColor(0.96, 0, 0);
+                bg = st.CycleHovered ? cache.CycleBgWarnHover : cache.CycleBgWarn;
                 fg = Oklch.ToColor(0.18, 0, 0);
-                border = Color.FromArgb(0, 0, 0, 0);
+                border = null;
+                iconPen = cache.CycleWarnIconPen;
             }
             else
             {
-                bg = Oklch.ToColor(1.0, 0, 0, !isRestarting && st.CycleHovered ? 0.13 : 0.07);
+                bg = !isRestarting && st.CycleHovered ? cache.CycleBgHover : cache.CycleBgNormal;
                 fg = isRestarting ? glassMuted : glassInk;
-                border = Oklch.ToColor(1.0, 0, 0, 0.14);
+                border = cache.CycleBorderPen;
+                iconPen = isRestarting ? cache.CycleBusyIconPen : cache.CycleNormalIconPen;
             }
 
-            context.DrawRectangle(
-                new SolidColorBrush(bg),
-                border.A > 0 ? new Pen(new SolidColorBrush(border), 1.0) : null,
-                rounded);
+            context.DrawRectangle(bg, border, rounded);
 
             var padL = _containerWidth <= 480.0 ? 8.0 : 10.0;
             var iconX = btnRect.X + padL;
             var iconY = btnRect.Y + (btnRect.Height - 14.0) * 0.5;
-            var iconScale = 14.0 / 24.0;
-            var iconPen = new Pen(new SolidColorBrush(fg), 1.75 / iconScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            const double iconScale = 14.0 / 24.0;
             var iconMat = Matrix.CreateScale(iconScale, iconScale) * Matrix.CreateTranslation(iconX, iconY);
             if (isRestarting && !reduced)
             {
@@ -1540,8 +1280,7 @@ internal sealed partial class ServerRackStage
                 context.DrawGeometry(null, iconPen, s_cycleGlyph);
             }
 
-            // Sliding crossfade between ["Power cycle", "Restarting", "Back online"]
-            var labelX = iconX + 14.0 + 6.0;
+            var labelX = iconX + 20.0;
             for (var l = 0; l < 3; l++)
             {
                 var p = st.CycleLabelProgress[l];
@@ -1551,7 +1290,7 @@ internal sealed partial class ServerRackStage
                 }
                 var layout = GetTextLayout(s_cycleLabels[l], _typeXS, FontWeight.Medium, fg);
                 var ly = btnRect.Y + (btnRect.Height - layout.Height) * 0.5 + (1.0 - p) * 4.0;
-                using (context.PushOpacity(p))
+                using (p < 0.995 ? context.PushOpacity(p) : default)
                 {
                     layout.Draw(context, new Point(labelX, ly));
                 }
@@ -1566,10 +1305,10 @@ internal sealed partial class ServerRackStage
         bool isError,
         Color glassInk,
         Color glassMuted,
-        Color glassLine,
         bool compact480,
         bool wide640,
-        bool reduced)
+        bool reduced,
+        ServerRackRenderCache cache)
     {
         if (rect.Width <= 30.0 || rect.Height <= 24.0)
         {
@@ -1579,36 +1318,13 @@ internal sealed partial class ServerRackStage
         var colW = rect.Width / 3.0;
         var padInline = compact480 ? 7.0 : 10.0;
         var valFontSize = wide640 ? _typeBase : _typeSM;
-        var sparkColor = isError ? _palette.SparkWarn : _palette.Spark;
         var phase = reduced ? 1.0 : st.Phase;
-        var linePen = new Pen(new SolidColorBrush(sparkColor), 1.75, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-        var areaFill = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.WithAlpha(sparkColor, 0.32), 0.0),
-                new GradientStop(Oklch.WithAlpha(sparkColor, 0.0), 1.0)
-            ]
-        };
-        var dividerBrush = new SolidColorBrush(glassLine);
-        var dotRimPen = new Pen(new SolidColorBrush(Oklch.ToColor(0.175, 0, 0)), 2.0);
-        var dotFillBrush = new SolidColorBrush(sparkColor);
-        var dotGlowBrush = new RadialGradientBrush
-        {
-            Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-            GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-            RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
-            GradientStops =
-            [
-                new GradientStop(Oklch.WithAlpha(sparkColor, 0.60), 0.0),
-                new GradientStop(Oklch.WithAlpha(sparkColor, 0.0), 1.0)
-            ]
-        };
 
-        float[][] seriesList = [st.Cpu, st.Mem, st.Net];
+        var linePen = isError ? cache.SparkLineWarnPen : cache.SparkLineOkPen;
+        var areaFill = isError ? cache.SparkAreaWarnGrad : cache.SparkAreaOkGrad;
+        var dotFill = isError ? cache.SparkWarnBrush : cache.SparkBrush;
+        var dotGlow = isError ? cache.DotGlowWarnGrad : cache.DotGlowOkGrad;
+
         var needRebuildGeometry = st.SparkDirty;
         var lastSparkH = st.LastSparkHeight;
 
@@ -1617,7 +1333,7 @@ internal sealed partial class ServerRackStage
             var colX = rect.X + i * colW;
             if (i > 0)
             {
-                context.FillRectangle(dividerBrush, new Rect(colX, rect.Y, 1.0, rect.Height));
+                context.FillRectangle(cache.GlassLineBrush, new Rect(colX, rect.Y, 1.0, rect.Height));
             }
 
             var leftPad = i == 0 ? 0.0 : padInline;
@@ -1625,27 +1341,25 @@ internal sealed partial class ServerRackStage
             var innerX = colX + leftPad;
             var innerW = Math.Max(0, colW - leftPad - rightPad);
 
+            var series = i == 0 ? st.Cpu : i == 1 ? st.Mem : st.Net;
             var maxVal = i == 2 ? st.Base.NetMax : 1.0;
             var reveal = reduced ? 1.0 : ServerRackMath.EaseOutCubic((st.Chart - 0.14 * i) / 0.72);
-            var headVal = Math.Max(0.0, ServerRackMath.SampleHead(seriesList[i], phase));
+            var headVal = Math.Max(0.0, ServerRackMath.SampleHead(series, phase));
             var displayedText = i == 2
-                ? ServerRackMath.FormatNetwork(headVal * reveal)
+                ? st.GetCachedNetwork(headVal * reveal)
                 : ServerRackMath.FormatPercent(headVal * reveal);
 
-            // Metric header (Name left, Tabular Value right)
             var nameLay = GetTextLayout(s_metricLabels[i], _typeXS, FontWeight.Normal, glassMuted);
             var valLay = GetTextLayout(displayedText, valFontSize, FontWeight.Medium, glassInk, tabular: true);
             var headH = Math.Max(nameLay.Height, valLay.Height);
             nameLay.Draw(context, new Point(innerX, rect.Y + headH - nameLay.Height));
             valLay.Draw(context, new Point(innerX + Math.Max(nameLay.WidthIncludingTrailingWhitespace + 4.0, innerW - valLay.WidthIncludingTrailingWhitespace), rect.Y + headH - valLay.Height));
 
-            // Sparkline box
             var sparkY = rect.Y + headH + 6.0;
             var sparkH = Math.Max(22.0, rect.Bottom - sparkY);
             var sparkRect = new Rect(innerX, sparkY, innerW, sparkH);
 
-            // Baseline rule 3px above bottom
-            context.FillRectangle(dividerBrush, new Rect(sparkRect.X, sparkRect.Bottom - 3.0, sparkRect.Width, 1.0));
+            context.FillRectangle(cache.GlassLineBrush, new Rect(sparkRect.X, sparkRect.Bottom - 3.0, sparkRect.Width, 1.0));
 
             var revealW = Math.Max(0, sparkRect.Width - 5.0);
             var trackW = revealW * 35.0 / 34.0;
@@ -1653,12 +1367,11 @@ internal sealed partial class ServerRackStage
             {
                 if (needRebuildGeometry || st.SparkLines[i] is null || Math.Abs(st.LastSparkWidths[i] - trackW) > 0.5 || Math.Abs(st.LastSparkHeight - sparkH) > 0.5)
                 {
-                    ServerRackMath.BuildSparklineGeometries(seriesList[i], maxVal, trackW, sparkH, out st.SparkLines[i], out st.SparkAreas[i]);
+                    ServerRackMath.BuildSparklineGeometries(series, maxVal, trackW, sparkH, out st.SparkLines[i], out st.SparkAreas[i]);
                     st.LastSparkWidths[i] = trackW;
                     lastSparkH = sparkH;
                 }
 
-                // Reveal clip sweeps from left to right (0 -> revealW) while track scrolls smoothly by -phase/35
                 var clipW = revealW * reveal;
                 if (clipW > 0.5)
                 {
@@ -1680,15 +1393,14 @@ internal sealed partial class ServerRackStage
                     }
                 }
 
-                // Live glowing dot at right edge (pops in on spring once reveal completes)
                 var dotScale = Math.Max(0.0, st.Dots[i]);
                 if (dotScale > 0.01)
                 {
                     var dotX = sparkRect.Right - 5.0;
                     var dotY = sparkRect.Y + (37.0 - 33.0 * ServerRackMath.Clamp(headVal / maxVal)) / 40.0 * sparkH;
                     var dr = 3.5 * dotScale;
-                    context.DrawEllipse(dotGlowBrush, null, new Point(dotX, dotY), dr + 6.5 * dotScale, dr + 6.5 * dotScale);
-                    context.DrawEllipse(dotFillBrush, dotRimPen, new Point(dotX, dotY), dr, dr);
+                    context.DrawEllipse(dotGlow, null, new Point(dotX, dotY), dr + 6.5 * dotScale, dr + 6.5 * dotScale);
+                    context.DrawEllipse(dotFill, cache.DotRimPen, new Point(dotX, dotY), dr, dr);
                 }
             }
         }

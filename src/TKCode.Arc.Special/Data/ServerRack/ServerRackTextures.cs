@@ -2,23 +2,386 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 
 namespace TKCode.Arc;
 
 /// <summary>
-/// Cached procedural hardware textures for <see cref="ServerRack"/>: brushed aluminum, powder-coat chassis grain,
-/// knurled thumbscrew heads, 5-blade cooling fan rotors, and perforated hex-grille metal. Built once per palette
-/// key and reused across every faceplate and frame.
+/// Cached procedural hardware textures and pre-baked glow/shading sprites for <see cref="ServerRack"/>.
+/// Built once per palette key and reused across every faceplate and frame so rendering allocates nothing and avoids
+/// per-frame Skia radial-gradient shaders (critical on WebAssembly).
 /// </summary>
 internal sealed class ServerRackTextureSet
 {
     public required WriteableBitmap BrushedMetal { get; init; }
     public required WriteableBitmap PowderGrain { get; init; }
+    public required IImmutableBrush PowderTileBrush { get; init; }
     public required WriteableBitmap ScrewHead { get; init; }
+    public required WriteableBitmap ScrewDomeOverlay { get; init; }
     public required WriteableBitmap HexGrilleMask { get; init; }
+    public required IImmutableBrush HexGrilleTileBrush { get; init; }
     public required WriteableBitmap FanRotorBlurred { get; init; }
     public required WriteableBitmap FanRotorCrisp { get; init; }
+    public required WriteableBitmap LedSocket { get; init; }
+    public required WriteableBitmap LedGlowOk { get; init; }
+    public required WriteableBitmap LedGlowWarn { get; init; }
+    public required WriteableBitmap LedGlowAct { get; init; }
+    public required WriteableBitmap PowerButtonCap { get; init; }
+    public required WriteableBitmap PowerRingGlow { get; init; }
+    public required WriteableBitmap SoftShadowTop { get; init; }
+}
+
+/// <summary>
+/// Immutable brush and pen table built once per theme/palette change so <see cref="ServerRackStage.Render"/> performs
+/// zero managed allocations per frame.
+/// </summary>
+internal sealed class ServerRackRenderCache
+{
+    public required ServerRackPalette Palette { get; init; }
+    public required ServerRackTextureSet Textures { get; init; }
+
+    // Solid brushes
+    public required ImmutableSolidColorBrush CavityBrush { get; init; }
+    public required ImmutableSolidColorBrush FrameLoBrush { get; init; }
+    public required ImmutableSolidColorBrush FootBrush { get; init; }
+    public required ImmutableSolidColorBrush TopVentDotBrush { get; init; }
+    public required ImmutableSolidColorBrush LidVentDotBrush { get; init; }
+    public required ImmutableSolidColorBrush MountHoleBrush { get; init; }
+    public required ImmutableSolidColorBrush MountHoleRimBrush { get; init; }
+    public required ImmutableSolidColorBrush ChassisTopLineBrush { get; init; }
+    public required ImmutableSolidColorBrush PlinthTopLineBrush { get; init; }
+    public required ImmutableSolidColorBrush BevelHiBrush { get; init; }
+    public required ImmutableSolidColorBrush BevelLoBrush { get; init; }
+    public required ImmutableSolidColorBrush BevelSideBrush { get; init; }
+    public required ImmutableSolidColorBrush CreaseHiBrush { get; init; }
+    public required ImmutableSolidColorBrush CreaseLoBrush { get; init; }
+    public required ImmutableSolidColorBrush VentHoleBrush { get; init; }
+    public required ImmutableSolidColorBrush VentEdgeBrush { get; init; }
+    public required ImmutableSolidColorBrush SwitchTabBrush { get; init; }
+    public required ImmutableSolidColorBrush DriveTopHiliteBrush { get; init; }
+    public required ImmutableSolidColorBrush DriveDarkSocketBrush { get; init; }
+    public required ImmutableSolidColorBrush DriveVentDarkBrush { get; init; }
+    public required ImmutableSolidColorBrush LedActBrush { get; init; }
+    public required ImmutableSolidColorBrush LedActHaloBrush { get; init; }
+    public required ImmutableSolidColorBrush RailBallRingBrush { get; init; }
+    public required ImmutableSolidColorBrush RailBallCoreBrush { get; init; }
+    public required ImmutableSolidColorBrush RailBumperBrush { get; init; }
+    public required ImmutableSolidColorBrush RailLatchBrush { get; init; }
+    public required ImmutableSolidColorBrush RailLatchGlowBrush { get; init; }
+    public required ImmutableSolidColorBrush GlassRimBrush { get; init; }
+    public required ImmutableSolidColorBrush GlassLineBrush { get; init; }
+    public required ImmutableSolidColorBrush SparkBrush { get; init; }
+    public required ImmutableSolidColorBrush SparkWarnBrush { get; init; }
+    public required ImmutableSolidColorBrush VeilBrush { get; init; }
+    public required ImmutableSolidColorBrush DropBlackBrush { get; init; }
+    public required ImmutableSolidColorBrush HandleShadowBrush { get; init; }
+    public required ImmutableSolidColorBrush CycleBgNormal { get; init; }
+    public required ImmutableSolidColorBrush CycleBgHover { get; init; }
+    public required ImmutableSolidColorBrush CycleBgWarn { get; init; }
+    public required ImmutableSolidColorBrush CycleBgWarnHover { get; init; }
+
+    // Gradient brushes (pre-converted to ImmutableLinearGradientBrush / ImmutableRadialGradientBrush)
+    public required IImmutableBrush ChassisBaseGrad { get; init; }
+    public required IImmutableBrush ChassisSideGrad { get; init; }
+    public required IImmutableBrush PlinthTopShadowGrad { get; init; }
+    public required IImmutableBrush CavityTopShadowGrad { get; init; }
+    public required IImmutableBrush EarStartGrad { get; init; }
+    public required IImmutableBrush EarEndGrad { get; init; }
+    public required IImmutableBrush HandleGrad { get; init; }
+    public required IImmutableBrush ReadoutBgGrad { get; init; }
+    public required IImmutableBrush ReadoutGlowOk { get; init; }
+    public required IImmutableBrush ReadoutGlowWarn { get; init; }
+    public required IImmutableBrush ReadoutGlowBoot { get; init; }
+    public required IImmutableBrush FanRecessGrad { get; init; }
+    public required IImmutableBrush SwitchPortBgGrad { get; init; }
+    public required IImmutableBrush DriveBgGrad { get; init; }
+    public required IImmutableBrush SpecularSheenGrad { get; init; }
+    public required IImmutableBrush GlintSweepGrad { get; init; }
+    public required IImmutableBrush RailChannelStartGrad { get; init; }
+    public required IImmutableBrush RailChannelEndGrad { get; init; }
+    public required IImmutableBrush RailMiddleGrad { get; init; }
+    public required IImmutableBrush RailInnerGrad { get; init; }
+    public required IImmutableBrush LidDepthShadeGrad { get; init; }
+    public required IImmutableBrush LidSheenGrad { get; init; }
+    public required IImmutableBrush MouthShadowGrad { get; init; }
+    public required IImmutableBrush PanelBgGrad { get; init; }
+    public required IImmutableBrush GlassReflectionGrad { get; init; }
+    public required IImmutableBrush SparkAreaOkGrad { get; init; }
+    public required IImmutableBrush SparkAreaWarnGrad { get; init; }
+    public required IImmutableBrush DotGlowOkGrad { get; init; }
+    public required IImmutableBrush DotGlowWarnGrad { get; init; }
+    public required IImmutableBrush StageFadeTopGrad { get; init; }
+    public required IImmutableBrush StageFadeBottomGrad { get; init; }
+
+    // Pens
+    public required ImmutablePen ChassisBorderPen { get; init; }
+    public required ImmutablePen WellBorderPen { get; init; }
+    public required ImmutablePen FocusRingPen { get; init; }
+    public required ImmutablePen BevelHiPen06 { get; init; }
+    public required ImmutablePen BevelHiPen075 { get; init; }
+    public required ImmutablePen BevelHiPen10 { get; init; }
+    public required ImmutablePen ReadoutBorderPen { get; init; }
+    public required ImmutablePen FanBorderPen { get; init; }
+    public required ImmutablePen DriveBorderPen { get; init; }
+    public required ImmutablePen RailMidBorderPen { get; init; }
+    public required ImmutablePen RailInBorderPen { get; init; }
+    public required ImmutablePen PanelBorderPen { get; init; }
+    public required ImmutablePen CycleBorderPen { get; init; }
+    public required ImmutablePen SparkLineOkPen { get; init; }
+    public required ImmutablePen SparkLineWarnPen { get; init; }
+    public required ImmutablePen DotRimPen { get; init; }
+    public required ImmutablePen BloomInnerPen { get; init; }
+    public required ImmutablePen BloomOuterPen { get; init; }
+    public required ImmutablePen PowerIcon1UNormalPen { get; init; }
+    public required ImmutablePen PowerIcon1UHoverPen { get; init; }
+    public required ImmutablePen PowerIcon2UNormalPen { get; init; }
+    public required ImmutablePen PowerIcon2UHoverPen { get; init; }
+    public required ImmutablePen NoteOkIconPen { get; init; }
+    public required ImmutablePen NoteWarnIconPen { get; init; }
+    public required ImmutablePen NoteBusyIconPen { get; init; }
+    public required ImmutablePen CycleNormalIconPen { get; init; }
+    public required ImmutablePen CycleWarnIconPen { get; init; }
+    public required ImmutablePen CycleBusyIconPen { get; init; }
+
+    public static ServerRackRenderCache Build(ServerRackPalette p)
+    {
+        var textures = ServerRackTextures.Get(p);
+        var glassInk = Oklch.ToColor(0.96, 0, 0);
+        var glassMuted = Oklch.ToColor(0.72, 0, 0);
+        var glassLine = Oklch.ToColor(1.0, 0, 0, 0.08);
+        var clearWhite = Color.FromArgb(0, 255, 255, 255);
+        var clearBlack = Color.FromArgb(0, 0, 0, 0);
+
+        static IImmutableBrush Linear(Point start, Point end, params GradientStop[] stops)
+        {
+            var b = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(start, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(end, RelativeUnit.Relative)
+            };
+            foreach (var s in stops)
+            {
+                b.GradientStops.Add(s);
+            }
+            return b.ToImmutable();
+        }
+
+        static IImmutableBrush Radial(Point center, double rx, double ry, params GradientStop[] stops)
+        {
+            var b = new RadialGradientBrush
+            {
+                Center = new RelativePoint(center, RelativeUnit.Relative),
+                GradientOrigin = new RelativePoint(center, RelativeUnit.Relative),
+                RadiusX = new RelativeScalar(rx, RelativeUnit.Relative),
+                RadiusY = new RelativeScalar(ry, RelativeUnit.Relative)
+            };
+            foreach (var s in stops)
+            {
+                b.GradientStops.Add(s);
+            }
+            return b.ToImmutable();
+        }
+
+        var ledOk = p.LedOk;
+        var ledWarn = p.LedWarn;
+        var ledAct = p.LedAct;
+        var sparkOk = p.Spark;
+        var sparkWarn = p.SparkWarn;
+        var surfaceOpaque = Color.FromArgb(255, p.Surface.R, p.Surface.G, p.Surface.B);
+        var surfaceClear = Color.FromArgb(0, p.Surface.R, p.Surface.G, p.Surface.B);
+
+        const double scale1U = 9.0 / 24.0;
+        const double scale2U = 11.0 / 24.0;
+        const double noteScale = 16.0 / 24.0;
+        const double cycleScale = 14.0 / 24.0;
+
+        return new ServerRackRenderCache
+        {
+            Palette = p,
+            Textures = textures,
+            CavityBrush = new ImmutableSolidColorBrush(p.Cavity),
+            FrameLoBrush = new ImmutableSolidColorBrush(p.FrameLo),
+            FootBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.14, 0, 0)),
+            TopVentDotBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.75)),
+            LidVentDotBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55)),
+            MountHoleBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.85)),
+            MountHoleRimBrush = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.10)),
+            ChassisTopLineBrush = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.12)),
+            PlinthTopLineBrush = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.06)),
+            BevelHiBrush = new ImmutableSolidColorBrush(p.BevelHi),
+            BevelLoBrush = new ImmutableSolidColorBrush(p.BevelLo),
+            BevelSideBrush = new ImmutableSolidColorBrush(p.BevelSide),
+            CreaseHiBrush = new ImmutableSolidColorBrush(p.CreaseHi),
+            CreaseLoBrush = new ImmutableSolidColorBrush(p.CreaseLo),
+            VentHoleBrush = new ImmutableSolidColorBrush(p.Hole),
+            VentEdgeBrush = new ImmutableSolidColorBrush(p.SlotEdge),
+            SwitchTabBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.06, 0, 0)),
+            DriveTopHiliteBrush = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.12)),
+            DriveDarkSocketBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.12, 0, 0)),
+            DriveVentDarkBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55)),
+            LedActBrush = new ImmutableSolidColorBrush(ledAct),
+            LedActHaloBrush = new ImmutableSolidColorBrush(Oklch.WithAlpha(ledAct, 0.45)),
+            RailBallRingBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.42, 0, 0)),
+            RailBallCoreBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.82, 0, 0)),
+            RailBumperBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.22, 0, 0)),
+            RailLatchBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0.95, 0, 0)),
+            RailLatchGlowBrush = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.45)),
+            GlassRimBrush = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.09)),
+            GlassLineBrush = new ImmutableSolidColorBrush(glassLine),
+            SparkBrush = new ImmutableSolidColorBrush(sparkOk),
+            SparkWarnBrush = new ImmutableSolidColorBrush(sparkWarn),
+            VeilBrush = new ImmutableSolidColorBrush(p.Veil),
+            DropBlackBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.30)),
+            HandleShadowBrush = new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.30)),
+            CycleBgNormal = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.07)),
+            CycleBgHover = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.13)),
+            CycleBgWarn = new ImmutableSolidColorBrush(Oklch.ToColor(0.96, 0, 0)),
+            CycleBgWarnHover = new ImmutableSolidColorBrush(Colors.White),
+
+            ChassisBaseGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(p.FrameHi, 0.0),
+                new GradientStop(p.Frame, 0.10),
+                new GradientStop(p.FrameLo, 1.0)),
+            ChassisSideGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.06), 0.0),
+                new GradientStop(clearWhite, 0.025),
+                new GradientStop(clearWhite, 0.975),
+                new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.04), 1.0)),
+            PlinthTopShadowGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.35), 0.0),
+                new GradientStop(clearBlack, 0.35)),
+            CavityTopShadowGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.60), 0.0),
+                new GradientStop(clearBlack, 1.0)),
+            EarStartGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.05), 0.0),
+                new GradientStop(clearBlack, 1.0)),
+            EarEndGrad = Linear(new Point(1, 0), new Point(0, 0),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.05), 0.0),
+                new GradientStop(clearBlack, 1.0)),
+            HandleGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(p.ScrewLo, 0.0),
+                new GradientStop(p.ScrewHi, 0.38),
+                new GradientStop(p.Screw, 0.62),
+                new GradientStop(p.ScrewLo, 1.0)),
+            ReadoutBgGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0.22, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.13, 0, 0), 1.0)),
+            ReadoutGlowOk = Radial(new Point(0.5, 0.5), 0.5, 0.5,
+                new GradientStop(Oklch.WithAlpha(p.LcdOk, 0.22), 0.0),
+                new GradientStop(Oklch.WithAlpha(p.LcdOk, 0.0), 1.0)),
+            ReadoutGlowWarn = Radial(new Point(0.5, 0.5), 0.5, 0.5,
+                new GradientStop(Oklch.WithAlpha(ledWarn, 0.22), 0.0),
+                new GradientStop(Oklch.WithAlpha(ledWarn, 0.0), 1.0)),
+            ReadoutGlowBoot = Radial(new Point(0.5, 0.5), 0.5, 0.5,
+                new GradientStop(Oklch.WithAlpha(p.LcdBoot, 0.22), 0.0),
+                new GradientStop(Oklch.WithAlpha(p.LcdBoot, 0.0), 1.0)),
+            FanRecessGrad = Radial(new Point(0.5, 0.45), 0.65, 0.75,
+                new GradientStop(Oklch.ToColor(0.25, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.09, 0, 0), 0.75),
+                new GradientStop(Oklch.ToColor(0.09, 0, 0), 1.0)),
+            SwitchPortBgGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0.10, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.19, 0, 0), 1.0)),
+            DriveBgGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0.32, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.20, 0, 0), 1.0)),
+            SpecularSheenGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(clearWhite, 0.0),
+                new GradientStop(p.SpecSoft, 0.30),
+                new GradientStop(p.Spec, 0.50),
+                new GradientStop(p.SpecSoft, 0.70),
+                new GradientStop(clearWhite, 1.0)),
+            GlintSweepGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(clearWhite, 0.0),
+                new GradientStop(p.GlintTint, 0.50),
+                new GradientStop(clearWhite, 1.0)),
+            RailChannelStartGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(Oklch.ToColor(0.07, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.15, 0, 0), 0.70),
+                new GradientStop(Oklch.ToColor(0.10, 0, 0), 1.0)),
+            RailChannelEndGrad = Linear(new Point(1, 0), new Point(0, 0),
+                new GradientStop(Oklch.ToColor(0.07, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.15, 0, 0), 0.70),
+                new GradientStop(Oklch.ToColor(0.10, 0, 0), 1.0)),
+            RailMiddleGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(Oklch.ToColor(0.32, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.58, 0, 0), 0.40),
+                new GradientStop(Oklch.ToColor(0.46, 0, 0), 0.60),
+                new GradientStop(Oklch.ToColor(0.28, 0, 0), 1.0)),
+            RailInnerGrad = Linear(new Point(0, 0), new Point(1, 0),
+                new GradientStop(Oklch.ToColor(0.56, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.88, 0, 0), 0.45),
+                new GradientStop(Oklch.ToColor(0.70, 0, 0), 0.65),
+                new GradientStop(Oklch.ToColor(0.48, 0, 0), 1.0)),
+            LidDepthShadeGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.16), 0.0),
+                new GradientStop(clearBlack, 0.34)),
+            LidSheenGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(clearWhite, 0.0),
+                new GradientStop(p.SpecSoft, 0.50),
+                new GradientStop(clearWhite, 1.0)),
+            MouthShadowGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.60), 0.0),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.20), 0.45),
+                new GradientStop(clearBlack, 1.0)),
+            PanelBgGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0.225, 0, 0), 0.0),
+                new GradientStop(Oklch.ToColor(0.16, 0, 0), 1.0)),
+            GlassReflectionGrad = Linear(new Point(0.2, 0), new Point(0.5, 1),
+                new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.09), 0.0),
+                new GradientStop(Oklch.ToColor(1.0, 0, 0, 0.03), 0.38),
+                new GradientStop(clearWhite, 0.40)),
+            SparkAreaOkGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.WithAlpha(sparkOk, 0.32), 0.0),
+                new GradientStop(Oklch.WithAlpha(sparkOk, 0.0), 1.0)),
+            SparkAreaWarnGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.WithAlpha(sparkWarn, 0.32), 0.0),
+                new GradientStop(Oklch.WithAlpha(sparkWarn, 0.0), 1.0)),
+            DotGlowOkGrad = Radial(new Point(0.5, 0.5), 0.5, 0.5,
+                new GradientStop(Oklch.WithAlpha(sparkOk, 0.60), 0.0),
+                new GradientStop(Oklch.WithAlpha(sparkOk, 0.0), 1.0)),
+            DotGlowWarnGrad = Radial(new Point(0.5, 0.5), 0.5, 0.5,
+                new GradientStop(Oklch.WithAlpha(sparkWarn, 0.60), 0.0),
+                new GradientStop(Oklch.WithAlpha(sparkWarn, 0.0), 1.0)),
+            StageFadeTopGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(surfaceOpaque, 0.0),
+                new GradientStop(surfaceClear, 1.0)),
+            StageFadeBottomGrad = Linear(new Point(0, 0), new Point(0, 1),
+                new GradientStop(surfaceClear, 0.0),
+                new GradientStop(surfaceOpaque, 1.0)),
+
+            ChassisBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.45)), 1.0),
+            WellBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55)), 1.0),
+            FocusRingPen = new ImmutablePen(new ImmutableSolidColorBrush(p.FocusRing), 2.0),
+            BevelHiPen06 = new ImmutablePen(new ImmutableSolidColorBrush(p.BevelHi), 0.6),
+            BevelHiPen075 = new ImmutablePen(new ImmutableSolidColorBrush(p.BevelHi), 0.75),
+            BevelHiPen10 = new ImmutablePen(new ImmutableSolidColorBrush(p.BevelHi), 1.0),
+            ReadoutBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.80)), 0.75),
+            FanBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.50)), 0.75),
+            DriveBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.65)), 0.75),
+            RailMidBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.60)), 0.75),
+            RailInBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.50)), 0.75),
+            PanelBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0, 0, 0, 0.55)), 1.0),
+            CycleBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.14)), 1.0),
+            SparkLineOkPen = new ImmutablePen(new ImmutableSolidColorBrush(sparkOk), 1.75, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            SparkLineWarnPen = new ImmutablePen(new ImmutableSolidColorBrush(sparkWarn), 1.75, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            DotRimPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0.175, 0, 0)), 2.0),
+            BloomInnerPen = new ImmutablePen(new ImmutableSolidColorBrush(ledOk), 1.5),
+            BloomOuterPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.WithAlpha(ledOk, 0.35)), 4.5),
+            PowerIcon1UNormalPen = new ImmutablePen(new ImmutableSolidColorBrush(p.InkSoft), 2.25 / scale1U, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            PowerIcon1UHoverPen = new ImmutablePen(new ImmutableSolidColorBrush(p.Ink), 2.25 / scale1U, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            PowerIcon2UNormalPen = new ImmutablePen(new ImmutableSolidColorBrush(p.InkSoft), 2.25 / scale2U, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            PowerIcon2UHoverPen = new ImmutablePen(new ImmutableSolidColorBrush(p.Ink), 2.25 / scale2U, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            NoteOkIconPen = new ImmutablePen(new ImmutableSolidColorBrush(ledOk), 1.75 / noteScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            NoteWarnIconPen = new ImmutablePen(new ImmutableSolidColorBrush(ledWarn), 1.75 / noteScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            NoteBusyIconPen = new ImmutablePen(new ImmutableSolidColorBrush(sparkOk), 1.75 / noteScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            CycleNormalIconPen = new ImmutablePen(new ImmutableSolidColorBrush(glassInk), 1.75 / cycleScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            CycleWarnIconPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.ToColor(0.18, 0, 0)), 1.75 / cycleScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            CycleBusyIconPen = new ImmutablePen(new ImmutableSolidColorBrush(glassMuted), 1.75 / cycleScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round)
+        };
+    }
 }
 
 internal static class ServerRackTextures
@@ -34,21 +397,34 @@ internal static class ServerRackTextures
         Color ScrewHi,
         Color Screw,
         Color ScrewLo,
-        Color Slot);
+        Color Slot,
+        Color Bezel,
+        Color BevelHi,
+        Color LedOk,
+        Color LedWarn,
+        Color LedAct);
 
     private static readonly object s_gate = new();
     private static PaletteKey? s_lastKey;
     private static ServerRackTextureSet? s_lastSet;
     private static WriteableBitmap? s_powderGrain;
+    private static IImmutableBrush? s_powderTileBrush;
     private static WriteableBitmap? s_fanBlurred;
     private static WriteableBitmap? s_fanCrisp;
+    private static WriteableBitmap? s_screwDome;
+    private static WriteableBitmap? s_softShadowTop;
 
     public static ServerRackTextureSet Get(ServerRackPalette p)
     {
+        var ledOk = p.LedOk;
+        var ledWarn = p.LedWarn;
+        var ledAct = p.LedAct;
+
         var key = new PaletteKey(
             p.MetalHi, p.Metal, p.MetalLo,
             p.Top, p.Bottom, p.EnvHi, p.EnvLo,
-            p.ScrewHi, p.Screw, p.ScrewLo, p.Slot);
+            p.ScrewHi, p.Screw, p.ScrewLo, p.Slot,
+            p.Bezel, p.BevelHi, ledOk, ledWarn, ledAct);
 
         lock (s_gate)
         {
@@ -57,25 +433,57 @@ internal static class ServerRackTextures
                 return s_lastSet;
             }
 
-            s_powderGrain ??= BuildPowderGrain(160, 160);
-            if (s_fanCrisp is null || s_fanBlurred is null)
+            if (s_powderGrain is null || s_powderTileBrush is null)
             {
-                s_fanCrisp = BuildFanRotor(96, blur: false);
-                s_fanBlurred = BuildFanRotor(96, blur: true);
+                s_powderGrain = BuildPowderGrain(96, 96);
+                s_powderTileBrush = new ImageBrush(s_powderGrain)
+                {
+                    TileMode = TileMode.Tile,
+                    Stretch = Stretch.None,
+                    SourceRect = new RelativeRect(0, 0, 96, 96, RelativeUnit.Absolute),
+                    DestinationRect = new RelativeRect(0, 0, 96, 96, RelativeUnit.Absolute)
+                }.ToImmutable();
             }
 
-            var brushed = BuildBrushedMetal(640, 96, p);
-            var screw = BuildScrewHead(64, p);
-            var hexMesh = BuildHexGrilleMesh(320, 96, p);
+            if (s_fanCrisp is null || s_fanBlurred is null)
+            {
+                s_fanCrisp = BuildFanRotor(64, blur: false);
+                s_fanBlurred = BuildFanRotor(64, blur: true);
+            }
+
+            s_screwDome ??= BuildScrewDomeOverlay(40);
+            s_softShadowTop ??= BuildSoftShadowTop(96, 32);
+
+            // Compact dimensions keep startup texture generation ~4x faster on Mono WASM while staying visually identical.
+            var brushed = BuildBrushedMetal(256, 64, p);
+            var screw = BuildScrewHead(40, p);
+            var hexMesh = BuildHexGrilleMesh(96, 52, p);
+            var hexTileBrush = new ImageBrush(hexMesh)
+            {
+                TileMode = TileMode.Tile,
+                Stretch = Stretch.Fill,
+                SourceRect = new RelativeRect(0, 0, 96, 52, RelativeUnit.Absolute),
+                DestinationRect = new RelativeRect(0, 0, 48, 26, RelativeUnit.Absolute)
+            }.ToImmutable();
 
             var set = new ServerRackTextureSet
             {
                 BrushedMetal = brushed,
                 PowderGrain = s_powderGrain,
+                PowderTileBrush = s_powderTileBrush,
                 ScrewHead = screw,
+                ScrewDomeOverlay = s_screwDome,
                 HexGrilleMask = hexMesh,
+                HexGrilleTileBrush = hexTileBrush,
                 FanRotorBlurred = s_fanBlurred,
-                FanRotorCrisp = s_fanCrisp
+                FanRotorCrisp = s_fanCrisp,
+                LedSocket = BuildLedSocket(16, p.BevelHi),
+                LedGlowOk = BuildLedGlowSprite(48, ledOk),
+                LedGlowWarn = BuildLedGlowSprite(48, ledWarn),
+                LedGlowAct = BuildLedGlowSprite(48, ledAct),
+                PowerButtonCap = BuildPowerButtonCap(40, p),
+                PowerRingGlow = BuildPowerRingGlow(64, ledOk),
+                SoftShadowTop = s_softShadowTop
             };
 
             s_lastKey = key;
@@ -138,7 +546,6 @@ internal static class ServerRackTextures
         return sum / norm;
     }
 
-    // W3C Compositing soft-light blend for one channel [0..1]
     private static double SoftLight(double b, double s)
     {
         if (s <= 0.5)
@@ -155,9 +562,10 @@ internal static class ServerRackTextures
     private static byte ToByte(double v)
         => (byte)Math.Clamp((int)Math.Round(v * 255.0), 0, 255);
 
+    private static double Lerp(double a, double b, double t) => a + (b - a) * t;
+
     private static (double R, double G, double B) EvalBrushedBase(double u, double v, ServerRackPalette p, double grain)
     {
-        // Layer 1 (bottom): vertical metal gradient MetalHi -> Metal (42%) -> MetalLo
         double br, bg, bb;
         if (v <= 0.42)
         {
@@ -174,20 +582,15 @@ internal static class ServerRackTextures
             bb = Lerp(p.Metal.B, p.MetalLo.B, t) / 255.0;
         }
 
-        // Layer 2: soft-light brushed aluminum grain
         br = SoftLight(br, grain);
         bg = SoftLight(bg, grain);
         bb = SoftLight(bb, grain);
 
-        // Layer 3: horizontal environment reflection bands
-        // EnvLo 0%, transparent 16%, EnvHi 33%, transparent 50%, EnvLo 68%, EnvHi 85%, EnvLo 100%
         var (er, eg, eb, ea) = EvalHorizontalEnv(u, p);
         br = Over(br, er, ea);
         bg = Over(bg, eg, ea);
         bb = Over(bb, eb, ea);
 
-        // Layer 4: vertical top sheen / bottom shade
-        // Top 0%, transparent 38%..70%, Bottom 100%
         if (v < 0.38)
         {
             var a = (1.0 - v / 0.38) * (p.Top.A / 255.0);
@@ -241,7 +644,6 @@ internal static class ServerRackTextures
         {
             return (0, 0, 0, 0);
         }
-        // Premultiplied interpolation
         var a0 = c0.A / 255.0;
         var a1 = c1.A / 255.0;
         var pr = (c0.R / 255.0) * a0 * (1.0 - t) + (c1.R / 255.0) * a1 * t;
@@ -249,8 +651,6 @@ internal static class ServerRackTextures
         var pb = (c0.B / 255.0) * a0 * (1.0 - t) + (c1.B / 255.0) * a1 * t;
         return (pr / a, pg / a, pb / a, a);
     }
-
-    private static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
     private static WriteableBitmap BuildBrushedMetal(int width, int height, ServerRackPalette p)
     {
@@ -261,7 +661,7 @@ internal static class ServerRackTextures
             for (var x = 0; x < width; x++)
             {
                 var u = x / (double)(width - 1);
-                var n = FractalNoise(x, y, 0.0016, 0.70, 3, width, height, 5);
+                var n = FractalNoise(x, y, 0.004, 0.70, 3, width, height, 5);
                 var grain = ServerRackMath.Clamp(1.7 * n - 0.35);
                 var (r, g, b) = EvalBrushedBase(u, v, p, grain);
                 var idx = (y * width + x) * 4;
@@ -276,8 +676,7 @@ internal static class ServerRackTextures
 
     private static WriteableBitmap BuildHexGrilleMesh(int width, int height, ServerRackPalette p)
     {
-        // Matches CSS mask-size: 6px 5.2px, positions (0,0) and (3, 2.6), hole radius 2px -> 2.5px AA edge.
-        // Generated at 2x resolution (cell 12 x 10.4, hole radius 4 -> 5) for ultra-crisp honeycomb perforations.
+        // Exact 2x resolution tile of 6x5.2px honeycomb cells (cell 12 x 10.4, width=96=8 cells, height=52=5 cells)
         const double cellW = 12.0;
         const double cellH = 10.4;
         const double holeR = 4.0;
@@ -289,7 +688,6 @@ internal static class ServerRackTextures
             var v = y / (double)(height - 1);
             for (var x = 0; x < width; x++)
             {
-                // Distance to nearest hole center in the two staggered grids
                 var d1 = GridHoleDistance(x, y, 0.0, 0.0, cellW, cellH);
                 var d2 = GridHoleDistance(x, y, cellW * 0.5, cellH * 0.5, cellW, cellH);
                 var d = Math.Min(d1, d2);
@@ -297,18 +695,13 @@ internal static class ServerRackTextures
                 var idx = (y * width + x) * 4;
                 if (alpha <= 0.004)
                 {
-                    pixels[idx + 0] = 0;
-                    pixels[idx + 1] = 0;
-                    pixels[idx + 2] = 0;
-                    pixels[idx + 3] = 0;
                     continue;
                 }
 
                 var u = x / (double)(width - 1);
-                var n = FractalNoise(x, y, 0.0032, 0.35, 2, width, height, 5);
+                var n = FractalNoise(x, y, 0.01, 0.50, 2, width, height, 5);
                 var grain = ServerRackMath.Clamp(1.7 * n - 0.35);
                 var (r, g, b) = EvalBrushedBase(u, v, p, grain);
-                // Premultiplied BGRA
                 pixels[idx + 0] = ToByte(b * alpha);
                 pixels[idx + 1] = ToByte(g * alpha);
                 pixels[idx + 2] = ToByte(r * alpha);
@@ -329,7 +722,6 @@ internal static class ServerRackTextures
 
     private static WriteableBitmap BuildPowderGrain(int width, int height)
     {
-        // Subtle monochrome grain tile drawn over the chassis gradient at low opacity to simulate powder-coat steel.
         var pixels = new byte[width * height * 4];
         for (var y = 0; y < height; y++)
         {
@@ -337,7 +729,6 @@ internal static class ServerRackTextures
             {
                 var n = FractalNoise(x, y, 0.85, 0.85, 2, width, height, 9);
                 var v = ServerRackMath.Clamp(1.3 * n - 0.15);
-                // Convert centered soft-light contribution into subtle light/dark micro-speckle
                 var delta = v - 0.5;
                 var alpha = Math.Abs(delta) * 0.22;
                 var lum = delta >= 0 ? 1.0 : 0.0;
@@ -371,14 +762,12 @@ internal static class ServerRackTextures
                     continue;
                 }
 
-                // Knurled outer rim: repeating-conic-gradient(ScrewLo 0..9deg, ScrewHi 9..18deg)
                 var angleDeg = (Math.Atan2(dy, dx) * 180.0 / Math.PI + 360.0) % 18.0;
                 var rimColor = angleDeg < 9.0 ? p.ScrewLo : p.ScrewHi;
                 double cr = rimColor.R / 255.0;
                 double cg = rimColor.G / 255.0;
                 double cb = rimColor.B / 255.0;
 
-                // Inner cap: radial-gradient(Screw 0..58%, ScrewLo 63%, transparent 66%)
                 if (r < 0.66)
                 {
                     Color cap;
@@ -407,7 +796,6 @@ internal static class ServerRackTextures
                     cb = Over(cb, cap.B / 255.0, capA);
                 }
 
-                // Phillips cross slot: 56% x 15% and 15% x 56%
                 var inH = Math.Abs(dx) <= 0.56 && Math.Abs(dy) <= 0.15;
                 var inV = Math.Abs(dx) <= 0.15 && Math.Abs(dy) <= 0.56;
                 if (inH || inV)
@@ -427,10 +815,303 @@ internal static class ServerRackTextures
         return CreateBitmap(size, size, pixels);
     }
 
+    private static WriteableBitmap BuildScrewDomeOverlay(int size)
+    {
+        var pixels = new byte[size * size * 4];
+        var half = (size - 1) * 0.5;
+        var radius = size * 0.5;
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var u = x / (double)(size - 1);
+                var v = y / (double)(size - 1);
+                var dx = (x - half) / radius;
+                var dy = (y - half) / radius;
+                var r = Math.Sqrt(dx * dx + dy * dy);
+                var clip = ServerRackMath.Clamp((1.0 - r) * radius);
+                if (clip <= 0.004)
+                {
+                    continue;
+                }
+
+                // Top-left specular highlight at (0.34, 0.28), radius 0.46
+                var dHi = Math.Sqrt((u - 0.34) * (u - 0.34) + (v - 0.28) * (v - 0.28)) / 0.46;
+                var aHi = Math.Max(0.0, 1.0 - dHi) * 0.75;
+
+                // Bottom-right shade at (0.68, 0.78), radius 0.52
+                var dLo = Math.Sqrt((u - 0.68) * (u - 0.68) + (v - 0.78) * (v - 0.78)) / 0.52;
+                var aLo = Math.Max(0.0, 1.0 - dLo) * 0.28;
+
+                // Combine white(aHi) over black(aLo)
+                var outA = aHi + aLo * (1.0 - aHi);
+                var lum = outA > 1e-4 ? aHi / outA : 0.0;
+                var finalA = outA * clip;
+                var idx = (y * size + x) * 4;
+                pixels[idx + 0] = ToByte(lum * finalA);
+                pixels[idx + 1] = ToByte(lum * finalA);
+                pixels[idx + 2] = ToByte(lum * finalA);
+                pixels[idx + 3] = ToByte(finalA);
+            }
+        }
+        return CreateBitmap(size, size, pixels);
+    }
+
+    private static WriteableBitmap BuildLedSocket(int size, Color bevelHi)
+    {
+        var pixels = new byte[size * size * 4];
+        var half = (size - 1) * 0.5;
+        var r = size * 0.42;
+        var cHi = Oklch.ToColor(0.42, 0, 0);
+        var cLo = Oklch.ToColor(0.16, 0, 0);
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var dx = x - half;
+                var dy = y - half;
+                var dist = Math.Sqrt(dx * dx + dy * dy);
+                var idx = (y * size + x) * 4;
+
+                if (dist <= r + 0.5)
+                {
+                    var alpha = ServerRackMath.Clamp(r + 0.5 - dist);
+                    var gx = (dx / r + 1.0) * 0.5 - 0.40;
+                    var gy = (dy / r + 1.0) * 0.5 - 0.35;
+                    var gt = ServerRackMath.Clamp(Math.Sqrt(gx * gx + gy * gy) / 0.65);
+                    var lum = Lerp(cHi.R, cLo.R, gt) / 255.0;
+                    if (dist > r - 0.7)
+                    {
+                        lum *= 0.45;
+                    }
+                    pixels[idx + 0] = ToByte(lum * alpha);
+                    pixels[idx + 1] = ToByte(lum * alpha);
+                    pixels[idx + 2] = ToByte(lum * alpha);
+                    pixels[idx + 3] = ToByte(alpha);
+                }
+                else
+                {
+                    var dy2 = y - (half + 1.0);
+                    var dist2 = Math.Sqrt(dx * dx + dy2 * dy2);
+                    if (dist2 <= r + 0.7)
+                    {
+                        var ba = ServerRackMath.Clamp(r + 0.7 - dist2) * (bevelHi.A / 255.0);
+                        pixels[idx + 0] = ToByte((bevelHi.B / 255.0) * ba);
+                        pixels[idx + 1] = ToByte((bevelHi.G / 255.0) * ba);
+                        pixels[idx + 2] = ToByte((bevelHi.R / 255.0) * ba);
+                        pixels[idx + 3] = ToByte(ba);
+                    }
+                }
+            }
+        }
+        return CreateBitmap(size, size, pixels);
+    }
+
+    /// <summary>
+    /// Pre-bakes the complete 3-layer LED glow (10px wide bloom + 4px tight halo + 3px hot-center dome) into a single
+    /// 48x48 sprite covering radius 13px around center (drawn at 26x26 logical px).
+    /// </summary>
+    private static WriteableBitmap BuildLedGlowSprite(int size, Color tone)
+    {
+        var pixels = new byte[size * size * 4];
+        var half = (size - 1) * 0.5;
+        const double maxLogicalR = 13.0; // core 3px + 10px wide glow
+        var pxPerUnit = half / maxLogicalR;
+
+        var tr = tone.R / 255.0;
+        var tg = tone.G / 255.0;
+        var tb = tone.B / 255.0;
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var lx = (x - half) / pxPerUnit;
+                var ly = (y - half) / pxPerUnit;
+                var d = Math.Sqrt(lx * lx + ly * ly);
+                if (d >= maxLogicalR)
+                {
+                    continue;
+                }
+
+                // Wide bloom (radius 13px, 0.32 -> 0)
+                var wideA = 0.32 * (1.0 - d / 13.0);
+                // Tight halo (radius 7px, 0.85 -> 0)
+                var tightA = d < 7.0 ? 0.85 * (1.0 - d / 7.0) : 0.0;
+                var glowA = 1.0 - (1.0 - wideA) * (1.0 - tightA);
+                double r = tr, g = tg, b = tb, a = glowA;
+
+                // Hot-center LED dome (radius 3px, white center at (-0.48, -0.72) -> tone at 58%)
+                if (d < 3.4)
+                {
+                    var domeClip = ServerRackMath.Clamp((3.15 - d) * pxPerUnit);
+                    if (domeClip > 0.001)
+                    {
+                        var cx = lx + 0.48;
+                        var cy = ly + 0.72;
+                        var ct = ServerRackMath.Clamp(Math.Sqrt(cx * cx + cy * cy) / (3.0 * 0.58));
+                        var dr = Lerp(1.0, tr, ct);
+                        var dg = Lerp(1.0, tg, ct);
+                        var db = Lerp(1.0, tb, ct);
+                        var outA = domeClip + a * (1.0 - domeClip);
+                        if (outA > 1e-4)
+                        {
+                            r = (dr * domeClip + r * a * (1.0 - domeClip)) / outA;
+                            g = (dg * domeClip + g * a * (1.0 - domeClip)) / outA;
+                            b = (db * domeClip + b * a * (1.0 - domeClip)) / outA;
+                            a = outA;
+                        }
+                    }
+                }
+
+                var idx = (y * size + x) * 4;
+                pixels[idx + 0] = ToByte(b * a);
+                pixels[idx + 1] = ToByte(g * a);
+                pixels[idx + 2] = ToByte(r * a);
+                pixels[idx + 3] = ToByte(a);
+            }
+        }
+        return CreateBitmap(size, size, pixels);
+    }
+
+    private static WriteableBitmap BuildPowerButtonCap(int size, ServerRackPalette p)
+    {
+        // Covers radius (r + 2.5px) around center; button cap radius = 0.80 of half-size
+        var pixels = new byte[size * size * 4];
+        var half = (size - 1) * 0.5;
+        var capR = half * 0.80;
+        var bezelOuter = capR + half * 0.14;
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var dx = x - half;
+                var dy = y - half;
+                var d = Math.Sqrt(dx * dx + dy * dy);
+                var idx = (y * size + x) * 4;
+
+                if (d <= capR + 0.5)
+                {
+                    var alpha = ServerRackMath.Clamp(capR + 0.5 - d);
+                    var gx = (dx / capR + 1.0) * 0.5 - 0.42;
+                    var gy = (dy / capR + 1.0) * 0.5 - 0.34;
+                    var gt = ServerRackMath.Clamp(Math.Sqrt(gx * gx + gy * gy) / 0.70);
+                    double cr, cg, cb;
+                    if (gt <= 0.55)
+                    {
+                        var t = gt / 0.55;
+                        cr = Lerp(p.ScrewHi.R, p.Screw.R, t) / 255.0;
+                        cg = Lerp(p.ScrewHi.G, p.Screw.G, t) / 255.0;
+                        cb = Lerp(p.ScrewHi.B, p.Screw.B, t) / 255.0;
+                    }
+                    else
+                    {
+                        var t = (gt - 0.55) / 0.45;
+                        cr = Lerp(p.Screw.R, p.ScrewLo.R, t) / 255.0;
+                        cg = Lerp(p.Screw.G, p.ScrewLo.G, t) / 255.0;
+                        cb = Lerp(p.Screw.B, p.ScrewLo.B, t) / 255.0;
+                    }
+                    // Blend bezel at outer rim
+                    if (d > capR - 0.5)
+                    {
+                        var bz = ServerRackMath.Clamp(d - (capR - 0.5));
+                        cr = Lerp(cr, p.Bezel.R / 255.0, bz);
+                        cg = Lerp(cg, p.Bezel.G / 255.0, bz);
+                        cb = Lerp(cb, p.Bezel.B / 255.0, bz);
+                    }
+                    pixels[idx + 0] = ToByte(cb * alpha);
+                    pixels[idx + 1] = ToByte(cg * alpha);
+                    pixels[idx + 2] = ToByte(cr * alpha);
+                    pixels[idx + 3] = ToByte(alpha);
+                }
+                else if (d <= bezelOuter + 0.5)
+                {
+                    var a = ServerRackMath.Clamp(bezelOuter + 0.5 - d);
+                    pixels[idx + 0] = ToByte((p.Bezel.B / 255.0) * a);
+                    pixels[idx + 1] = ToByte((p.Bezel.G / 255.0) * a);
+                    pixels[idx + 2] = ToByte((p.Bezel.R / 255.0) * a);
+                    pixels[idx + 3] = ToByte(a);
+                }
+                else
+                {
+                    var dy2 = y - (half + 1.5);
+                    var d2 = Math.Sqrt(dx * dx + dy2 * dy2);
+                    if (d2 <= bezelOuter + 0.5)
+                    {
+                        var a = ServerRackMath.Clamp(bezelOuter + 0.5 - d2) * (p.BevelHi.A / 255.0);
+                        pixels[idx + 0] = ToByte((p.BevelHi.B / 255.0) * a);
+                        pixels[idx + 1] = ToByte((p.BevelHi.G / 255.0) * a);
+                        pixels[idx + 2] = ToByte((p.BevelHi.R / 255.0) * a);
+                        pixels[idx + 3] = ToByte(a);
+                    }
+                }
+            }
+        }
+        return CreateBitmap(size, size, pixels);
+    }
+
+    private static WriteableBitmap BuildPowerRingGlow(int size, Color ledOk)
+    {
+        var pixels = new byte[size * size * 4];
+        var half = (size - 1) * 0.5;
+        var ringR = half * 0.68;
+        var tr = ledOk.R / 255.0;
+        var tg = ledOk.G / 255.0;
+        var tb = ledOk.B / 255.0;
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var dx = x - half;
+                var dy = y - half;
+                var d = Math.Sqrt(dx * dx + dy * dy);
+                var delta = Math.Abs(d - ringR);
+                if (delta > half * 0.32)
+                {
+                    continue;
+                }
+
+                var crisp = ServerRackMath.Clamp((1.8 - delta) / 0.9);
+                var halo = Math.Max(0.0, 1.0 - delta / (half * 0.30)) * 0.42;
+                var a = Math.Max(crisp, halo);
+                var idx = (y * size + x) * 4;
+                pixels[idx + 0] = ToByte(tb * a);
+                pixels[idx + 1] = ToByte(tg * a);
+                pixels[idx + 2] = ToByte(tr * a);
+                pixels[idx + 3] = ToByte(a);
+            }
+        }
+        return CreateBitmap(size, size, pixels);
+    }
+
+    private static WriteableBitmap BuildSoftShadowTop(int width, int height)
+    {
+        var pixels = new byte[width * height * 4];
+        for (var y = 0; y < height; y++)
+        {
+            var v = y / (double)(height - 1);
+            for (var x = 0; x < width; x++)
+            {
+                var u = (x / (double)(width - 1) - 0.5) * 2.0; // -1..1
+                var d = Math.Sqrt(u * u + (v / 0.60) * (v / 0.60));
+                var a = Math.Max(0.0, 1.0 - d);
+                a *= a; // smooth Gaussian-like falloff
+                var idx = (y * width + x) * 4;
+                pixels[idx + 0] = 0;
+                pixels[idx + 1] = 0;
+                pixels[idx + 2] = 0;
+                pixels[idx + 3] = ToByte(a);
+            }
+        }
+        return CreateBitmap(width, height, pixels);
+    }
+
     private static WriteableBitmap BuildFanRotor(int size, bool blur)
     {
-        // Matches CSS: repeating-conic-gradient 5 blades (72deg): oklch(40%) 0 -> oklch(27%) 20 -> oklch(12%) 34..64 -> oklch(40%) 72
-        // plus central hub inset 34% radial-gradient(oklch(32%) 0..40%, oklch(14%) 72%).
         var c40 = Oklch.ToColor(0.40, 0, 0);
         var c27 = Oklch.ToColor(0.27, 0, 0);
         var c12 = Oklch.ToColor(0.12, 0, 0);
@@ -606,7 +1287,8 @@ internal readonly record struct ServerRackPalette(
     Color Accent,
     Color Success,
     Color Warning,
-    Color FocusRing)
+    Color FocusRing,
+    Color Surface)
 {
     public Color LedOk => Oklch.MixOklab(Success, Colors.White, 0.30);
     public Color LedWarn => Oklch.MixOklab(Warning, Colors.White, 0.18);

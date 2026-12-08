@@ -26,6 +26,18 @@ internal static class ServerRackMath
     public const int SwitchPortCount = 24;
     public const int StorageDriveCount = 12;
 
+    private static readonly string[] s_percentStrings = BuildPercentStrings();
+
+    private static string[] BuildPercentStrings()
+    {
+        var arr = new string[101];
+        for (var i = 0; i <= 100; i++)
+        {
+            arr[i] = string.Create(CultureInfo.InvariantCulture, $"{i}%");
+        }
+        return arr;
+    }
+
     // Unplugged switch ports (exact indices from Arc UI).
     public static bool IsUnpluggedSwitchPort(int index)
         => index is 6 or 13 or 19 or 22;
@@ -43,11 +55,17 @@ internal static class ServerRackMath
     public static double SinPulse(double t)
         => t > 0.0 && t < 1.0 ? Math.Sin(Math.PI * t) : 0.0;
 
-    /// <summary>Sub-stepped 240 Hz semi-implicit Euler harmonic spring integrator.</summary>
+    /// <summary>Sub-stepped 240 Hz semi-implicit Euler harmonic spring integrator with zero-cost settled early-out.</summary>
     public static void StepSpring(ref double x, ref double v, double target, double omega, double zeta, double dt)
     {
         if (dt <= 0)
         {
+            return;
+        }
+        if (Math.Abs(x - target) < 1e-5 && Math.Abs(v) < 1e-5)
+        {
+            x = target;
+            v = 0.0;
             return;
         }
         var steps = Math.Max(1, (int)Math.Ceiling(240.0 * dt));
@@ -65,7 +83,7 @@ internal static class ServerRackMath
         => (1.0 - 1.0 / (0.55 * distance / max + 1.0)) * max;
 
     public static string FormatPercent(double value)
-        => string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Round(100.0 * Clamp(value))}%");
+        => s_percentStrings[(int)Math.Round(100.0 * Clamp(value))];
 
     public static string FormatNetwork(double gbps)
         => gbps < 10.0
@@ -333,6 +351,52 @@ internal sealed class ServerRackUnitState
     public readonly StreamGeometry?[] SparkAreas = new StreamGeometry?[3];
     public readonly double[] LastSparkWidths = new double[3];
     public double LastSparkHeight;
+
+    // Hot-path caches to avoid per-frame string/layout/arrange churn
+    public double LastArrangedDy = double.NaN;
+    public int LastUptimeBucket = int.MinValue;
+    public string CachedUptimeText = string.Empty;
+    public int LastNetKey = int.MinValue;
+    public string CachedNetText = string.Empty;
+
+    public string GetCachedUptime(double seconds)
+    {
+        int bucket;
+        if (seconds < 60.0)
+        {
+            bucket = Math.Max(1, (int)Math.Floor(seconds));
+        }
+        else if (seconds < 3600.0)
+        {
+            bucket = 1000 + (int)Math.Floor(seconds / 60.0);
+        }
+        else if (seconds < 86400.0)
+        {
+            bucket = 2000 + (int)Math.Floor(seconds / 3600.0);
+        }
+        else
+        {
+            bucket = 3000 + (int)Math.Floor(seconds / 86400.0);
+        }
+
+        if (bucket != LastUptimeBucket)
+        {
+            LastUptimeBucket = bucket;
+            CachedUptimeText = ServerRackMath.FormatUptime(seconds);
+        }
+        return CachedUptimeText;
+    }
+
+    public string GetCachedNetwork(double gbps)
+    {
+        var key = gbps < 10.0 ? (int)Math.Round(gbps * 10.0) : 10000 + (int)Math.Round(gbps);
+        if (key != LastNetKey)
+        {
+            LastNetKey = key;
+            CachedNetText = ServerRackMath.FormatNetwork(gbps);
+        }
+        return CachedNetText;
+    }
 
     public ServerRackUnitState(ServerRackUnit unit, int index, string? openTarget)
     {

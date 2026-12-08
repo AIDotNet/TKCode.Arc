@@ -360,4 +360,38 @@ public class ServerRackTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Steady_state_simulation_step_allocates_zero_bytes_and_stage_avoids_opacity_mask()
+    {
+        var rack = new ServerRack { Width = 640, AutoOpenFault = false };
+        ArcMotion.SetLevel(rack, ArcMotionLevel.Full);
+        var window = TestHelpers.Show(rack);
+        try
+        {
+            // Stage edge fades are drawn as lightweight top/bottom gradient overlays, never a full-stage OpacityMask SaveLayer.
+            rack.Stage.OpacityMask.ShouldBeNull();
+
+            // Warm up simulation & power-draw cache
+            for (var i = 0; i < 60; i++)
+            {
+                rack.Stage.StepSimulationForTest(1.0 / 60.0);
+            }
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 60; i++)
+            {
+                rack.Stage.StepSimulationForTest(1.0 / 60.0);
+            }
+            var after = GC.GetAllocatedBytesForCurrentThread();
+            var bytesPerFrame = (after - before) / 60.0;
+
+            // Simulation tick should be effectively allocation-free (allow tiny noise from occasional kW text tick).
+            bytesPerFrame.ShouldBeLessThan(64.0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using TKCode.Arc.Motion;
 
@@ -54,6 +55,10 @@ internal sealed class ServerRackStatusChip : Control
     private double _spinAngle;
 
     private TextLayout? _textLayout;
+    private Color _cachedBrushColor;
+    private ImmutableSolidColorBrush? _cachedBgBrush;
+    private ImmutablePen? _cachedIconPen;
+    private ImmutablePen? _cachedRingPen;
 
     public ServerRackStatusChip()
     {
@@ -353,6 +358,16 @@ internal sealed class ServerRackStatusChip : Control
 
         using (context.PushTransform(chipMatrix))
         {
+            var iconScale = IconSize / 24.0;
+            if (_cachedBgBrush is null || _cachedBrushColor != toneColor)
+            {
+                _cachedBrushColor = toneColor;
+                _cachedBgBrush = new ImmutableSolidColorBrush(Oklch.WithAlpha(toneColor, 0.11));
+                var solidTone = new ImmutableSolidColorBrush(toneColor);
+                _cachedIconPen = new ImmutablePen(solidTone, 1.75 / iconScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+                _cachedRingPen = new ImmutablePen(solidTone, 1.5);
+            }
+
             // Expanding recovery ring
             if (_ringElapsed >= 0)
             {
@@ -366,16 +381,15 @@ internal sealed class ServerRackStatusChip : Control
                     var cy = rect.Height * 0.5;
                     var ringMatrix = Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateScale(sx, sy) * Matrix.CreateTranslation(cx, cy);
                     using (context.PushTransform(ringMatrix))
+                    using (context.PushOpacity(ringAlpha))
                     {
-                        var pen = new Pen(new SolidColorBrush(Oklch.WithAlpha(toneColor, ringAlpha)), 1.5);
-                        context.DrawRectangle(null, pen, rect, radius, radius);
+                        context.DrawRectangle(null, _cachedRingPen, rect, radius, radius);
                     }
                 }
             }
 
             // Pill background (11% tint)
-            var bgBrush = new SolidColorBrush(Oklch.WithAlpha(toneColor, 0.11));
-            context.DrawRectangle(bgBrush, null, rect, radius, radius);
+            context.DrawRectangle(_cachedBgBrush, null, rect, radius, radius);
 
             // Lucide status icon (16x16, strokeWidth 1.75 in 24x24 viewBox)
             var iconX = PadLeft;
@@ -386,8 +400,6 @@ internal sealed class ServerRackStatusChip : Control
                 ServerRackChipTone.Busy => s_busyGlyph,
                 _ => s_okGlyph
             };
-            var iconScale = IconSize / 24.0;
-            var iconPen = new Pen(new SolidColorBrush(toneColor), 1.75 / iconScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             var iconMatrix = Matrix.CreateScale(iconScale, iconScale) * Matrix.CreateTranslation(iconX, iconY);
             if (_tone == ServerRackChipTone.Busy && ArcMotion.IsFull(this))
             {
@@ -397,7 +409,7 @@ internal sealed class ServerRackStatusChip : Control
             }
             using (context.PushTransform(iconMatrix))
             {
-                context.DrawGeometry(null, iconPen, glyph);
+                context.DrawGeometry(null, _cachedIconPen, glyph);
             }
 
             // Clipped text slot with rise + fade enter
@@ -413,10 +425,8 @@ internal sealed class ServerRackStatusChip : Control
                         : ServerRackMath.CubicBezier(0.16, 1.0, 0.3, 1.0, _textEnterElapsed);
                     var offsetY = (1.0 - enterEased) * 5.0;
                     var textY = (PillHeight - _textLayout.Height) * 0.5 + offsetY;
-                    using (context.PushOpacity(enterEased))
-                    {
-                        _textLayout.Draw(context, new Point(slotX, textY));
-                    }
+                    using var op = enterEased < 0.995 ? context.PushOpacity(enterEased) : default;
+                    _textLayout.Draw(context, new Point(slotX, textY));
                 }
             }
         }

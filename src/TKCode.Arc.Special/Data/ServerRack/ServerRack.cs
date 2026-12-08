@@ -161,6 +161,7 @@ public class ServerRack : TemplatedControl
     private IReadOnlyList<ServerRackUnit>? _defaultUnits;
     private INotifyCollectionChanged? _observedSource;
     private bool _updatingModelStatus;
+    private int _lastDrawCentiKw = int.MinValue;
 
     private Border? _card;
     private StackPanel? _layout;
@@ -448,6 +449,7 @@ public class ServerRack : TemplatedControl
         }
         else if (change.Property == FontFamilyProperty ||
                  change.Property == ForegroundProperty ||
+                 change.Property == BackgroundProperty ||
                  change.Property == AccentBrushProperty ||
                  change.Property == Series1BrushProperty ||
                  change.Property == SuccessBrushProperty ||
@@ -667,10 +669,11 @@ public class ServerRack : TemplatedControl
     {
         if (_drawBlock is not null && kw >= 0.0)
         {
-            var text = string.Create(CultureInfo.InvariantCulture, $"{kw:F2} kW");
-            if (!string.Equals(_drawBlock.Text, text, StringComparison.Ordinal))
+            var centi = (int)Math.Round(kw * 100.0);
+            if (centi != _lastDrawCentiKw)
             {
-                _drawBlock.Text = text;
+                _lastDrawCentiKw = centi;
+                _drawBlock.Text = string.Create(CultureInfo.InvariantCulture, $"{centi / 100.0:F2} kW");
             }
         }
     }
@@ -782,7 +785,8 @@ public class ServerRack : TemplatedControl
             ExtractColor(AccentBrush ?? Series1Brush, Oklch.ToColor(0.60, 0.18, 255)),
             ExtractColor(SuccessBrush, Oklch.ToColor(0.62, 0.17, 145)),
             ExtractColor(WarningBrush, Oklch.ToColor(0.75, 0.16, 75)),
-            ExtractColor(FocusRingBrush, Oklch.ToColor(0.60, 0.18, 255)));
+            ExtractColor(FocusRingBrush, Oklch.ToColor(0.60, 0.18, 255)),
+            ExtractColor(Background, Colors.White));
 
         _stage.UpdatePalette(palette, FontFamily, TypeXS, TypeSM, TypeBase);
     }
