@@ -1,0 +1,117 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.ServerRackTheme">
+
+    <ControlTheme x:Key="{x:Type arc:ServerRack}" TargetType="arc:ServerRack">
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusSurface}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+
+        <Setter Property="FrameHighlightBrush" Value="{arc:ServerRackTokenResource FrameHighlightColor}" />
+        <Setter Property="FrameBrush" Value="{arc:ServerRackTokenResource FrameColor}" />
+        <Setter Property="FrameShadowBrush" Value="{arc:ServerRackTokenResource FrameShadowColor}" />
+        <Setter Property="CavityBrush" Value="{arc:ServerRackTokenResource CavityColor}" />
+        <Setter Property="MetalHighlightBrush" Value="{arc:ServerRackTokenResource MetalHighlightColor}" />
+        <Setter Property="MetalBrush" Value="{arc:ServerRackTokenResource MetalColor}" />
+        <Setter Property="MetalShadowBrush" Value="{arc:ServerRackTokenResource MetalShadowColor}" />
+        <Setter Property="TopSheenBrush" Value="{arc:ServerRackTokenResource TopSheenColor}" />
+        <Setter Property="BottomShadeBrush" Value="{arc:ServerRackTokenResource BottomShadeColor}" />
+        <Setter Property="EnvironmentHighlightBrush" Value="{arc:ServerRackTokenResource EnvironmentHighlightColor}" />
+        <Setter Property="EnvironmentShadowBrush" Value="{arc:ServerRackTokenResource EnvironmentShadowColor}" />
+        <Setter Property="BevelHighlightBrush" Value="{arc:ServerRackTokenResource BevelHighlightColor}" />
+        <Setter Property="BevelShadowBrush" Value="{arc:ServerRackTokenResource BevelShadowColor}" />
+        <Setter Property="BevelSideBrush" Value="{arc:ServerRackTokenResource BevelSideColor}" />
+        <Setter Property="CreaseHighlightBrush" Value="{arc:ServerRackTokenResource CreaseHighlightColor}" />
+        <Setter Property="CreaseShadowBrush" Value="{arc:ServerRackTokenResource CreaseShadowColor}" />
+        <Setter Property="InkBrush" Value="{arc:ServerRackTokenResource InkColor}" />
+        <Setter Property="InkSoftBrush" Value="{arc:ServerRackTokenResource InkSoftColor}" />
+        <Setter Property="EmbossBrush" Value="{arc:ServerRackTokenResource EmbossColor}" />
+        <Setter Property="EmbossOffsetY" Value="{arc:ServerRackTokenResource EmbossOffsetY}" />
+        <Setter Property="VentHoleBrush" Value="{arc:ServerRackTokenResource VentHoleColor}" />
+        <Setter Property="VentEdgeBrush" Value="{arc:ServerRackTokenResource VentEdgeColor}" />
+        <Setter Property="SpecularBrush" Value="{arc:ServerRackTokenResource SpecularColor}" />
+        <Setter Property="SpecularSoftBrush" Value="{arc:ServerRackTokenResource SpecularSoftColor}" />
+        <Setter Property="ScrewHighlightBrush" Value="{arc:ServerRackTokenResource ScrewHighlightColor}" />
+        <Setter Property="ScrewBrush" Value="{arc:ServerRackTokenResource ScrewColor}" />
+        <Setter Property="ScrewShadowBrush" Value="{arc:ServerRackTokenResource ScrewShadowColor}" />
+        <Setter Property="ScrewSlotBrush" Value="{arc:ServerRackTokenResource ScrewSlotColor}" />
+        <Setter Property="PowerBezelBrush" Value="{arc:ServerRackTokenResource PowerBezelColor}" />
+        <Setter Property="DropShadowBrush" Value="{arc:ServerRackTokenResource DropShadowColor}" />
+        <Setter Property="VeilBrush" Value="{arc:ServerRackTokenResource VeilColor}" />
+        <Setter Property="FloorShadowBrush" Value="{arc:ServerRackTokenResource FloorShadowColor}" />
+        <Setter Property="RackMaxWidth" Value="{arc:ServerRackTokenResource RackMaxWidth}" />
+
+        <Setter Property="Series1Brush" Value="{arc:ArcDesignTokenResource Series1}" />
+        <Setter Property="SuccessBrush" Value="{arc:ArcDesignTokenResource Success}" />
+        <Setter Property="WarningBrush" Value="{arc:ArcDesignTokenResource Warning}" />
+        <Setter Property="FocusRingBrush" Value="{arc:ArcDesignTokenResource FocusRing}" />
+        <Setter Property="TypeXS" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="TypeSM" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="TypeBase" Value="{arc:ArcDesignTokenResource TypeBase}" />
+
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:ServerRack">
+                <Panel>
+                    <Border Name="PART_Card"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="24">
+                        <StackPanel Name="PART_Layout" Spacing="16">
+                            <!-- Card header: rack title & location on left, status chip & live kW draw on right -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Top">
+                                    <TextBlock Name="PART_Title"
+                                               FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                                               FontWeight="Medium"
+                                               Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Name="PART_Location"
+                                               FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                               Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1"
+                                            Spacing="4"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Top">
+                                    <arc:ServerRackStatusChip Name="PART_Chip" HorizontalAlignment="Right" />
+                                    <TextBlock Name="PART_Draw"
+                                               HorizontalAlignment="Right"
+                                               FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                               Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                               FontFeatures="tnum" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Interactive hardware stage (extends -12px horizontally into card padding) -->
+                            <Decorator Name="PART_StageHost" Margin="-12,0" />
+
+                            <!-- Interaction hint -->
+                            <TextBlock Name="PART_Hint"
+                                       FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Polite live region for fault, restart and recovery announcements -->
+                    <arc:ExplainerAnnouncer Name="PART_Live"
+                                            Width="1"
+                                            Height="1"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Top" />
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

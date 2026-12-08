@@ -10,11 +10,18 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.4-preview.1 - 2026-12-09
+
+A patch preview adding the interactive `ServerRack` component in `TKCode.Arc.Special` alongside `FolderStack` spring, bitmap-cache, and incremental-update performance improvements. No existing public API changes. Install it with `--version 1.3.4-preview.1` (or `--prerelease`).
+
+### Added
+
+- **Special components (`TKCode.Arc.Special`)**:
+  - `ServerRack` (`Data`): interactive infrastructure status rack of brushed-aluminum 1U and 2U devices (`ServerRackUnit`, `ServerRackUnitKind.Server`/`Switch`/`Storage`, `ServerRackUnitStatus`) with procedural metal and powder-coat textures, pointer-tracked and idle-drifting specular sheen, Poisson-blink activity LEDs, 2U spinning fans behind perforated hex grilles, 24-port switch LEDs, 12-bay storage drive LEDs, recessed LCD readouts, 240 Hz hard-stop spring drawers with rubber-band drag physics, telescopic 3-layer ball-bearing rails with latch flash, backing-out knurled thumbscrews, whole-rack sway/bump impact feedback, recessed dark-glass lid displays with 3 live Catmull-Rom scrolling sparklines (CPU, memory, network), full simulated power-cycle sequence (shutdown, off, staggered lamp test, boot, health-LED bloom, faceplate light sweep, rack green wave, and header status chip pop/shake), complete keyboard navigation and live-region announcements (`UseServerRack()`).
 
 ### Performance
 
-- `FolderStack` (`TKCode.Arc.Special`): pre-baked physical spring constants computed once at static initialization (no per-retarget or per-frame `Math.Sqrt` and divisions in closed-form evaluation), zero-allocation geometry/projection and motion-tick hot paths (pinned by tests), and card rim pen, drop shadow and surface color cached once per theme and shared across all pooled cards instead of allocated per card; hover lift no longer enables the volatile flap backdrop.
+- `FolderStack` (`TKCode.Arc.Special`): pre-baked physical spring constants computed once at static initialization (no per-retarget or per-frame `Math.Sqrt` and divisions in closed-form evaluation), zero-allocation geometry/projection and motion-tick hot paths (pinned by tests), bitmap-cached card shadows and flap surface without extra border wrappers, incremental item property patching without rebuilding or waking motion, volatile scrim lifecycle tied strictly to background card tucking, and shared theme-cached card rim pens and surface colors across pooled cards.
 
 ## 1.3.3 - 2026-12-07
 

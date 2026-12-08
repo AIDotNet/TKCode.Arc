@@ -148,8 +148,14 @@ public partial class FolderStack : TemplatedControl
     private double _cachedFlapPerspective = FolderStackGeometry.FlapPerspective;
     private ImmutablePen? _sharedCardEdgePen;
     private BoxShadows _sharedCardShadow;
+    private Thickness _sharedCardShadowPadding = new(2);
+    private CornerRadius _sharedCardCornerRadius = FolderStackSharedResources.DefaultCardRadius;
+    private StreamGeometry? _sharedCardClipGeometry = FolderStackSharedResources.DefaultCardClip;
     private Color _sharedCardSurfaceColor = Color.FromRgb(0xEC, 0xEC, 0xEF);
     private bool _sharedCardAppearanceValid;
+    private string? _lastLabelText;
+    private string? _lastCountFormat;
+    private int _lastVisibleCount = -1;
     private double _lastPreviewTitleTop = double.NaN;
     private int _activeIndex = -1;
     private int _previewIndex = -1;
@@ -301,6 +307,36 @@ public partial class FolderStack : TemplatedControl
         {
             EnsureSharedCardAppearance();
             return _sharedCardShadow;
+        }
+    }
+
+    /// <summary>Shared outer padding around each card's cached shadow/rim layer so shadows never clip.</summary>
+    internal Thickness SharedCardShadowPadding
+    {
+        get
+        {
+            EnsureSharedCardAppearance();
+            return _sharedCardShadowPadding;
+        }
+    }
+
+    /// <summary>Shared card corner radius (<c>RadiusStep22</c>) cached once per theme for all pooled cards.</summary>
+    internal CornerRadius SharedCardCornerRadius
+    {
+        get
+        {
+            EnsureSharedCardAppearance();
+            return _sharedCardCornerRadius;
+        }
+    }
+
+    /// <summary>Shared rounded clip geometry for each card's photo, or null when the theme zeroes radii.</summary>
+    internal StreamGeometry? SharedCardClipGeometry
+    {
+        get
+        {
+            EnsureSharedCardAppearance();
+            return _sharedCardClipGeometry;
         }
     }
 
@@ -467,6 +503,7 @@ public partial class FolderStack : TemplatedControl
         }
 
         _lastPreviewTitleTop = double.NaN;
+        _lastVisibleCount = -1;
         RefreshCachedMetrics();
         RebuildItems(immediate: true);
     }
@@ -656,14 +693,61 @@ public partial class FolderStack : TemplatedControl
 
     private void OnItemPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == FolderStackItem.IsVisibleProperty ||
-            e.Property == FolderStackItem.IsEnabledProperty ||
-            e.Property == FolderStackItem.ImageSourceProperty ||
-            e.Property == FolderStackItem.TitleProperty ||
-            e.Property == FolderStackItem.AltProperty ||
-            e.Property == FolderStackItem.AccentColorProperty)
+        var prop = e.Property;
+        if (prop == FolderStackItem.IsVisibleProperty)
         {
             RebuildItems(immediate: false);
+            return;
+        }
+
+        if (sender is not FolderStackItem item)
+        {
+            return;
+        }
+
+        // Non-fanned items only affect count (via IsVisible above); ignore their visual/label changes in O(1).
+        var fannedIndex = _fannedItems.IndexOf(item);
+        if (fannedIndex < 0 || fannedIndex >= _cardPool.Count)
+        {
+            return;
+        }
+
+        var card = _cardPool[fannedIndex];
+        if (prop == FolderStackItem.ImageSourceProperty)
+        {
+            card.UpdateImageSource(item.ImageSource);
+        }
+        else if (prop == FolderStackItem.AccentColorProperty)
+        {
+            card.InvalidatePlaceholder();
+        }
+        else if (prop == FolderStackItem.TitleProperty || prop == FolderStackItem.AltProperty)
+        {
+            var title = item.DisplayTitle(fannedIndex);
+            card.UpdateTitle(title, FormatPreviewLabel(title));
+            if (fannedIndex == _previewIndex && _previewTitle is not null)
+            {
+                _previewTitle.Text = title;
+            }
+        }
+        else if (prop == FolderStackItem.IsEnabledProperty)
+        {
+            var enabled = item.IsEnabled;
+            card.UpdateEnabled(enabled);
+            if (!enabled)
+            {
+                if (_activeIndex == fannedIndex)
+                {
+                    _activeIndex = -1;
+                    UpdateMotionTargets(MotionTrigger.Hover);
+                }
+                if (_previewIndex == fannedIndex && ReferenceEquals(SelectedItem, item))
+                {
+                    _returningPreviewIndex = -1;
+                    SetCurrentValue(SelectedItemProperty, null);
+                }
+            }
+            card.SetInteractive(IsOpen, _previewIndex >= 0, fannedIndex == _previewIndex);
         }
     }
 
@@ -698,7 +782,19 @@ public partial class FolderStack : TemplatedControl
             {
                 card.IsVisible = true;
             }
-            card.Bind(item, i, FormatPreviewLabel(item.DisplayTitle(i)));
+            var title = item.DisplayTitle(i);
+            var needsBind = !ReferenceEquals(card.Item, item)
+                || card.SlotIndex != i
+                || !string.Equals(card.BoundTitle, title, StringComparison.Ordinal);
+            if (needsBind)
+            {
+                card.Bind(item, i, title, FormatPreviewLabel(title));
+            }
+            else
+            {
+                card.UpdateImageSource(item.ImageSource);
+                card.UpdateEnabled(item.IsEnabled);
+            }
         }
         for (var i = _fannedItems.Count; i < _cardPool.Count; i++)
         {
@@ -766,7 +862,19 @@ public partial class FolderStack : TemplatedControl
     private void UpdateLabels()
     {
         var label = Label ?? string.Empty;
-        var countText = FormatCount(_visibleItems.Count);
+        var countFormat = CountFormat;
+        var visibleCount = _visibleItems.Count;
+        if (_lastVisibleCount == visibleCount &&
+            string.Equals(_lastLabelText, label, StringComparison.Ordinal) &&
+            string.Equals(_lastCountFormat, countFormat, StringComparison.Ordinal))
+        {
+            return;
+        }
+        _lastVisibleCount = visibleCount;
+        _lastLabelText = label;
+        _lastCountFormat = countFormat;
+
+        var countText = FormatCount(visibleCount);
         if (_nameText is not null)
         {
             _nameText.Text = label;
@@ -875,6 +983,13 @@ public partial class FolderStack : TemplatedControl
             isDark ? Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x0F, 0x00, 0x00, 0x00));
         _sharedCardEdgePen = edgeColor.A > 0 ? new ImmutablePen(new ImmutableSolidColorBrush(edgeColor), 1.0) : null;
         _sharedCardShadow = ReadTokenBoxShadows(FolderStackTokenKind.CardShadow);
+        _sharedCardShadowPadding = FolderStackSharedResources.ComputeShadowPadding(_sharedCardShadow, minMargin: 2);
+        _sharedCardCornerRadius = ArcTokens.GetCornerRadius(this, ArcDesignTokenKind.RadiusStep22, FolderStackSharedResources.DefaultCardRadius);
+        _sharedCardClipGeometry = _sharedCardCornerRadius == default
+            ? null
+            : _sharedCardCornerRadius == FolderStackSharedResources.DefaultCardRadius
+                ? FolderStackSharedResources.DefaultCardClip
+                : FolderStackFlap.BuildRoundedRectGeometry(FolderStackSharedResources.DefaultCardSize, _sharedCardCornerRadius);
         _sharedCardSurfaceColor = ArcTokens.GetColor(this, ArcDesignTokenKind.SurfaceMuted);
     }
 

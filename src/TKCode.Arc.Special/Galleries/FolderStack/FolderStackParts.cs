@@ -20,6 +20,35 @@ internal static class FolderStackSharedResources
     public static readonly Cursor HandCursor = new(StandardCursorType.Hand);
     public static readonly VolatileBackdropEffectCache VolatileBackdropCache = new();
     public static readonly ImmutableBlurEffect DefaultFlapBlur = new(14);
+    public static readonly BitmapCache StaticSurfaceCache = new();
+    public static readonly Size DefaultCardSize = new(FolderStackGeometry.CardWidth, FolderStackGeometry.CardHeight);
+    public static readonly CornerRadius DefaultCardRadius = new(22);
+    public static readonly StreamGeometry DefaultCardClip = FolderStackFlap.BuildRoundedRectGeometry(DefaultCardSize, DefaultCardRadius);
+
+    /// <summary>
+    /// Computes the outer margin needed around a visual so its drop shadows and 1px outer hairline fit completely
+    /// inside a <see cref="BitmapCache"/> surface without edge clipping.
+    /// </summary>
+    public static Thickness ComputeShadowPadding(BoxShadows shadows, double minMargin = 0)
+    {
+        var left = minMargin;
+        var top = minMargin;
+        var right = minMargin;
+        var bottom = minMargin;
+        foreach (var shadow in shadows)
+        {
+            if (shadow.IsInset || shadow.Color.A == 0)
+            {
+                continue;
+            }
+            var extent = Math.Ceiling(shadow.Blur * 1.6 + Math.Max(0, shadow.Spread) + 4);
+            left = Math.Max(left, extent - shadow.OffsetX);
+            right = Math.Max(right, extent + shadow.OffsetX);
+            top = Math.Max(top, extent - shadow.OffsetY);
+            bottom = Math.Max(bottom, extent + shadow.OffsetY);
+        }
+        return new Thickness(Math.Max(0, left), Math.Max(0, top), Math.Max(0, right), Math.Max(0, bottom));
+    }
 }
 
 /// <summary>
@@ -413,15 +442,23 @@ internal sealed class FolderStackFlap : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         _frost.Measure(availableSize);
-        _surface.Measure(availableSize);
+        var pad = _surface.GetShadowPadding();
+        _surface.Measure(new Size(
+            availableSize.Width + pad.Left + pad.Right,
+            availableSize.Height + pad.Top + pad.Bottom));
         return availableSize;
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var rect = new Rect(finalSize);
-        _frost.Arrange(rect);
-        _surface.Arrange(rect);
+        _frost.Arrange(new Rect(finalSize));
+        var pad = _surface.GetShadowPadding();
+        _surface.SetArrangedPadding(pad);
+        _surface.Arrange(new Rect(
+            -pad.Left,
+            -pad.Top,
+            finalSize.Width + pad.Left + pad.Right,
+            finalSize.Height + pad.Top + pad.Bottom));
         return finalSize;
     }
 
@@ -456,10 +493,13 @@ internal sealed class FolderStackFlap : Control
         private ImmutablePen? _edgePen;
         private ImmutablePen? _topHighlightPen;
         private BoxShadows _shadow;
-        private Size _cachedRectSize;
+        private Thickness _shadowPadding;
+        private Thickness _arrangedPadding;
+        private Size _cachedTotalSize;
+        private Thickness _cachedGeomPadding;
         private RoundedRect _outerShape;
         private RoundedRect _innerShape;
-        private Rect _sheenRect;
+        private RoundedRect _sheenShape;
         private Point _highlightStart;
         private Point _highlightEnd;
         private bool _brushesValid;
@@ -473,27 +513,68 @@ internal sealed class FolderStackFlap : Control
         public FlapSurfaceLayer(FolderStackFlap flap)
         {
             _flap = flap;
+            // Pre-bake the flap's two drop shadows, glass fill, sheen, highlight and rim once per theme in local
+            // axis-aligned space so 3D perspective frames composite a single cached GPU texture instead of blurring
+            // under a projective matrix every frame.
+            CacheMode = FolderStackSharedResources.StaticSurfaceCache;
         }
+
+        public Thickness GetShadowPadding()
+        {
+            EnsureBrushes();
+            return _shadowPadding;
+        }
+
+        public void SetArrangedPadding(Thickness padding) => _arrangedPadding = padding;
 
         public void InvalidateAppearance()
         {
+            var oldPad = _shadowPadding;
             _brushesValid = false;
+            if (_flap.Owner is not null)
+            {
+                EnsureBrushes();
+                if (_shadowPadding != oldPad)
+                {
+                    _flap.InvalidateArrange();
+                }
+            }
             InvalidateVisual();
         }
 
-        private void EnsureGeometry(Size size)
+        private static double TopEdgeCornerInset(double radius, double y)
         {
-            if (_cachedRectSize == size)
+            if (radius <= y)
+            {
+                return 0;
+            }
+            var dy = radius - y;
+            return radius - Math.Sqrt(Math.Max(0, radius * radius - dy * dy));
+        }
+
+        private void EnsureGeometry(Size totalSize, Thickness pad)
+        {
+            if (_cachedTotalSize == totalSize && _cachedGeomPadding == pad)
             {
                 return;
             }
-            _cachedRectSize = size;
-            var bounds = new Rect(size);
-            _outerShape = new RoundedRect(bounds, s_flapRadius);
-            _innerShape = new RoundedRect(bounds.Deflate(0.5), s_flapInnerRadius);
-            _sheenRect = new Rect(0, 0, size.Width, size.Height * 0.55);
-            _highlightStart = new Point(s_flapRadius.TopLeft * 0.4, 0.5);
-            _highlightEnd = new Point(size.Width - s_flapRadius.TopRight * 0.4, 0.5);
+            _cachedTotalSize = totalSize;
+            _cachedGeomPadding = pad;
+            var contentW = Math.Max(0, totalSize.Width - pad.Left - pad.Right);
+            var contentH = Math.Max(0, totalSize.Height - pad.Top - pad.Bottom);
+            var contentRect = new Rect(pad.Left, pad.Top, contentW, contentH);
+            _outerShape = new RoundedRect(contentRect, s_flapRadius);
+            _innerShape = new RoundedRect(contentRect.Deflate(0.5), s_flapInnerRadius);
+            _sheenShape = new RoundedRect(
+                new Rect(contentRect.X, contentRect.Y, contentW, contentH * 0.55),
+                s_flapRadius.TopLeft,
+                s_flapRadius.TopRight,
+                0,
+                0);
+            var leftInset = TopEdgeCornerInset(s_flapRadius.TopLeft, 0.5);
+            var rightInset = TopEdgeCornerInset(s_flapRadius.TopRight, 0.5);
+            _highlightStart = new Point(contentRect.X + leftInset, contentRect.Y + 0.5);
+            _highlightEnd = new Point(Math.Max(contentRect.X + leftInset, contentRect.Right - rightInset), contentRect.Y + 0.5);
         }
 
         private void EnsureBrushes()
@@ -533,6 +614,7 @@ internal sealed class FolderStackFlap : Control
                 endPoint: new RelativePoint(0.5, 1, RelativeUnit.Relative));
 
             _shadow = owner?.ReadTokenBoxShadows(FolderStackTokenKind.FlapShadow) ?? default;
+            _shadowPadding = FolderStackSharedResources.ComputeShadowPadding(_shadow, minMargin: 2);
         }
 
         public override void Render(DrawingContext context)
@@ -543,7 +625,7 @@ internal sealed class FolderStackFlap : Control
                 return;
             }
             EnsureBrushes();
-            EnsureGeometry(size);
+            EnsureGeometry(size, _arrangedPadding);
             if (_shadow.Count > 0)
             {
                 // Drawn outside the shape only, above the frost so the frost never blurs the flap's own shadow.
@@ -557,17 +639,14 @@ internal sealed class FolderStackFlap : Control
             else
             {
                 context.DrawRectangle(_glassFill, null, _outerShape);
-                using (context.PushClip(_outerShape))
+                if (_sheenBrush is not null)
                 {
-                    if (_sheenBrush is not null)
-                    {
-                        context.FillRectangle(_sheenBrush, _sheenRect);
-                    }
-                    if (_topHighlightPen is not null)
-                    {
-                        // Matches `inset 0 1px 0 var(--folder-highlight)`.
-                        context.DrawLine(_topHighlightPen, _highlightStart, _highlightEnd);
-                    }
+                    context.DrawRectangle(_sheenBrush, null, _sheenShape);
+                }
+                if (_topHighlightPen is not null)
+                {
+                    // Matches `inset 0 1px 0 var(--folder-highlight)` clipped to the top rounded chord without PushClip.
+                    context.DrawLine(_topHighlightPen, _highlightStart, _highlightEnd);
                 }
             }
 
@@ -619,9 +698,10 @@ internal sealed class FolderStackFlap : Control
 
 /// <summary>
 /// One pooled photo card inside <see cref="FolderStack"/>. Arranged once at <c>200×250</c>, moved exclusively via
-/// <see cref="Transform"/>, shares theme-level shadow and rim resources from its owning <see cref="FolderStack"/>,
-/// clips the async-decoded <see cref="ArcImage"/> to <c>RadiusStep22</c>, lazily builds placeholder brushes only when
-/// an image is not yet loaded, and attaches a <see cref="LazyFocusRing"/> on first keyboard focus.
+/// <see cref="Transform"/>, shares theme-level shadow, rim and rounded clip geometry from its owning
+/// <see cref="FolderStack"/>, pre-bakes its large Gaussian drop shadow and 1px hairline rim into a cached
+/// <see cref="BitmapCache"/> layer so rotated fan frames avoid per-frame blur work, lazily builds placeholder brushes
+/// only while an image is not yet loaded, and attaches a <see cref="LazyFocusRing"/> on first keyboard focus.
 /// </summary>
 internal sealed class FolderStackCard : Control
 {
@@ -636,10 +716,11 @@ internal sealed class FolderStackCard : Control
         Color.FromRgb(0xB8, 0x7D, 0x5E)
     ];
 
-    private readonly Border _clipFrame;
+    private readonly CardShadowLayer _shadowLayer;
     private readonly ArcImage _image;
     private readonly LazyFocusRing _focusRing;
     private FolderStackItem? _item;
+    private string? _boundTitle;
     private string? _boundAccessibleName;
     private int _slotIndex;
     private bool _hasFocusRing;
@@ -647,10 +728,9 @@ internal sealed class FolderStackCard : Control
     private IImmutableBrush? _placeholderBrush;
     private IImmutableBrush? _placeholderAccentBrush;
     private bool _placeholderValid;
-    private CornerRadius _cornerRadius = new(22);
+    private CornerRadius _cachedRadius = FolderStackSharedResources.DefaultCardRadius;
     private Size _cachedShapeSize;
     private RoundedRect _outerShape;
-    private RoundedRect _ringShape;
     private int _cachedSeed;
 
     static FolderStackCard()
@@ -665,37 +745,19 @@ internal sealed class FolderStackCard : Control
         RenderTransformOrigin = new RelativePoint(0, 0, RelativeUnit.Absolute);
         RenderTransform = Transform;
 
+        _shadowLayer = new CardShadowLayer(this);
         _image = new ArcImage
         {
             Stretch = Stretch.UniformToFill,
-            IsHitTestVisible = false
-        };
-        _image.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == ArcImage.IsImageLoadedProperty)
-            {
-                InvalidateVisual();
-            }
-        };
-
-        _clipFrame = new Border
-        {
-            ClipToBounds = true,
             IsHitTestVisible = false,
-            Child = _image
-        }.BindCornerRadius(ArcDesignTokenKind.RadiusStep22);
-        _clipFrame.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Border.CornerRadiusProperty)
-            {
-                _cornerRadius = _clipFrame.CornerRadius;
-                _cachedShapeSize = default;
-                InvalidateVisual();
-            }
+            Clip = FolderStackSharedResources.DefaultCardClip
         };
+        _image.PropertyChanged += OnImagePropertyChanged;
 
-        VisualChildren.Add(_clipFrame);
-        LogicalChildren.Add(_clipFrame);
+        VisualChildren.Add(_shadowLayer);
+        VisualChildren.Add(_image);
+        LogicalChildren.Add(_shadowLayer);
+        LogicalChildren.Add(_image);
 
         _focusRing = new LazyFocusRing(
             this,
@@ -741,11 +803,14 @@ internal sealed class FolderStackCard : Control
 
     internal int SlotIndex => _slotIndex;
 
-    internal void Bind(FolderStackItem item, int slotIndex, string accessibleName)
+    internal string? BoundTitle => _boundTitle;
+
+    internal void Bind(FolderStackItem item, int slotIndex, string displayTitle, string accessibleName)
     {
         var itemChanged = !ReferenceEquals(_item, item) || _slotIndex != slotIndex;
         _item = item;
         _slotIndex = slotIndex;
+        _boundTitle = displayTitle;
         if (_image.Source != item.ImageSource)
         {
             _image.Source = item.ImageSource;
@@ -754,15 +819,42 @@ internal sealed class FolderStackCard : Control
         {
             IsEnabled = item.IsEnabled;
         }
-        if (!string.Equals(_boundAccessibleName, accessibleName, StringComparison.Ordinal))
-        {
-            _boundAccessibleName = accessibleName;
-            AutomationProperties.SetName(this, accessibleName);
-        }
+        UpdateAccessibleName(accessibleName);
         if (itemChanged)
         {
             _placeholderValid = false;
             _cachedSeed = item.StableSeed(slotIndex);
+            InvalidateVisual();
+        }
+    }
+
+    internal void UpdateImageSource(ImageSource? source)
+    {
+        if (_image.Source != source)
+        {
+            _image.Source = source;
+        }
+    }
+
+    internal void UpdateEnabled(bool enabled)
+    {
+        if (IsEnabled != enabled)
+        {
+            IsEnabled = enabled;
+        }
+    }
+
+    internal void UpdateTitle(string displayTitle, string accessibleName)
+    {
+        _boundTitle = displayTitle;
+        UpdateAccessibleName(accessibleName);
+    }
+
+    internal void InvalidatePlaceholder()
+    {
+        _placeholderValid = false;
+        if (!_image.IsImageLoaded)
+        {
             InvalidateVisual();
         }
     }
@@ -779,6 +871,7 @@ internal sealed class FolderStackCard : Control
     internal void Unbind()
     {
         _item = null;
+        _boundTitle = null;
         _boundAccessibleName = null;
         _image.Source = null;
         if (IsVisible)
@@ -818,7 +911,42 @@ internal sealed class FolderStackCard : Control
     internal void InvalidateAppearance()
     {
         _placeholderValid = false;
+        _cachedShapeSize = default;
+        SyncSharedAppearance();
+        _shadowLayer.InvalidateAppearance();
         InvalidateVisual();
+    }
+
+    private void SyncSharedAppearance()
+    {
+        var owner = Owner;
+        if (owner is null)
+        {
+            return;
+        }
+        var clip = owner.SharedCardClipGeometry;
+        if (!ReferenceEquals(_image.Clip, clip))
+        {
+            _image.Clip = clip;
+        }
+        var showShadowLayer = owner.SharedCardShadow.Count > 0 || owner.SharedCardEdgePen is not null;
+        if (_shadowLayer.IsVisible != showShadowLayer)
+        {
+            _shadowLayer.IsVisible = showShadowLayer;
+        }
+        var pad = owner.SharedCardShadowPadding;
+        if (_shadowLayer.ArrangedPadding != pad)
+        {
+            InvalidateArrange();
+        }
+    }
+
+    private void OnImagePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == ArcImage.IsImageLoadedProperty)
+        {
+            InvalidateVisual();
+        }
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
@@ -883,7 +1011,14 @@ internal sealed class FolderStackCard : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        _clipFrame.Measure(availableSize);
+        var pad = Owner?.SharedCardShadowPadding ?? new Thickness(2);
+        if (_shadowLayer.IsVisible)
+        {
+            _shadowLayer.Measure(new Size(
+                availableSize.Width + pad.Left + pad.Right,
+                availableSize.Height + pad.Top + pad.Bottom));
+        }
+        _image.Measure(availableSize);
         if (_hasFocusRing && _focusRingVisual is not null)
         {
             _focusRingVisual.Measure(availableSize);
@@ -893,8 +1028,19 @@ internal sealed class FolderStackCard : Control
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        SyncSharedAppearance();
+        var pad = Owner?.SharedCardShadowPadding ?? new Thickness(2);
+        _shadowLayer.ArrangedPadding = pad;
+        if (_shadowLayer.IsVisible)
+        {
+            _shadowLayer.Arrange(new Rect(
+                -pad.Left,
+                -pad.Top,
+                finalSize.Width + pad.Left + pad.Right,
+                finalSize.Height + pad.Top + pad.Bottom));
+        }
         var rect = new Rect(finalSize);
-        _clipFrame.Arrange(rect);
+        _image.Arrange(rect);
         if (_hasFocusRing && _focusRingVisual is not null)
         {
             _focusRingVisual.Arrange(rect);
@@ -902,21 +1048,15 @@ internal sealed class FolderStackCard : Control
         return finalSize;
     }
 
-    private void EnsureShapes(Size size)
+    private void EnsurePlaceholderShape(Size size, CornerRadius cornerRadius)
     {
-        if (_cachedShapeSize == size)
+        if (_cachedShapeSize == size && _cachedRadius == cornerRadius)
         {
             return;
         }
         _cachedShapeSize = size;
-        var bounds = new Rect(size);
-        _outerShape = new RoundedRect(bounds, _cornerRadius);
-        // 1px outer hairline ring sits 0.5px outside the clipped photo, matching CSS `box-shadow: 0 0 0 1px`.
-        _ringShape = new RoundedRect(bounds.Inflate(0.5), new CornerRadius(
-            _cornerRadius.TopLeft + 0.5,
-            _cornerRadius.TopRight + 0.5,
-            _cornerRadius.BottomRight + 0.5,
-            _cornerRadius.BottomLeft + 0.5));
+        _cachedRadius = cornerRadius;
+        _outerShape = new RoundedRect(new Rect(size), cornerRadius);
     }
 
     private void EnsurePlaceholderBrushes()
@@ -951,37 +1091,112 @@ internal sealed class FolderStackCard : Control
         {
             return;
         }
-        EnsureShapes(size);
-        var owner = Owner;
-        var shadow = owner?.SharedCardShadow ?? default;
-        if (shadow.Count > 0)
+        // Once the decoded photo is loaded, the cached shadow/rim child and clipped ArcImage paint everything;
+        // emit only a zero-cost transparent hit rect so hover and click testing always cover the full card bounds.
+        if (_image.IsImageLoaded)
         {
-            context.DrawRectangle(Brushes.Transparent, null, _outerShape, shadow);
+            context.FillRectangle(Brushes.Transparent, new Rect(size));
+            return;
         }
-
-        if (!_image.IsImageLoaded)
+        var cornerRadius = Owner?.SharedCardCornerRadius ?? FolderStackSharedResources.DefaultCardRadius;
+        EnsurePlaceholderShape(size, cornerRadius);
+        EnsurePlaceholderBrushes();
+        if (_placeholderBrush is not null)
         {
-            EnsurePlaceholderBrushes();
-            if (_placeholderBrush is not null)
+            context.DrawRectangle(_placeholderBrush, null, _outerShape);
+        }
+        if (_placeholderAccentBrush is not null)
+        {
+            using (context.PushClip(_outerShape))
             {
-                context.DrawRectangle(_placeholderBrush, null, _outerShape);
-            }
-            if (_placeholderAccentBrush is not null)
-            {
-                using (context.PushClip(_outerShape))
-                {
-                    var cx = size.Width * (0.28 + (_cachedSeed % 45) * 0.01);
-                    var cy = size.Height * (0.26 + ((_cachedSeed >> 4) % 35) * 0.01);
-                    var r = size.Width * 0.52;
-                    context.DrawEllipse(_placeholderAccentBrush, null, new Point(cx, cy), r, r);
-                }
+                var cx = size.Width * (0.28 + (_cachedSeed % 45) * 0.01);
+                var cy = size.Height * (0.26 + ((_cachedSeed >> 4) % 35) * 0.01);
+                var r = size.Width * 0.52;
+                context.DrawEllipse(_placeholderAccentBrush, null, new Point(cx, cy), r, r);
             }
         }
+    }
 
-        var edgePen = owner?.SharedCardEdgePen;
-        if (edgePen is not null)
+    /// <summary>
+    /// Cached GPU layer for one card's large Gaussian drop shadow and 1px outer hairline ring. Rasterized once per
+    /// theme in local unrotated coordinates and composited as a textured quad while cards rotate and fan out.
+    /// </summary>
+    private sealed class CardShadowLayer : Control
+    {
+        private readonly FolderStackCard _card;
+        private Size _cachedTotalSize;
+        private Thickness _cachedPadding;
+        private CornerRadius _cachedRadius;
+        private RoundedRect _outerShape;
+        private RoundedRect _ringShape;
+
+        static CardShadowLayer()
         {
-            context.DrawRectangle(null, edgePen, _ringShape);
+            IsHitTestVisibleProperty.OverrideDefaultValue<CardShadowLayer>(false);
+            ClipToBoundsProperty.OverrideDefaultValue<CardShadowLayer>(false);
+        }
+
+        public CardShadowLayer(FolderStackCard card)
+        {
+            _card = card;
+            CacheMode = FolderStackSharedResources.StaticSurfaceCache;
+        }
+
+        public Thickness ArrangedPadding { get; set; }
+
+        public void InvalidateAppearance()
+        {
+            _cachedTotalSize = default;
+            InvalidateVisual();
+        }
+
+        private void EnsureShapes(Size totalSize, Thickness pad, CornerRadius radius)
+        {
+            if (_cachedTotalSize == totalSize && _cachedPadding == pad && _cachedRadius == radius)
+            {
+                return;
+            }
+            _cachedTotalSize = totalSize;
+            _cachedPadding = pad;
+            _cachedRadius = radius;
+            var contentRect = new Rect(
+                pad.Left,
+                pad.Top,
+                Math.Max(0, totalSize.Width - pad.Left - pad.Right),
+                Math.Max(0, totalSize.Height - pad.Top - pad.Bottom));
+            _outerShape = new RoundedRect(contentRect, radius);
+            // 1px outer hairline ring sits 0.5px outside the clipped photo, matching CSS `box-shadow: 0 0 0 1px`.
+            _ringShape = new RoundedRect(contentRect.Inflate(0.5), new CornerRadius(
+                radius.TopLeft > 0 ? radius.TopLeft + 0.5 : 0,
+                radius.TopRight > 0 ? radius.TopRight + 0.5 : 0,
+                radius.BottomRight > 0 ? radius.BottomRight + 0.5 : 0,
+                radius.BottomLeft > 0 ? radius.BottomLeft + 0.5 : 0));
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            var size = Bounds.Size;
+            if (size.Width <= 0 || size.Height <= 0)
+            {
+                return;
+            }
+            var owner = _card.Owner;
+            var shadow = owner?.SharedCardShadow ?? default;
+            var edgePen = owner?.SharedCardEdgePen;
+            if (shadow.Count == 0 && edgePen is null)
+            {
+                return;
+            }
+            var radius = owner?.SharedCardCornerRadius ?? FolderStackSharedResources.DefaultCardRadius;
+            EnsureShapes(size, ArrangedPadding, radius);
+            if (shadow.Count > 0)
+            {
+                context.DrawRectangle(Brushes.Transparent, null, _outerShape, shadow);
+            }
+            if (edgePen is not null)
+            {
+                context.DrawRectangle(null, edgePen, _ringShape);
+            }
         }
     }
 

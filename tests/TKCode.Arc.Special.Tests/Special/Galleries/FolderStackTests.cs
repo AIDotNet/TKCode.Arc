@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Shouldly;
 using TKCode.Arc.Motion;
 using TKCode.Arc.Tests.CorePrimitives;
@@ -480,6 +481,138 @@ public class FolderStackTests
         folder.OpenPreview(folder.FannedItems[2]);
         folder.CurrentCardPose(2).RotateDegrees.ShouldBe(0, 1e-4);
         folder.IsMotionActive.ShouldBeTrue();
+        // Poses did not move behind the flap, so reduced-motion preview must not enable volatile flap blur.
+        folder.IsFlapBackdropVolatile.ShouldBeFalse();
+        folder.IsScrimBackdropVolatile.ShouldBeTrue();
+
+        for (var i = 0; i < 60 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeFalse();
+        folder.IsFlapBackdropVolatile.ShouldBeFalse();
+        folder.IsScrimBackdropVolatile.ShouldBeFalse();
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Preview_keeps_scrim_volatile_while_background_cards_tuck_and_releases_on_settle()
+    {
+        var folder = CreateFolder(count: 5);
+        var window = TestHelpers.Show(folder, ArcMotionLevel.Full);
+        Settle();
+
+        folder.Open();
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeFalse();
+
+        folder.OpenPreview(folder.FannedItems[2]);
+        folder.IsScrimBackdropVolatile.ShouldBeTrue();
+        folder.IsFlapBackdropVolatile.ShouldBeTrue();
+
+        // Advance past the 0.20s scrim opacity fade while background cards are still tucking behind the scrim.
+        for (var i = 0; i < 14; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeTrue();
+        folder.IsScrimBackdropVolatile.ShouldBeTrue();
+
+        // Once all springs settle, both backdrop caches relax back to retained/idle.
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeFalse();
+        folder.IsScrimBackdropVolatile.ShouldBeFalse();
+        folder.IsFlapBackdropVolatile.ShouldBeFalse();
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Item_property_updates_patch_incrementally_without_rebuilding_or_waking_motion()
+    {
+        var folder = CreateFolder(count: 7);
+        var window = TestHelpers.Show(folder, ArcMotionLevel.Full);
+        Settle();
+
+        folder.Open();
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeFalse();
+
+        // Updating a non-fanned item (index 6 >= MaxVisible 5) must be a no-op with zero motion restart.
+        folder.Items[6].Title = "offscreen-renamed.jpg";
+        folder.Items[6].AccentColor = Colors.Coral;
+        folder.Items[6].IsEnabled = false;
+        folder.IsMotionActive.ShouldBeFalse();
+
+        // Updating title/accent on a fanned & previewed item patches in place without waking motion.
+        folder.OpenPreview(folder.FannedItems[1]);
+        for (var i = 0; i < 120 && folder.IsMotionActive; i++)
+        {
+            folder.StepMotionForTest(1.0 / 60.0);
+        }
+        folder.IsMotionActive.ShouldBeFalse();
+
+        folder.FannedItems[1].Title = "updated-lamp.jpg";
+        folder.FannedItems[1].AccentColor = Colors.Teal;
+        folder.IsMotionActive.ShouldBeFalse();
+        AutomationProperties.GetName(folder.CardPool[1]).ShouldBe("Preview updated-lamp.jpg");
+        var title = TestHelpers.Descendant<TextBlock>(folder, FolderStack.PreviewTitlePart);
+        title.ShouldNotBeNull();
+        title.Text.ShouldBe("updated-lamp.jpg");
+
+        // Disabling the currently previewed item closes preview cleanly.
+        folder.FannedItems[1].IsEnabled = false;
+        folder.SelectedItem.ShouldBeNull();
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Card_shadow_and_flap_surface_use_bitmap_cache_without_extra_border_wrapper()
+    {
+        var folder = CreateFolder(count: 5, withBitmaps: true);
+        var window = TestHelpers.Show(folder);
+        Settle();
+
+        var flap = TestHelpers.Descendant<FolderStackFlap>(folder, FolderStack.FlapPart);
+        flap.ShouldNotBeNull();
+        var flapCached = false;
+        foreach (var child in flap.GetVisualChildren())
+        {
+            if (ReferenceEquals(child.CacheMode, FolderStackSharedResources.StaticSurfaceCache))
+            {
+                flapCached = true;
+            }
+        }
+        flapCached.ShouldBeTrue();
+
+        var card = folder.CardPool[0];
+        var hasCachedShadow = false;
+        var hasDirectArcImage = false;
+        foreach (var child in card.GetVisualChildren())
+        {
+            child.ShouldNotBeOfType<Border>();
+            if (ReferenceEquals(child.CacheMode, FolderStackSharedResources.StaticSurfaceCache))
+            {
+                hasCachedShadow = true;
+            }
+            if (child is TKCode.Arc.Primitives.ArcImage)
+            {
+                hasDirectArcImage = true;
+            }
+        }
+        hasCachedShadow.ShouldBeTrue();
+        hasDirectArcImage.ShouldBeTrue();
 
         window.Close();
     }

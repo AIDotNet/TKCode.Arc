@@ -416,6 +416,7 @@ public partial class FolderStack
     private bool _motionInitialized;
     private bool _isMotionRunning;
     private bool _flapBackdropVolatile;
+    private bool _scrimBackdropVolatile;
 
     /// <summary>True while any spring or tween is actively running (inspected by performance tests).</summary>
     internal bool IsMotionActive => _isMotionRunning;
@@ -428,6 +429,9 @@ public partial class FolderStack
 
     /// <summary>True while the frosted front flap has volatile backdrop caching enabled.</summary>
     internal bool IsFlapBackdropVolatile => _flapBackdropVolatile;
+
+    /// <summary>True while the blurred preview scrim has volatile backdrop caching enabled.</summary>
+    internal bool IsScrimBackdropVolatile => _scrimBackdropVolatile;
 
     /// <summary>Current animated pose of card <paramref name="index"/>.</summary>
     internal FolderCardPose CurrentCardPose(int index)
@@ -604,15 +608,15 @@ public partial class FolderStack
             UpdateCardZIndices();
         }
 
-        // Only mark the frosted flap's backdrop volatile when something behind or on the flap is actually moving
-        // (open/close/preview transitions). Pure hover lifts happen 150px above the flap and need zero extra blur passes.
-        var wantsVolatileFlap = anyActive && (trigger != MotionTrigger.Hover || _flapRotateX.Active || _backScaleY.Active);
         if (anyActive)
         {
-            StartMotionLoop(wantsVolatileFlap);
+            ComputeBackdropVolatility(count, out var wantsVolatileFlap, out var wantsVolatileScrim);
+            ApplyBackdropVolatility(wantsVolatileFlap, wantsVolatileScrim, ref scrimDirty);
+            StartMotionLoop();
         }
         else
         {
+            ApplyBackdropVolatility(flapVolatile: false, scrimVolatile: false, ref scrimDirty);
             StopMotionLoop();
         }
 
@@ -635,14 +639,58 @@ public partial class FolderStack
         return false;
     }
 
-    private void StartMotionLoop(bool volatileFlap)
+    /// <summary>
+    /// Determines whether the frosted flap (<c>ZIndex 50</c>) and preview scrim (<c>ZIndex 60</c>) actually have
+    /// moving visuals behind them. Avoids volatile blur passes during pure hover lifts (150px above the flap),
+    /// reduced-motion preview fades (static poses), and tail frames where only above-scrim chrome is still fading.
+    /// </summary>
+    private void ComputeBackdropVolatility(int count, out bool flapVolatile, out bool scrimVolatile)
+    {
+        var backOrFlapActive = _flapRotateX.Active || _backScaleY.Active;
+        var anyUnderScrimCardActive = false;
+        var anyFlapOverlapCardActive = false;
+
+        for (var i = 0; i < count; i++)
+        {
+            ref readonly var slot = ref _cardMotion[i];
+            if (!slot.Active)
+            {
+                continue;
+            }
+            // Previewed and returning cards sit at ZIndex 61, above both the flap (50) and the scrim (60).
+            if (i == _previewIndex || i == _returningPreviewIndex)
+            {
+                continue;
+            }
+            anyUnderScrimCardActive = true;
+            if (!anyFlapOverlapCardActive &&
+                (slot.Y + 135.0 * slot.Scale > -30.0 || slot.TargetY + 135.0 * slot.TargetScale > -30.0))
+            {
+                anyFlapOverlapCardActive = true;
+            }
+        }
+
+        flapVolatile = backOrFlapActive || anyFlapOverlapCardActive;
+        scrimVolatile = _scrimOpacity.Active || backOrFlapActive || anyUnderScrimCardActive;
+    }
+
+    private void ApplyBackdropVolatility(bool flapVolatile, bool scrimVolatile, ref bool scrimDirty)
+    {
+        if (_flapBackdropVolatile != flapVolatile)
+        {
+            _flapBackdropVolatile = flapVolatile;
+            _flap?.SetAnimating(flapVolatile);
+        }
+        if (_scrimBackdropVolatile != scrimVolatile)
+        {
+            _scrimBackdropVolatile = scrimVolatile;
+            scrimDirty = true;
+        }
+    }
+
+    private void StartMotionLoop()
     {
         _isMotionRunning = true;
-        if (volatileFlap && !_flapBackdropVolatile)
-        {
-            _flapBackdropVolatile = true;
-            _flap?.SetAnimating(true);
-        }
         _motionLoop ??= new LiveLoop(this, OnMotionTick)
         {
             // Keep fade tweens running in Reduced mode; full-motion springs already snapped when level != Full.
@@ -657,6 +705,11 @@ public partial class FolderStack
         {
             _flapBackdropVolatile = false;
             _flap?.SetAnimating(false);
+        }
+        if (_scrimBackdropVolatile)
+        {
+            _scrimBackdropVolatile = false;
+            _scrim?.SetVisualState(_scrimOpacity.Value, animating: false);
         }
         if (_isMotionRunning)
         {
@@ -719,13 +772,12 @@ public partial class FolderStack
         if (!anyActive)
         {
             _isMotionRunning = false;
-            if (_flapBackdropVolatile)
-            {
-                _flapBackdropVolatile = false;
-                _flap?.SetAnimating(false);
-            }
-            // Ensure scrim releases volatile backdrop cache on the settling frame.
-            scrimDirty = true;
+            ApplyBackdropVolatility(flapVolatile: false, scrimVolatile: false, ref scrimDirty);
+        }
+        else
+        {
+            ComputeBackdropVolatility(count, out var wantsVolatileFlap, out var wantsVolatileScrim);
+            ApplyBackdropVolatility(wantsVolatileFlap, wantsVolatileScrim, ref scrimDirty);
         }
 
         ApplyMotionFrame(backDirty, flapDirty, cardDirtyMask, scrimDirty, chromeDirty);
@@ -789,7 +841,7 @@ public partial class FolderStack
 
         if (scrimDirty && _scrim is not null)
         {
-            _scrim.SetVisualState(_scrimOpacity.Value, _isMotionRunning && _scrimOpacity.Active);
+            _scrim.SetVisualState(_scrimOpacity.Value, _scrimBackdropVolatile);
         }
 
         if (chromeDirty && _previewChrome is not null)

@@ -1,1 +1,153 @@
 #nullable enable
+TKCode.Arc.ArcSpecialBuilder.UseServerRack() -> TKCode.Arc.ArcSpecialBuilder!
+TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.BevelHighlightColor = 11 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.BevelShadowColor = 12 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.BevelSideColor = 13 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.BottomShadeColor = 8 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.CavityColor = 3 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.CreaseHighlightColor = 14 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.CreaseShadowColor = 15 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.DropShadowColor = 29 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.EmbossColor = 18 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.EmbossOffsetY = 19 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.EnvironmentHighlightColor = 9 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.EnvironmentShadowColor = 10 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.FloorShadowColor = 31 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.FrameColor = 1 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.FrameHighlightColor = 0 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.FrameShadowColor = 2 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.InkColor = 16 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.InkSoftColor = 17 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.MetalColor = 5 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.MetalHighlightColor = 4 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.MetalShadowColor = 6 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.PowerBezelColor = 28 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.RackMaxWidth = 32 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.ScrewColor = 25 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.ScrewHighlightColor = 24 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.ScrewShadowColor = 26 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.ScrewSlotColor = 27 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.SpecularColor = 22 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.SpecularSoftColor = 23 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.TopSheenColor = 7 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.VeilColor = 30 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.VentEdgeColor = 21 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenKind.VentHoleColor = 20 -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenResourceExtension
+TKCode.Arc.DesignTokens.ServerRackTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.ServerRackTokenKind
+TKCode.Arc.DesignTokens.ServerRackTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.ServerRackTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.ServerRackTokenResourceExtension.ServerRackTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.ServerRackTokenResourceExtension.ServerRackTokenResourceExtension(TKCode.Arc.DesignTokens.ServerRackTokenKind kind) -> void
+TKCode.Arc.DesignTokens.ServerRackTokens
+TKCode.Arc.ServerRack
+TKCode.Arc.ServerRack.AccentBrush.get -> Avalonia.Media.IBrush?
+TKCode.Arc.ServerRack.AccentBrush.set -> void
+TKCode.Arc.ServerRack.AutoOpenFault.get -> bool
+TKCode.Arc.ServerRack.AutoOpenFault.set -> void
+TKCode.Arc.ServerRack.CloseUnit() -> void
+TKCode.Arc.ServerRack.DefaultOpenUnitId.get -> string?
+TKCode.Arc.ServerRack.DefaultOpenUnitId.set -> void
+TKCode.Arc.ServerRack.HintText.get -> string?
+TKCode.Arc.ServerRack.HintText.set -> void
+TKCode.Arc.ServerRack.IsPaused.get -> bool
+TKCode.Arc.ServerRack.IsPaused.set -> void
+TKCode.Arc.ServerRack.ItemsSource.get -> System.Collections.Generic.IEnumerable<TKCode.Arc.ServerRackUnit!>?
+TKCode.Arc.ServerRack.ItemsSource.set -> void
+TKCode.Arc.ServerRack.Label.get -> string?
+TKCode.Arc.ServerRack.Label.set -> void
+TKCode.Arc.ServerRack.Location.get -> string?
+TKCode.Arc.ServerRack.Location.set -> void
+TKCode.Arc.ServerRack.OpenUnit(string? unitId) -> void
+TKCode.Arc.ServerRack.OpenUnitChanged -> System.EventHandler<TKCode.Arc.ServerRackOpenUnitChangedEventArgs!>?
+TKCode.Arc.ServerRack.OpenUnitId.get -> string?
+TKCode.Arc.ServerRack.OpenUnitId.set -> void
+TKCode.Arc.ServerRack.PowerCycle(string! unitId) -> bool
+TKCode.Arc.ServerRack.PowerCycleRequested -> System.EventHandler<TKCode.Arc.ServerRackPowerCycleEventArgs!>?
+TKCode.Arc.ServerRack.RestartDuration.get -> System.TimeSpan
+TKCode.Arc.ServerRack.RestartDuration.set -> void
+TKCode.Arc.ServerRack.ServerRack() -> void
+TKCode.Arc.ServerRack.Speed.get -> double
+TKCode.Arc.ServerRack.Speed.set -> void
+TKCode.Arc.ServerRack.Title.get -> string!
+TKCode.Arc.ServerRack.Title.set -> void
+TKCode.Arc.ServerRack.UnitStatusChanged -> System.EventHandler<TKCode.Arc.ServerRackUnitStatusChangedEventArgs!>?
+TKCode.Arc.ServerRack.Units.get -> Avalonia.Collections.AvaloniaList<TKCode.Arc.ServerRackUnit!>!
+TKCode.Arc.ServerRackOpenUnitChangedEventArgs
+TKCode.Arc.ServerRackOpenUnitChangedEventArgs.NewUnitId.get -> string?
+TKCode.Arc.ServerRackOpenUnitChangedEventArgs.OldUnitId.get -> string?
+TKCode.Arc.ServerRackPowerCycleEventArgs
+TKCode.Arc.ServerRackPowerCycleEventArgs.Unit.get -> TKCode.Arc.ServerRackUnit!
+TKCode.Arc.ServerRackUnit
+TKCode.Arc.ServerRackUnit.Id.get -> string!
+TKCode.Arc.ServerRackUnit.Id.set -> void
+TKCode.Arc.ServerRackUnit.Issue.get -> string?
+TKCode.Arc.ServerRackUnit.Issue.set -> void
+TKCode.Arc.ServerRackUnit.Kind.get -> TKCode.Arc.ServerRackUnitKind
+TKCode.Arc.ServerRackUnit.Kind.set -> void
+TKCode.Arc.ServerRackUnit.Load.get -> double
+TKCode.Arc.ServerRackUnit.Load.set -> void
+TKCode.Arc.ServerRackUnit.Memory.get -> double
+TKCode.Arc.ServerRackUnit.Memory.set -> void
+TKCode.Arc.ServerRackUnit.Name.get -> string!
+TKCode.Arc.ServerRackUnit.Name.set -> void
+TKCode.Arc.ServerRackUnit.Network.get -> double
+TKCode.Arc.ServerRackUnit.Network.set -> void
+TKCode.Arc.ServerRackUnit.Role.get -> string?
+TKCode.Arc.ServerRackUnit.Role.set -> void
+TKCode.Arc.ServerRackUnit.ServerRackUnit() -> void
+TKCode.Arc.ServerRackUnit.Size.get -> int
+TKCode.Arc.ServerRackUnit.Size.set -> void
+TKCode.Arc.ServerRackUnit.Status.get -> TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnit.Status.set -> void
+TKCode.Arc.ServerRackUnit.UptimeDays.get -> double
+TKCode.Arc.ServerRackUnit.UptimeDays.set -> void
+TKCode.Arc.ServerRackUnitKind
+TKCode.Arc.ServerRackUnitKind.Server = 0 -> TKCode.Arc.ServerRackUnitKind
+TKCode.Arc.ServerRackUnitKind.Storage = 2 -> TKCode.Arc.ServerRackUnitKind
+TKCode.Arc.ServerRackUnitKind.Switch = 1 -> TKCode.Arc.ServerRackUnitKind
+TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnitStatus.Error = 1 -> TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnitStatus.Healthy = 0 -> TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnitStatus.Restarting = 2 -> TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnitStatusChangedEventArgs
+TKCode.Arc.ServerRackUnitStatusChangedEventArgs.NewStatus.get -> TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnitStatusChangedEventArgs.OldStatus.get -> TKCode.Arc.ServerRackUnitStatus
+TKCode.Arc.ServerRackUnitStatusChangedEventArgs.Unit.get -> TKCode.Arc.ServerRackUnit!
+TKCode.Arc.ServerRackUnitStatusChangedEventArgs.UnitId.get -> string!
+const TKCode.Arc.DesignTokens.ServerRackTokens.Identity = "ServerRack" -> string!
+override TKCode.Arc.ServerRack.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.ServerRack.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.ServerRack.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ServerRack.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.ServerRack.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+static TKCode.Arc.DesignTokens.ServerRackTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.ServerRackTokens.Key(TKCode.Arc.DesignTokens.ServerRackTokenKind kind) -> object!
+static TKCode.Arc.ServerRack.CreateDefaultUnits() -> System.Collections.Generic.IReadOnlyList<TKCode.Arc.ServerRackUnit!>!
+static readonly TKCode.Arc.ServerRack.AccentBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.ServerRack.AutoOpenFaultProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ServerRack.DefaultOpenUnitIdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRack.HintTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRack.IsPausedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.ServerRack.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<TKCode.Arc.ServerRackUnit!>?>!
+static readonly TKCode.Arc.ServerRack.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRack.LocationProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRack.OpenUnitChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ServerRackOpenUnitChangedEventArgs!>!
+static readonly TKCode.Arc.ServerRack.OpenUnitIdProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRack.PowerCycleRequestedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ServerRackPowerCycleEventArgs!>!
+static readonly TKCode.Arc.ServerRack.RestartDurationProperty -> Avalonia.StyledProperty<System.TimeSpan>!
+static readonly TKCode.Arc.ServerRack.SpeedProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ServerRack.TitleProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.ServerRack.UnitStatusChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.ServerRackUnitStatusChangedEventArgs!>!
+static readonly TKCode.Arc.ServerRackUnit.IdProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.ServerRackUnit.IssueProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRackUnit.KindProperty -> Avalonia.StyledProperty<TKCode.Arc.ServerRackUnitKind>!
+static readonly TKCode.Arc.ServerRackUnit.LoadProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ServerRackUnit.MemoryProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ServerRackUnit.NameProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.ServerRackUnit.NetworkProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.ServerRackUnit.RoleProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.ServerRackUnit.SizeProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.ServerRackUnit.StatusProperty -> Avalonia.StyledProperty<TKCode.Arc.ServerRackUnitStatus>!
+static readonly TKCode.Arc.ServerRackUnit.UptimeDaysProperty -> Avalonia.StyledProperty<double>!
