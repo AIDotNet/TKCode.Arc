@@ -10,6 +10,43 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.4-preview.3 - 2026-12-09
+
+A patch preview delivering a library-wide rendering, virtualization, theme-switching, and memory-leak optimization pass across 137 source files in `Foundation`, `Core`, `TKCode.Arc`, `AdvancedCharts`, `Editor.Controls`, `Markdown`, `Highlighting`, `DataGrid`, `GradientMesh`, `Special`, `Special.Ai`, `Blocks.*`, and `Mobile`. No existing public API changes. Install it with `--version 1.3.4-preview.3` (or `--prerelease`).
+
+### Fixed
+
+- `MrrWaterfall` (`TKCode.Arc.Blocks.Analytics`): fixed a memory leak where every instance subscribed to a shared static default `MrrWaterfallLabels` instance and never unsubscribed from label, source collection, or period change events on visual-tree detach.
+- Timer lifecycle (`TKCode.Arc`, `TKCode.Arc.Special`, `TKCode.Arc.Special.Ai`): `CopyButton` now stops its reset countdown and resets state on visual-tree detach; `PixelMascotLoop` lazily creates its timer on first observation with a weak self-stopping handler instead of starting an unowned `DispatcherTimer` in its constructor; `CoverFlowStage` stops `_wheelRest` on visual-tree detach.
+
+### Performance
+
+- **Theme & motion engine (`TKCode.Arc.Foundation`, `TKCode.Arc.Core`)**:
+  - `ArcMotion.OnSourceChanged` now skips allocating a tracking snapshot and refreshing all tracked controls when the resolved `MotionMode` did not change (eliminating redundant full-tree motion walks on Light↔Dark, accent, density, and language switches).
+  - `ArcThemeManager` skips redundant `RequestedThemeVariant` writes and preserves valid cached non-active scope dictionaries across appearance-only, density-only, and identical-state applies; `ArcThemeScope` suppresses redundant `RaiseResourcesChanged()` notifications when the backing provider did not change.
+  - Replaced 113 fire-and-forget `_ = MotionValue<T>.AnimateTo(...)` calls with zero-allocation `MotionValue<T>.Start(...)` across 33 interactive controls in `TKCode.Arc` (`Buttons`, `Toggles`, `Sliders`, `Navigation`, `Menus`, `Cards`, `Overlays`), and cached static constant parses in `FileDropzoneToken` and `TreeViewToken`.
+- **Tables, selects, search, and activity (`TKCode.Arc`, `TKCode.Arc.DataGrid`)**:
+  - `TreeTable`: implemented `EffectiveViewportChanged` viewport virtualization with overscan and row pooling in `TreeTableRowsHost`, replaced dual O(N²) reconcile loops with O(N) reconciliation, lazily created `ArcSpinner` only while loading, slimmed `TreeTableRow` cell wrappers, and coalesced palette updates in place (cutting 500-row visual nodes from 1,330 to 183, expand/collapse allocations by 6.3×, and theme-switch allocations from 82.8 MB to 2.4 MB).
+  - `Table`: split color vs. font property updates and coalesced `UpdatePalette()` so color-only theme switches no longer re-measure wrapping rows (3.5× faster 2,000-row theme switches).
+  - `CommentThread`: lazily constructed on-demand hover/focus actions, reaction bar, edit/confirm/picker auto-height wrappers, and reply subtrees, added O(N) child sync and an `@`-absent fast path in `CommentThreadBody` (halving 80-comment visual nodes from 5,614 to 2,794 and mount allocations from 64.6 MB to 30.8 MB).
+  - `ExpandingSearch`: replaced full row destruction on every keystroke with pooled rows/sections, a single shared palette, and bounded top-K bucket ranking.
+  - `Select` & `Combobox`: cached popup width measurements keyed by source version with a zero-allocation `GlyphTypeface` ASCII pre-screen (measuring only the top 4 widest candidates instead of up to 400 `TextLayout`s), in-place dynamic refresh, and zero-allocation ASCII query matching.
+  - `DataGrid`: optimized bulk `RemoveRows` to delete known row indices in descending O(1) order instead of repeated `list.IndexOf`.
+- **Charts, editor, markdown, and highlighting (`TKCode.Arc`, `TKCode.Arc.AdvancedCharts`, `TKCode.Arc.Editor.Controls`, `TKCode.Arc.Markdown`, `TKCode.Arc.Highlighting`)**:
+  - `ChartsBPalette`: coalesced 27 individual resource subscriptions into a single render-priority notification per theme switch, and stopped animated `WaffleGrid`/`SlopeChart` frames from thrashing bounded brush/pen caches.
+  - `Beeswarm`: replaced worst-case O(N³) circle-packing neighbor checks with exact O(K log K) 1D forbidden-interval merging and pre-resolved per-frame series brushes (5.7× faster redraws, 5.5× faster theme switches).
+  - `SankeyFlow`: guarded unconditional `PushOpacity` save-layers and added a 96-DPI `RenderTargetBitmap` static flow cache for settled ribbons and nodes.
+  - `RealtimeStream`: added pixel-bucket min-max decimation, `PenLineJoin.Bevel` for thin strokes, lazy/deduplicated value ticks, an O(1) incremental range fast path, and clipped edge-label fades.
+  - `CodeEditor` & `DiffEditor`: moved off-screen background tokenization onto a frame-paced `DispatcherTimer` (paused on detach) so Mount, Edit, and ThemeSwitch no longer stall synchronously for 37+ slices, deduplicated and coalesced token/minimap theme rebuilds, cached decoration rects/pens and inline content `TextLayout`s, and added viewport culling in `DiffEditorDeletedLinesView`.
+  - `ChatThread`: tightened `ChatThreadMarkdownSniffer` so mid-sentence `#` no longer instantiates full Markdown subtrees for plain messages, eliminated double text-shaping passes in `ChatThreadBubbleBody`, added a `Markdown` recycle pool, and version-gated realized row refreshes (2.6× lower append allocations).
+  - `MonarchCodeHighlighter`: replaced O(L²) streaming line-span array reallocations with 32-line sealed chunked immutable snapshots and O(1)/O(log L) prefix matching.
+- **GradientMesh, Special, Blocks, Illustrations, and Mobile (`TKCode.Arc.GradientMesh`, `TKCode.Arc.Special`, `TKCode.Arc.Special.Ai`, `TKCode.Arc.Blocks.*`, `TKCode.Arc.Mobile`)**:
+  - `GradientMesh`: switched upscaling to bilinear (`LowQuality`), replaced per-frame `PushOpacity` grain with quantized immutable brushes, removed the uncached 18 px volatile backdrop blur over the smooth mesh, and paced idle drift to 30 fps (render time 484 ms → 0.08 ms).
+  - `ServerRack`: eliminated ~65–70 per-frame `PushOpacity` save-layers with 16-step quantized brush/pen/image-brush tables, cached static chassis and faceplate layers into 96-DPI `RenderTargetBitmap`s, and paced passive desktop idle telemetry to 24 fps (render time 377 ms / 2.37 MB → 0.08 ms / 2.8 KB).
+  - `PrizeWheel`, `GestureOnboarding`, `CursorTrailDraw`, `VoiceOrb`, `HoloCard`, `GlassPane`, `AgentStatusFace`, and `ModelTrainingChart`: pre-baked static wheels, shadows, and SDF dot-grid tiles into cached bitmaps, eliminated per-frame `PushOpacity` save-layers and brush/pen allocations, converted `VoiceOrbTexture` to `float` + `MathF.SinCos`, capped `HoloCardSheen` bake resolution with bulk pixel copies, and paced idle loops (cutting render times from 30–121 ms to 0.3–1.9 ms).
+  - `AuroraHero`, `HeroSection`, `OfficesMap`, `RevenueGlobe`, `TaskBreakdown`, `CommandPalette`, `ProductListing`, and `Illustrations` (`DataFlow`, `VectorSearch`, `PaymentFlow`): replaced nested `PushOpacity`/`OpacityMask` save-layers, heavy 48–55 px blurred `BoxShadow`s on transformed panels, `HeroGrain` tile surfaces, and 1,500–2,600-call dot loops with cached SDF/render-target bitmaps, tiled brushes, and soft shadow layers; replaced breakpoint visual-tree destruction in `HeroDashboard` and `TaskBreakdown` with in-place layout updates (cutting `TaskBreakdown` resize allocations from 7.75 MB to 281 KB); capped animated brush/pen caches in `AnalyticsPalette` and `RevenueGlobeCanvas`; reconciled `ProductListing` cards in place.
+  - `Mobile` (`WheelPicker`, `CarouselPager`): restricted `WheelPicker` per-frame layout updates to the visible window and added lazy on-demand page materialization in `CarouselPager`.
+
 ## 1.3.4-preview.2 - 2026-12-09
 
 A patch preview fixing Markdown text reflow and `SplashScreen` reopening, further optimizing `ServerRack` steady-state rendering, and updating the project templates for modular block packages and current dependencies. No existing public API changes. Install it with `--version 1.3.4-preview.2` (or `--prerelease`).
