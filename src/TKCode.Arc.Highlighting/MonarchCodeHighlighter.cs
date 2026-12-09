@@ -330,11 +330,16 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
     /// </summary>
     internal sealed class Session(string? languageId, CodeBlockLanguageFamily family) : ICodeSyntaxSession
     {
+        private const int ChunkShift = 5;
+        private const int ChunkSize = 1 << ChunkShift;
+        private const int ChunkMask = ChunkSize - 1;
+
         private readonly List<CodeBlockSyntaxSpan> _scratch = new();
         private ITokenizationSupport? _tokenizer;
         private bool _tokenizerResolved = languageId is null;
         private List<LineInfo> _lines = [];
-        private ImmutableArray<CodeBlockSyntaxSpan>[]? _result;
+        private ImmutableArray<CodeBlockSyntaxSpan>[][] _sealedChunks = [];
+        private IReadOnlyList<ImmutableArray<CodeBlockSyntaxSpan>>? _result;
         private string _code = string.Empty;
 
         /// <summary>The number of lines tokenized so far (tests: an append does not tokenize earlier lines again).</summary>
@@ -364,11 +369,7 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
             var prefix = old.AsSpan().CommonPrefixLength(code);
 
             // Old lines whose ending '\n' lies inside the common prefix are unchanged, and so is their end state.
-            var keep = _lines.Count;
-            while (keep > 0 && (_lines[keep - 1].Newline < 0 || _lines[keep - 1].Newline >= prefix))
-            {
-                keep--;
-            }
+            var keep = FindKeptLineCount(_lines, prefix);
 
             var pureAppend = prefix == old.Length;
             var oldLines = _lines;
@@ -397,13 +398,98 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
             _code = code;
             _lines = lines;
 
-            var result = new ImmutableArray<CodeBlockSyntaxSpan>[lines.Count];
-            for (var i = 0; i < result.Length; i++)
-            {
-                result[i] = lines[i].Spans;
-            }
+            var result = BuildSnapshot(lines, keep);
             _result = result;
             return result;
+        }
+
+        private static int FindKeptLineCount(List<LineInfo> lines, int prefix)
+        {
+            var count = lines.Count;
+            if (count == 0)
+            {
+                return 0;
+            }
+            // Fast path for pure append (only the final open line has Newline < 0).
+            if (count >= 2 && lines[count - 1].Newline < 0 && lines[count - 2].Newline >= 0 && lines[count - 2].Newline < prefix)
+            {
+                return count - 1;
+            }
+            int lo = 0, hi = count;
+            while (lo < hi)
+            {
+                var mid = (lo + hi) >>> 1;
+                var nl = lines[mid].Newline;
+                if (nl >= 0 && nl < prefix)
+                {
+                    lo = mid + 1;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+            return lo;
+        }
+
+        private IReadOnlyList<ImmutableArray<CodeBlockSyntaxSpan>> BuildSnapshot(List<LineInfo> lines, int keep)
+        {
+            var count = lines.Count;
+            if (count == 0)
+            {
+                _sealedChunks = [];
+                return Array.Empty<ImmutableArray<CodeBlockSyntaxSpan>>();
+            }
+            if (count <= ChunkSize)
+            {
+                _sealedChunks = [];
+                var small = new ImmutableArray<CodeBlockSyntaxSpan>[count];
+                for (var i = 0; i < count; i++)
+                {
+                    small[i] = lines[i].Spans;
+                }
+                return small;
+            }
+
+            var fullChunks = count >> ChunkShift;
+            var tailCount = count & ChunkMask;
+            var keepChunks = Math.Min(_sealedChunks.Length, keep >> ChunkShift);
+            if (fullChunks != _sealedChunks.Length || keepChunks < _sealedChunks.Length)
+            {
+                var nextSealed = new ImmutableArray<CodeBlockSyntaxSpan>[fullChunks][];
+                for (var c = 0; c < keepChunks; c++)
+                {
+                    nextSealed[c] = _sealedChunks[c];
+                }
+                for (var c = keepChunks; c < fullChunks; c++)
+                {
+                    var chunk = new ImmutableArray<CodeBlockSyntaxSpan>[ChunkSize];
+                    var baseIndex = c << ChunkShift;
+                    for (var j = 0; j < ChunkSize; j++)
+                    {
+                        chunk[j] = lines[baseIndex + j].Spans;
+                    }
+                    nextSealed[c] = chunk;
+                }
+                _sealedChunks = nextSealed;
+            }
+
+            ImmutableArray<CodeBlockSyntaxSpan>[] tail;
+            if (tailCount == 0)
+            {
+                tail = Array.Empty<ImmutableArray<CodeBlockSyntaxSpan>>();
+            }
+            else
+            {
+                tail = new ImmutableArray<CodeBlockSyntaxSpan>[tailCount];
+                var baseIndex = fullChunks << ChunkShift;
+                for (var j = 0; j < tailCount; j++)
+                {
+                    tail[j] = lines[baseIndex + j].Spans;
+                }
+            }
+
+            return new LineSpansSnapshot(_sealedChunks, tail);
         }
 
         private void Tokenize(string code, List<LineInfo> lines, int keep, List<LineInfo>? oldLines, int delta, int suffixStart)
@@ -630,9 +716,57 @@ internal sealed class MonarchCodeHighlighter : ICodeSyntaxHighlighter
         public void Dispose()
         {
             _lines = [];
+            _sealedChunks = [];
             _result = null;
             _code = string.Empty;
             _tokenizer = null;
+        }
+
+        /// <summary>
+        /// Immutable chunked view over per-line syntax spans so streaming appends share sealed prefix chunks
+        /// instead of reallocating and copying an O(L) array on every update.
+        /// </summary>
+        private sealed class LineSpansSnapshot(
+            ImmutableArray<CodeBlockSyntaxSpan>[][] sealedChunks,
+            ImmutableArray<CodeBlockSyntaxSpan>[] tail) : IReadOnlyList<ImmutableArray<CodeBlockSyntaxSpan>>
+        {
+            private readonly int _sealedCount = sealedChunks.Length << ChunkShift;
+
+            public int Count => _sealedCount + tail.Length;
+
+            public ImmutableArray<CodeBlockSyntaxSpan> this[int index]
+            {
+                get
+                {
+                    if ((uint)index >= (uint)Count)
+                    {
+                        throw new ArgumentOutOfRangeException(nameof(index));
+                    }
+                    if (index < _sealedCount)
+                    {
+                        return sealedChunks[index >> ChunkShift][index & ChunkMask];
+                    }
+                    return tail[index - _sealedCount];
+                }
+            }
+
+            public IEnumerator<ImmutableArray<CodeBlockSyntaxSpan>> GetEnumerator()
+            {
+                for (var c = 0; c < sealedChunks.Length; c++)
+                {
+                    var chunk = sealedChunks[c];
+                    for (var j = 0; j < chunk.Length; j++)
+                    {
+                        yield return chunk[j];
+                    }
+                }
+                for (var j = 0; j < tail.Length; j++)
+                {
+                    yield return tail[j];
+                }
+            }
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
         /// <param name="Newline">The offset of the '\n' that ends the line; -1 for the last line.</param>

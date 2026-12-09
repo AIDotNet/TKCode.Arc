@@ -150,7 +150,7 @@ internal sealed class ButtonsGlyphSwap : Control
             var fade = new MotionValue<double>(this, 0, MotionVectors.Double);
             layer.Fade = fade;
             fade.Changed += v => layer.Host.Opacity = v;
-            _ = fade.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard));
+            fade.Start(1, MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard));
             return;
         }
         var rest = ButtonsGlyphPose.Rest;
@@ -168,8 +168,8 @@ internal sealed class ButtonsGlyphSwap : Control
         }
         spatial.Changed += _ => Update();
         opacity.Changed += _ => Update();
-        _ = spatial.AnimateTo(1, MotionSpec.Spring(spring));
-        _ = opacity.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter));
+        spatial.Start(1, MotionSpec.Spring(spring));
+        opacity.Start(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter));
     }
 
     private void StartExit(Layer layer, ButtonsGlyphPose to, bool full)
@@ -203,7 +203,7 @@ internal sealed class ButtonsGlyphSwap : Control
         var spec = full
             ? MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard)
             : MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard);
-        _ = progress.AnimateTo(1, spec);
+        progress.Start(1, spec);
     }
 
     protected override Size MeasureOverride(Size availableSize)

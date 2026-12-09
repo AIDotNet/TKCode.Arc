@@ -58,7 +58,7 @@ internal sealed class ServerRackStatusChip : Control
     private Color _cachedBrushColor;
     private ImmutableSolidColorBrush? _cachedBgBrush;
     private ImmutablePen? _cachedIconPen;
-    private ImmutablePen? _cachedRingPen;
+    private readonly ImmutablePen?[] _cachedRingPens = new ImmutablePen?[ServerRackRenderCache.OpacitySteps + 1];
 
     public ServerRackStatusChip()
     {
@@ -365,7 +365,7 @@ internal sealed class ServerRackStatusChip : Control
                 _cachedBgBrush = new ImmutableSolidColorBrush(Oklch.WithAlpha(toneColor, 0.11));
                 var solidTone = new ImmutableSolidColorBrush(toneColor);
                 _cachedIconPen = new ImmutablePen(solidTone, 1.75 / iconScale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-                _cachedRingPen = new ImmutablePen(solidTone, 1.5);
+                Array.Clear(_cachedRingPens);
             }
 
             // Expanding recovery ring
@@ -375,15 +375,18 @@ internal sealed class ServerRackStatusChip : Control
                 var sx = 1.0 + 0.35 * rp;
                 var sy = 1.0 + 0.80 * rp;
                 var ringAlpha = 0.7 * (1.0 - rp);
-                if (ringAlpha > 0.005)
+                var ringStep = ServerRackRenderCache.QuantizeOpacity(ringAlpha);
+                if (ringStep > 0)
                 {
+                    var ringPen = _cachedRingPens[ringStep] ??= new ImmutablePen(
+                        new ImmutableSolidColorBrush(toneColor, ringStep / (double)ServerRackRenderCache.OpacitySteps),
+                        1.5);
                     var cx = rect.Width * 0.5;
                     var cy = rect.Height * 0.5;
                     var ringMatrix = Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateScale(sx, sy) * Matrix.CreateTranslation(cx, cy);
                     using (context.PushTransform(ringMatrix))
-                    using (context.PushOpacity(ringAlpha))
                     {
-                        context.DrawRectangle(null, _cachedRingPen, rect, radius, radius);
+                        context.DrawRectangle(null, ringPen, rect, radius, radius);
                     }
                 }
             }

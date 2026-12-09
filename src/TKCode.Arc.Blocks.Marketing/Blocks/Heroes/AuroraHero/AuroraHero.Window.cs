@@ -23,21 +23,13 @@ internal sealed class AuroraHeroWindowStage : Panel
 {
     private const double PerspectiveDepth = 2200;
 
-    private static readonly IImmutableBrush s_bottomFadeMask = new ImmutableLinearGradientBrush(
-    [
-        new ImmutableGradientStop(0.0, Colors.Black),
-        new ImmutableGradientStop(0.84, Colors.Black),
-        new ImmutableGradientStop(1.0, Color.FromArgb(38, 0, 0, 0))
-    ],
-        1, null, null, GradientSpreadMethod.Pad,
-        new RelativePoint(0.5, 0, RelativeUnit.Relative),
-        new RelativePoint(0.5, 1, RelativeUnit.Relative));
-
     private readonly Rotate3DTransform _tilt = new() { Depth = PerspectiveDepth };
     private readonly MatrixTransform _scale = new();
     private readonly TranslateTransform _rise = new();
     private readonly TransformGroup _transform = new();
+    private readonly Panel _bezelHost;
     private readonly Border _glassFrame;
+    private readonly AuroraBottomFadeOverlay _bottomFade;
     private double _tiltAmount;
     private double _centerX;
     private bool _isHovered;
@@ -62,6 +54,8 @@ internal sealed class AuroraHeroWindowStage : Panel
             Children = { ProductWindow }
         };
 
+        var softShadow = new AuroraSoftShadow();
+
         _glassFrame = new Border
         {
             BorderThickness = new Thickness(1),
@@ -70,17 +64,20 @@ internal sealed class AuroraHeroWindowStage : Panel
         _glassFrame.Bind(Border.PaddingProperty, _glassFrame.GetResourceObservable(AuroraHeroTokens.Key(AuroraHeroTokenKind.GlassBezelPadding)));
         _glassFrame.Bind(Border.BackgroundProperty, _glassFrame.GetResourceObservable(AuroraHeroTokens.Key(AuroraHeroTokenKind.GlassFrameFill)));
         _glassFrame.Bind(Border.BorderBrushProperty, _glassFrame.GetResourceObservable(AuroraHeroTokens.Key(AuroraHeroTokenKind.GlassFrameBorder)));
-        ArcTokens.Bind(_glassFrame, Border.BoxShadowProperty, ArcDesignTokenKind.ShadowFloating);
 
         // Place rim overlay inside a wrapper sharing the exact bezel transform so the rim tracks the 3D entrance tilt.
-        var bezelHost = new Panel
+        // RenderTransform is attached only while tilted or rising so at-rest rendering avoids 3D perspective overhead.
+        _bezelHost = new Panel
         {
-            RenderTransform = _transform,
             RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative),
-            Children = { _glassFrame, RimOverlay }
+            Children = { softShadow, _glassFrame, RimOverlay }
         };
 
-        Children.Add(bezelHost);
+        _bottomFade = new AuroraBottomFadeOverlay { IsVisible = false };
+        _bottomFade.Bind(AuroraBottomFadeOverlay.FadeBrushProperty, _bottomFade.GetResourceObservable(AuroraHeroTokens.Key(AuroraHeroTokenKind.SkyTop)));
+
+        Children.Add(_bezelHost);
+        Children.Add(_bottomFade);
     }
 
     internal AuroraProductWindow ProductWindow { get; }
@@ -102,6 +99,7 @@ internal sealed class AuroraHeroWindowStage : Panel
     internal void SetRise(double pixels)
     {
         _rise.Y = pixels;
+        SyncBezelTransform();
     }
 
     internal void SetIntensity(double intensity)
@@ -111,7 +109,7 @@ internal sealed class AuroraHeroWindowStage : Panel
 
     internal void SetBottomFade(bool enabled)
     {
-        OpacityMask = enabled ? s_bottomFadeMask : null;
+        _bottomFade.IsVisible = enabled;
     }
 
     private void ApplyTransform()
@@ -121,6 +119,23 @@ internal sealed class AuroraHeroWindowStage : Panel
         _scale.Matrix = Matrix.CreateTranslation(-_centerX, 0)
             * Matrix.CreateScale(s, s)
             * Matrix.CreateTranslation(_centerX, 0);
+        SyncBezelTransform();
+    }
+
+    private void SyncBezelTransform()
+    {
+        var active = _tiltAmount > 1e-4 || Math.Abs(_rise.Y) > 1e-4;
+        if (active)
+        {
+            if (!ReferenceEquals(_bezelHost.RenderTransform, _transform))
+            {
+                _bezelHost.RenderTransform = _transform;
+            }
+        }
+        else if (_bezelHost.RenderTransform is not null)
+        {
+            _bezelHost.RenderTransform = null;
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -169,6 +184,144 @@ internal sealed class AuroraHeroWindowStage : Panel
 }
 
 /// <summary>
+/// Layered soft elevation shadow behind the frosted glass bezel of <see cref="AuroraHeroWindowStage"/>:
+/// draws five cached translucent rounded rectangles instead of running a full-resolution 48–55px BoxShadow
+/// Gaussian blur with a Difference clip on every frame.
+/// </summary>
+internal sealed class AuroraSoftShadow : Control
+{
+    private static readonly (double OffsetY, double Expand, double RadiusAdd, double LightAlpha, double DarkAlpha)[] s_layers =
+    [
+        (22, 26, 20, 0.025, 0.085),
+        (16, 17, 14, 0.035, 0.115),
+        (10, 10, 9,  0.045, 0.145),
+        (4,  4,  4,  0.050, 0.165),
+        (1,  1,  1,  0.040, 0.120)
+    ];
+
+    private readonly IImmutableSolidColorBrush?[] _brushes = new IImmutableSolidColorBrush?[s_layers.Length];
+    private bool _brushesBuilt;
+    private bool _brushesDark;
+
+    static AuroraSoftShadow()
+    {
+        IsHitTestVisibleProperty.OverrideDefaultValue<AuroraSoftShadow>(false);
+        ClipToBoundsProperty.OverrideDefaultValue<AuroraSoftShadow>(false);
+    }
+
+    public AuroraSoftShadow()
+    {
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            _brushesBuilt = false;
+            InvalidateVisual();
+        };
+    }
+
+    private void EnsureBrushes()
+    {
+        var isDark = ActualThemeVariant == ThemeVariant.Dark;
+        if (_brushesBuilt && _brushesDark == isDark)
+        {
+            return;
+        }
+        _brushesBuilt = true;
+        _brushesDark = isDark;
+        for (var i = 0; i < s_layers.Length; i++)
+        {
+            var alpha = isDark ? s_layers[i].DarkAlpha : s_layers[i].LightAlpha;
+            _brushes[i] = new ImmutableSolidColorBrush(Color.FromArgb((byte)Math.Round(alpha * 255), 0, 0, 0));
+        }
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        var size = Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0)
+        {
+            return;
+        }
+        EnsureBrushes();
+        for (var i = 0; i < s_layers.Length; i++)
+        {
+            if (_brushes[i] is not { } brush)
+            {
+                continue;
+            }
+            var layer = s_layers[i];
+            var rect = new Rect(
+                -layer.Expand,
+                layer.OffsetY - layer.Expand * 0.4,
+                size.Width + layer.Expand * 2,
+                size.Height + layer.Expand * 1.4);
+            var radius = 20 + layer.RadiusAdd;
+            context.DrawRectangle(brush, null, rect, radius, radius);
+        }
+    }
+}
+
+/// <summary>
+/// Lightweight bottom fade overlay for <see cref="AuroraHeroWindowStage"/>: draws a single cached linear gradient
+/// over the bottom strip instead of putting an <see cref="Visual.OpacityMask"/> SaveLayer around the entire window.
+/// </summary>
+internal sealed class AuroraBottomFadeOverlay : Control
+{
+    public static readonly StyledProperty<IBrush?> FadeBrushProperty =
+        AvaloniaProperty.Register<AuroraBottomFadeOverlay, IBrush?>(nameof(FadeBrush));
+
+    private IImmutableBrush? _cachedBrush;
+    private Color _cachedColor;
+    private bool _cachedDark;
+
+    static AuroraBottomFadeOverlay()
+    {
+        IsHitTestVisibleProperty.OverrideDefaultValue<AuroraBottomFadeOverlay>(false);
+        AffectsRender<AuroraBottomFadeOverlay>(FadeBrushProperty);
+    }
+
+    public AuroraBottomFadeOverlay()
+    {
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            _cachedBrush = null;
+            InvalidateVisual();
+        };
+    }
+
+    public IBrush? FadeBrush { get => GetValue(FadeBrushProperty); set => SetValue(FadeBrushProperty, value); }
+
+    public override void Render(DrawingContext context)
+    {
+        var size = Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0)
+        {
+            return;
+        }
+        var isDark = ActualThemeVariant == ThemeVariant.Dark;
+        var color = FadeBrush is ISolidColorBrush solid
+            ? solid.Color
+            : isDark ? Color.Parse("#060812") : Color.Parse("#F5F7FC");
+        if (_cachedBrush is null || _cachedColor != color || _cachedDark != isDark)
+        {
+            _cachedColor = color;
+            _cachedDark = isDark;
+            _cachedBrush = new ImmutableLinearGradientBrush(
+            [
+                new ImmutableGradientStop(0.0, ArcColor.WithOpacity(color, 0)),
+                new ImmutableGradientStop(1.0, ArcColor.WithOpacity(color, 0.85))
+            ],
+                1, null, null, GradientSpreadMethod.Pad,
+                new RelativePoint(0.5, 0, RelativeUnit.Relative),
+                new RelativePoint(0.5, 1, RelativeUnit.Relative));
+        }
+        var top = size.Height * 0.84;
+        context.FillRectangle(_cachedBrush, new Rect(0, top, size.Width, size.Height - top));
+    }
+}
+
+/// <summary>
 /// Live interactive 3-pane triage product application rendered inside the frosted glass bezel:
 /// macOS chrome bar with live routing status + <see cref="AnimatedCounter"/>, workspace &amp; teams sidebar,
 /// capped live triage inbox with <see cref="GlidingIndicator"/> selection highlight, and selected-issue detail pane
@@ -178,6 +331,7 @@ internal sealed class AuroraProductWindow : Border
 {
     private const double DetailBreakpoint = 860;
     private const double SidebarBreakpoint = 620;
+    private const double PulseFrameSeconds = 1d / 20;
 
     private readonly TextBlock _windowTitleText;
     private readonly TextBlock _workspaceNameText;
@@ -206,9 +360,11 @@ internal sealed class AuroraProductWindow : Border
     private string? _highlightedTeam;
     private bool _isSidebarVisible = true;
     private bool _isDetailVisible = true;
+    private bool _widthInitialized;
     private bool _isLiveRunning;
     private bool _isPausedByHover;
     private double _pulsePhase;
+    private double _pulseSinceDraw;
     private IDisposable? _liveDotBinding;
 
     public AuroraProductWindow()
@@ -445,10 +601,16 @@ internal sealed class AuroraProductWindow : Border
         rootDock.Children.Add(_bodyGrid);
         Child = rootDock;
 
-        // Subtle pulse on the live status dot (uses Core LiveLoop + ArcBusyPulse).
+        // Subtle pulse on the live status dot (uses Core LiveLoop + ArcBusyPulse, throttled to 20 fps).
         _pulseLoop = new LiveLoop(_liveDot, seconds =>
         {
-            _pulsePhase = ArcBusyPulse.Advance(_pulsePhase, seconds);
+            _pulseSinceDraw += seconds;
+            if (_pulseSinceDraw < PulseFrameSeconds)
+            {
+                return true;
+            }
+            _pulsePhase = ArcBusyPulse.Advance(_pulsePhase, _pulseSinceDraw);
+            _pulseSinceDraw = 0;
             _liveDot.Opacity = ArcBusyPulse.Opacity(_pulsePhase);
             return true;
         }) { MinimumLevel = ArcMotionLevel.Reduced };
@@ -457,6 +619,7 @@ internal sealed class AuroraProductWindow : Border
             if (!running)
             {
                 _pulsePhase = 0;
+                _pulseSinceDraw = 0;
                 _liveDot.Opacity = 1;
             }
         };
@@ -535,6 +698,11 @@ internal sealed class AuroraProductWindow : Border
         var showDetail = width >= DetailBreakpoint;
         var showSidebar = width >= SidebarBreakpoint;
         var changed = showDetail != _isDetailVisible || showSidebar != _isSidebarVisible;
+        if (_widthInitialized && !changed)
+        {
+            return;
+        }
+        _widthInitialized = true;
         _isDetailVisible = showDetail;
         _isSidebarVisible = showSidebar;
         _detailPane.IsVisible = showDetail;

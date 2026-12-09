@@ -345,9 +345,12 @@ internal sealed class GlassPaneFrost : Control
     [ThreadStatic]
     private static int t_depth;
 
+    private const double DefaultLiveInterval = 1.0 / 30.0;
+
     private readonly VisualBrush _brush = new() { Stretch = Stretch.Fill, TileMode = TileMode.None };
     private Visual? _source;
     private LiveLoop? _live;
+    private double _liveAccum;
     private bool _wantsLive;
     private bool _native;
     private BackdropEffectCache? _cache;
@@ -423,21 +426,32 @@ internal sealed class GlassPaneFrost : Control
     {
         if (_wantsLive && _source is not null)
         {
-            _live ??= new LiveLoop(this, _ =>
-            {
-                InvalidateVisual();
-                return true;
-            })
+            _live ??= new LiveLoop(this, OnLiveStep)
             {
                 // Mirroring the source is not decoration: it keeps running at every motion level.
                 MinimumLevel = ArcMotionLevel.Off
             };
+            _liveAccum = 0;
             _live.Start();
         }
         else
         {
             _live?.Stop();
+            _liveAccum = 0;
         }
+    }
+
+    private bool OnLiveStep(double dt)
+    {
+        _liveAccum += dt;
+        // Cap live brush blur redraws to 30fps (or lower when ArcMotion.MaxFrameRate paces LiveLoop).
+        if (_liveAccum < DefaultLiveInterval * 0.9)
+        {
+            return true;
+        }
+        _liveAccum = 0;
+        InvalidateVisual();
+        return true;
     }
 
     public override void Render(DrawingContext context)

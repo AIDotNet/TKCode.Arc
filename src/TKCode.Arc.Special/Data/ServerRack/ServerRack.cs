@@ -447,6 +447,10 @@ public class ServerRack : TemplatedControl
         {
             UpdateHeaderAndHint(animateChip: false);
         }
+        else if (change.Property == IsPausedProperty || change.Property == SpeedProperty)
+        {
+            _stage.EnsureLoop();
+        }
         else if (change.Property == FontFamilyProperty ||
                  change.Property == ForegroundProperty ||
                  change.Property == BackgroundProperty ||

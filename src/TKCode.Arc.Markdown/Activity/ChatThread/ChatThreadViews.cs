@@ -155,6 +155,10 @@ internal sealed class ChatThreadDayView : TemplatedControl
 
     public ChatThreadDayRow? Row { get; private set; }
 
+    private int _boundVersion = -1;
+
+    public bool NeedsRefresh => Row is { } row && row.Version != _boundVersion;
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -179,9 +183,14 @@ internal sealed class ChatThreadDayView : TemplatedControl
         Label = row.Label;
         IsFirst = row.IsFirst;
         AutomationProperties.SetName(this, row.Label);
+        _boundVersion = row.Version;
     }
 
-    public void Unbind() => Row = null;
+    public void Unbind()
+    {
+        Row = null;
+        _boundVersion = -1;
+    }
 }
 
 /// <summary>The typing indicator row: the first typer's portrait and a 36px bubble of breathing dots (decorative).</summary>
@@ -202,6 +211,10 @@ internal sealed class ChatThreadTypingView : TemplatedControl
     }
 
     public ChatThreadTypingRow? Row { get; private set; }
+
+    private int _boundVersion = -1;
+
+    public bool NeedsRefresh => Row is { } row && row.Version != _boundVersion;
 
     internal ChatThreadRowMotion Motion => _motion;
 
@@ -243,12 +256,14 @@ internal sealed class ChatThreadTypingView : TemplatedControl
         if (Row is { } row && _face is not null)
         {
             ActivityAvatar.Update(_face, row.Typer.Name, row.Typer.Avatar);
+            _boundVersion = row.Version;
         }
     }
 
     public void Unbind()
     {
         Row = null;
+        _boundVersion = -1;
         _motion.Rest();
     }
 }
@@ -348,7 +363,9 @@ internal sealed class ChatThreadMessageView : TemplatedControl
     private readonly ChatThreadRowMotion _motion;
 
     private IReadOnlyList<ChatAttachment>? _shownAttachments;
+    private bool _attachmentsInitialized;
     private bool _hasShownReactions;
+    private int _boundVersion = -1;
 
     // Formatted once per (time, zone, culture): a refresh for a reaction or a receipt does not convert time zones again.
     private DateTimeOffset _clockAt;
@@ -359,6 +376,16 @@ internal sealed class ChatThreadMessageView : TemplatedControl
     private readonly List<ActivityReaction> _reactionItems = new();
     private ChatThreadLabels? _formatterLabels;
     private IReadOnlyList<ChatParticipant>? _namedReaders;
+    private bool _autoNameSet;
+    private bool _autoNameMine;
+    private string? _autoNameAuthor;
+    private string? _autoNameTime;
+    private string? _autoNameText;
+    private bool _lineStateInitialized;
+    private bool _lastLineMine;
+    private bool _lastLineHasFace;
+    private bool _lastLineHasText;
+    private Control? _lastLineBody;
 
     public ChatThreadMessageView()
     {
@@ -369,6 +396,8 @@ internal sealed class ChatThreadMessageView : TemplatedControl
     }
 
     public ChatThreadMessageRow? Row { get; private set; }
+
+    public bool NeedsRefresh => Row is { } row && row.Version != _boundVersion;
 
     /// <summary>The bubble (tests and the picker anchor).</summary>
     internal ChatThreadBubble Bubble => _bubble;
@@ -471,10 +500,20 @@ internal sealed class ChatThreadMessageView : TemplatedControl
         Row = row;
         if (!same)
         {
+            _attachmentsInitialized = false;
             _shownAttachments = null;
             _hasShownReactions = false;
-            _reactions?.SetReactions(null, animate: false);
-            _reactionsHost?.SetCurrentValue(PresenceHost.IsPresentProperty, false);
+            _boundVersion = -1;
+            _autoNameSet = false;
+            _lineStateInitialized = false;
+            if (_reactions is { Reactions.Count: > 0 })
+            {
+                _reactions.SetReactions(null, animate: false);
+            }
+            if (_reactionsHost is { IsPresent: true })
+            {
+                _reactionsHost.SetCurrentValue(PresenceHost.IsPresentProperty, false);
+            }
         }
         Refresh(animate: same);
         if (row.Fresh)
@@ -512,7 +551,11 @@ internal sealed class ChatThreadMessageView : TemplatedControl
                 }
             }
         }
+        _attachmentsInitialized = false;
         _shownAttachments = null;
+        _boundVersion = -1;
+        _autoNameSet = false;
+        _lineStateInitialized = false;
     }
 
     public void Refresh() => Refresh(animate: true);
@@ -582,9 +625,32 @@ internal sealed class ChatThreadMessageView : TemplatedControl
         UpdateReactions(thread, row, animate);
         UpdateReceipts(thread, row);
 
-        var who = row.Mine ? string.Empty : row.Author.Name + ", ";
-        AutomationProperties.SetName(this, $"{who}{time}: {message.Text}".TrimEnd(' ', ':'));
-        _line?.InvalidateMeasure();
+        var text = message.Text;
+        var authorName = row.Author.Name;
+        if (!_autoNameSet || _autoNameMine != row.Mine || !string.Equals(_autoNameAuthor, authorName, StringComparison.Ordinal) ||
+            !string.Equals(_autoNameTime, time, StringComparison.Ordinal) || !string.Equals(_autoNameText, text, StringComparison.Ordinal))
+        {
+            _autoNameSet = true;
+            _autoNameMine = row.Mine;
+            _autoNameAuthor = authorName;
+            _autoNameTime = time;
+            _autoNameText = text;
+            var who = row.Mine ? string.Empty : authorName + ", ";
+            AutomationProperties.SetName(this, $"{who}{time}: {text}".TrimEnd(' ', ':'));
+        }
+        _boundVersion = row.Version;
+        var hasText = message.HasText;
+        var bodyChild = _body.Child;
+        if (!_lineStateInitialized || _lastLineMine != row.Mine || _lastLineHasFace != showFace ||
+            _lastLineHasText != hasText || !ReferenceEquals(_lastLineBody, bodyChild))
+        {
+            _lineStateInitialized = true;
+            _lastLineMine = row.Mine;
+            _lastLineHasFace = showFace;
+            _lastLineHasText = hasText;
+            _lastLineBody = bodyChild;
+            _line?.InvalidateMeasure();
+        }
     }
 
     /// <summary>The clock time of <paramref name="at"/>, formatted again only when the time, zone or culture changed.</summary>
@@ -667,8 +733,9 @@ internal sealed class ChatThreadMessageView : TemplatedControl
         parts.HorizontalAlignment = row.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
         // Attachments: pictures in the gallery, everything else as file rows (rebuilt only when the list changes).
-        if (!ReferenceEquals(_shownAttachments, message.Attachments) || _shownAttachments is null)
+        if (!_attachmentsInitialized || !ReferenceEquals(_shownAttachments, message.Attachments))
         {
+            _attachmentsInitialized = true;
             _shownAttachments = message.Attachments;
             RebuildAttachments(thread, row);
         }
@@ -723,11 +790,37 @@ internal sealed class ChatThreadMessageView : TemplatedControl
     private void RebuildAttachments(ChatThread thread, ChatThreadMessageRow row)
     {
         var parts = _parts!;
-        var attachments = row.Message.Attachments ?? Array.Empty<ChatAttachment>();
-        var images = attachments.Where(a => a.ShowsAsImage).ToList();
-        var files = attachments.Where(a => !a.ShowsAsImage).ToList();
+        var attachments = row.Message.Attachments;
+        if (attachments is not { Count: > 0 })
+        {
+            if (_gallery?.Parent is Panel oldOwner)
+            {
+                oldOwner.Children.Remove(_gallery);
+            }
+            while (_files.Count > 0)
+            {
+                var last = _files[^1];
+                _files.RemoveAt(_files.Count - 1);
+                parts.Children.Remove(last);
+            }
+            return;
+        }
+        List<ChatAttachment>? images = null;
+        List<ChatAttachment>? files = null;
+        for (var i = 0; i < attachments.Count; i++)
+        {
+            var attachment = attachments[i];
+            if (attachment.ShowsAsImage)
+            {
+                (images ??= new List<ChatAttachment>()).Add(attachment);
+            }
+            else
+            {
+                (files ??= new List<ChatAttachment>()).Add(attachment);
+            }
+        }
 
-        if (images.Count > 0)
+        if (images is { Count: > 0 })
         {
             _gallery ??= new ChatThreadGallery();
             _gallery.Classes.Set("multi", images.Count > 1);
@@ -773,13 +866,14 @@ internal sealed class ChatThreadMessageView : TemplatedControl
             owner.Children.Remove(_gallery);
         }
 
-        while (_files.Count > files.Count)
+        var fileCount = files?.Count ?? 0;
+        while (_files.Count > fileCount)
         {
             var last = _files[^1];
             _files.RemoveAt(_files.Count - 1);
             parts.Children.Remove(last);
         }
-        for (var i = 0; i < files.Count; i++)
+        for (var i = 0; i < fileCount; i++)
         {
             ChatThreadButton row2;
             if (i < _files.Count)
@@ -793,7 +887,7 @@ internal sealed class ChatThreadMessageView : TemplatedControl
                 var at = parts.Children.IndexOf(_bubble);
                 parts.Children.Insert(at < 0 ? parts.Children.Count : at, row2);
             }
-            var file = files[i];
+            var file = files![i];
             var grid = (Grid)row2.Content!;
             var texts = (StackPanel)grid.Children[1];
             ((TextBlock)texts.Children[0]).Text = file.Name;
@@ -845,6 +939,23 @@ internal sealed class ChatThreadMessageView : TemplatedControl
         }
         var labels = thread.Labels;
         var list = row.Message.Reactions;
+        var present = list is { Count: > 0 };
+        if (!ReferenceEquals(_formatterLabels, labels))
+        {
+            _formatterLabels = labels;
+            _reactions.NameFormatter = r => labels.ReactionCount(r.Emoji, r.Count, r.Mine);
+            AutomationProperties.SetName(_reactions, labels.Reactions);
+        }
+        _reactions.IsRightAligned = row.Mine;
+        _reactions.HorizontalAlignment = row.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        if (_reactionsClip is not null)
+        {
+            _reactionsClip.HorizontalAlignment = row.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        }
+        if (!present && _hasShownReactions && !_reactionsHost.IsPresent)
+        {
+            return;
+        }
         var items = _reactionItems;
         items.Clear();
         if (list is not null)
@@ -854,15 +965,6 @@ internal sealed class ChatThreadMessageView : TemplatedControl
                 items.Add(new ActivityReaction(reaction.Emoji, reaction.Count, reaction.Mine));
             }
         }
-        if (!ReferenceEquals(_formatterLabels, labels))
-        {
-            _formatterLabels = labels;
-            _reactions.NameFormatter = r => labels.ReactionCount(r.Emoji, r.Count, r.Mine);
-        }
-        _reactions.IsRightAligned = row.Mine;
-        _reactions.HorizontalAlignment = row.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        AutomationProperties.SetName(_reactions, labels.Reactions);
-        var present = items.Count > 0;
         var animateBar = animate && _hasShownReactions && _reactionsHost.IsPresent;
         _reactions.SetReactions(items, animateBar || (animate && present && !_reactionsHost.IsPresent));
         if (animate)
@@ -874,10 +976,6 @@ internal sealed class ChatThreadMessageView : TemplatedControl
             _reactionsHost.SetCurrentValue(PresenceHost.IsPresentProperty, present);
         }
         _hasShownReactions = true;
-        if (_reactionsClip is not null)
-        {
-            _reactionsClip.HorizontalAlignment = row.Mine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        }
     }
 
     private void UpdateReceipts(ChatThread thread, ChatThreadMessageRow row)

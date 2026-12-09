@@ -296,7 +296,6 @@ internal sealed class OfficesMapCard : TemplatedControl
         var clamped = Math.Clamp(p, 0, 1);
         _cardContent.Opacity = 0.45 + 0.55 * clamped;
         _swapTranslate.Y = (1 - clamped) * 4.0;
-        _cardContent.Effect = clamped >= 0.99 ? null : ArcBlur.Get((1 - clamped) * 2.5);
     }
 }
 
@@ -323,6 +322,8 @@ internal sealed class OfficesMapMarker : TemplatedControl
     public const string RootPart = "PART_Root";
     public const string SelectedPseudoClass = ":selected";
     public const string OpenPseudoClass = ":open";
+
+    private static readonly Cursor s_handCursor = new(StandardCursorType.Hand);
 
     private LazyFocusRing? _focusRing;
 
@@ -377,7 +378,7 @@ internal sealed class OfficesMapMarker : TemplatedControl
         var enabled = Office.IsEnabled;
         IsEnabled = enabled;
         Focusable = enabled;
-        Cursor = enabled ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        Cursor = enabled ? s_handCursor : Cursor.Default;
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

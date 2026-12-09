@@ -241,6 +241,7 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
     private DispatcherTimer? _autoScroll;
     private int _autoScrollDirection;
     private int _lastIndex = -1;
+    private int _lastOptionsVersion = -1;
     private bool _optionsDirty = true;
     private bool _pressedOnTrigger;
     private bool _entriesRefreshPosted;
@@ -426,16 +427,21 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
         }, DispatcherPriority.Background);
     }
 
-    private void EnsureOptions()
+    private void EnsureOptions(bool updateWidth = true)
     {
         if (_options is null || !_optionsDirty)
         {
             return;
         }
         _optionsDirty = false;
-        _entries.Filter(null, null, _all);
-        _options.SetOptions(_all);
-        if (IsOpen)
+        var version = _entries.Version;
+        if (version != _lastOptionsVersion || _options.OptionCount != _all.Count)
+        {
+            _lastOptionsVersion = version;
+            _entries.Filter(null, null, _all);
+            _options.SetOptions(_all);
+        }
+        if (updateWidth && IsOpen)
         {
             UpdateSurfaceWidth();
         }
@@ -522,10 +528,15 @@ public class Select : SelectingItemsControl, ISelectOptionHost, ISelectFieldAuto
         _typeahead.Reset();
         if (_entries.MarkDirtyIfDynamic())
         {
-            _optionsDirty = true;
-            UpdateValue(animate: false);
+            var prevVersion = _lastOptionsVersion;
+            var currentVersion = _entries.Version;
+            if (currentVersion != prevVersion)
+            {
+                _optionsDirty = true;
+                UpdateValue(animate: false);
+            }
         }
-        EnsureOptions();
+        EnsureOptions(updateWidth: false);
         UpdateSurfaceWidth();
         if (_popup.IsOpen)
         {

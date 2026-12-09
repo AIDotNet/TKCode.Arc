@@ -79,6 +79,7 @@ internal sealed partial class ServerRackStage
         base.OnPointerExited(e);
         _pointerIn = false;
         ClearHoverStates();
+        EnsureLoop();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -157,6 +158,7 @@ internal sealed partial class ServerRackStage
             _ordered[i].CyclePressed = false;
         }
         FinishDrag(e.Pointer, cancelled: false);
+        EnsureLoop();
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)

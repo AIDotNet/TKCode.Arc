@@ -38,14 +38,7 @@
                                       Mesh5="{arc:HeroSectionTokenResource EditorialMesh5}"
                                       Mesh6="{arc:HeroSectionTokenResource EditorialMesh6}" />
                     <!-- A scrim that keeps body text readable wherever the mesh drifts: the page at 22%, low on the screen. -->
-                    <Border Name="PART_EditorialScrim" IsVisible="False" IsHitTestVisible="False" Opacity="0.22" Background="{arc:ArcDesignTokenResource Background}">
-                        <Border.OpacityMask>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                                <GradientStop Offset="0.4" Color="Transparent" />
-                                <GradientStop Offset="1" Color="Black" />
-                            </LinearGradientBrush>
-                        </Border.OpacityMask>
-                    </Border>
+                    <arc:HeroEditorialScrim Name="PART_EditorialScrim" IsVisible="False" ScrimBrush="{arc:ArcDesignTokenResource Background}" />
                     <!-- The workflow canvas: the page with 2% of the accent, and its dots. -->
                     <Border Name="PART_RelayTint" IsVisible="False" IsHitTestVisible="False" Opacity="0.02" Background="{arc:ArcDesignTokenResource Accent}" />
                     <arc:HeroDotField Name="PART_Dots" IsVisible="False" DotBrush="{arc:HeroSectionTokenResource CanvasDot}" />
@@ -59,7 +52,7 @@
         <Style Selector="^:minimal /template/ arc|HeroMeshView#PART_EditorialMesh">
             <Setter Property="IsVisible" Value="True" />
         </Style>
-        <Style Selector="^:minimal /template/ Border#PART_EditorialScrim">
+        <Style Selector="^:minimal /template/ arc|HeroEditorialScrim#PART_EditorialScrim">
             <Setter Property="IsVisible" Value="True" />
         </Style>
         <Style Selector="^:split /template/ Border#PART_RelayTint">

@@ -29,6 +29,8 @@ internal sealed partial class CodeEditorView
         IBrush? Foreground,
         IBrush? Background);
 
+    private readonly Dictionary<(string Text, IBrush Foreground), TextLayout> _contentTextLayouts = new();
+
     /// <summary>The content texts of the decorations on the visible view lines <paramref name="startLine"/> to <paramref name="endLine"/>.</summary>
     internal List<ContentDecorationRect> GetContentDecorationRects(int startLine, int endLine)
     {
@@ -93,7 +95,9 @@ internal sealed partial class CodeEditorView
                     }
 
                     var margin = style.ContentMarginEm * _fontSize;
-                    var width = MeasureContentText(style.ContentText) + (2 * margin);
+                    var foreground = Resolve(style.Foreground);
+                    var effectiveForeground = foreground ?? TextElement.GetForeground(this) ?? Brushes.Gray;
+                    var width = GetOrCreateContentTextLayout(style.ContentText, effectiveForeground).WidthIncludingTrailingWhitespace + (2 * margin);
                     var bounds = new Rect(x, GetY(line), width, _lineHeight);
                     result.Add(new ContentDecorationRect(
                         decoration.InlineClassName,
@@ -102,7 +106,7 @@ internal sealed partial class CodeEditorView
                         column,
                         bounds,
                         style.ContentText,
-                        Resolve(style.Foreground),
+                        foreground,
                         Resolve(style.Background)));
                     lastColumn = column;
                     nextX = bounds.Right;
@@ -127,24 +131,49 @@ internal sealed partial class CodeEditorView
         }
     }
 
-    private double MeasureContentText(string text)
+    private TextLayout GetOrCreateContentTextLayout(string text, IBrush foreground)
     {
-        using var layout = new TextLayout(text, _typeface, _fontSize, null);
-        return layout.WidthIncludingTrailingWhitespace;
+        var key = (text, foreground);
+        if (_contentTextLayouts.TryGetValue(key, out var layout))
+        {
+            return layout;
+        }
+
+        if (_contentTextLayouts.Count >= 128)
+        {
+            ClearContentTextLayouts();
+        }
+
+        layout = new TextLayout(text, _typeface, _fontSize, foreground);
+        _contentTextLayouts[key] = layout;
+        return layout;
+    }
+
+    private void ClearContentTextLayouts()
+    {
+        foreach (var layout in _contentTextLayouts.Values)
+        {
+            layout.Dispose();
+        }
+
+        _contentTextLayouts.Clear();
     }
 
     // decorations layer (inside the text area's clip): the content texts above the text
     private void RenderContentDecorations(DrawingContext context, int startLine, int endLine)
     {
-        foreach (var rect in GetContentDecorationRects(startLine, endLine))
+        var defaultForeground = TextElement.GetForeground(this) ?? Brushes.Gray;
+        var rects = GetContentDecorationRects(startLine, endLine);
+        for (var i = 0; i < rects.Count; i++)
         {
+            var rect = rects[i];
             if (rect.Background is { } background)
             {
                 context.FillRectangle(background, rect.Bounds);
             }
 
-            var foreground = rect.Foreground ?? TextElement.GetForeground(this) ?? Brushes.Gray;
-            using var layout = new TextLayout(rect.Text, _typeface, _fontSize, foreground);
+            var foreground = rect.Foreground ?? defaultForeground;
+            var layout = GetOrCreateContentTextLayout(rect.Text, foreground);
             var x = rect.Bounds.X + ((rect.Bounds.Width - layout.WidthIncludingTrailingWhitespace) / 2);
             var y = rect.Bounds.Y + ((rect.Bounds.Height - layout.Height) / 2);
             layout.Draw(context, new Point(x, y));

@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 using TKCode.Arc.Motion;
@@ -90,17 +91,31 @@ internal sealed class AuroraHeroBackdrop : Control
         new(0.88, 0.22, 0.76,  16.0, 4.8, 20.5, 5.85, 0.028, 0.42, 3)
     ];
 
-    private const double FrameSeconds = 1d / 30;
+    private const double FrameSeconds = 1d / 24;
+    private const int BufferWidth = 192;
+    private const int BufferHeight = 120;
+    private const int OpacityBuckets = 32;
     private static readonly Rect s_unitRect = new(0, 0, 1, 1);
+    private static readonly Size s_bufferSize = new(BufferWidth, BufferHeight);
+    private static readonly Rect s_bufferRect = new(0, 0, BufferWidth, BufferHeight);
+    private static readonly RenderOptions s_lowQuality = new() { BitmapInterpolationMode = BitmapInterpolationMode.LowQuality };
+    private static readonly RelativePoint s_curtainCenter = new(0.5, 0.56, RelativeUnit.Relative);
+    private static readonly RelativePoint s_curtainOrigin = new(0.5, 0.62, RelativeUnit.Relative);
+    private static readonly RelativeScalar s_halfRadius = new(0.5, RelativeUnit.Relative);
 
     private readonly LiveLoop _loop;
-    private readonly IImmutableBrush?[] _veilBrushes = new IImmutableBrush?[4];
-    private readonly IImmutableBrush?[] _coreBrushes = new IImmutableBrush?[4];
+    private readonly ImmutableGradientStop[]?[] _veilStops = new ImmutableGradientStop[]?[4];
+    private readonly ImmutableGradientStop[]?[] _coreStops = new ImmutableGradientStop[]?[4];
+    private readonly IImmutableBrush?[,] _veilBuckets = new IImmutableBrush?[4, OpacityBuckets + 1];
+    private readonly IImmutableBrush?[,] _coreBuckets = new IImmutableBrush?[4, OpacityBuckets + 1];
+    private readonly IImmutableBrush?[] _bloomBuckets = new IImmutableBrush?[OpacityBuckets + 1];
+    private ImmutableGradientStop[]? _horizonBloomStops;
     private IImmutableBrush? _skyBrush;
-    private IImmutableBrush? _horizonBloomBrush;
     private IImmutableBrush? _vignetteBrush;
-    private Avalonia.Media.Imaging.Bitmap? _grainTileSource;
-    private IBrush? _grainBrush;
+    private RenderTargetBitmap? _auroraBuffer;
+    private bool _bufferFailed;
+    private bool _bufferDirty = true;
+    private bool _renderedCompact;
     private bool _paletteBuilt;
     private bool _paletteDark;
     private double _time;
@@ -158,9 +173,10 @@ internal sealed class AuroraHeroBackdrop : Control
     internal void SetRiseProgress(double progress)
     {
         var clamped = Math.Clamp(progress, 0, 1);
-        if (Math.Abs(_riseProgress - clamped) > 0.001)
+        if (Math.Abs(_riseProgress - clamped) > 0.01 || ((clamped == 0 || clamped == 1) && _riseProgress != clamped))
         {
             _riseProgress = clamped;
+            _bufferDirty = true;
             InvalidateVisual();
         }
     }
@@ -172,6 +188,7 @@ internal sealed class AuroraHeroBackdrop : Control
         if (Math.Abs(_horizonRatio - clamped) > 0.005)
         {
             _horizonRatio = clamped;
+            _bufferDirty = true;
             InvalidateVisual();
         }
     }
@@ -186,6 +203,9 @@ internal sealed class AuroraHeroBackdrop : Control
     {
         base.OnDetachedFromVisualTree(e);
         _loop.Stop();
+        _auroraBuffer?.Dispose();
+        _auroraBuffer = null;
+        _bufferDirty = true;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -194,6 +214,7 @@ internal sealed class AuroraHeroBackdrop : Control
         if (change.Property == IsAnimatedProperty || change.Property == IntensityProperty)
         {
             UpdateLoop();
+            _bufferDirty = true;
             InvalidateVisual();
         }
         else if (change.Property == SkyTopProperty || change.Property == SkyMidProperty || change.Property == SkyHorizonProperty
@@ -225,6 +246,7 @@ internal sealed class AuroraHeroBackdrop : Control
         {
             // Reduced/off motion freezes the seven beams at their resting angles.
             _time = 0;
+            _bufferDirty = true;
             _phaseListener?.Invoke(0);
             InvalidateVisual();
         }
@@ -239,6 +261,7 @@ internal sealed class AuroraHeroBackdrop : Control
         }
         _time += Math.Min(0.1, _sinceDraw);
         _sinceDraw = 0;
+        _bufferDirty = true;
         _phaseListener?.Invoke(_time);
         InvalidateVisual();
         return true;
@@ -247,11 +270,15 @@ internal sealed class AuroraHeroBackdrop : Control
     private void InvalidatePalette()
     {
         _paletteBuilt = false;
+        _bufferDirty = true;
         _skyBrush = null;
-        _horizonBloomBrush = null;
+        _horizonBloomStops = null;
         _vignetteBrush = null;
-        Array.Clear(_veilBrushes);
-        Array.Clear(_coreBrushes);
+        Array.Clear(_veilStops);
+        Array.Clear(_coreStops);
+        Array.Clear(_veilBuckets);
+        Array.Clear(_coreBuckets);
+        Array.Clear(_bloomBuckets);
         InvalidateVisual();
     }
 
@@ -267,6 +294,10 @@ internal sealed class AuroraHeroBackdrop : Control
         }
         _paletteBuilt = true;
         _paletteDark = isDark;
+        _bufferDirty = true;
+        Array.Clear(_veilBuckets);
+        Array.Clear(_coreBuckets);
+        Array.Clear(_bloomBuckets);
 
         var skyTop = ColorOf(SkyTop, isDark ? Color.Parse("#060812") : Color.Parse("#F5F7FC"));
         var skyMid = ColorOf(SkyMid, isDark ? Color.Parse("#090F1E") : Color.Parse("#EEF2FB"));
@@ -298,23 +329,19 @@ internal sealed class AuroraHeroBackdrop : Control
         Color[] slots = [c0, c1, c2, c3];
         for (var i = 0; i < 4; i++)
         {
-            _veilBrushes[i] = BuildCurtainBrush(slots[i], isDark ? 0.56 : 0.34);
+            _veilStops[i] = BuildCurtainStops(slots[i], isDark ? 0.56 : 0.34);
             var coreTint = ArcColor.LerpOklab(slots[i], Colors.White, isDark ? 0.28 : 0.16);
-            _coreBrushes[i] = BuildCurtainBrush(coreTint, isDark ? 0.44 : 0.24);
+            _coreStops[i] = BuildCurtainStops(coreTint, isDark ? 0.44 : 0.24);
         }
 
         var bloomCore = ArcColor.LerpOklab(c0, c1, 0.55);
-        _horizonBloomBrush = new ImmutableRadialGradientBrush(
+        _horizonBloomStops =
         [
             new ImmutableGradientStop(0.0, ArcColor.WithOpacity(bloomCore, isDark ? 0.38 : 0.26)),
             new ImmutableGradientStop(0.38, ArcColor.WithOpacity(c1, isDark ? 0.22 : 0.15)),
             new ImmutableGradientStop(0.72, ArcColor.WithOpacity(c2, isDark ? 0.08 : 0.06)),
             new ImmutableGradientStop(1.0, ArcColor.WithOpacity(bloomCore, 0))
-        ],
-            1, null, null, GradientSpreadMethod.Pad,
-            RelativePoint.Center, RelativePoint.Center,
-            new RelativeScalar(0.5, RelativeUnit.Relative),
-            new RelativeScalar(0.5, RelativeUnit.Relative));
+        ];
 
         var edgeColor = isDark ? Color.Parse("#04060E") : Color.Parse("#F5F7FC");
         _vignetteBrush = new ImmutableLinearGradientBrush(
@@ -329,7 +356,7 @@ internal sealed class AuroraHeroBackdrop : Control
             new RelativePoint(0.5, 1, RelativeUnit.Relative));
     }
 
-    private static IImmutableBrush BuildCurtainBrush(Color color, double peakAlpha)
+    private static ImmutableGradientStop[] BuildCurtainStops(Color color, double peakAlpha)
     {
         // Smoothstep radial falloff stretched vertically into a luminous feathered aurora curtain.
         var stops = new ImmutableGradientStop[8];
@@ -339,21 +366,65 @@ internal sealed class AuroraHeroBackdrop : Control
             var falloff = 1.0 - t * t * (3.0 - 2.0 * t);
             stops[i] = new ImmutableGradientStop(t, ArcColor.WithOpacity(color, peakAlpha * falloff));
         }
-        return new ImmutableRadialGradientBrush(stops, 1, null, null, GradientSpreadMethod.Pad,
-            new RelativePoint(0.5, 0.56, RelativeUnit.Relative),
-            new RelativePoint(0.5, 0.62, RelativeUnit.Relative),
-            new RelativeScalar(0.5, RelativeUnit.Relative),
-            new RelativeScalar(0.5, RelativeUnit.Relative));
+        return stops;
     }
 
-    public override void Render(DrawingContext context)
+    private static int QuantizeOpacity(double opacity)
+        => Math.Clamp((int)Math.Round(opacity * OpacityBuckets), 0, OpacityBuckets);
+
+    private IImmutableBrush? GetBloomBrush(double opacity)
     {
-        var size = Bounds.Size;
-        if (size.Width <= 0 || size.Height <= 0)
+        if (_horizonBloomStops is null)
         {
-            return;
+            return null;
         }
-        EnsurePalette();
+        var bucket = QuantizeOpacity(opacity);
+        if (bucket == 0)
+        {
+            return null;
+        }
+        return _bloomBuckets[bucket] ??= new ImmutableRadialGradientBrush(
+            _horizonBloomStops,
+            bucket / (double)OpacityBuckets,
+            null,
+            null,
+            GradientSpreadMethod.Pad,
+            RelativePoint.Center,
+            RelativePoint.Center,
+            s_halfRadius,
+            s_halfRadius);
+    }
+
+    private static IImmutableBrush? GetCurtainBrush(
+        ImmutableGradientStop[]?[] stopsBySlot,
+        IImmutableBrush?[,] buckets,
+        int slot,
+        double opacity)
+    {
+        var stops = stopsBySlot[slot];
+        if (stops is null)
+        {
+            return null;
+        }
+        var bucket = QuantizeOpacity(opacity);
+        if (bucket == 0)
+        {
+            return null;
+        }
+        return buckets[slot, bucket] ??= new ImmutableRadialGradientBrush(
+            stops,
+            bucket / (double)OpacityBuckets,
+            null,
+            null,
+            GradientSpreadMethod.Pad,
+            s_curtainCenter,
+            s_curtainOrigin,
+            s_halfRadius,
+            s_halfRadius);
+    }
+
+    private void DrawAurora(DrawingContext context, Size size, bool isCompact)
+    {
         var bounds = new Rect(size);
         if (_skyBrush is not null)
         {
@@ -366,68 +437,59 @@ internal sealed class AuroraHeroBackdrop : Control
         {
             var horizonY = size.Height * _horizonRatio;
             var heightScale = 0.32 + 0.68 * rise;
-            var isCompact = size.Width < 760;
             var beamHeightBase = size.Height * (isCompact ? 0.68 : 0.84) * heightScale;
             var groupOpacity = intensity * rise;
 
-            using (groupOpacity < 0.999 ? context.PushOpacity(groupOpacity) : default(DrawingContext.PushedState?))
+            // Horizon atmospheric pool behind the headline and above the glass product window.
+            if (GetBloomBrush(groupOpacity) is { } bloomBrush)
             {
-                // Horizon atmospheric pool behind the headline and above the glass product window.
-                if (_horizonBloomBrush is not null)
+                var bloomW = size.Width * 1.15;
+                var bloomH = size.Height * (0.48 * heightScale);
+                var bloomDrift = Math.Sin(_time * 0.24) * size.Width * 0.04;
+                var bloomMatrix = Matrix.CreateScale(bloomW, bloomH)
+                    * Matrix.CreateTranslation((size.Width - bloomW) * 0.5 + bloomDrift, horizonY - bloomH * 0.56);
+                using (context.PushTransform(bloomMatrix))
                 {
-                    var bloomW = size.Width * 1.15;
-                    var bloomH = size.Height * (0.48 * heightScale);
-                    var bloomDrift = Math.Sin(_time * 0.24) * size.Width * 0.04;
-                    var bloomMatrix = Matrix.CreateScale(bloomW, bloomH)
-                        * Matrix.CreateTranslation((size.Width - bloomW) * 0.5 + bloomDrift, horizonY - bloomH * 0.56);
-                    using (context.PushTransform(bloomMatrix))
-                    {
-                        context.FillRectangle(_horizonBloomBrush, s_unitRect);
-                    }
+                    context.FillRectangle(bloomBrush, s_unitRect);
                 }
+            }
 
-                // Seven swaying aurora light curtains rising from the horizon.
-                for (var i = 0; i < Beams.Length; i++)
+            // Seven swaying aurora light curtains rising from the horizon (opacity baked into cached brushes, zero SaveLayers).
+            for (var i = 0; i < Beams.Length; i++)
+            {
+                var beam = Beams[i];
+                var omega = 2.0 * Math.PI / beam.PeriodSeconds;
+                var sway = Math.Sin(_time * omega + beam.PhaseOffset);
+                var breath = Math.Cos(_time * omega * 0.68 + beam.PhaseOffset * 1.3);
+                var angleRad = (beam.BaseAngleDeg + beam.SwayDeg * sway) * (Math.PI / 180.0);
+                var cx = size.Width * (beam.AnchorX + beam.DriftFraction * sway);
+                var baseY = horizonY + size.Height * 0.14 - size.Height * 0.03 * breath;
+                var beamW = size.Width * beam.WidthFraction * (1.0 + 0.12 * breath);
+                var beamH = beamHeightBase * beam.HeightFraction * (1.0 + 0.08 * breath);
+                var alpha = Math.Clamp(beam.Opacity * (0.86 + 0.14 * breath), 0, 1) * groupOpacity;
+
+                if (GetCurtainBrush(_veilStops, _veilBuckets, beam.PaletteSlot, alpha) is { } veil)
                 {
-                    var beam = Beams[i];
-                    var veil = _veilBrushes[beam.PaletteSlot];
-                    var core = _coreBrushes[beam.PaletteSlot];
-                    if (veil is null)
-                    {
-                        continue;
-                    }
-                    var omega = 2.0 * Math.PI / beam.PeriodSeconds;
-                    var sway = Math.Sin(_time * omega + beam.PhaseOffset);
-                    var breath = Math.Cos(_time * omega * 0.68 + beam.PhaseOffset * 1.3);
-                    var angleRad = (beam.BaseAngleDeg + beam.SwayDeg * sway) * (Math.PI / 180.0);
-                    var cx = size.Width * (beam.AnchorX + beam.DriftFraction * sway);
-                    var baseY = horizonY + size.Height * 0.14 - size.Height * 0.03 * breath;
-                    var beamW = size.Width * beam.WidthFraction * (1.0 + 0.12 * breath);
-                    var beamH = beamHeightBase * beam.HeightFraction * (1.0 + 0.08 * breath);
-                    var alpha = Math.Clamp(beam.Opacity * (0.86 + 0.14 * breath), 0, 1);
-
                     // Pivot at bottom-center (0.5, 1.0) on the horizon, scale into curtain, sway, then place.
                     var veilMatrix = Matrix.CreateTranslation(-0.5, -1.0)
                         * Matrix.CreateScale(beamW, beamH)
                         * Matrix.CreateRotation(angleRad)
                         * Matrix.CreateTranslation(cx, baseY);
-                    using (context.PushOpacity(alpha))
                     using (context.PushTransform(veilMatrix))
                     {
                         context.FillRectangle(veil, s_unitRect);
                     }
+                }
 
-                    if (core is not null)
+                if (GetCurtainBrush(_coreStops, _coreBuckets, beam.PaletteSlot, alpha * 0.85) is { } core)
+                {
+                    var coreMatrix = Matrix.CreateTranslation(-0.5, -1.0)
+                        * Matrix.CreateScale(beamW * 0.36, beamH * 0.90)
+                        * Matrix.CreateRotation(angleRad * 0.92)
+                        * Matrix.CreateTranslation(cx + beamW * 0.04 * sway, baseY);
+                    using (context.PushTransform(coreMatrix))
                     {
-                        var coreMatrix = Matrix.CreateTranslation(-0.5, -1.0)
-                            * Matrix.CreateScale(beamW * 0.36, beamH * 0.90)
-                            * Matrix.CreateRotation(angleRad * 0.92)
-                            * Matrix.CreateTranslation(cx + beamW * 0.04 * sway, baseY);
-                        using (context.PushOpacity(alpha * 0.85))
-                        using (context.PushTransform(coreMatrix))
-                        {
-                            context.FillRectangle(core, s_unitRect);
-                        }
+                        context.FillRectangle(core, s_unitRect);
                     }
                 }
             }
@@ -437,23 +499,58 @@ internal sealed class AuroraHeroBackdrop : Control
         {
             context.FillRectangle(_vignetteBrush, bounds);
         }
+    }
 
-        // Subtle atmospheric film grain (cached tiled ImageBrush wrapping HeroGrain's bitmap tile: 1 draw call).
-        var grainAmount = _paletteDark ? 0.16 : 0.09;
-        if (HeroGrain.Tile(grainAmount) is { } tile)
+    public override void Render(DrawingContext context)
+    {
+        var size = Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0)
         {
-            if (!ReferenceEquals(_grainTileSource, tile) || _grainBrush is null)
-            {
-                _grainTileSource = tile;
-                _grainBrush = new ImageBrush(tile)
-                {
-                    TileMode = TileMode.Tile,
-                    Stretch = Stretch.None,
-                    DestinationRect = new RelativeRect(0, 0, HeroGrain.Size, HeroGrain.Size, RelativeUnit.Absolute)
-                };
-            }
-            context.FillRectangle(_grainBrush, bounds);
+            return;
         }
+        EnsurePalette();
+        var bounds = new Rect(size);
+        var isCompact = size.Width < 760;
+
+        if (!_bufferFailed)
+        {
+            try
+            {
+                if (_auroraBuffer is null)
+                {
+                    _auroraBuffer = new RenderTargetBitmap(new PixelSize(BufferWidth, BufferHeight), new Vector(96, 96));
+                    _bufferDirty = true;
+                }
+                if (_bufferDirty || _renderedCompact != isCompact)
+                {
+                    using (var bufferContext = _auroraBuffer.CreateDrawingContext())
+                    {
+                        DrawAurora(bufferContext, s_bufferSize, isCompact);
+                    }
+                    _bufferDirty = false;
+                    _renderedCompact = isCompact;
+                }
+                using (context.PushRenderOptions(s_lowQuality))
+                {
+                    context.DrawImage(_auroraBuffer, s_bufferRect, bounds);
+                }
+            }
+            catch (Exception)
+            {
+                _auroraBuffer?.Dispose();
+                _auroraBuffer = null;
+                _bufferFailed = true;
+                DrawAurora(context, size, isCompact);
+            }
+        }
+        else
+        {
+            DrawAurora(context, size, isCompact);
+        }
+
+        // Subtle atmospheric film grain (direct DrawImage tiling: zero TileBrush offscreen surface allocation).
+        var grainAmount = _paletteDark ? 0.16 : 0.09;
+        HeroGrain.Draw(context, bounds, grainAmount);
     }
 }
 
@@ -522,7 +619,8 @@ internal sealed class AuroraGlassRimOverlay : Control
     {
         base.OnPropertyChanged(change);
         if (change.Property == RimBaseBrushProperty || change.Property == RimPeakBrushProperty
-            || change.Property == AccentBrushProperty || change.Property == Series1BrushProperty)
+            || change.Property == AccentBrushProperty || change.Property == Series1BrushProperty
+            || change.Property == IntensityProperty)
         {
             InvalidateBrushes();
         }
@@ -569,6 +667,8 @@ internal sealed class AuroraGlassRimOverlay : Control
             new RelativePoint(0, 0.5, RelativeUnit.Relative),
             new RelativePoint(1, 0.5, RelativeUnit.Relative));
 
+        var causticOpacity = 0.45 + 0.55 * Math.Clamp(Intensity, 0, 1);
+
         _rimPeakLine = new ImmutableLinearGradientBrush(
         [
             new ImmutableGradientStop(0.0, ArcColor.WithOpacity(auroraRim, 0)),
@@ -577,7 +677,7 @@ internal sealed class AuroraGlassRimOverlay : Control
             new ImmutableGradientStop(0.72, ArcColor.WithOpacity(auroraRim, isDark ? 0.62 : 0.50)),
             new ImmutableGradientStop(1.0, ArcColor.WithOpacity(auroraRim, 0))
         ],
-            1, null, null, GradientSpreadMethod.Pad,
+            causticOpacity, null, null, GradientSpreadMethod.Pad,
             new RelativePoint(0, 0.5, RelativeUnit.Relative),
             new RelativePoint(1, 0.5, RelativeUnit.Relative));
 
@@ -587,7 +687,7 @@ internal sealed class AuroraGlassRimOverlay : Control
             new ImmutableGradientStop(0.45, ArcColor.WithOpacity(accent, isDark ? 0.10 : 0.08)),
             new ImmutableGradientStop(1.0, ArcColor.WithOpacity(auroraRim, 0))
         ],
-            1, null, null, GradientSpreadMethod.Pad,
+            causticOpacity, null, null, GradientSpreadMethod.Pad,
             new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
             new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
             new RelativeScalar(0.5, RelativeUnit.Relative),
@@ -613,10 +713,10 @@ internal sealed class AuroraGlassRimOverlay : Control
         }
         EnsureBrushes();
         var intensity = Math.Clamp(Intensity, 0, 1);
-        var bounds = new Rect(size);
+        var clipBounds = new Rect(0, 0, size.Width, Math.Min(size.Height, 264));
         var radius = CornerRadius;
 
-        using (context.PushClip(new RoundedRect(bounds, radius.TopLeft, radius.TopRight, radius.BottomRight, radius.BottomLeft)))
+        using (context.PushClip(new RoundedRect(clipBounds, radius.TopLeft, radius.TopRight, 0, 0)))
         {
             // Resting hairline luminous catch across the top bezel edge.
             if (_rimBaseLine is not null)
@@ -641,29 +741,26 @@ internal sealed class AuroraGlassRimOverlay : Control
             var drift = Math.Sin(_phase * 0.31) * 0.24 + Math.Sin(_phase * 0.17 + 1.1) * 0.08;
             var centerX = size.Width * (0.5 + drift);
 
-            using (context.PushOpacity(0.45 + 0.55 * intensity))
+            if (_topCaustic is not null)
             {
-                if (_topCaustic is not null)
+                var causticW = Math.Max(220, size.Width * 0.56);
+                var causticH = 44.0;
+                var causticMatrix = Matrix.CreateScale(causticW, causticH)
+                    * Matrix.CreateTranslation(centerX - causticW * 0.5, 0);
+                using (context.PushTransform(causticMatrix))
                 {
-                    var causticW = Math.Max(220, size.Width * 0.56);
-                    var causticH = 44.0;
-                    var causticMatrix = Matrix.CreateScale(causticW, causticH)
-                        * Matrix.CreateTranslation(centerX - causticW * 0.5, 0);
-                    using (context.PushTransform(causticMatrix))
-                    {
-                        context.FillRectangle(_topCaustic, s_unitRect);
-                    }
+                    context.FillRectangle(_topCaustic, s_unitRect);
                 }
+            }
 
-                if (_rimPeakLine is not null)
+            if (_rimPeakLine is not null)
+            {
+                var peakW = Math.Max(180, size.Width * 0.44);
+                var peakMatrix = Matrix.CreateScale(peakW, 2.0)
+                    * Matrix.CreateTranslation(centerX - peakW * 0.5, 0);
+                using (context.PushTransform(peakMatrix))
                 {
-                    var peakW = Math.Max(180, size.Width * 0.44);
-                    var peakMatrix = Matrix.CreateScale(peakW, 2.0)
-                        * Matrix.CreateTranslation(centerX - peakW * 0.5, 0);
-                    using (context.PushTransform(peakMatrix))
-                    {
-                        context.FillRectangle(_rimPeakLine, s_unitRect);
-                    }
+                    context.FillRectangle(_rimPeakLine, s_unitRect);
                 }
             }
         }

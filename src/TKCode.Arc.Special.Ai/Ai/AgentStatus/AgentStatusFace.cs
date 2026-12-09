@@ -95,12 +95,21 @@ internal sealed class AgentStatusFace : AgentStatusInked
     private readonly PathGeometry _closedGeometry = new();
     private readonly PathFigure _closedFigure = new() { IsClosed = false, IsFilled = false };
     private readonly ArcSegment _closedSegment = new() { SweepDirection = SweepDirection.Clockwise };
-    private readonly Pen?[] _arcPens = new Pen?[17];
-    private Pen? _trackPen;
-    private Pen? _closedPen;
-    private Pen? _checkPen;
-    private Pen? _iconPen;
-    private Pen? _markPen;
+    private const int PingOpacitySteps = 16;
+
+    private readonly ImmutablePen?[] _arcPens = new ImmutablePen?[17];
+    private readonly ImmutableSolidColorBrush?[] _pingBrushes = new ImmutableSolidColorBrush?[PingOpacitySteps + 1];
+    private ImmutablePen? _trackPen;
+    private ImmutablePen? _closedSuccessPen;
+    private ImmutablePen? _closedDangerPen;
+    private ImmutablePen? _checkPen;
+    private ImmutablePen? _crossPen;
+    private ImmutablePen? _iconPen;
+    private ImmutablePen? _markPen;
+    private ImmutableSolidColorBrush? _accentBrush;
+    private ImmutableSolidColorBrush? _surfaceBrush;
+    private ImmutableSolidColorBrush? _secondaryBrush;
+    private ImmutableSolidColorBrush? _foregroundBrush;
     private IBrush? _markPenBrush;
     private bool _palette;
     private Color _foreground, _secondary, _muted, _border, _accent, _success, _danger, _surface, _shimmerBase;
@@ -640,15 +649,27 @@ internal sealed class AgentStatusFace : AgentStatusInked
         _danger = ColorOf(DangerInk, Colors.Red);
         _surface = ColorOf(SurfaceInk, Colors.White);
         _shimmerBase = ColorOf(ShimmerBaseInk, _secondary);
-        _trackPen = new Pen(new ImmutableSolidColorBrush(_border), RingThickness);
-        _closedPen = null;
-        _checkPen = null;
-        _iconPen = new Pen(new ImmutableSolidColorBrush(_secondary), 1.75, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        _trackPen = new ImmutablePen(new ImmutableSolidColorBrush(_border), RingThickness);
+        _accentBrush = new ImmutableSolidColorBrush(_accent);
+        _surfaceBrush = new ImmutableSolidColorBrush(_surface);
+        _secondaryBrush = new ImmutableSolidColorBrush(_secondary);
+        _foregroundBrush = new ImmutableSolidColorBrush(_foreground);
+        var successBrush = new ImmutableSolidColorBrush(_success);
+        var dangerBrush = new ImmutableSolidColorBrush(_danger);
+        _closedSuccessPen = new ImmutablePen(successBrush, RingThickness, lineCap: PenLineCap.Round);
+        _closedDangerPen = new ImmutablePen(dangerBrush, RingThickness, lineCap: PenLineCap.Round);
+        // Thickness 2 in 24-unit coordinates: 1.17px at the 14px glyph size.
+        _checkPen = new ImmutablePen(successBrush, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        _crossPen = new ImmutablePen(dangerBrush, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        _iconPen = new ImmutablePen(_secondaryBrush, 1.75, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        _markPen = null;
+        _markPenBrush = null;
+        Array.Clear(_pingBrushes);
         Array.Clear(_arcPens);
         for (var i = 0; i < _arcPens.Length; i++)
         {
             var color = Oklch.MixOklab(_foreground, _muted, i / 16.0);
-            _arcPens[i] = new Pen(new ImmutableSolidColorBrush(color), RingThickness, lineCap: PenLineCap.Round);
+            _arcPens[i] = new ImmutablePen(new ImmutableSolidColorBrush(color), RingThickness, lineCap: PenLineCap.Round);
         }
         _palette = true;
     }
@@ -803,7 +824,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
         {
             EnsureTimer();
             var layout = _timerLayout!;
-            using (context.PushOpacity(timerOpacity))
+            using (timerOpacity < 0.995 ? context.PushOpacity(timerOpacity) : default)
             {
                 layout.Draw(context, new Point(width - RightPadding - layout.WidthIncludingTrailingWhitespace, (FaceHeight - layout.Height) / 2));
             }
@@ -819,7 +840,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
         }
         var dy = unit.Y.Value(_now);
         var x = LabelLeft;
-        using (context.PushOpacity(opacity))
+        using (opacity < 0.995 ? context.PushOpacity(opacity) : default)
         {
             if (unit.Icon is { } icon)
             {
@@ -870,7 +891,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
         var track = _trackOpacity.Value(_now);
         if (track > 0.003)
         {
-            using (context.PushOpacity(track))
+            using (track < 0.995 ? context.PushOpacity(track) : default)
             {
                 context.DrawGeometry(null, _trackPen, _circle);
             }
@@ -879,7 +900,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
         if (arc > 0.003)
         {
             var level = (int)Math.Round(Math.Clamp(_arcMuted.Value(_now), 0, 1) * 16);
-            using (context.PushOpacity(arc))
+            using (arc < 0.995 ? context.PushOpacity(arc) : default)
             using (context.PushTransform(_spinner.Turn(new Point(c, c))))
             {
                 context.DrawGeometry(null, _arcPens[level], _arcGeometry);
@@ -889,15 +910,10 @@ internal sealed class AgentStatusFace : AgentStatusInked
         var draw = _closedDraw.Value(_now);
         if (closed > 0.003 && draw > 0.0001)
         {
-            var color = _closedDanger ? _danger : _success;
-            _closedPen ??= new Pen(new ImmutableSolidColorBrush(color), RingThickness, lineCap: PenLineCap.Round);
-            if (_closedPen.Brush is ISolidColorBrush b && b.Color != color)
+            var closedPen = _closedDanger ? _closedDangerPen : _closedSuccessPen;
+            using (closed < 0.995 ? context.PushOpacity(closed) : default)
             {
-                _closedPen = new Pen(new ImmutableSolidColorBrush(color), RingThickness, lineCap: PenLineCap.Round);
-            }
-            using (context.PushOpacity(closed))
-            {
-                context.DrawGeometry(null, _closedPen, draw >= 0.9999 ? _circle : _closedGeometry);
+                context.DrawGeometry(null, closedPen, draw >= 0.9999 ? _circle : _closedGeometry);
             }
         }
 
@@ -914,12 +930,14 @@ internal sealed class AgentStatusFace : AgentStatusInked
             var ping = PingAt(_now);
             if (ping.Opacity > 0.003)
             {
-                context.DrawEllipse(new ImmutableSolidColorBrush(_accent, ping.Opacity), null, center, 4 * ping.Scale, 4 * ping.Scale);
+                var step = Math.Clamp((int)Math.Round(ping.Opacity / 0.4 * PingOpacitySteps), 1, PingOpacitySteps);
+                var pingBrush = _pingBrushes[step] ??= new ImmutableSolidColorBrush(_accent, step / (double)PingOpacitySteps * 0.4);
+                context.DrawEllipse(pingBrush, null, center, 4 * ping.Scale, 4 * ping.Scale);
             }
-            using (context.PushOpacity(dotOpacity))
+            using (dotOpacity < 0.995 ? context.PushOpacity(dotOpacity) : default)
             {
-                context.DrawEllipse(new ImmutableSolidColorBrush(_surface), null, center, 6 * dotScale, 6 * dotScale);
-                context.DrawEllipse(new ImmutableSolidColorBrush(_accent), null, center, 4 * dotScale, 4 * dotScale);
+                context.DrawEllipse(_surfaceBrush, null, center, 6 * dotScale, 6 * dotScale);
+                context.DrawEllipse(_accentBrush, null, center, 4 * dotScale, 4 * dotScale);
             }
         }
     }
@@ -932,7 +950,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
             return;
         }
         var scale = Math.Max(0, _glyphScale[(int)glyph].Value(_now));
-        using (context.PushOpacity(opacity))
+        using (opacity < 0.995 ? context.PushOpacity(opacity) : default)
         {
             switch (glyph)
             {
@@ -942,7 +960,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
                         if (_markPen is null || !ReferenceEquals(_markPenBrush, _markBrush))
                         {
                             _markPenBrush = _markBrush;
-                            _markPen = new Pen(_markBrush ?? new ImmutableSolidColorBrush(_foreground), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+                            _markPen = new ImmutablePen(_markBrush?.ToImmutable() ?? _foregroundBrush, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
                         }
                         using (context.PushTransform(Matrix.CreateTranslation(-12, -12) * Matrix.CreateScale(0.5 * scale, 0.5 * scale) * Matrix.CreateTranslation(c, c)))
                         {
@@ -953,7 +971,7 @@ internal sealed class AgentStatusFace : AgentStatusInked
                 case AgentStatusGlyph.Stop:
                     using (context.PushTransform(Matrix.CreateTranslation(-c, -c) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(c, c)))
                     {
-                        context.DrawRectangle(new ImmutableSolidColorBrush(_secondary), null, new RoundedRect(new Rect(c - 4, c - 4, 8, 8), 2));
+                        context.DrawRectangle(_secondaryBrush, null, new RoundedRect(new Rect(c - 4, c - 4, 8, 8), 2));
                     }
                     break;
                 default:
@@ -966,16 +984,10 @@ internal sealed class AgentStatusFace : AgentStatusInked
     /// <summary>The check or the cross drawn along its path: two or three points joined, cut at the draw progress.</summary>
     private void DrawStroked(DrawingContext context, AgentStatusGlyph glyph, double c, double scale)
     {
-        var color = glyph == AgentStatusGlyph.Check ? _success : _danger;
-        if (_checkPen is null || _checkPen.Brush is not ISolidColorBrush b || b.Color != color)
-        {
-            // Thickness 2 in 24-unit coordinates: 1.17px at the 14px glyph size.
-            _checkPen = new Pen(new ImmutableSolidColorBrush(color), 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-        }
+        var unitPen = glyph == AgentStatusGlyph.Check ? _checkPen! : _crossPen!;
         var p = Math.Clamp(glyph == AgentStatusGlyph.Check ? _checkDraw.Value(_now) : _crossDraw.Value(_now), 0, 1);
         using (context.PushTransform(Matrix.CreateTranslation(-12, -12) * Matrix.CreateScale(14.0 / 24 * scale, 14.0 / 24 * scale) * Matrix.CreateTranslation(c, c)))
         {
-            var unitPen = _checkPen;
             if (glyph == AgentStatusGlyph.Check)
             {
                 s_check.Draw(context, unitPen, p);

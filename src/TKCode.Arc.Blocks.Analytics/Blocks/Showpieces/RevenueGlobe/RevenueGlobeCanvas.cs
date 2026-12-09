@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 
 namespace TKCode.Arc;
@@ -27,7 +28,7 @@ internal sealed partial class RevenueGlobeCanvas : ShowpieceStage
     private RevenueGlobeScene _scene = RevenueGlobeScene.Empty;
     private RevenueGlobeLand _land = RevenueGlobeLand.Default;
 
-    // Per-frame scratch (sized once per land; nothing allocated per frame except arc and ring geometries).
+    // Per-frame scratch (sized once per land; zero per-frame allocations).
     private float[] _dotX = [];
     private float[] _dotY = [];
     private int[] _order = [];
@@ -36,6 +37,20 @@ internal sealed partial class RevenueGlobeCanvas : ShowpieceStage
     private readonly int[] _bucketFill = new int[RevenueGlobeMath.Buckets];
     private readonly Point[] _run = new Point[RevenueGlobeMath.ArcPoints + 2];
     private readonly Point[] _ringPoints = new Point[RingSegments + 1];
+
+    // Cached pixel buffer for land dots and sea squares (reused across frames; skipped completely when pose is unchanged).
+    private WriteableBitmap? _dotsBitmap;
+    private int[] _dotsPixels = [];
+    private PixelSize _dotsBitmapSize;
+    private Rect _cachedDstRect;
+    private double _cachedCenterLon;
+    private double _cachedCenterLat;
+    private double _cachedRadius;
+    private Point _cachedCenter;
+    private Color _cachedForeground;
+    private RevenueGlobeLand? _cachedLand;
+    private double _cachedRenderScale;
+    private bool _dotsBitmapValid;
 
     private readonly ArcState[] _arcs = new ArcState[MaxArcs];
     private int _arcCount;
@@ -61,7 +76,9 @@ internal sealed partial class RevenueGlobeCanvas : ShowpieceStage
     private int _listHoverCity = -1;
     private double _homeTilt = ShowpieceProjection.Radians(22);
 
-    private const int RingSegments = 28;
+    private const int RingSegments = 20;
+
+    protected override double MinFrameInterval => IsDragging ? 0 : 1d / 30;
 
     public RevenueGlobeCanvas()
     {
@@ -135,6 +152,7 @@ internal sealed partial class RevenueGlobeCanvas : ShowpieceStage
         set
         {
             _land = value ?? RevenueGlobeLand.Default;
+            _dotsBitmapValid = false;
             InvalidateVisual();
         }
     }
@@ -558,6 +576,16 @@ internal sealed partial class RevenueGlobeCanvas : ShowpieceStage
     protected override void OnThemeChanged()
     {
         _colorsValid = false;
+        _dotsBitmapValid = false;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _dotsBitmap?.Dispose();
+        _dotsBitmap = null;
+        _dotsPixels = [];
+        _dotsBitmapValid = false;
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

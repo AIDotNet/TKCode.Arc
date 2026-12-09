@@ -370,7 +370,7 @@
 
         <!-- Base state defaults -->
         <Style Selector="^ /template/ Border#PART_Surface">
-            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowRaised}" />
+            <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowResting}" />
         </Style>
         <Style Selector="^:compact /template/ Border#PART_Surface">
             <Setter Property="BoxShadow" Value="{arc:ArcDesignTokenResource ShadowResting}" />

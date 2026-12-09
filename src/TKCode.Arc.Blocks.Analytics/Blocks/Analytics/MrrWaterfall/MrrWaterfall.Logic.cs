@@ -61,6 +61,7 @@ public partial class MrrWaterfall
     private MrrWaterfallLabels? _observedLabels;
     private MrrPeriod? _shown;
     private bool _periodsDirty = true;
+    private bool _isAttached;
     private bool _syncing;
     private bool _hasShown;
     private int _panelIndex = -2;
@@ -76,7 +77,9 @@ public partial class MrrWaterfall
     public MrrWaterfall()
     {
         Periods.CollectionChanged += (_, _) => OnPeriodsChanged();
-        ObserveLabels(Labels);
+        SetCurrentValue(LabelsProperty, new MrrWaterfallLabels());
+        AttachedToVisualTree += OnAttachedToTree;
+        DetachedFromVisualTree += OnDetachedFromTree;
     }
 
     /// <summary>The plot (tests).</summary>
@@ -183,6 +186,36 @@ public partial class MrrWaterfall
         UpdateBreakpoints(Bounds.Width);
     }
 
+    private void OnAttachedToTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        _isAttached = true;
+        ObserveLabels(Labels);
+        ObserveSource(PeriodsSource);
+        _periodsDirty = true;
+        if (_plot is not null)
+        {
+            UpdateSwitches();
+            Refresh(animate: false, announce: false);
+        }
+        else
+        {
+            EnsurePeriods();
+        }
+    }
+
+    private void OnDetachedFromTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        _isAttached = false;
+        ObserveLabels(null);
+        ObserveSource(null);
+        foreach (var period in _periods)
+        {
+            period.Changed -= OnPeriodDataChanged;
+        }
+        _periods.Clear();
+        _periodsDirty = true;
+    }
+
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
@@ -264,7 +297,10 @@ public partial class MrrWaterfall
         else if (property == LabelsProperty)
         {
             ObserveLabels(change.GetNewValue<MrrWaterfallLabels>());
-            OnLabelsChanged(this, EventArgs.Empty);
+            if (_plot is not null)
+            {
+                OnLabelsChanged(this, EventArgs.Empty);
+            }
         }
         else if (property == TitleProperty)
         {
@@ -292,9 +328,16 @@ public partial class MrrWaterfall
 
     private void ObserveLabels(MrrWaterfallLabels? labels)
     {
-        _observedLabels?.Changed -= OnLabelsChanged;
-        _observedLabels = labels;
-        labels?.Changed += OnLabelsChanged;
+        if (_observedLabels is not null)
+        {
+            _observedLabels.Changed -= OnLabelsChanged;
+            _observedLabels = null;
+        }
+        if (_isAttached && labels is not null)
+        {
+            _observedLabels = labels;
+            labels.Changed += OnLabelsChanged;
+        }
     }
 
     private void OnLabelsChanged(object? sender, EventArgs e)
@@ -306,9 +349,16 @@ public partial class MrrWaterfall
 
     private void ObserveSource(IEnumerable? source)
     {
-        _observedSource?.CollectionChanged -= OnSourceCollectionChanged;
-        _observedSource = source as INotifyCollectionChanged;
-        _observedSource?.CollectionChanged += OnSourceCollectionChanged;
+        if (_observedSource is not null)
+        {
+            _observedSource.CollectionChanged -= OnSourceCollectionChanged;
+            _observedSource = null;
+        }
+        if (_isAttached && source is INotifyCollectionChanged notify)
+        {
+            _observedSource = notify;
+            notify.CollectionChanged += OnSourceCollectionChanged;
+        }
     }
 
     private void OnSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => OnPeriodsChanged();
@@ -322,11 +372,11 @@ public partial class MrrWaterfall
 
     private void EnsurePeriods()
     {
-        if (!_periodsDirty)
+        if (_isAttached && !_periodsDirty)
         {
             return;
         }
-        _periodsDirty = false;
+        _periodsDirty = !_isAttached;
         foreach (var period in _periods)
         {
             period.Changed -= OnPeriodDataChanged;
@@ -338,7 +388,10 @@ public partial class MrrWaterfall
             if (item is MrrPeriod period)
             {
                 _periods.Add(period);
-                period.Changed += OnPeriodDataChanged;
+                if (_isAttached)
+                {
+                    period.Changed += OnPeriodDataChanged;
+                }
             }
         }
     }

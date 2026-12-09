@@ -233,7 +233,7 @@ internal sealed class MetricTickerCell : Control
         {
             _flash ??= CreateFlash();
             _flash.Jump(1);
-            _ = _flash.AnimateTo(0, MotionSpec.Tween(TimeSpan.FromMilliseconds(1200), ArcEasings.Exit));
+            _flash.Start(0, MotionSpec.Tween(TimeSpan.FromMilliseconds(1200), ArcEasings.Exit));
         }
         InvalidateMeasure();
     }

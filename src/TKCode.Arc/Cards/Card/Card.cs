@@ -720,7 +720,7 @@ public class Card : ContentControl
             return;
         }
         var duration = hovered ? ArcMotionPresets.Considered * 2 : ArcMotionPresets.Considered;
-        _ = _zoom.AnimateTo(hovered ? HoverZoom : 1, MotionSpec.Tween(duration, ArcEasings.Standard));
+        _zoom.Start(hovered ? HoverZoom : 1, MotionSpec.Tween(duration, ArcEasings.Standard));
     }
 
     #endregion
@@ -947,9 +947,9 @@ public class Card : ContentControl
             _surfaceFade!.Jump(1);
             _detailsTravel = true;
             var reveal = ArcMotionPresets.Instant;
-            _ = _closeReveal!.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter, reveal));
-            _ = _detailsReveal!.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter, reveal));
-            _ = _quickZoom!.AnimateTo(1, MotionSpec.Spring(s_grow));
+            _closeReveal!.Start(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter, reveal));
+            _detailsReveal!.Start(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter, reveal));
+            _quickZoom!.Start(1, MotionSpec.Spring(s_grow));
             var scrim = _scrim!.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
             var grown = await flight.FlyAsync(1, MotionSpec.Spring(s_grow));
             return grown & await scrim;
@@ -970,8 +970,8 @@ public class Card : ContentControl
         look.SetFlag(CardQuickLook.ReturningPseudoClass, true);
         var fade = MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard);
         _detailsTravel = false;
-        _ = _closeReveal!.AnimateTo(0, fade);
-        _ = _detailsReveal!.AnimateTo(0, fade);
+        _closeReveal!.Start(0, fade);
+        _detailsReveal!.Start(0, fade);
         var scrimAway = _scrim!.AnimateTo(0, MotionSpec.Tween(ArcMotionPresets.Exit, ArcEasings.Standard));
         var landed = await flight.FlyAsync(0, MotionSpec.Spring(s_settle));
         if (landed)

@@ -7,6 +7,7 @@ using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using AvaloniaButton = Avalonia.Controls.Button;
 
 namespace TKCode.Arc;
@@ -131,6 +132,9 @@ public class CopyButton : AvaloniaButton
     /// <summary>Occurs after the value is copied to the clipboard.</summary>
     public event EventHandler? Copied;
 
+    private static readonly EventHandler<VisualTreeAttachmentEventArgs> s_onDetached =
+        (sender, _) => ((CopyButton)sender!).OnDetached();
+
     private PausableTimer? _resetTimer;
     private LazyFocusRing? _focusRing;
 
@@ -165,13 +169,35 @@ public class CopyButton : AvaloniaButton
     {
         base.OnClick();
         var ok = Value is not null && await ArcClipboard.CopyTextAsync(this, Value);
+        if (!this.IsAttachedToVisualTree())
+        {
+            return;
+        }
         SetState(ok ? CopyState.Copied : CopyState.Error);
         if (ok)
         {
             Copied?.Invoke(this, EventArgs.Empty);
         }
-        _resetTimer ??= new PausableTimer(ResetAfter, () => SetState(CopyState.Idle));
+        if (!this.IsAttachedToVisualTree())
+        {
+            SetState(CopyState.Idle);
+            return;
+        }
+        if (_resetTimer is null)
+        {
+            _resetTimer = new PausableTimer(ResetAfter, () => SetState(CopyState.Idle));
+            DetachedFromVisualTree += s_onDetached;
+        }
         _resetTimer.Restart(ResetAfter);
+    }
+
+    private void OnDetached()
+    {
+        _resetTimer?.Stop();
+        if (State != CopyState.Idle)
+        {
+            SetState(CopyState.Idle);
+        }
     }
 
     private void SetState(CopyState state)

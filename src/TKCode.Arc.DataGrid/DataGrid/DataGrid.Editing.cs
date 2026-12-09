@@ -690,17 +690,54 @@ public partial class DataGrid
         {
             _store.Batch(() =>
             {
-                for (var i = rows.Count - 1; i >= 0; i--)
+                var sortedAscending = true;
+                for (var i = 1; i < rows.Count; i++)
                 {
-                    var index = list.IndexOf(rows[i].Item);
-                    if (index >= 0)
+                    if (rows[i].Index < rows[i - 1].Index)
                     {
-                        list.RemoveAt(index);
+                        sortedAscending = false;
+                        break;
+                    }
+                }
+
+                if (sortedAscending)
+                {
+                    for (var i = rows.Count - 1; i >= 0; i--)
+                    {
+                        RemoveRowFromList(list, rows[i]);
+                    }
+                }
+                else
+                {
+                    var ordered = new DataGridDeletedRow[rows.Count];
+                    for (var i = 0; i < rows.Count; i++)
+                    {
+                        ordered[i] = rows[i];
+                    }
+                    Array.Sort(ordered, static (a, b) => b.Index.CompareTo(a.Index));
+                    for (var i = 0; i < ordered.Length; i++)
+                    {
+                        RemoveRowFromList(list, ordered[i]);
                     }
                 }
             });
         }
         RaiseEvent(new DataGridRowsEventArgs(RowsDeletedEvent, rows.Select(r => r.Item).ToArray(), rows.Select(r => r.Index).ToArray()));
+    }
+
+    private static void RemoveRowFromList(IList list, DataGridDeletedRow row)
+    {
+        var index = row.Index;
+        if (index >= 0 && index < list.Count && Equals(list[index], row.Item))
+        {
+            list.RemoveAt(index);
+            return;
+        }
+        index = list.IndexOf(row.Item);
+        if (index >= 0)
+        {
+            list.RemoveAt(index);
+        }
     }
 
     private void RestoreRows(IReadOnlyList<DataGridDeletedRow> rows)

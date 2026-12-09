@@ -194,7 +194,12 @@ internal sealed class ChatThreadBubble : Border
     /// <summary>Sets the bubble's place in its group and its design radii; the corners follow the theme's corner style.</summary>
     public void SetShape(bool mine, bool first, bool last, double radius, double tight)
     {
-        _shape = (mine, first, last, radius, tight);
+        var next = (mine, first, last, radius, tight);
+        if (_shape == next)
+        {
+            return;
+        }
+        _shape = next;
         ApplyShape();
     }
 

@@ -81,7 +81,7 @@ internal sealed class SliderBubble : Border
             _scale.Jump(1);
             _lift.Jump(0);
             _blur.Jump(0);
-            _ = _opacity.AnimateTo(shown ? 1 : 0, MotionSpec.Tween(shown ? ReducedEnter : ArcMotionPresets.Instant, ArcEasings.Standard));
+            _opacity.Start(shown ? 1 : 0, MotionSpec.Tween(shown ? ReducedEnter : ArcMotionPresets.Instant, ArcEasings.Standard));
             return;
         }
         if (shown)
@@ -92,18 +92,18 @@ internal sealed class SliderBubble : Border
                 _lift.Jump(6);
                 _blur.Jump(2);
             }
-            _ = _opacity.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter));
-            _ = _blur.AnimateTo(0, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter));
-            _ = _scale.AnimateTo(1, MotionSpec.Spring(ArcSpring.Snappy));
-            _ = _lift.AnimateTo(0, MotionSpec.Spring(ArcSpring.Snappy));
+            _opacity.Start(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter));
+            _blur.Start(0, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter));
+            _scale.Start(1, MotionSpec.Spring(ArcSpring.Snappy));
+            _lift.Start(0, MotionSpec.Spring(ArcSpring.Snappy));
         }
         else
         {
             var exit = MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard);
-            _ = _opacity.AnimateTo(0, exit);
-            _ = _blur.AnimateTo(2, exit);
-            _ = _scale.AnimateTo(ExitScale, exit);
-            _ = _lift.AnimateTo(4, exit);
+            _opacity.Start(0, exit);
+            _blur.Start(2, exit);
+            _scale.Start(ExitScale, exit);
+            _lift.Start(4, exit);
         }
     }
 

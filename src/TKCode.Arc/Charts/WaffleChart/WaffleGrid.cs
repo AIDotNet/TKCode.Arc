@@ -701,7 +701,7 @@ internal sealed class WaffleGrid : Avalonia.Controls.Control, Avalonia.Rendering
             if (pose.Frame > 0.01)
             {
                 var brush = _clock.IsRunning ? new ImmutableSolidColorBrush(pose.Color) : palette.Brush(pose.Color);
-                using (context.PushOpacity(opacity))
+                using (opacity < 0.995 ? context.PushOpacity(opacity) : default(DrawingContext.PushedState?))
                 {
                     context.DrawRectangle(brush, null, new RoundedRect(scaled, scaled.Width * pose.Round));
                     // Framed: a 0.75px ring of the surface 2.5px inside the edge, the second, color-free channel.
@@ -709,7 +709,12 @@ internal sealed class WaffleGrid : Avalonia.Controls.Control, Avalonia.Rendering
                     var ring = scaled.Deflate(inset);
                     if (ring.Width > 0)
                     {
-                        context.DrawRectangle(null, palette.Pen(ChartsBMath.Alpha(surface, pose.Frame), 0.75 * pose.Scale),
+                        var ringColor = ChartsBMath.Alpha(surface, pose.Frame);
+                        var ringThickness = 0.75 * pose.Scale;
+                        var ringPen = _clock.IsRunning
+                            ? new ImmutablePen(new ImmutableSolidColorBrush(ringColor), ringThickness, null, PenLineCap.Flat, PenLineJoin.Round)
+                            : palette.Pen(ringColor, ringThickness);
+                        context.DrawRectangle(null, ringPen,
                             new RoundedRect(ring, Math.Max(0, ring.Width * pose.Round)));
                     }
                 }

@@ -271,7 +271,7 @@ public partial class Table
                 wrapWidths += layout.ColumnWidth(c) * (c + 1);
             }
         }
-        var key = new HeightKey(_states, DataVersion, Palette.Version, layout.Compact, layout.Compact ? layout.Width : 0,
+        var key = new HeightKey(_states, DataVersion, Palette.FontVersion, layout.Compact, layout.Compact ? layout.Width : 0,
             layout.Compact ? 0 : wrapWidths, layout.RowHeight,
             layout.Compact ? CompactCellBlockPadding : CellBlockPadding, IsSelectable);
         if (key != _heightKey || _rowHeights.Length != count)

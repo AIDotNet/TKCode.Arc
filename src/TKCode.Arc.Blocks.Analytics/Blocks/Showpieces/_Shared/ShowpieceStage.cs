@@ -125,6 +125,7 @@ internal abstract class ShowpieceStage : Control
     private object? _pressItem;
     private Point _pressPosition;
     private double _lastPinchScale = 1;
+    private double _pendingDt;
 
     /// <param name="dragThreshold">Pointer travel in px before a press becomes a drag (Arc: 5; 4px is still a click).</param>
     protected ShowpieceStage(double dragThreshold = 5)
@@ -210,6 +211,12 @@ internal abstract class ShowpieceStage : Control
     public void RequestFrames() => _loop.Start();
 
     // Hooks ------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Minimum seconds between frame updates delivered by the live loop (0 = every compositor tick).
+    /// Subclasses may return a positive interval (e.g. 1/30) to pace continuous idle motion.
+    /// </summary>
+    protected virtual double MinFrameInterval => 0;
 
     /// <summary>Draws the scene (clipped to the stage and its corner radius).</summary>
     protected abstract void RenderStage(DrawingContext context);
@@ -383,6 +390,21 @@ internal abstract class ShowpieceStage : Control
 
     private bool OnFrame(double dt)
     {
+        var minInterval = MinFrameInterval;
+        if (minInterval > 0)
+        {
+            _pendingDt += dt;
+            if (_pendingDt < minInterval)
+            {
+                return true;
+            }
+            dt = Math.Min(0.1, _pendingDt);
+            _pendingDt = 0;
+        }
+        else
+        {
+            _pendingDt = 0;
+        }
         // Camera changes redraw through Changed; a camera that only waits (a delayed settle) costs no redraw.
         var cameraMoving = _camera?.Advance(dt) ?? false;
         var sceneMoving = OnAdvance(dt);
@@ -399,6 +421,7 @@ internal abstract class ShowpieceStage : Control
         {
             return;
         }
+        _pendingDt = 0;
         OnLoopStopped();
         InvalidateVisual();
     }

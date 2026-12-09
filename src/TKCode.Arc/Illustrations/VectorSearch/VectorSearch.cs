@@ -541,7 +541,8 @@ public class VectorSearch : Illustration
                 {
                     continue;
                 }
-                using (context.PushOpacity(Math.Min(1, h)))
+                var lineAlpha = Math.Min(1, h);
+                using (lineAlpha < 0.995 ? context.PushOpacity(lineAlpha) : default(DrawingContext.PushedState?))
                 {
                     context.DrawLine(p.TintPen(IllustrationInk.Accent, 0.55, 1), _queryPoint, _points[index]);
                 }
@@ -584,7 +585,7 @@ public class VectorSearch : Illustration
             }
             var result = _results[r];
             var y = ResultsTop + 24 + r * RowHeight + (1 - rowShown) * 8;
-            using (context.PushOpacity(rowShown))
+            using (rowShown < 0.995 ? context.PushOpacity(rowShown) : default(DrawingContext.PushedState?))
             {
                 p.Text(_rankTexts[r], IllustrationInk.Muted, small: true, mono: true).Draw(context, new Point(14, y));
                 var score = p.Text(_scoreTexts[r], IllustrationInk.Secondary, small: true, mono: true);

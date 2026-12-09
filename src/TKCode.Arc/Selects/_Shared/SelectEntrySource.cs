@@ -28,6 +28,61 @@ internal sealed class SelectEntry
     /// <summary>Label, meta and keywords lowercased once (Arc matches all three).</summary>
     public string SearchText => _search ??= string.Join(' ', Text, Meta ?? string.Empty, Keywords ?? string.Empty)
                                                   .ToLower(CultureInfo.CurrentCulture);
+
+    internal bool Matches(string trimmed, ref string? lowerNeedle, bool asciiNeedle)
+    {
+        if (ContainsIgnoreCase(Text, trimmed, asciiNeedle))
+        {
+            return true;
+        }
+        var hasExtra = false;
+        if (!string.IsNullOrEmpty(Meta))
+        {
+            hasExtra = true;
+            if (ContainsIgnoreCase(Meta, trimmed, asciiNeedle))
+            {
+                return true;
+            }
+        }
+        if (!string.IsNullOrEmpty(Keywords))
+        {
+            hasExtra = true;
+            if (ContainsIgnoreCase(Keywords, trimmed, asciiNeedle))
+            {
+                return true;
+            }
+        }
+        if (hasExtra && trimmed.IndexOf(' ') >= 0)
+        {
+            lowerNeedle ??= trimmed.ToLower(CultureInfo.CurrentCulture);
+            return SearchText.Contains(lowerNeedle, StringComparison.Ordinal);
+        }
+        return false;
+    }
+
+    internal static bool IsAscii(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] > 0x7F)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool ContainsIgnoreCase(string text, string query, bool asciiQuery)
+    {
+        if (text.Length < query.Length)
+        {
+            return false;
+        }
+        var comparison = asciiQuery && IsAscii(text)
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.CurrentCultureIgnoreCase;
+        return text.IndexOf(query, comparison) >= 0;
+    }
 }
 
 /// <summary>
@@ -50,6 +105,8 @@ internal sealed class SelectEntrySource
     private LanguageTag? _builtLanguage;
     private bool _attached;
     private bool _dirty = true;
+    private bool _dynamicRefresh;
+    private int _version;
 
     public SelectEntrySource(ItemsControl owner, Func<Func<object?, string?>?> textSelector, Func<Func<object?, bool>?> disabledSelector)
     {
@@ -67,6 +124,16 @@ internal sealed class SelectEntrySource
 
     /// <summary>Raised after the entries were invalidated (items, selectors or option data changed).</summary>
     public event EventHandler? Changed;
+
+    /// <summary>Monotonically incremented whenever the resolved entries change.</summary>
+    public int Version
+    {
+        get
+        {
+            Ensure();
+            return _version;
+        }
+    }
 
     public int Count
     {
@@ -103,6 +170,7 @@ internal sealed class SelectEntrySource
     public void Invalidate()
     {
         _dirty = true;
+        _dynamicRefresh = false;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -117,7 +185,15 @@ internal sealed class SelectEntrySource
         {
             return false;
         }
-        _dirty = true;
+        if (!_dirty && _entries.Count > 0 && _entries.Count == _owner.ItemsView.Count)
+        {
+            _dynamicRefresh = true;
+        }
+        else
+        {
+            _dirty = true;
+            _dynamicRefresh = false;
+        }
         return true;
     }
 
@@ -235,11 +311,24 @@ internal sealed class SelectEntrySource
 
     private void Ensure()
     {
-        if (!_dirty)
+        if (!_dirty && !_dynamicRefresh)
         {
             return;
         }
+        var view = _owner.ItemsView;
+        var textSelector = _textSelector();
+        var disabledSelector = _disabledSelector();
+        var display = _owner.DisplayMemberBinding;
+        if (!_dirty && _dynamicRefresh)
+        {
+            _dynamicRefresh = false;
+            if (TryRefreshDynamicInPlace(textSelector, disabledSelector, display))
+            {
+                return;
+            }
+        }
         _dirty = false;
+        _dynamicRefresh = false;
         _builtLanguage = ArcLanguage.Current;
         foreach (var item in _watched)
         {
@@ -248,10 +337,10 @@ internal sealed class SelectEntrySource
         _watched.Clear();
         ClearDataWatches();
         _entries.Clear();
-        var view = _owner.ItemsView;
-        var textSelector = _textSelector();
-        var disabledSelector = _disabledSelector();
-        var display = _owner.DisplayMemberBinding;
+        if (_entries.Capacity < view.Count)
+        {
+            _entries.Capacity = view.Count;
+        }
         var watchAll = _attached && view.Count <= MaxWatchedDataItems;
         for (var i = 0; i < view.Count; i++)
         {
@@ -273,6 +362,63 @@ internal sealed class SelectEntrySource
             SyncSelectedWatch();
         }
         _evaluator?.Clear();
+        _version++;
+    }
+
+    private bool TryRefreshDynamicInPlace(Func<object?, string?>? textSelector,
+                                          Func<object?, bool>? disabledSelector, BindingBase? display)
+    {
+        var view = _owner.ItemsView;
+        if (view.Count != _entries.Count)
+        {
+            return false;
+        }
+        var changed = false;
+        for (var i = 0; i < view.Count; i++)
+        {
+            var item = view[i];
+            var existing = _entries[i];
+            if (!ReferenceEquals(existing.Item, item))
+            {
+                return false;
+            }
+            var disabled = disabledSelector?.Invoke(item) ?? false;
+            string text;
+            if (item is SelectItem declared)
+            {
+                text = textSelector?.Invoke(item) ?? TextOf(declared.Content);
+                disabled = disabled || !declared.IsEnabled;
+            }
+            else if (item is SelectOption option)
+            {
+                text = textSelector?.Invoke(item) ?? option.Label;
+                disabled = disabled || option.IsDisabled;
+            }
+            else if (textSelector is not null)
+            {
+                text = textSelector(item) ?? string.Empty;
+            }
+            else if (display is not null)
+            {
+                _evaluator ??= new SelectBindingEvaluator();
+                text = TextOf(_evaluator.Evaluate(display, item));
+            }
+            else
+            {
+                text = TextOf(item);
+            }
+            if (!string.Equals(existing.Text, text, StringComparison.Ordinal) || existing.IsDisabled != disabled)
+            {
+                _entries[i] = Create(i, item, textSelector, disabledSelector, display);
+                changed = true;
+            }
+        }
+        _evaluator?.Clear();
+        if (changed)
+        {
+            _version++;
+        }
+        return true;
     }
 
     private SelectEntry Create(int index, object? item, Func<object?, string?>? textSelector, Func<object?, bool>? disabledSelector,
@@ -354,20 +500,32 @@ internal sealed class SelectEntrySource
         var trimmed = query?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
         {
+            if (into.Capacity < _entries.Count)
+            {
+                into.Capacity = _entries.Count;
+            }
             for (var i = 0; i < _entries.Count; i++)
             {
                 into.Add(i);
             }
             return;
         }
-        var needle = trimmed.ToLower(CultureInfo.CurrentCulture);
+        if (predicate is not null)
+        {
+            for (var i = 0; i < _entries.Count; i++)
+            {
+                if (predicate(_entries[i].Item, trimmed))
+                {
+                    into.Add(i);
+                }
+            }
+            return;
+        }
+        var asciiNeedle = SelectEntry.IsAscii(trimmed);
+        string? lowerNeedle = null;
         for (var i = 0; i < _entries.Count; i++)
         {
-            var entry = _entries[i];
-            var match = predicate is not null
-                ? predicate(entry.Item, trimmed)
-                : entry.SearchText.Contains(needle, StringComparison.Ordinal);
-            if (match)
+            if (_entries[i].Matches(trimmed, ref lowerNeedle, asciiNeedle))
             {
                 into.Add(i);
             }

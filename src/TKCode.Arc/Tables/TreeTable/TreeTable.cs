@@ -266,6 +266,10 @@ public class TreeTable : TemplatedControl
     private readonly List<TreeTableLine> _lines = new();
     private readonly List<TreeTableLine> _rowLines = new();
     private readonly Dictionary<object, TreeTableLine> _byKey = new();
+    private readonly Dictionary<object, TreeTableLine> _allLinesByKey = new();
+    private readonly HashSet<INotifyCollectionChanged> _nextWatched = new();
+    private readonly List<INotifyCollectionChanged> _staleWatchers = new();
+    private readonly List<object> _rootsScratch = new();
     private TreeTableRowsHost? _host;
     private TreeTableHeader? _header;
     private ScrollViewer? _scroll;
@@ -286,7 +290,25 @@ public class TreeTable : TemplatedControl
     private bool _everyOpen;
     private bool _detached;
 
-    internal TreeTablePalette Palette { get; } = new();
+    private static readonly HashSet<object> s_emptySet = new();
+
+    private readonly TreeTablePalette _palette = new();
+    private readonly Action _flushPalette;
+    private bool _paletteDirty;
+    private bool _paletteFontDirty;
+    private bool _paletteFlushPending;
+
+    internal TreeTablePalette Palette
+    {
+        get
+        {
+            if (_paletteDirty)
+            {
+                UpdatePalette();
+            }
+            return _palette;
+        }
+    }
 
     /// <summary>Bumped when the set of shown columns changes; rows rebuild their cells when it moves.</summary>
     internal int ColumnVersion { get; private set; }
@@ -310,6 +332,7 @@ public class TreeTable : TemplatedControl
 
     public TreeTable()
     {
+        _flushPalette = FlushPalette;
         Columns.CollectionChanged += OnColumnsChanged;
         AutomationProperties.SetName(this, Caption);
     }
@@ -385,7 +408,11 @@ public class TreeTable : TemplatedControl
         List<object>? list = null;
         if (ChildrenSelector?.Invoke(item) is { } known)
         {
-            list = known.Cast<object>().ToList();
+            list = known is ICollection col ? new List<object>(col.Count) : new List<object>();
+            foreach (var child in known)
+            {
+                list.Add(child);
+            }
             Watch(known);
         }
         else if (_loaded.TryGetValue(key, out var loaded))
@@ -406,13 +433,11 @@ public class TreeTable : TemplatedControl
         return kids is null && ChildrenLoader is not null && HasChildrenSelector?.Invoke(item) == true;
     }
 
-    private HashSet<INotifyCollectionChanged>? _nextWatched;
-
     private void Watch(IEnumerable? source)
     {
         if (source is INotifyCollectionChanged changes)
         {
-            _nextWatched?.Add(changes);
+            _nextWatched.Add(changes);
         }
     }
 
@@ -434,7 +459,7 @@ public class TreeTable : TemplatedControl
         base.OnDetachedFromVisualTree(e);
         _detached = true;
         _refreshPosted = false;
-        _nextWatched = null;
+        _nextWatched.Clear();
         foreach (var watched in _watched)
         {
             watched.CollectionChanged -= OnSourceChanged;
@@ -444,15 +469,24 @@ public class TreeTable : TemplatedControl
 
     private void SyncWatchers()
     {
-        var next = _nextWatched ?? new HashSet<INotifyCollectionChanged>();
-        foreach (var stale in _watched.Where(w => !next.Contains(w)).ToList())
+        _staleWatchers.Clear();
+        foreach (var existing in _watched)
         {
+            if (!_nextWatched.Contains(existing))
+            {
+                _staleWatchers.Add(existing);
+            }
+        }
+        for (var i = 0; i < _staleWatchers.Count; i++)
+        {
+            var stale = _staleWatchers[i];
             stale.CollectionChanged -= OnSourceChanged;
             _watched.Remove(stale);
         }
+        _staleWatchers.Clear();
         if (!_detached)
         {
-            foreach (var fresh in next)
+            foreach (var fresh in _nextWatched)
             {
                 if (_watched.Add(fresh))
                 {
@@ -460,7 +494,7 @@ public class TreeTable : TemplatedControl
                 }
             }
         }
-        _nextWatched = null;
+        _nextWatched.Clear();
     }
 
     private void OnSourceChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -630,7 +664,7 @@ public class TreeTable : TemplatedControl
         try
         {
             var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as TreeTableRow;
-            _nextWatched = new HashSet<INotifyCollectionChanged>();
+            _nextWatched.Clear();
             _itemByKey.Clear();
             _parentOf.Clear();
             _childKeys.Clear();
@@ -638,7 +672,15 @@ public class TreeTable : TemplatedControl
             _allKeys.Clear();
             _rootKeys.Clear();
             _expandableKeys.Clear();
-            var roots = ItemsSource is { } source ? source.Cast<object>().ToList() : new List<object>();
+            _rootsScratch.Clear();
+            if (ItemsSource is { } source)
+            {
+                foreach (var root in source)
+                {
+                    _rootsScratch.Add(root);
+                }
+            }
+            var roots = _rootsScratch;
             Watch(ItemsSource);
             IndexItems(roots, null);
             SyncWatchers();
@@ -647,22 +689,26 @@ public class TreeTable : TemplatedControl
             _lines.Clear();
             _rowLines.Clear();
             _byKey.Clear();
+            _allLinesByKey.Clear();
             Walk(roots, 1, null, []);
+            var rowIndex = 0;
             for (var i = 0; i < _lines.Count; i++)
             {
                 var line = _lines[i];
                 line.Index = i;
+                _allLinesByKey[line.Key] = line;
                 if (line.Kind == TreeTableLineKind.Row)
                 {
+                    line.RowIndex = rowIndex++;
                     _rowLines.Add(line);
                     _byKey[line.Key] = line;
                 }
             }
 
             _everyOpen = _expandableKeys.Count > 0 && _expandableKeys.All(_expanded.Contains);
-            var handoff = _arrivedAt == _expandedVersion
+            ISet<object> handoff = _arrivedAt == _expandedVersion && _arrived.Count > 0
                 ? new HashSet<object>(_arrived.Where(id => _byKey.TryGetValue(id, out var l) && l.Expanded))
-                : new HashSet<object>();
+                : s_emptySet;
             _host.Reconcile(_lines, handoff, animate, flip, rebuildCells);
             _empty?.IsVisible = _rowLines.Count == 0;
 
@@ -677,7 +723,7 @@ public class TreeTable : TemplatedControl
                 _focusKey = id ?? _rowLines.FirstOrDefault()?.Key;
                 if (_focusKey is { } fallback)
                 {
-                    _host.RowFor(fallback)?.Focus(NavigationMethod.Directional);
+                    _host.EnsureRow(fallback)?.Focus(NavigationMethod.Directional);
                 }
             }
             SyncState(animate);
@@ -689,11 +735,24 @@ public class TreeTable : TemplatedControl
         }
 
         // Rows opened from outside, such as a controlled expand all, still fetch their children.
-        foreach (var line in _lines.Where(l => l.Kind == TreeTableLineKind.Loading).ToList())
+        List<TreeTableLine>? pending = null;
+        for (var i = 0; i < _lines.Count; i++)
         {
-            if (line.ParentKey is { } parent && !_loading.Contains(parent) && _itemByKey.TryGetValue(parent, out var item))
+            if (_lines[i].Kind == TreeTableLineKind.Loading)
             {
-                BeginLoad(parent, item);
+                pending ??= new List<TreeTableLine>();
+                pending.Add(_lines[i]);
+            }
+        }
+        if (pending is not null)
+        {
+            for (var i = 0; i < pending.Count; i++)
+            {
+                var line = pending[i];
+                if (line.ParentKey is { } parent && !_loading.Contains(parent) && _itemByKey.TryGetValue(parent, out var item))
+                {
+                    BeginLoad(parent, item);
+                }
             }
         }
     }
@@ -717,7 +776,12 @@ public class TreeTable : TemplatedControl
             var kids = KidsOf(item, key);
             if (kids is { Count: > 0 })
             {
-                _childKeys[key] = kids.Select(KeyOf).ToList();
+                var childKeyList = new List<object>(kids.Count);
+                for (var k = 0; k < kids.Count; k++)
+                {
+                    childKeyList.Add(KeyOf(kids[k]));
+                }
+                _childKeys[key] = childKeyList;
                 _expandableKeys.Add(key);
                 IndexItems(kids, key);
             }
@@ -750,7 +814,12 @@ public class TreeTable : TemplatedControl
             {
                 continue;
             }
-            var next = ancestors.Append(key).ToList();
+            var next = new List<object>(ancestors.Count + 1);
+            for (var a = 0; a < ancestors.Count; a++)
+            {
+                next.Add(ancestors[a]);
+            }
+            next.Add(key);
             var kids = KidsOf(item, key);
             if (kids is not null)
             {
@@ -798,6 +867,31 @@ public class TreeTable : TemplatedControl
         }
     }
 
+    internal TreeTableLine? LineFor(object key) => _allLinesByKey.GetValueOrDefault(key);
+
+    internal bool ContainsLineKey(object key) => _allLinesByKey.ContainsKey(key);
+
+    /// <summary>Pushes the current state into a single realized row.</summary>
+    internal void SyncRow(TreeTableRow row, bool animate)
+    {
+        if (row.IsExiting)
+        {
+            return;
+        }
+        var line = row.Line;
+        if (line.Kind != TreeTableLineKind.Row)
+        {
+            row.Focusable = false;
+            row.IsTabStop = false;
+            row.Sync(false, CheckboxState.Unchecked, _branch, false, animate);
+            return;
+        }
+        var check = _selected.Contains(line.Key) ? CheckboxState.Checked : _mixed.Contains(line.Key) ? CheckboxState.Indeterminate : CheckboxState.Unchecked;
+        row.Focusable = true;
+        row.IsTabStop = Equals(line.Key, _tabKey);
+        row.Sync(check == CheckboxState.Checked, check, _branch, _loading.Contains(line.Key), animate);
+    }
+
     /// <summary>Pushes the current state into the rows and the header (no structural change).</summary>
     private void SyncState(bool animate)
     {
@@ -811,22 +905,7 @@ public class TreeTable : TemplatedControl
         _tabKey = tab;
         foreach (var row in _host.Rows)
         {
-            if (row.IsExiting)
-            {
-                continue;
-            }
-            var line = row.Line;
-            if (line.Kind != TreeTableLineKind.Row)
-            {
-                row.Focusable = false;
-                row.IsTabStop = false;
-                row.Sync(false, CheckboxState.Unchecked, branch, false, animate);
-                continue;
-            }
-            var check = _selected.Contains(line.Key) ? CheckboxState.Checked : _mixed.Contains(line.Key) ? CheckboxState.Indeterminate : CheckboxState.Unchecked;
-            row.Focusable = true;
-            row.IsTabStop = Equals(line.Key, tab);
-            row.Sync(check == CheckboxState.Checked, check, branch, _loading.Contains(line.Key), animate);
+            SyncRow(row, animate);
         }
         _header?.Sync(_expandableKeys.Count > 0, _everyOpen, animate, SelectionState());
         UpdateHeaderSort(animate);
@@ -1249,6 +1328,10 @@ public class TreeTable : TemplatedControl
         if (row.Line.Kind == TreeTableLineKind.Row && !Equals(_focusKey, row.Key))
         {
             _focusKey = row.Key;
+            if (_host is not null)
+            {
+                _host.PinnedKey = row.Key;
+            }
             UpdateTabStop();
             UpdateActiveBranch();
         }
@@ -1293,7 +1376,12 @@ public class TreeTable : TemplatedControl
 
     private void FocusRow(object key)
     {
-        if (_host?.RowFor(key) is { } row && !row.IsExiting)
+        if (_host is null || !_byKey.TryGetValue(key, out var line))
+        {
+            return;
+        }
+        _host.BringIntoView(new Rect(0, line.Index * RowHeight, 1, RowHeight));
+        if (_host.EnsureRow(key) is { } row && !row.IsExiting)
         {
             _focusKey = key;
             row.Focus(NavigationMethod.Directional);
@@ -1509,8 +1597,26 @@ public class TreeTable : TemplatedControl
 
     private void UpdatePalette()
     {
-        Palette.Update(Foreground, TextSecondaryBrush, TextMutedBrush, DividerBrush, SkeletonBrush, DangerBrush,
+        _paletteDirty = false;
+        _palette.Update(Foreground, TextSecondaryBrush, TextMutedBrush, DividerBrush, SkeletonBrush, DangerBrush,
             GuideBrush, GuideActiveBrush, FocusRingBrush, FontFamily, 12);
+    }
+
+    private void FlushPalette()
+    {
+        _paletteFlushPending = false;
+        var fontChanged = _paletteFontDirty;
+        _paletteFontDirty = false;
+        if (!_templated)
+        {
+            return;
+        }
+        if (_paletteDirty)
+        {
+            UpdatePalette();
+        }
+        _host?.RefreshPalette();
+        _header?.RefreshPalette(fontChanged);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -1521,9 +1627,16 @@ public class TreeTable : TemplatedControl
         {
             if (_templated)
             {
-                UpdatePalette();
-                _host?.RefreshPalette();
-                Rebuild(animate: false, rebuildCells: true);
+                _paletteDirty = true;
+                if (property == FontFamilyProperty)
+                {
+                    _paletteFontDirty = true;
+                }
+                if (!_paletteFlushPending)
+                {
+                    _paletteFlushPending = true;
+                    Dispatcher.UIThread.Post(_flushPalette, DispatcherPriority.Render);
+                }
             }
             return;
         }

@@ -1,9 +1,12 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
+using Avalonia.Platform;
 using TKCode.Arc.Motion;
 
 namespace TKCode.Arc;
@@ -85,9 +88,22 @@ internal sealed class CursorTrailDrawBoard : Control
     private StreamGeometry? _gridGeometry;
     private Size _gridSize;
     private double _gridSpacing;
+    private WriteableBitmap? _gridTileBitmap;
+    private IImmutableBrush? _gridTileBrush;
+    private Color _gridTileColor;
+    private double _gridTileSpacing;
+    private double _gridTileRadius;
+    private double _gridTileScaling;
+    private double _gridTileOpacity;
     private StreamGeometry? _liveGeometry;
     private bool _liveDirty;
     private StreamGeometry? _laserGeometry;
+    private ImmutableSolidColorBrush? _laserSolidBrush;
+    private Color _laserSolidColor;
+    private double _laserSolidOpacity;
+    private ImmutableSolidColorBrush? _nibSolidBrush;
+    private Color _nibSolidColor;
+    private byte _nibSolidAlpha;
     private int _nextId;
     private double _clock;
 
@@ -129,8 +145,17 @@ internal sealed class CursorTrailDrawBoard : Control
 
     public CursorTrailDrawBoard()
     {
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.LowQuality);
         _loop = new LiveLoop(this, Step) { MinimumLevel = ArcMotionLevel.Off };
         Cursor = new Cursor(StandardCursorType.None);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _gridTileBitmap?.Dispose();
+        _gridTileBitmap = null;
+        _gridTileBrush = null;
     }
 
     public IBrush? GridBrush { get => GetValue(GridBrushProperty); set => SetValue(GridBrushProperty, value); }
@@ -797,6 +822,13 @@ internal sealed class CursorTrailDrawBoard : Control
     {
         dt = Math.Clamp(dt, 0, 0.1);
         _clock += dt;
+        var prevCursor = _cursor;
+        var prevRing = _ringOpacity;
+        var prevNib = _nibOpacity;
+        var prevLaserCount = _laser.Count;
+        var prevIntro = _intro is not null;
+        var prevLiveDirty = _liveDirty;
+
         StepIntro(dt);
         StepKeyboard(dt);
         if (_down)
@@ -804,6 +836,7 @@ internal sealed class CursorTrailDrawBoard : Control
             StepPen(dt);
         }
         var moving = _down || _intro is not null || _held.Count > 0;
+        var visualChanged = _cursor != prevCursor || (_liveDirty && !prevLiveDirty) || prevIntro != (_intro is not null);
         // Laser: points older than the fade drop off the tail.
         var fade = (Owner?.LaserFade.TotalSeconds ?? 0.7) / Speed;
         var drop = 0;
@@ -814,6 +847,10 @@ internal sealed class CursorTrailDrawBoard : Control
         if (drop > 0)
         {
             _laser.RemoveRange(0, drop);
+        }
+        if (_laser.Count > 0 || prevLaserCount > 0)
+        {
+            visualChanged = true;
         }
         if (_laser.Count > 0)
         {
@@ -826,6 +863,7 @@ internal sealed class CursorTrailDrawBoard : Control
             if (item.Morph is { } morph)
             {
                 morph.Time += dt * Speed;
+                visualChanged = true;
                 if (morph.Time >= SnapSwap)
                 {
                     item.Morph = null;
@@ -839,6 +877,7 @@ internal sealed class CursorTrailDrawBoard : Control
             if (item.Removing)
             {
                 item.Fade -= dt / FadeSeconds;
+                visualChanged = true;
                 if (item.Fade <= 0)
                 {
                     _items.RemoveAt(i);
@@ -852,7 +891,14 @@ internal sealed class CursorTrailDrawBoard : Control
         {
             moving = true;
         }
-        InvalidateVisual();
+        if (Math.Abs(_ringOpacity - prevRing) > 1e-5 || Math.Abs(_nibOpacity - prevNib) > 1e-5)
+        {
+            visualChanged = true;
+        }
+        if (visualChanged)
+        {
+            InvalidateVisual();
+        }
         return moving;
     }
 
@@ -984,12 +1030,33 @@ internal sealed class CursorTrailDrawBoard : Control
             return;
         }
         var spacing = Math.Max(4, GridSpacing);
+        var r = Math.Max(0.2, GridDotRadius);
+        if (GridBrush is ISolidColorBrush solid)
+        {
+            var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+            scaling = double.IsFinite(scaling) && scaling > 0 ? Math.Clamp(scaling, 0.5, 4.0) : 1.0;
+            var color = solid.Color;
+            var opacity = solid.Opacity;
+            if (_gridTileBrush is null
+                || _gridTileColor != color
+                || Math.Abs(_gridTileOpacity - opacity) > 1e-4
+                || Math.Abs(_gridTileSpacing - spacing) > 1e-4
+                || Math.Abs(_gridTileRadius - r) > 1e-4
+                || Math.Abs(_gridTileScaling - scaling) > 1e-3)
+            {
+                RebuildGridTile(color, opacity, spacing, r, scaling);
+            }
+            if (_gridTileBrush is not null)
+            {
+                context.FillRectangle(_gridTileBrush, new Rect(size));
+                return;
+            }
+        }
         if (_gridGeometry is null || _gridSize != size || Math.Abs(_gridSpacing - spacing) > 0.001)
         {
             _gridSize = size;
             _gridSpacing = spacing;
             var geometry = new StreamGeometry();
-            var r = Math.Max(0.2, GridDotRadius);
             using (var c = geometry.Open())
             {
                 for (var y = spacing / 2; y < size.Height; y += spacing)
@@ -1008,6 +1075,57 @@ internal sealed class CursorTrailDrawBoard : Control
         context.DrawGeometry(GridBrush, null, _gridGeometry);
     }
 
+    private void RebuildGridTile(Color color, double opacity, double spacing, double radius, double scaling)
+    {
+        var px = Math.Clamp((int)Math.Round(spacing * scaling), 8, 128);
+        var bitmap = new WriteableBitmap(new PixelSize(px, px), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        var center = px * 0.5;
+        var rPx = radius * (px / spacing);
+        var baseAlpha = (color.A / 255.0) * Math.Clamp(opacity, 0, 1);
+        var row = new int[px];
+        using (var fb = bitmap.Lock())
+        {
+            for (var y = 0; y < px; y++)
+            {
+                var dy = (y + 0.5) - center;
+                for (var x = 0; x < px; x++)
+                {
+                    var dx = (x + 0.5) - center;
+                    var dist = Math.Sqrt((dx * dx) + (dy * dy));
+                    var cov = Math.Clamp(rPx + 0.5 - dist, 0, 1);
+                    var a = baseAlpha * cov;
+                    if (a <= 0.001)
+                    {
+                        row[x] = 0;
+                    }
+                    else
+                    {
+                        var ai = Math.Clamp((int)Math.Round(a * 255.0), 0, 255);
+                        var ri = Math.Min(ai, (int)Math.Round(color.R * a));
+                        var gi = Math.Min(ai, (int)Math.Round(color.G * a));
+                        var bi = Math.Min(ai, (int)Math.Round(color.B * a));
+                        row[x] = (ai << 24) | (ri << 16) | (gi << 8) | bi;
+                    }
+                }
+                Marshal.Copy(row, 0, fb.Address + (y * fb.RowBytes), px);
+            }
+        }
+        _gridTileBitmap?.Dispose();
+        _gridTileBitmap = bitmap;
+        _gridTileColor = color;
+        _gridTileOpacity = opacity;
+        _gridTileSpacing = spacing;
+        _gridTileRadius = radius;
+        _gridTileScaling = scaling;
+        _gridTileBrush = new ImageBrush(bitmap)
+        {
+            TileMode = TileMode.Tile,
+            Stretch = Stretch.Fill,
+            SourceRect = new RelativeRect(0, 0, px, px, RelativeUnit.Absolute),
+            DestinationRect = new RelativeRect(0, 0, spacing, spacing, RelativeUnit.Absolute),
+        }.ToImmutable();
+    }
+
     private void DrawItem(DrawingContext context, BoardItem item)
     {
         var brush = Owner?.BrushFor(item.InkId) ?? InkBrush;
@@ -1017,7 +1135,17 @@ internal sealed class CursorTrailDrawBoard : Control
         }
         if (item.Removing)
         {
-            using (context.PushOpacity(Math.Clamp(1 - ArcEasings.Exit.Ease(Math.Clamp(1 - item.Fade, 0, 1)), 0, 1)))
+            var alpha = Math.Clamp(1 - ArcEasings.Exit.Ease(Math.Clamp(1 - item.Fade, 0, 1)), 0, 1);
+            if (alpha <= 0.002)
+            {
+                return;
+            }
+            if (brush is ISolidColorBrush solid)
+            {
+                DrawItemBody(context, item, new ImmutableSolidColorBrush(solid.Color, solid.Opacity * alpha));
+                return;
+            }
+            using (context.PushOpacity(alpha))
             {
                 DrawItemBody(context, item, brush);
             }
@@ -1102,9 +1230,22 @@ internal sealed class CursorTrailDrawBoard : Control
         _laserGeometry = CursorTrailDrawInkGeometry.ToGeometry(_outline);
         if (_laserGeometry is not null)
         {
-            using (context.PushOpacity(0.9))
+            if (brush is ISolidColorBrush solid)
             {
-                context.DrawGeometry(brush, null, _laserGeometry);
+                if (_laserSolidBrush is null || _laserSolidColor != solid.Color || Math.Abs(_laserSolidOpacity - solid.Opacity) > 1e-4)
+                {
+                    _laserSolidColor = solid.Color;
+                    _laserSolidOpacity = solid.Opacity;
+                    _laserSolidBrush = new ImmutableSolidColorBrush(solid.Color, solid.Opacity * 0.9);
+                }
+                context.DrawGeometry(_laserSolidBrush, null, _laserGeometry);
+            }
+            else
+            {
+                using (context.PushOpacity(0.9))
+                {
+                    context.DrawGeometry(brush, null, _laserGeometry);
+                }
             }
         }
     }
@@ -1129,16 +1270,37 @@ internal sealed class CursorTrailDrawBoard : Control
         var nib = (laser ? radii.Bottom : radii.Top) / scale;
         if (_ringOpacity > 0.003)
         {
-            using (context.PushOpacity(_ringOpacity))
+            if (brush is ISolidColorBrush solidRing)
             {
-                context.DrawEllipse(null, CursorPen(brush, CursorThickness / scale), _cursor, ring, ring);
+                context.DrawEllipse(null, CursorSolidPen(solidRing.Color, solidRing.Opacity * _ringOpacity, CursorThickness / scale), _cursor, ring, ring);
+            }
+            else
+            {
+                using (context.PushOpacity(_ringOpacity))
+                {
+                    context.DrawEllipse(null, CursorPen(brush, CursorThickness / scale), _cursor, ring, ring);
+                }
             }
         }
         if (_nibOpacity > 0.003)
         {
-            using (context.PushOpacity(_nibOpacity))
+            if (brush is ISolidColorBrush solidNib)
             {
-                context.DrawEllipse(brush, null, _cursor, nib, nib);
+                var alphaByte = (byte)Math.Clamp((int)Math.Round(solidNib.Opacity * _nibOpacity * 255.0), 0, 255);
+                if (_nibSolidBrush is null || _nibSolidColor != solidNib.Color || _nibSolidAlpha != alphaByte)
+                {
+                    _nibSolidColor = solidNib.Color;
+                    _nibSolidAlpha = alphaByte;
+                    _nibSolidBrush = new ImmutableSolidColorBrush(solidNib.Color, alphaByte / 255.0);
+                }
+                context.DrawEllipse(_nibSolidBrush, null, _cursor, nib, nib);
+            }
+            else
+            {
+                using (context.PushOpacity(_nibOpacity))
+                {
+                    context.DrawEllipse(brush, null, _cursor, nib, nib);
+                }
             }
         }
     }
@@ -1146,6 +1308,23 @@ internal sealed class CursorTrailDrawBoard : Control
     private IPen? _cursorPen;
     private IBrush? _cursorPenBrush;
     private double _cursorPenWidth;
+    private IPen? _cursorSolidPen;
+    private Color _cursorSolidPenColor;
+    private byte _cursorSolidPenAlpha;
+    private double _cursorSolidPenWidth;
+
+    private IPen CursorSolidPen(Color color, double opacity, double width)
+    {
+        var alphaByte = (byte)Math.Clamp((int)Math.Round(Math.Clamp(opacity, 0, 1) * 255.0), 0, 255);
+        if (_cursorSolidPen is null || _cursorSolidPenColor != color || _cursorSolidPenAlpha != alphaByte || Math.Abs(_cursorSolidPenWidth - width) > 1e-6)
+        {
+            _cursorSolidPenColor = color;
+            _cursorSolidPenAlpha = alphaByte;
+            _cursorSolidPenWidth = width;
+            _cursorSolidPen = new ImmutablePen(new ImmutableSolidColorBrush(color, alphaByte / 255.0), width);
+        }
+        return _cursorSolidPen;
+    }
 
     private IPen CursorPen(IBrush brush, double width)
     {

@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
@@ -100,6 +102,111 @@ internal sealed partial class GestureOnboardingStageSurface
     }
 
     private double _cornerFactor = 1.0;
+    private bool _rtbUnsupported;
+    private int _cardShadowVersion;
+    private readonly List<CachedCardShadow> _cardShadows = new(4);
+
+    private readonly record struct CardShadowCacheKey(int WidthKey, int HeightKey, int RadiusKey, int ScaleKey, int ShadowVersion);
+
+    private sealed class CachedCardShadow
+    {
+        public CardShadowCacheKey Key;
+        public Rect LocalBounds;
+        public required RenderTargetBitmap Bitmap;
+    }
+
+    private void DisposeCardShadowCache()
+    {
+        for (var i = 0; i < _cardShadows.Count; i++)
+        {
+            _cardShadows[i].Bitmap.Dispose();
+        }
+        _cardShadows.Clear();
+    }
+
+    private double GetRenderScaling()
+    {
+        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        return double.IsFinite(scaling) && scaling > 0.0 ? Math.Clamp(scaling, 0.5, 4.0) : 1.0;
+    }
+
+    private void DrawStageCardFrame(DrawingContext context, Rect cardRect, double cardR)
+    {
+        var shadows = CardShadow;
+        if (shadows.Count > 0)
+        {
+            if (EnsureCardShadowLayer(cardRect.Size, cardR, shadows, out var localBounds) is { } layer)
+            {
+                var px = layer.PixelSize;
+                var dst = new Rect(cardRect.X + localBounds.X, cardRect.Y + localBounds.Y, localBounds.Width, localBounds.Height);
+                context.DrawImage(layer, new Rect(0, 0, px.Width, px.Height), dst);
+                context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR));
+                return;
+            }
+            context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR), shadows);
+            return;
+        }
+        context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR));
+    }
+
+    private RenderTargetBitmap? EnsureCardShadowLayer(Size cardSize, double cardR, BoxShadows shadows, out Rect localBounds)
+    {
+        var shapeRect = new Rect(0, 0, cardSize.Width, cardSize.Height);
+        localBounds = shadows.TransformBounds(shapeRect).Inflate(4);
+        if (_rtbUnsupported || localBounds.Width <= 0 || localBounds.Height <= 0)
+        {
+            return null;
+        }
+        var maxBlur = 0.0;
+        for (var i = 0; i < shadows.Count; i++)
+        {
+            if (shadows[i].Blur > maxBlur)
+            {
+                maxBlur = shadows[i].Blur;
+            }
+        }
+        var shadowScale = maxBlur >= 16 ? 0.5 : Math.Min(GetRenderScaling(), 1.0);
+        var key = new CardShadowCacheKey(
+            (int)Math.Round(cardSize.Width * 2.0),
+            (int)Math.Round(cardSize.Height * 2.0),
+            (int)Math.Round(cardR * 2.0),
+            (int)Math.Round(shadowScale * 100.0),
+            _cardShadowVersion);
+
+        for (var i = 0; i < _cardShadows.Count; i++)
+        {
+            if (_cardShadows[i].Key == key)
+            {
+                localBounds = _cardShadows[i].LocalBounds;
+                return _cardShadows[i].Bitmap;
+            }
+        }
+
+        var pixelW = Math.Max(1, (int)Math.Ceiling(localBounds.Width * shadowScale));
+        var pixelH = Math.Max(1, (int)Math.Ceiling(localBounds.Height * shadowScale));
+        RenderTargetBitmap bitmap;
+        try
+        {
+            bitmap = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), new Vector(96, 96));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
+        {
+            _rtbUnsupported = true;
+            return null;
+        }
+        using (var ctx = bitmap.CreateDrawingContext())
+        using (ctx.PushTransform(Matrix.CreateTranslation(-localBounds.X, -localBounds.Y) * Matrix.CreateScale(shadowScale, shadowScale)))
+        {
+            ctx.DrawRectangle(Brushes.Transparent, null, new RoundedRect(shapeRect, cardR), shadows);
+        }
+        if (_cardShadows.Count >= 4)
+        {
+            _cardShadows[0].Bitmap.Dispose();
+            _cardShadows.RemoveAt(0);
+        }
+        _cardShadows.Add(new CachedCardShadow { Key = key, LocalBounds = localBounds, Bitmap = bitmap });
+        return bitmap;
+    }
 
     private double ComputeCornerFactor()
     {
@@ -133,7 +240,7 @@ internal sealed partial class GestureOnboardingStageSurface
         var texts = _texts!;
         var cardRect = new Rect(36, 36, 328, 288);
         var cardR = 18 * cf;
-        context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR), CardShadow);
+        DrawStageCardFrame(context, cardRect, cardR);
 
         using (context.PushClip(new RoundedRect(cardRect, cardR)))
         {
@@ -165,7 +272,8 @@ internal sealed partial class GestureOnboardingStageSurface
                         var iconScale = 0.85 + (0.15 * reveal) + (0.16 * slide.SwipeIconPop);
                         const double iconCenterX = 312.0;
                         var iconCenterY = topY + 24;
-                        using (context.PushOpacity(Math.Clamp(reveal * 1.4, 0, 1)))
+                        var iconOpacity = Math.Clamp(reveal * 1.4, 0, 1);
+                        using (iconOpacity < 0.995 ? context.PushOpacity(iconOpacity) : default(DrawingContext.PushedState?))
                         {
                             DrawScaledGlyph(context, ArcIcons.Archive, iconCenterX, iconCenterY, 18 * iconScale, _palette.OnAccentGlyphPen);
                             texts.ArchiveLabel.Draw(context, new Point(iconCenterX - (texts.ArchiveLabel.Width * 0.5), topY + 41));
@@ -220,7 +328,7 @@ internal sealed partial class GestureOnboardingStageSurface
         var texts = _texts!;
         var cardRect = new Rect(36, 32, 328, 296);
         var cardR = 18 * cf;
-        context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR), CardShadow);
+        DrawStageCardFrame(context, cardRect, cardR);
 
         using (context.PushClip(new RoundedRect(cardRect, cardR)))
         {
@@ -256,9 +364,10 @@ internal sealed partial class GestureOnboardingStageSurface
 
             if (peek > 0.01)
             {
-                using (context.PushOpacity(0.28 * peek))
+                var scrimStep = StagePalette.QuantizeOpacity(0.28 * peek);
+                if (scrimStep > 0)
                 {
-                    context.FillRectangle(_palette.ScrimBrush, cardRect);
+                    context.FillRectangle(_palette.ScrimSteps[scrimStep], cardRect);
                 }
             }
 
@@ -296,7 +405,7 @@ internal sealed partial class GestureOnboardingStageSurface
                 if (slide.HoldProgress > 0.01 && peek < 0.85)
                 {
                     var ringOpacity = Math.Clamp(1 - (peek * 1.4), 0, 1);
-                    using (context.PushOpacity(ringOpacity))
+                    using (ringOpacity < 0.995 ? context.PushOpacity(ringOpacity) : default(DrawingContext.PushedState?))
                     using (context.PushTransform(Matrix.CreateTranslation(tileCx, tileCy - 6)))
                     {
                         context.DrawEllipse(_palette.RingBackdropBrush, null, default, 27, 27);
@@ -311,8 +420,9 @@ internal sealed partial class GestureOnboardingStageSurface
                 if (slide.HoldCheckPop > 0.01)
                 {
                     var badgeS = Math.Max(0.01, slide.HoldCheckPop);
+                    var badgeAlpha = Math.Clamp(slide.HoldCheckPop, 0, 1);
                     var bm = Matrix.CreateScale(badgeS, badgeS) * Matrix.CreateTranslation(curRect.Right - 18, curRect.Y + 18);
-                    using (context.PushOpacity(Math.Clamp(slide.HoldCheckPop, 0, 1)))
+                    using (badgeAlpha < 0.995 ? context.PushOpacity(badgeAlpha) : default(DrawingContext.PushedState?))
                     using (context.PushTransform(bm))
                     {
                         context.DrawEllipse(_palette.AccentBrush, null, default, 12, 12);
@@ -326,9 +436,9 @@ internal sealed partial class GestureOnboardingStageSurface
                 var menuY = 220 + ((1 - peek) * 18);
                 var menuRect = new Rect(92, menuY, 216, 84);
                 var menuR = 14 * cf;
-                using (context.PushOpacity(peek))
+                using (peek < 0.995 ? context.PushOpacity(peek) : default(DrawingContext.PushedState?))
                 {
-                    context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(menuRect, menuR), CardShadow);
+                    DrawStageCardFrame(context, menuRect, menuR);
                     DrawPeekMenuItem(context, menuRect.X + 12, menuRect.Y + 6, menuRect.Width - 24, ArcIcons.Share, texts.MenuShare, drawDivider: true);
                     DrawPeekMenuItem(context, menuRect.X + 12, menuRect.Y + 32, menuRect.Width - 24, ArcIcons.Heart, texts.MenuFavorite, drawDivider: true);
                     DrawPeekMenuItem(context, menuRect.X + 12, menuRect.Y + 58, menuRect.Width - 24, ArcIcons.Copy, texts.MenuCopy, drawDivider: false);
@@ -383,7 +493,7 @@ internal sealed partial class GestureOnboardingStageSurface
         var texts = _texts!;
         var cardRect = new Rect(52, 28, 296, 304);
         var cardR = 18 * cf;
-        context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR), CardShadow);
+        DrawStageCardFrame(context, cardRect, cardR);
 
         using (context.PushClip(new RoundedRect(cardRect, cardR)))
         {
@@ -410,18 +520,20 @@ internal sealed partial class GestureOnboardingStageSurface
                 if (slide.TapRippleClock >= 0 && slide.TapRipple > 0.001)
                 {
                     var r = 8 + (34 * (1 - Math.Pow(1 - slide.TapRipple, 2)));
-                    using (context.PushOpacity((1 - slide.TapRipple) * 0.6))
+                    var rippleStep = StagePalette.QuantizeOpacity((1 - slide.TapRipple) * 0.6);
+                    if (rippleStep > 0)
                     {
-                        context.DrawEllipse(null, _palette.WhiteRipplePen, slide.TapPoint, r, r);
+                        context.DrawEllipse(null, _palette.WhiteRipplePenSteps[rippleStep], slide.TapPoint, r, r);
                     }
                 }
 
                 if (!slide.TapLiked && _coachVis > 0.05 && _activeCoachPose.PreviewHeart > 0.01)
                 {
                     var ps = 0.65 + (0.35 * _activeCoachPose.PreviewHeart);
-                    using (context.PushOpacity(0.45 * _activeCoachPose.PreviewHeart * _coachVis))
+                    var previewStep = StagePalette.QuantizeOpacity(0.45 * _activeCoachPose.PreviewHeart * _coachVis);
+                    if (previewStep > 0)
                     {
-                        DrawFilledHeart(context, _activeCoachPose.X, _activeCoachPose.Y - 12, 34 * ps, _palette.WhiteBrush);
+                        DrawFilledHeart(context, _activeCoachPose.X, _activeCoachPose.Y - 12, 34 * ps, _palette.WhiteFillSteps[previewStep]);
                     }
                 }
 
@@ -429,25 +541,24 @@ internal sealed partial class GestureOnboardingStageSurface
                 {
                     var hx = slide.TapPoint.X;
                     var hy = slide.TapPoint.Y - slide.TapHeartFloat;
-                    using (context.PushOpacity(slide.TapHeartOpacity))
+                    if (slide.TapRippleClock >= 0)
                     {
-                        if (slide.TapRippleClock >= 0)
+                        var burstDist = 18 + (28 * slide.TapRipple);
+                        var dotStep = StagePalette.QuantizeOpacity(Math.Max(0, 1 - (slide.TapRipple * 1.25)) * slide.TapHeartOpacity);
+                        if (dotStep > 0)
                         {
-                            var burstDist = 18 + (28 * slide.TapRipple);
-                            var dotAlpha = Math.Max(0, 1 - (slide.TapRipple * 1.25));
-                            if (dotAlpha > 0.01)
+                            var dotBrush = _palette.WhiteFillSteps[dotStep];
+                            for (var k = 0; k < 6; k++)
                             {
-                                using (context.PushOpacity(dotAlpha))
-                                {
-                                    for (var k = 0; k < 6; k++)
-                                    {
-                                        var ang = (k * Math.PI / 3.0) + 0.3;
-                                        context.DrawEllipse(_palette.WhiteBrush, null, new Point(hx + (Math.Cos(ang) * burstDist), hy + (Math.Sin(ang) * burstDist)), 2.8, 2.8);
-                                    }
-                                }
+                                var ang = (k * Math.PI / 3.0) + 0.3;
+                                context.DrawEllipse(dotBrush, null, new Point(hx + (Math.Cos(ang) * burstDist), hy + (Math.Sin(ang) * burstDist)), 2.8, 2.8);
                             }
                         }
-                        DrawFilledHeart(context, hx, hy, 54 * slide.TapHeartScale, _palette.WhiteBrush);
+                    }
+                    var heartStep = StagePalette.QuantizeOpacity(slide.TapHeartOpacity);
+                    if (heartStep > 0)
+                    {
+                        DrawFilledHeart(context, hx, hy, 54 * slide.TapHeartScale, _palette.WhiteFillSteps[heartStep]);
                     }
                 }
             }
@@ -490,7 +601,7 @@ internal sealed partial class GestureOnboardingStageSurface
         var texts = _texts!;
         var cardRect = new Rect(36, 32, 328, 296);
         var cardR = 18 * cf;
-        context.DrawRectangle(_palette.CardBrush, _palette.BorderPen, new RoundedRect(cardRect, cardR), CardShadow);
+        DrawStageCardFrame(context, cardRect, cardR);
 
         using (context.PushClip(new RoundedRect(cardRect, cardR)))
         {
@@ -512,7 +623,7 @@ internal sealed partial class GestureOnboardingStageSurface
                         ? texts.PullRefreshingLabel
                         : (armed ? texts.PullReleaseLabel : texts.PullHintLabel);
 
-                    using (context.PushOpacity(wellOpacity))
+                    using (wellOpacity < 0.995 ? context.PushOpacity(wellOpacity) : default(DrawingContext.PushedState?))
                     {
                         var totalW = 24 + 8 + caption.Width;
                         var startX = 200 - (totalW * 0.5);
@@ -538,7 +649,7 @@ internal sealed partial class GestureOnboardingStageSurface
                 if (newRowP > 0.01)
                 {
                     var newRect = new Rect(54, listTop - ((1 - newRowP) * 26), 292, rowH);
-                    using (context.PushOpacity(newRowP))
+                    using (newRowP < 0.995 ? context.PushOpacity(newRowP) : default(DrawingContext.PushedState?))
                     {
                         context.DrawRectangle(_palette.AccentSubtleBrush, _palette.AccentBorderPen, new RoundedRect(newRect, rowR));
                         context.DrawEllipse(_palette.AccentBrush, null, new Point(newRect.X + 16, newRect.Y + 27), 4, 4);
@@ -576,15 +687,17 @@ internal sealed partial class GestureOnboardingStageSurface
         var reveal = Math.Clamp(_summaryReveal, 0, 1);
         var center = new Point(200, 152);
 
-        using (context.PushOpacity(0.14 * reveal))
+        var step1 = StagePalette.QuantizeOpacity(0.14 * reveal);
+        if (step1 > 0)
         {
             var r1 = 72 * (0.8 + (0.2 * reveal));
-            context.DrawEllipse(_palette.AccentBrush, null, center, r1, r1);
+            context.DrawEllipse(_palette.AccentFillSteps[step1], null, center, r1, r1);
         }
-        using (context.PushOpacity(0.22 * reveal))
+        var step2 = StagePalette.QuantizeOpacity(0.22 * reveal);
+        if (step2 > 0)
         {
             var r2 = 50 * (0.8 + (0.2 * reveal));
-            context.DrawEllipse(_palette.AccentBrush, null, center, r2, r2);
+            context.DrawEllipse(_palette.AccentFillSteps[step2], null, center, r2, r2);
         }
 
         var badgeScale = 0.65 + (0.35 * reveal);
@@ -592,14 +705,15 @@ internal sealed partial class GestureOnboardingStageSurface
         using (context.PushTransform(bm))
         {
             context.DrawEllipse(_palette.AccentBrush, null, default, 34, 34);
-            using (context.PushOpacity(Math.Clamp(_summaryCheck, 0, 1)))
+            var checkAlpha = Math.Clamp(_summaryCheck, 0, 1);
+            using (checkAlpha < 0.995 ? context.PushOpacity(checkAlpha) : default(DrawingContext.PushedState?))
             {
                 DrawScaledGlyph(context, ArcIcons.Check, 0, 0, 32, _palette.OnAccentCheckPen);
             }
         }
 
         var chipY = 236.0 + ((1 - reveal) * 14);
-        using (context.PushOpacity(reveal))
+        using (reveal < 0.995 ? context.PushOpacity(reveal) : default(DrawingContext.PushedState?))
         {
             texts.SummaryHeading.Draw(context, new Point(200 - (texts.SummaryHeading.Width * 0.5), chipY));
             texts.SummarySub.Draw(context, new Point(200 - (texts.SummarySub.Width * 0.5), chipY + 26));
@@ -685,6 +799,11 @@ internal sealed partial class GestureOnboardingStageSurface
 
     private sealed class StagePalette
     {
+        public const int OpacitySteps = 16;
+
+        public static int QuantizeOpacity(double opacity) =>
+            Math.Clamp((int)Math.Round(opacity * OpacitySteps), 0, OpacitySteps);
+
         public IBrush CardBrush { get; private set; } = Brushes.White;
         public IBrush SurfaceMutedBrush { get; private set; } = Brushes.WhiteSmoke;
         public IBrush AvatarNeutralBrush { get; private set; } = Brushes.LightGray;
@@ -728,6 +847,12 @@ internal sealed partial class GestureOnboardingStageSurface
         public IPen SecondaryGlyphPen { get; private set; } = new ImmutablePen(Brushes.Gray, 1.85);
         public IPen MutedGlyphPen { get; private set; } = new ImmutablePen(Brushes.Gray, 1.85);
         public IPen[] TrailPens { get; } = new IPen[8];
+        public ImmutableSolidColorBrush[] AccentFillSteps { get; } = new ImmutableSolidColorBrush[OpacitySteps + 1];
+        public ImmutableSolidColorBrush[] WhiteFillSteps { get; } = new ImmutableSolidColorBrush[OpacitySteps + 1];
+        public ImmutableSolidColorBrush[] ScrimSteps { get; } = new ImmutableSolidColorBrush[OpacitySteps + 1];
+        public ImmutablePen[] RipplePenSteps { get; } = new ImmutablePen[OpacitySteps + 1];
+        public ImmutablePen[] WhiteRipplePenSteps { get; } = new ImmutablePen[OpacitySteps + 1];
+        public ImmutablePen[][] TrailPenSteps { get; } = new ImmutablePen[8][];
 
         public void Rebuild(
             bool isDark,
@@ -790,10 +915,28 @@ internal sealed partial class GestureOnboardingStageSurface
             SecondaryGlyphPen = new ImmutablePen(secondaryBrush, 1.85, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             MutedGlyphPen = new ImmutablePen(textMutedBrush, 1.85, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
 
+            var scrimColor = isDark ? Colors.Black : ArcColor.Lerp(Colors.Black, fg, 0.2);
+            for (var s = 0; s <= OpacitySteps; s++)
+            {
+                var factor = s / (double)OpacitySteps;
+                var accentStep = new ImmutableSolidColorBrush(accent, factor);
+                var whiteStep = new ImmutableSolidColorBrush(Colors.White, factor);
+                AccentFillSteps[s] = accentStep;
+                WhiteFillSteps[s] = whiteStep;
+                ScrimSteps[s] = new ImmutableSolidColorBrush(scrimColor, factor);
+                RipplePenSteps[s] = new ImmutablePen(accentStep, 2.0);
+                WhiteRipplePenSteps[s] = new ImmutablePen(whiteStep, 2.0);
+            }
+
             for (var i = 0; i < TrailPens.Length; i++)
             {
                 var width = 2.0 + (4.5 * ((i + 1) / (double)TrailPens.Length));
                 TrailPens[i] = new ImmutablePen(accentBrush, width, lineCap: PenLineCap.Round);
+                var steps = TrailPenSteps[i] ??= new ImmutablePen[OpacitySteps + 1];
+                for (var s = 0; s <= OpacitySteps; s++)
+                {
+                    steps[s] = new ImmutablePen(AccentFillSteps[s], width, lineCap: PenLineCap.Round);
+                }
             }
 
             AlbumTiles[0] = Gradient(isDark ? "#2A364F" : "#7E9CC6", isDark ? "#4D3B5E" : "#C9A8CE");

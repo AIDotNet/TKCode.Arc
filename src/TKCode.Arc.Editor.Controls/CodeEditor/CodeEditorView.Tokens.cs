@@ -28,6 +28,7 @@ internal sealed partial class CodeEditorView
 
     private int _bracketColorBase = -1;
     private int _bracketColorCount;
+    private bool _paletteDirty;
     private readonly List<ColorOverride> _bracketColorsScratch = [];
 
     private void AttachTokenTheme()
@@ -57,6 +58,7 @@ internal sealed partial class CodeEditorView
     /// <summary>Brushes for the color map (index = color id); id 1, the default foreground, follows the view's foreground.</summary>
     private void UpdatePalette()
     {
+        _paletteDirty = false;
         if (_textCache is null)
         {
             return;
@@ -113,6 +115,11 @@ internal sealed partial class CodeEditorView
 
     internal CodeEditorLineColors? GetLineColors(int viewLineNumber, ViewLineRenderingData data)
     {
+        if (_paletteDirty)
+        {
+            UpdatePalette();
+        }
+
         var overrides = GetInlineOverrides(viewLineNumber, data, GetBracketColors(viewLineNumber, data));
         return CodeEditorLineColors.From(data.Tokens, overrides);
     }

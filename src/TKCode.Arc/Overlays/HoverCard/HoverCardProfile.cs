@@ -160,7 +160,7 @@ public class HoverCardProfile : TemplatedControl
             return;
         }
         _stagger.Jump(0);
-        _ = _stagger.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromSeconds(Total), s_linear));
+        _stagger.Start(1, MotionSpec.Tween(TimeSpan.FromSeconds(Total), s_linear));
     }
 
     private static readonly Avalonia.Animation.Easings.Easing s_linear = new Avalonia.Animation.Easings.LinearEasing();

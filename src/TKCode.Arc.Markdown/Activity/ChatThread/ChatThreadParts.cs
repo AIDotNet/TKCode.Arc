@@ -309,6 +309,13 @@ internal sealed class ChatThreadBubbleBody : Decorator
             {
                 _saturatedStream = null;
             }
+            if (natural > 0 && double.IsFinite(natural) && natural <= inner.Width)
+            {
+                // Content fits without wrapping: stay at +Infinity so multi-line TextSegmentViews
+                // do not discard and re-shape their layouts for a redundant finite-width second pass.
+                child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                return new Size(Math.Min(Math.Ceiling(natural), inner.Width), child.DesiredSize.Height).Inflate(padding);
+            }
             var width = natural > 0 && double.IsFinite(natural) ? Math.Min(Math.Ceiling(natural), inner.Width) : inner.Width;
             child.Measure(new Size(width, double.PositiveInfinity));
             return new Size(Math.Min(width, child.DesiredSize.Width), child.DesiredSize.Height).Inflate(padding);
@@ -343,7 +350,7 @@ internal sealed class ChatThreadBubbleBody : Decorator
 /// </summary>
 internal static class ChatThreadMarkdownSniffer
 {
-    private static readonly char[] s_inline = ['*', '_', '`', '[', ']', '<', '>', '#', '|', '~', '\\', '&', '!'];
+    private static readonly char[] s_inline = ['*', '_', '`', '[', '<', '|', '~', '\\', '!'];
 
     public static bool HasMarkdown(string? text)
     {
@@ -356,20 +363,33 @@ internal static class ChatThreadMarkdownSniffer
         {
             return true;
         }
-        foreach (var raw in text.Split('\n'))
+        var amp = text.IndexOf('&');
+        if (amp >= 0 && text.IndexOf(';', amp + 1) > amp + 1)
         {
+            return true;
+        }
+        var remaining = text.AsSpan();
+        while (true)
+        {
+            var nl = remaining.IndexOf('\n');
+            var raw = nl < 0 ? remaining : remaining[..nl];
             var line = raw.TrimEnd('\r');
-            if (line.StartsWith("    ", StringComparison.Ordinal) || line.StartsWith('\t'))
+            if (line.StartsWith("    ".AsSpan(), StringComparison.Ordinal) || (line.Length > 0 && line[0] == '\t'))
             {
                 return true;
             }
             var trimmed = line.TrimStart();
-            if (trimmed.StartsWith("- ", StringComparison.Ordinal) || trimmed.StartsWith("+ ", StringComparison.Ordinal) ||
-                trimmed is "-" or "+")
+            if (trimmed.Length > 0 && (trimmed[0] == '#' || trimmed[0] == '>'))
             {
                 return true;
             }
-            if (trimmed.Length > 0 && trimmed.Trim('=', ' ').Length == 0 || trimmed.Length > 1 && trimmed.Trim('-', ' ').Length == 0)
+            if (trimmed.StartsWith("- ".AsSpan(), StringComparison.Ordinal) || trimmed.StartsWith("+ ".AsSpan(), StringComparison.Ordinal) ||
+                (trimmed.Length == 1 && (trimmed[0] == '-' || trimmed[0] == '+')))
+            {
+                return true;
+            }
+            if ((trimmed.Length > 0 && trimmed.Trim("= ".AsSpan()).Length == 0) ||
+                (trimmed.Length > 1 && trimmed.Trim("- ".AsSpan()).Length == 0))
             {
                 return true;
             }
@@ -378,11 +398,16 @@ internal static class ChatThreadMarkdownSniffer
             {
                 digits++;
             }
-            if (digits > 0 && digits + 1 < trimmed.Length + 1 && digits < trimmed.Length &&
+            if (digits > 0 && digits < trimmed.Length &&
                 trimmed[digits] is '.' or ')' && (digits + 1 == trimmed.Length || trimmed[digits + 1] == ' '))
             {
                 return true;
             }
+            if (nl < 0)
+            {
+                break;
+            }
+            remaining = remaining[(nl + 1)..];
         }
         return false;
     }

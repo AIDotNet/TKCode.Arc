@@ -1034,16 +1034,18 @@ public abstract class Illustration : TemplatedControl
         {
             return;
         }
-        using var visible = context.PushOpacity(shown);
+        using var visible = shown < 0.995 ? context.PushOpacity(shown) : default(DrawingContext.PushedState?);
         var dim = edge.Dim.Value(_time);
-        using (context.PushOpacity(1 - 0.65 * Math.Clamp(dim, 0, 1)))
+        var edgeAlpha = 1 - 0.65 * Math.Clamp(dim, 0, 1);
+        using (edgeAlpha < 0.995 ? context.PushOpacity(edgeAlpha) : default(DrawingContext.PushedState?))
         {
             context.DrawGeometry(null, p.Pen(IllustrationInk.StrongLine, 1, edge.IsDashed), edge.Geometry);
         }
         var active = Math.Max(edge.Active.Value(_time), edge.Hover.Value(_time));
         if (active > 0.01)
         {
-            using (context.PushOpacity(Math.Clamp(active, 0, 1)))
+            var activeAlpha = Math.Clamp(active, 0, 1);
+            using (activeAlpha < 0.995 ? context.PushOpacity(activeAlpha) : default(DrawingContext.PushedState?))
             {
                 context.DrawGeometry(null, p.Pen(IllustrationPalette.InkOf(edge.ActiveTone), 1.5, edge.IsDashed), edge.Geometry);
             }
@@ -1111,7 +1113,8 @@ public abstract class Illustration : TemplatedControl
         var b = node.Bounds;
         var radius = NodeRadius;
         var muted = Math.Clamp(node.Muted.Value(_time), 0, 1);
-        using var dimmed = context.PushOpacity(1 - 0.55 * muted);
+        var nodeAlpha = 1 - 0.55 * muted;
+        using var dimmed = nodeAlpha < 0.995 ? context.PushOpacity(nodeAlpha) : default(DrawingContext.PushedState?);
         var emphasis = Math.Clamp(node.Emphasis.Value(_time), 0, 1);
         if (emphasis > 0.01)
         {
@@ -1165,7 +1168,7 @@ public abstract class Illustration : TemplatedControl
             return;
         }
         var ink = IllustrationPalette.InkOf(tone);
-        using (context.PushOpacity(amount))
+        using (amount < 0.995 ? context.PushOpacity(amount) : default(DrawingContext.PushedState?))
         {
             context.DrawRectangle(_palette.Tint(ink, 0.06), _palette.TintPen(ink, 0.45, 1), card);
         }
@@ -1188,7 +1191,7 @@ public abstract class Illustration : TemplatedControl
             return;
         }
         var scale = target.Width / 24;
-        using (context.PushOpacity(opacity))
+        using (opacity < 0.995 ? context.PushOpacity(opacity) : default(DrawingContext.PushedState?))
         using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(target.X, target.Y)))
         {
             context.DrawGeometry(null, _palette.Pen(ink, 1.75 / scale), icon);
@@ -1214,7 +1217,8 @@ public abstract class Illustration : TemplatedControl
         var rect = new Rect(x, y, width, height);
         var scale = 0.6 + 0.4 * Math.Max(0, v);
         var center = rect.Center;
-        using (context.PushOpacity(Math.Clamp(v, 0, 1)))
+        var badgeAlpha = Math.Clamp(v, 0, 1);
+        using (badgeAlpha < 0.995 ? context.PushOpacity(badgeAlpha) : default(DrawingContext.PushedState?))
         using (context.PushTransform(Matrix.CreateTranslation(-center.X, -center.Y) * Matrix.CreateScale(scale, scale) *
                                      Matrix.CreateTranslation(center.X, center.Y)))
         {
@@ -1249,7 +1253,8 @@ public abstract class Illustration : TemplatedControl
             > 0 => label.Anchor.X - text.Width,
             _ => label.Anchor.X
         };
-        using (context.PushOpacity(Math.Clamp(opacity, 0, 1)))
+        var labelAlpha = Math.Clamp(opacity, 0, 1);
+        using (labelAlpha < 0.995 ? context.PushOpacity(labelAlpha) : default(DrawingContext.PushedState?))
         {
             text.Draw(context, new Point(x, label.Anchor.Y));
         }

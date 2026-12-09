@@ -173,7 +173,7 @@ internal sealed class UserMenuSegments : Control
             _thumb ??= CreateThumb();
             if (IsLoaded && ArcMotion.IsFull(this))
             {
-                _ = _thumb.AnimateTo(index, MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring));
+                _thumb.Start(index, MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring));
             }
             else
             {

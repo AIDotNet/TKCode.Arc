@@ -399,4 +399,18 @@ internal sealed class TreeTableHeader : Grid
     internal bool HasExpandAll => _hasExpandAll;
 
     internal bool LastEveryOpen => _lastEveryOpen;
+
+    internal void RefreshPalette(bool fontChanged)
+    {
+        _expandAll?.InvalidateVisual();
+        for (var i = 0; i < Cells.Count; i++)
+        {
+            if (fontChanged)
+            {
+                Cells[i].InvalidateMeasure();
+            }
+            Cells[i].InvalidateVisual();
+        }
+        InvalidateVisual();
+    }
 }

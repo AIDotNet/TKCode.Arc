@@ -21,45 +21,54 @@ internal enum CommentThreadItemMode
 /// <summary>
 /// One comment and its replies (Arc's <c>renderComment</c>): portrait, name and time, body with highlighted mentions,
 /// reactions and actions, the reply toggle, and the replies hanging from a rail. Views are kept by comment id across
-/// tree updates, so counts roll, heights spring and focus survives. The whole item grows in when it is new and shrinks
-/// away when it is removed (<see cref="CommentThreadGrow"/>).
+/// tree updates, so counts roll, heights spring and focus survives. On-demand subtrees (hover action buttons, reaction
+/// bar when empty, edit morph wrappers, deleted placeholders, and the replies rail for leaf comments) are constructed
+/// lazily so large threads stay light. The whole item grows in when it is new and shrinks away when it is removed
+/// (<see cref="CommentThreadGrow"/>).
 /// </summary>
 internal sealed class CommentThreadItem : CommentThreadGrow
 {
     private readonly CommentThread _owner;
     private readonly CommentThreadArticle _article;
+    private readonly CommentThreadRow _row;
     private readonly Avatar _avatar;
-    private readonly Panel _portrait;
     private readonly CommentThreadText _name;
     private readonly CommentThreadText _time;
     private readonly CommentThreadInlinePanel _meta;
-    private readonly CommentThreadAutoHeight _autoHeight;
-    private readonly CommentThreadFaces _faces;
     private readonly StackPanel _view;
     private readonly CommentThreadBody _body;
-    private readonly ActivityReactionBar _reactions;
+    private readonly CommentThreadFooter _footer;
     private readonly CommentThreadReveal _reveal;
-    private readonly CommentThreadSequence _sequence;
-    private readonly CommentThreadStack _actionsRow;
     private readonly CommentThreadStack _main;
-    private readonly CommentThreadButton _addReaction;
-    private readonly CommentThreadButton _reply;
-    private readonly CommentThreadButton _edit;
-    private readonly CommentThreadButton _delete;
-    // Built when a comment first needs them: the deleted placeholder (dot and text) and the replies toggle.
+
+    // Built lazily when a comment actually needs them.
+    private Panel? _portrait;
+    private CommentThreadAutoHeight? _autoHeight;
+    private CommentThreadFaces? _faces;
+    private ActivityReactionBar? _reactions;
+    private CommentThreadSequence? _sequence;
+    private CommentThreadStack? _actionsRow;
+    private CommentThreadButton? _addReaction;
+    private CommentThreadButton? _reply;
+    private CommentThreadButton? _edit;
+    private CommentThreadButton? _delete;
     private CommentThreadDeletedDot? _deletedDot;
     private CommentThreadText? _deletedText;
     private CommentThreadReplyToggle? _toggle;
-    private readonly CommentThreadGrow _repliesGrow;
-    private readonly CommentThreadRail _rail;
+    private StackPanel? _itemStack;
+    private CommentThreadGrow? _repliesGrow;
+    private CommentThreadRail? _rail;
+    private StackPanel? _repliesPanel;
     private CommentThreadStack? _confirmRow;
     private CommentThreadButton? _confirmDelete;
     private CommentThreadStack? _pickerRow;
-    private readonly List<(CommentThreadButton Button, MotionValue<double>? Pop)> _emoji = new();
+    private List<(CommentThreadButton Button, MotionValue<double>? Pop)>? _emoji;
     private CommentThreadComposer? _editor;
     private CommentThreadItemMode _mode = CommentThreadItemMode.View;
     private Control? _restoreFocus;
     private string _pickerEmojiKey = string.Empty;
+    private bool _mine;
+    private bool _narrow;
     // What the last Update showed: an update for the same comment in the same state does nothing (a reaction elsewhere
     // in the thread refreshes every comment).
     private CommentThreadItemMode _shownMode;
@@ -74,78 +83,31 @@ internal sealed class CommentThreadItem : CommentThreadGrow
         Id = id;
 
         _avatar = ActivityAvatar.Create(28);
-        _portrait = new Panel { VerticalAlignment = VerticalAlignment.Top, Children = { _avatar } };
-        var portrait = _portrait;
+        _avatar.VerticalAlignment = VerticalAlignment.Top;
 
         _name = new CommentThreadText { Role = CommentThreadTextRole.Name };
         _time = new CommentThreadText { Role = CommentThreadTextRole.Small };
         _meta = new CommentThreadInlinePanel { Children = { _name, _time } };
 
         _body = new CommentThreadBody();
-        _reactions = new ActivityReactionBar { Variant = ActivityReactionChipVariant.Comment, VerticalAlignment = VerticalAlignment.Center };
-        _reactions.Toggled += (_, e) => _owner.React(Id, e.Emoji);
+        _reveal = new CommentThreadReveal { VerticalAlignment = VerticalAlignment.Center, Focusable = true, IsTabStop = true };
+        _reveal.GotFocus += OnRevealGotFocus;
 
-        _addReaction = Button(CommentThreadButtonKind.Icon, glyph: ArcIcons.SmilePlus, glyphSize: 15);
-        _addReaction.Click += (_, e) =>
-        {
-            e.Handled = true;
-            _owner.OpenPicker(Id);
-        };
-        _reply = Button(CommentThreadButtonKind.Action);
-        _reply.Click += (_, e) =>
-        {
-            e.Handled = true;
-            _owner.ReplyTo(Id);
-        };
-        _edit = Button(CommentThreadButtonKind.Action);
-        _edit.Click += (_, e) =>
-        {
-            e.Handled = true;
-            _owner.BeginEdit(Id);
-        };
-        _delete = Button(CommentThreadButtonKind.Action);
-        _delete.Click += (_, e) =>
-        {
-            e.Handled = true;
-            _owner.BeginConfirm(Id);
-        };
-        _actionsRow = new CommentThreadStack
-        {
-            Role = CommentThreadStackRole.Actions,
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-            Children = { _addReaction, _reply, _edit, _delete }
-        };
-        _sequence = new CommentThreadSequence();
-        _sequence.Entering += OnFaceEntering;
-        _sequence.Show(_actionsRow, 0, animate: false);
-        _reveal = new CommentThreadReveal { Child = _sequence, VerticalAlignment = VerticalAlignment.Center };
-
-        var footer = new CommentThreadFooter { Children = { _reactions, _reveal } };
-        _view = new StackPanel { Orientation = Orientation.Vertical, Children = { _body, footer } };
-        _faces = new CommentThreadFaces { EnterDuration = ArcMotionPresets.Fast, ExitDuration = ArcMotionPresets.Instant, ExitEasing = ArcEasings.Standard };
-        _faces.Show(_view, animate: false);
-        _autoHeight = new CommentThreadAutoHeight { Child = _faces, ClipMargin = 4 };
+        _footer = new CommentThreadFooter { Children = { _reveal } };
+        _view = new StackPanel { Orientation = Orientation.Vertical, Children = { _body, _footer } };
 
         _main = new CommentThreadStack
         {
             Role = CommentThreadStackRole.Main,
             Orientation = Orientation.Vertical,
-            Children = { _meta, _autoHeight }
+            Children = { _meta, _view }
         };
-        _article = new CommentThreadArticle
-        {
-            Child = new CommentThreadRow { Role = CommentThreadRowRole.Comment, Children = { portrait, _main } }
-        };
+        _row = new CommentThreadRow { Role = CommentThreadRowRole.Comment, Children = { _avatar, _main } };
+        _article = new CommentThreadArticle { Child = _row };
         _article.PropertyChanged += OnArticlePropertyChanged;
         _article.AddHandler(PointerPressedEvent, OnArticlePressed, RoutingStrategies.Tunnel);
 
-        RepliesPanel = new StackPanel { Orientation = Orientation.Vertical };
-        _rail = new CommentThreadRail { Child = RepliesPanel };
-        _repliesGrow = new CommentThreadGrow { Child = _rail };
-        _repliesGrow.SetPresent(false);
-
-        Child = new StackPanel { Orientation = Orientation.Vertical, Children = { _article, _repliesGrow } };
+        Child = _article;
     }
 
     /// <summary>The comment id.</summary>
@@ -160,27 +122,72 @@ internal sealed class CommentThreadItem : CommentThreadGrow
     /// <summary>The item this one is a reply of, or null.</summary>
     public CommentThreadItem? ParentItem { get; set; }
 
+    /// <summary>Whether the replies panel has been realized.</summary>
+    internal bool HasRepliesPanel => _repliesPanel is not null;
+
     /// <summary>Where the replies go.</summary>
-    public StackPanel RepliesPanel { get; }
+    public StackPanel RepliesPanel => EnsureReplies();
 
     // Parts exposed for tests and the thread.
     internal CommentThreadArticle Article => _article;
     internal CommentThreadBody Body => _body;
-    internal ActivityReactionBar ReactionBar => _reactions;
+    internal ActivityReactionBar ReactionBar => EnsureReactionBar();
     internal CommentThreadReveal Reveal => _reveal;
     internal CommentThreadReplyToggle Toggle => EnsureToggle();
-    internal CommentThreadGrow Replies => _repliesGrow;
-    internal CommentThreadAutoHeight AutoHeight => _autoHeight;
+    internal CommentThreadGrow Replies
+    {
+        get
+        {
+            EnsureReplies();
+            return _repliesGrow!;
+        }
+    }
+    internal CommentThreadAutoHeight AutoHeight => EnsureAutoHeight();
     internal CommentThreadComposer? Editor => _editor;
-    internal CommentThreadButton AddReactionButton => _addReaction;
-    internal CommentThreadButton ReplyButton => _reply;
-    internal CommentThreadButton EditButton => _edit;
-    internal CommentThreadButton DeleteButton => _delete;
+    internal CommentThreadButton AddReactionButton
+    {
+        get
+        {
+            EnsureActions();
+            return _addReaction!;
+        }
+    }
+    internal CommentThreadButton ReplyButton
+    {
+        get
+        {
+            EnsureActions();
+            return _reply!;
+        }
+    }
+    internal CommentThreadButton EditButton
+    {
+        get
+        {
+            EnsureOwnerButtons();
+            return _edit!;
+        }
+    }
+    internal CommentThreadButton DeleteButton
+    {
+        get
+        {
+            EnsureOwnerButtons();
+            return _delete!;
+        }
+    }
     internal CommentThreadButton? ConfirmDeleteButton => _confirmDelete;
-    internal IReadOnlyList<CommentThreadButton> EmojiButtons => _emoji.Select(e => e.Button).ToList();
+    internal IReadOnlyList<CommentThreadButton> EmojiButtons => _emoji is null ? Array.Empty<CommentThreadButton>() : _emoji.Select(e => e.Button).ToList();
     internal CommentThreadStack? PickerRow => _pickerRow;
     internal CommentThreadStack? ConfirmRow => _confirmRow;
-    internal CommentThreadSequence Sequence => _sequence;
+    internal CommentThreadSequence Sequence
+    {
+        get
+        {
+            EnsureActions();
+            return _sequence!;
+        }
+    }
     internal CommentThreadItemMode Mode => _mode;
     internal CommentThreadText TimeText => _time;
     internal CommentThreadText NameText => _name;
@@ -189,6 +196,152 @@ internal sealed class CommentThreadItem : CommentThreadGrow
 
     private static CommentThreadButton Button(CommentThreadButtonKind kind, Geometry? glyph = null, double glyphSize = 14) =>
         new() { Kind = kind, Glyph = glyph, GlyphSize = glyphSize, VerticalAlignment = VerticalAlignment.Center };
+
+    private void OnRevealGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, _reveal) && _actionsRow is null)
+        {
+            EnsureActions();
+            _addReaction?.Focus(e.NavigationMethod);
+        }
+    }
+
+    private void EnsureActions()
+    {
+        if (_actionsRow is not null)
+        {
+            return;
+        }
+        _reveal.Focusable = false;
+        _reveal.IsTabStop = false;
+
+        _addReaction = Button(CommentThreadButtonKind.Icon, glyph: ArcIcons.SmilePlus, glyphSize: 15);
+        _addReaction.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _owner.OpenPicker(Id);
+        };
+        _reply = Button(CommentThreadButtonKind.Action);
+        _reply.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _owner.ReplyTo(Id);
+        };
+        _actionsRow = new CommentThreadStack
+        {
+            Role = CommentThreadStackRole.Actions,
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { _addReaction, _reply }
+        };
+        var labels = _owner.Labels;
+        SetWords(_addReaction, null, labels.AddReaction);
+        SetWords(_reply, labels.Reply, labels.Reply);
+        if (_mine)
+        {
+            EnsureOwnerButtons();
+        }
+        _sequence = new CommentThreadSequence();
+        _sequence.Entering += OnFaceEntering;
+        _sequence.Show(_actionsRow, 0, animate: false);
+        _reveal.Child = _sequence;
+    }
+
+    private void EnsureOwnerButtons()
+    {
+        EnsureActions();
+        if (_edit is not null)
+        {
+            return;
+        }
+        _edit = Button(CommentThreadButtonKind.Action);
+        _edit.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _owner.BeginEdit(Id);
+        };
+        _delete = Button(CommentThreadButtonKind.Action);
+        _delete.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _owner.BeginConfirm(Id);
+        };
+        var labels = _owner.Labels;
+        SetWords(_edit, labels.Edit, labels.Edit);
+        SetWords(_delete, labels.Delete, labels.Delete);
+        _edit.IsVisible = _mine;
+        _delete.IsVisible = _mine;
+        _actionsRow!.Children.Add(_edit);
+        _actionsRow.Children.Add(_delete);
+    }
+
+    private ActivityReactionBar EnsureReactionBar()
+    {
+        if (_reactions is null)
+        {
+            _reactions = new ActivityReactionBar
+            {
+                Variant = ActivityReactionChipVariant.Comment,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsVisible = false
+            };
+            _reactions.Toggled += (_, e) => _owner.React(Id, e.Emoji);
+            _footer.Children.Insert(0, _reactions);
+        }
+        return _reactions;
+    }
+
+    private CommentThreadAutoHeight EnsureAutoHeight()
+    {
+        if (_autoHeight is not null)
+        {
+            return _autoHeight;
+        }
+        var currentHeight = _view.Bounds.Height;
+        var index = _main.Children.IndexOf(_view);
+        if (index >= 0)
+        {
+            _main.Children.RemoveAt(index);
+        }
+        _faces = new CommentThreadFaces
+        {
+            EnterDuration = ArcMotionPresets.Fast,
+            ExitDuration = ArcMotionPresets.Instant,
+            ExitEasing = ArcEasings.Standard
+        };
+        _faces.Show(_view, animate: false);
+        _autoHeight = new CommentThreadAutoHeight { Child = _faces, ClipMargin = 4, IsVisible = _view.IsVisible };
+        if (currentHeight > 0)
+        {
+            _autoHeight.PrimeHeight(currentHeight);
+        }
+        if (index >= 0)
+        {
+            _main.Children.Insert(index, _autoHeight);
+        }
+        else
+        {
+            _main.Children.Add(_autoHeight);
+        }
+        return _autoHeight;
+    }
+
+    private StackPanel EnsureReplies()
+    {
+        if (_repliesPanel is not null)
+        {
+            return _repliesPanel;
+        }
+        _repliesPanel = new StackPanel { Orientation = Orientation.Vertical };
+        _rail = new CommentThreadRail { Child = _repliesPanel };
+        _rail.Classes.Set("narrow", _narrow);
+        _repliesGrow = new CommentThreadGrow { Child = _rail };
+        _repliesGrow.SetPresent(false);
+        Child = null;
+        _itemStack = new StackPanel { Orientation = Orientation.Vertical, Children = { _article, _repliesGrow } };
+        Child = _itemStack;
+        return _repliesPanel;
+    }
 
     private CommentThreadReplyToggle EnsureToggle()
     {
@@ -221,6 +374,16 @@ internal sealed class CommentThreadItem : CommentThreadGrow
     {
         if (_deletedDot is null)
         {
+            if (_portrait is null)
+            {
+                var avatarIndex = _row.Children.IndexOf(_avatar);
+                if (avatarIndex >= 0)
+                {
+                    _row.Children.RemoveAt(avatarIndex);
+                }
+                _portrait = new Panel { VerticalAlignment = VerticalAlignment.Top, Children = { _avatar } };
+                _row.Children.Insert(0, _portrait);
+            }
             _deletedDot = new CommentThreadDeletedDot { IsVisible = false };
             _portrait.Children.Add(_deletedDot);
         }
@@ -248,12 +411,13 @@ internal sealed class CommentThreadItem : CommentThreadGrow
         _shownUser = user;
         _shownPattern = pattern;
         var mine = comment.Author.Id == user.Id;
+        _mine = mine;
         var deleted = comment.IsDeleted;
 
         AutomationProperties.SetName(_article, deleted ? labels.DeletedComment : $"{comment.Author.Name}, {comment.CreatedAt}");
         _avatar.IsVisible = !deleted;
         _meta.IsVisible = !deleted;
-        _autoHeight.IsVisible = !deleted;
+        ((Control?)_autoHeight ?? _view).IsVisible = !deleted;
         if (deleted)
         {
             EnsureDeletedDot().IsVisible = true;
@@ -269,26 +433,41 @@ internal sealed class CommentThreadItem : CommentThreadGrow
             _name.Text = comment.Author.Name;
             _time.Text = comment.IsEdited ? $"{comment.CreatedAt} · {labels.Edited}" : comment.CreatedAt;
             _body.SetBody(comment.Body, pattern);
-            _reactions.NameFormatter = r => labels.ReactionCount(r.Emoji, r.Count, r.Mine);
-            var me = user.Id;
-            var reactions = new List<ActivityReaction>(comment.Reactions.Count);
-            foreach (var reaction in comment.Reactions)
+            if (comment.Reactions.Count > 0 || _reactions is not null)
             {
-                if (reaction.UserIds.Count > 0)
+                var reactionBar = EnsureReactionBar();
+                reactionBar.NameFormatter = r => labels.ReactionCount(r.Emoji, r.Count, r.Mine);
+                var me = user.Id;
+                var reactions = new List<ActivityReaction>(comment.Reactions.Count);
+                for (var i = 0; i < comment.Reactions.Count; i++)
                 {
-                    reactions.Add(new ActivityReaction(reaction.Emoji, reaction.UserIds.Count, reaction.UserIds.Contains(me)));
+                    var reaction = comment.Reactions[i];
+                    if (reaction.UserIds.Count > 0)
+                    {
+                        reactions.Add(new ActivityReaction(reaction.Emoji, reaction.UserIds.Count, reaction.UserIds.Contains(me)));
+                    }
                 }
+                reactionBar.SetReactions(reactions, animate);
+                reactionBar.IsVisible = reactions.Count > 0 || reactionBar.Children.Count > 0;
             }
-            _reactions.SetReactions(reactions, animate);
-            _reactions.IsVisible = reactions.Count > 0 || _reactions.Children.Count > 0;
         }
 
-        SetWords(_addReaction, null, labels.AddReaction);
-        SetWords(_reply, labels.Reply, labels.Reply);
-        SetWords(_edit, labels.Edit, labels.Edit);
-        SetWords(_delete, labels.Delete, labels.Delete);
-        _edit.IsVisible = mine;
-        _delete.IsVisible = mine;
+        if (_actionsRow is not null)
+        {
+            SetWords(_addReaction!, null, labels.AddReaction);
+            SetWords(_reply!, labels.Reply, labels.Reply);
+            if (mine)
+            {
+                EnsureOwnerButtons();
+            }
+            if (_edit is not null)
+            {
+                SetWords(_edit, labels.Edit, labels.Edit);
+                SetWords(_delete!, labels.Delete, labels.Delete);
+                _edit.IsVisible = mine;
+                _delete!.IsVisible = mine;
+            }
+        }
 
         // Replies toggle and the replies themselves.
         var replies = comment.Replies;
@@ -302,21 +481,25 @@ internal sealed class CommentThreadItem : CommentThreadGrow
             {
                 toggle.Stack.SetPeople(CommentThreadTree.Authors(replies));
             }
-        }
-        else if (_toggle is not null)
-        {
-            _toggle.IsVisible = false;
-            _toggle.IsExpanded = !collapsed;
-            _toggle.Label = collapsed ? labels.ShowReplies(0) : labels.HideReplies;
-        }
-        var showReplies = replies.Count > 0 && !collapsed;
-        if (showReplies)
-        {
-            _repliesGrow.Enter(animate);
+            EnsureReplies();
+            if (!collapsed)
+            {
+                _repliesGrow!.Enter(animate);
+            }
+            else
+            {
+                _repliesGrow!.Leave(animate);
+            }
         }
         else
         {
-            _repliesGrow.Leave(animate);
+            if (_toggle is not null)
+            {
+                _toggle.IsVisible = false;
+                _toggle.IsExpanded = !collapsed;
+                _toggle.Label = collapsed ? labels.ShowReplies(0) : labels.HideReplies;
+            }
+            _repliesGrow?.Leave(animate);
         }
 
         SetMode(deleted ? CommentThreadItemMode.View : mode, animate);
@@ -336,7 +519,8 @@ internal sealed class CommentThreadItem : CommentThreadGrow
     /// <summary>Applies the narrow layout (12px reply indent).</summary>
     public void SetNarrow(bool narrow)
     {
-        _rail.Classes.Set("narrow", narrow);
+        _narrow = narrow;
+        _rail?.Classes.Set("narrow", narrow);
     }
 
     private void SetMode(CommentThreadItemMode mode, bool animate)
@@ -349,7 +533,8 @@ internal sealed class CommentThreadItem : CommentThreadGrow
         _mode = mode;
         var hadFocus = _article.IsKeyboardFocusWithin;
         // The comment's height springs between its views (Arc's AutoHeight morphKey).
-        _autoHeight.ArmMorph();
+        var autoHeight = EnsureAutoHeight();
+        autoHeight.ArmMorph();
         if (mode == CommentThreadItemMode.Edit)
         {
             var editor = EnsureEditor();
@@ -358,25 +543,27 @@ internal sealed class CommentThreadItem : CommentThreadGrow
             editor.SetPeople(_owner.Mentionable);
             editor.Initial = Comment?.Body ?? string.Empty;
             editor.Text = Comment?.Body ?? string.Empty;
-            _faces.Show(editor, animate);
+            _faces!.Show(editor, animate);
             editor.FocusField();
             return;
         }
         if (previous == CommentThreadItemMode.Edit)
         {
-            _faces.Show(_view, animate);
+            _faces!.Show(_view, animate);
             if (hadFocus)
             {
+                EnsureOwnerButtons();
                 _restoreFocus = _edit;
             }
         }
+        EnsureActions();
         switch (mode)
         {
             case CommentThreadItemMode.Confirm:
-                _sequence.Show(EnsureConfirm(), 6, animate);
+                _sequence!.Show(EnsureConfirm(), 6, animate);
                 break;
             case CommentThreadItemMode.Picker:
-                _sequence.Show(EnsurePicker(), -6, animate);
+                _sequence!.Show(EnsurePicker(), -6, animate);
                 break;
             default:
                 if (hadFocus && previous == CommentThreadItemMode.Picker)
@@ -385,9 +572,10 @@ internal sealed class CommentThreadItem : CommentThreadGrow
                 }
                 else if (hadFocus && previous == CommentThreadItemMode.Confirm)
                 {
+                    EnsureOwnerButtons();
                     _restoreFocus = _delete;
                 }
-                _sequence.Show(_actionsRow, 0, animate);
+                _sequence!.Show(_actionsRow!, 0, animate);
                 if (_sequence.Displayed == _actionsRow)
                 {
                     RestoreFocus();
@@ -497,6 +685,7 @@ internal sealed class CommentThreadItem : CommentThreadGrow
             });
         }
         AutomationProperties.SetName(_pickerRow, _owner.Labels.Reactions);
+        _emoji ??= new List<(CommentThreadButton Button, MotionValue<double>? Pop)>(emojis.Count);
         foreach (var (_, pop) in _emoji)
         {
             pop?.Dispose();
@@ -528,7 +717,7 @@ internal sealed class CommentThreadItem : CommentThreadGrow
 
     private void UpdatePicker(ThreadComment? comment)
     {
-        if (_pickerRow is null || comment is null)
+        if (_pickerRow is null || _emoji is null || comment is null)
         {
             return;
         }
@@ -549,7 +738,7 @@ internal sealed class CommentThreadItem : CommentThreadGrow
     /// <summary>A face of the action row starts entering: the picker staggers its emoji in and takes focus.</summary>
     private void OnFaceEntering(Control face, bool animated)
     {
-        if (ReferenceEquals(face, _pickerRow))
+        if (ReferenceEquals(face, _pickerRow) && _emoji is not null)
         {
             for (var i = 0; i < _emoji.Count; i++)
             {
@@ -618,7 +807,12 @@ internal sealed class CommentThreadItem : CommentThreadGrow
     /// <summary>Actions come forward on hover or focus, always while a prompt or the picker is open, and on touch.</summary>
     public void UpdateReveal()
     {
-        _reveal.IsRevealed = _mode is CommentThreadItemMode.Confirm or CommentThreadItemMode.Picker
-                             || _article.IsPointerOver || _article.IsKeyboardFocusWithin || _owner.UsesTouch;
+        var revealed = _mode is CommentThreadItemMode.Confirm or CommentThreadItemMode.Picker
+                       || _article.IsPointerOver || _article.IsKeyboardFocusWithin || _owner.UsesTouch;
+        if (revealed && _actionsRow is null && Comment is not { IsDeleted: true })
+        {
+            EnsureActions();
+        }
+        _reveal.IsRevealed = revealed;
     }
 }

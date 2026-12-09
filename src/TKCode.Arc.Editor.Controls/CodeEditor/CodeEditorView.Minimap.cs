@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using TKCode.Arc.Editor;
 using TKCode.Arc.Editor.Config;
 using TKCode.Arc.Editor.Model;
@@ -102,6 +103,7 @@ internal sealed partial class CodeEditorView
     private DecorationsOverviewRuler? _overviewRuler;
     private MinimapViewHandler? _minimapHandler;
     private StandaloneThemeService? _minimapThemeService;
+    private bool _minimapPartsUpdatePending;
 
     /// <summary>The width of the overview ruler at the right edge (Monaco's vertical scroll bar size, 14).</summary>
     public double OverviewRulerWidth
@@ -208,9 +210,30 @@ internal sealed partial class CodeEditorView
             return;
         }
 
-        UpdateMinimapParts();
-        _minimapView?.InvalidateVisual();
-        _overviewRulerView?.InvalidateVisual();
+        if (_minimap is null && _overviewRuler is null)
+        {
+            return;
+        }
+
+        ScheduleMinimapPartsUpdate();
+    }
+
+    private void ScheduleMinimapPartsUpdate()
+    {
+        if (_minimapPartsUpdatePending)
+        {
+            return;
+        }
+
+        _minimapPartsUpdatePending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_minimapPartsUpdatePending)
+            {
+                return;
+            }
+            UpdateMinimapParts();
+        }, DispatcherPriority.Render);
     }
 
     /// <summary>
@@ -258,6 +281,7 @@ internal sealed partial class CodeEditorView
     /// <summary>Hands the engine's minimap and overview ruler their options and colors.</summary>
     private void UpdateMinimapParts()
     {
+        _minimapPartsUpdatePending = false;
         if (_minimap is { } minimap)
         {
             minimap.SetOptions(CreateMinimapOptions());
@@ -415,7 +439,7 @@ internal sealed partial class CodeEditorView
         _minimapView?.OnPartsChanged();
     }
 
-    private void OnMinimapColorThemeChanged(StandaloneTheme theme) => UpdateMinimapParts();
+    private void OnMinimapColorThemeChanged(StandaloneTheme theme) => ScheduleMinimapPartsUpdate();
 
     /// <summary>Passes the view events to the minimap and the overview ruler and repaints what has to be drawn again.</summary>
     private sealed class MinimapViewHandler(CodeEditorView view) : ViewEventHandler

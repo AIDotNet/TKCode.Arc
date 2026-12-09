@@ -48,7 +48,7 @@ namespace TKCode.Arc;
 [TemplatePart(HighlightPart, typeof(Control))]
 [TemplatePart(ListPart, typeof(Panel))]
 [TemplatePart(EmptyPart, typeof(Control))]
-[PseudoClasses(NarrowPseudoClass, NarrowestPseudoClass, HasQueryPseudoClass, NoHintPseudoClass)]
+[PseudoClasses(NarrowPseudoClass, NarrowestPseudoClass, HasQueryPseudoClass, NoHintPseudoClass, EnteringPseudoClass)]
 public class CommandPalette : TemplatedControl
 {
     public const string SurfacePart = "PART_Surface";
@@ -74,6 +74,8 @@ public class CommandPalette : TemplatedControl
 
     /// <summary>Set while <see cref="ShortcutHint"/> is empty: the shortcut cap is hidden.</summary>
     public const string NoHintPseudoClass = ":no-hint";
+
+    private const string EnteringPseudoClass = ":entering";
 
     /// <summary>Widths at or below which the narrow layouts apply (Arc's media queries).</summary>
     private const double NarrowWidth = 480;
@@ -332,11 +334,13 @@ public class CommandPalette : TemplatedControl
 
     private readonly ScaleTransform _surfaceScale = new();
     private readonly TranslateTransform _surfaceTranslate = new();
+    private TransformGroup? _surfaceTransform;
     private readonly ScaleTransform _clearScale = new();
     private readonly TranslateTransform _emptyTranslate = new();
     private MotionValue<double>? _entrance;
     private MotionValue<double>? _entranceOpacity;
     private Visual? _entranceOwner;
+    private int _entranceGeneration;
     private MotionValue<double>? _clearPop;
     private MotionValue<double>? _clearOpacity;
     private MotionValue<double>? _listFade;
@@ -438,7 +442,6 @@ public class CommandPalette : TemplatedControl
 
         if (_surface is not null)
         {
-            _surface.RenderTransform = new TransformGroup { Children = { _surfaceScale, _surfaceTranslate } };
             ApplyEntrance();
         }
         if (_input is not null)
@@ -577,6 +580,7 @@ public class CommandPalette : TemplatedControl
         WatchSource();
         WatchItems(Array.Empty<CommandPaletteItem>());
         _entranceArmed = false;
+        _entranceGeneration++;
         _entrance?.Jump(1);
         _entranceOpacity?.Jump(1);
         ApplyEntrance();
@@ -621,19 +625,34 @@ public class CommandPalette : TemplatedControl
             _entranceOpacity.Changed += _ => ApplyEntrance();
         }
         _entranceArmed = false;
+        var generation = ++_entranceGeneration;
         var level = ArcMotion.GetEffectiveLevel(_surface);
         _entrance.Jump(level == ArcMotionLevel.Full ? 0 : 1);
         _entranceOpacity!.Jump(level == ArcMotionLevel.Off ? 1 : 0);
-        if (level == ArcMotionLevel.Full)
-        {
-            _ = _entrance.AnimateTo(1, MotionSpec.Spring(ArcSpring.Smooth));
-        }
+        Task transformTask = level == ArcMotionLevel.Full
+            ? _entrance.AnimateTo(1, MotionSpec.Spring(ArcSpring.Smooth))
+            : Task.CompletedTask;
+        Task opacityTask;
         if (_hosted)
         {
             _entranceOpacity.Jump(1);
-            return;
+            opacityTask = Task.CompletedTask;
         }
-        _ = Animate(_entranceOpacity, 1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter), level);
+        else
+        {
+            opacityTask = Animate(_entranceOpacity, 1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Enter), level);
+        }
+        ApplyEntrance();
+        _ = FinishEntranceAsync(transformTask, opacityTask, generation);
+    }
+
+    private async Task FinishEntranceAsync(Task transformTask, Task opacityTask, int generation)
+    {
+        await Task.WhenAll(transformTask, opacityTask);
+        if (generation == _entranceGeneration)
+        {
+            ApplyEntrance();
+        }
     }
 
     private void ApplyEntrance()
@@ -644,21 +663,45 @@ public class CommandPalette : TemplatedControl
         }
         double p;
         double opacity;
+        bool animating;
         if (_entranceArmed)
         {
             // Armed, not started yet: the starting pose (reduced motion only fades).
             p = ArcMotion.GetEffectiveLevel(_surface) == ArcMotionLevel.Full ? 0 : 1;
             opacity = 0;
+            animating = true;
         }
         else
         {
             p = _entrance?.Value ?? 1;
             opacity = _entranceOpacity?.Value ?? 1;
+            animating = (_entrance?.IsAnimating ?? false)
+                        || (!_hosted && (_entranceOpacity?.IsAnimating ?? false))
+                        || Math.Abs(p - 1) > 1e-4
+                        || (!_hosted && Math.Abs(opacity - 1) > 1e-4);
         }
-        var scale = 0.98 + 0.02 * p;
-        _surfaceScale.ScaleX = scale;
-        _surfaceScale.ScaleY = scale;
-        _surfaceTranslate.Y = 6 * (1 - p);
+
+        if (!animating)
+        {
+            _surface.RenderTransform = null;
+            _surface.Opacity = 1;
+            PseudoClasses.Set(EnteringPseudoClass, false);
+            return;
+        }
+
+        PseudoClasses.Set(EnteringPseudoClass, true);
+        if (Math.Abs(p - 1) > 1e-4 || (_entrance?.IsAnimating ?? false))
+        {
+            var scale = 0.98 + 0.02 * p;
+            _surfaceScale.ScaleX = scale;
+            _surfaceScale.ScaleY = scale;
+            _surfaceTranslate.Y = 6 * (1 - p);
+            _surface.RenderTransform = _surfaceTransform ??= new TransformGroup { Children = { _surfaceScale, _surfaceTranslate } };
+        }
+        else
+        {
+            _surface.RenderTransform = null;
+        }
         _surface.Opacity = _hosted ? 1 : Math.Clamp(opacity, 0, 1);
     }
 

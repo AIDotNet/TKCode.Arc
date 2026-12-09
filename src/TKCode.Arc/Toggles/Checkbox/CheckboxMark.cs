@@ -151,10 +151,10 @@ internal sealed class CheckboxMark : Control
             InvalidateVisual();
             return;
         }
-        _ = Value(ref _fillScale, RestFillScale).AnimateTo(fill, MotionSpec.Spring(ArcSpring.Snappy));
-        _ = Value(ref _draw, RestDraw).AnimateTo(fade, MotionSpec.Spring(ArcSpring.Snappy));
-        _ = Value(ref _morph, RestMorph).AnimateTo(morph, MotionSpec.Spring(ArcSpring.Morph));
-        _ = Value(ref _fade, RestFade).AnimateTo(fade, MotionSpec.Tween(on ? ArcMotionPresets.Instant : ArcMotionPresets.Fast, ArcEasings.Standard));
+        Value(ref _fillScale, RestFillScale).Start(fill, MotionSpec.Spring(ArcSpring.Snappy));
+        Value(ref _draw, RestDraw).Start(fade, MotionSpec.Spring(ArcSpring.Snappy));
+        Value(ref _morph, RestMorph).Start(morph, MotionSpec.Spring(ArcSpring.Morph));
+        Value(ref _fade, RestFade).Start(fade, MotionSpec.Tween(on ? ArcMotionPresets.Instant : ArcMotionPresets.Fast, ArcEasings.Standard));
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

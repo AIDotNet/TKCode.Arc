@@ -22,6 +22,8 @@ internal sealed class DiffEditorDeletedLinesView : Control
 {
     private readonly DiffEditor _owner;
     private readonly CodeEditor _editor;
+    private int _renderedFirstLine = -1;
+    private int _renderedLastLine = -1;
 
     public DiffEditorDeletedLinesView(DiffEditor owner, CodeEditor editor, string[] lines, int firstLineNumber, DetailedLineRangeMapping change)
     {
@@ -70,12 +72,67 @@ internal sealed class DiffEditorDeletedLinesView : Control
     }
 
     /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == BoundsProperty && Lines.Count > 0)
+        {
+            if (TryGetVisibleRange(out var first, out var last)
+                && (first != _renderedFirstLine || last != _renderedLastLine))
+            {
+                InvalidateVisual();
+            }
+        }
+    }
+
+    private bool TryGetVisibleRange(out int firstLine, out int lastLine)
+    {
+        if (_editor.View is not { } view || view.LineHeight <= 0 || Lines.Count == 0)
+        {
+            firstLine = 0;
+            lastLine = -1;
+            return false;
+        }
+
+        var lineHeight = view.LineHeight;
+        if (view.Bounds.Height > 0 && Parent is CodeEditorWidgetHost)
+        {
+            var visibleTop = -Bounds.Y;
+            var visibleBottom = view.Bounds.Height - Bounds.Y;
+            if (visibleBottom <= 0 || visibleTop >= Lines.Count * lineHeight)
+            {
+                firstLine = 0;
+                lastLine = -1;
+                return false;
+            }
+
+            firstLine = Math.Max(0, (int)Math.Floor(visibleTop / lineHeight));
+            lastLine = Math.Min(Lines.Count - 1, (int)Math.Ceiling(visibleBottom / lineHeight));
+            return firstLine <= lastLine;
+        }
+
+        firstLine = 0;
+        lastLine = Lines.Count - 1;
+        return true;
+    }
+
+    /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
         if (_editor.View is not { } view || view.LineHeight <= 0)
         {
             return;
         }
+
+        if (!TryGetVisibleRange(out var firstLine, out var lastLine))
+        {
+            _renderedFirstLine = -1;
+            _renderedLastLine = -1;
+            return;
+        }
+
+        _renderedFirstLine = firstLine;
+        _renderedLastLine = lastLine;
 
         var lineHeight = view.LineHeight;
         var charWidth = view.CharWidth;
@@ -86,26 +143,39 @@ internal sealed class DiffEditorDeletedLinesView : Control
         var fontSize = TextElement.GetFontSize(_editor);
         var foreground = _editor.Foreground ?? _owner.Foreground;
 
-        for (var i = 0; i < Lines.Count; i++)
+        if (_owner.RemovedLineBrush is { } lineBrush)
+        {
+            context.FillRectangle(lineBrush, new Rect(0, firstLine * lineHeight, width, (lastLine - firstLine + 1) * lineHeight));
+        }
+
+        for (var i = firstLine; i <= lastLine; i++)
         {
             var top = i * lineHeight;
-            if (_owner.RemovedLineBrush is { } lineBrush)
+            var rawLine = Lines[i];
+            var removedColumns = charBrush is not null ? GetRemovedColumns(i) : null;
+            string text;
+            if (removedColumns is { Count: > 0 })
             {
-                context.FillRectangle(lineBrush, new Rect(0, top, width, lineHeight));
-            }
-
-            var (text, visibleColumns) = ExpandTabs(Lines[i], tabSize);
-            if (charBrush is not null)
-            {
-                foreach (var (startColumn, endColumn) in GetRemovedColumns(i))
+                var (expanded, visibleColumns) = ExpandTabs(rawLine, tabSize);
+                text = expanded;
+                for (var c = 0; c < removedColumns.Count; c++)
                 {
+                    var (startColumn, endColumn) = removedColumns[c];
                     var x1 = visibleColumns[Math.Clamp(startColumn - 1, 0, visibleColumns.Length - 1)] * charWidth;
                     var x2 = endColumn == int.MaxValue ? width : visibleColumns[Math.Clamp(endColumn - 1, 0, visibleColumns.Length - 1)] * charWidth;
                     if (x2 > x1)
                     {
-                        context.FillRectangle(charBrush, new Rect(x1, top, x2 - x1, lineHeight));
+                        context.FillRectangle(charBrush!, new Rect(x1, top, x2 - x1, lineHeight));
                     }
                 }
+            }
+            else if (rawLine.IndexOf('\t') >= 0)
+            {
+                text = ExpandTabs(rawLine, tabSize).Text;
+            }
+            else
+            {
+                text = rawLine;
             }
 
             if (text.Length > 0 && foreground is not null)

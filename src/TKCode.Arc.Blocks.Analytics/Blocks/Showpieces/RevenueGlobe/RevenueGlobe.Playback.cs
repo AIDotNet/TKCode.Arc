@@ -24,8 +24,11 @@ public partial class RevenueGlobe
     private bool _settingPaused;
     private double _arcCredit;
     private double _frameDt = 1 / 60.0;
+    private double _clockPendingDt;
     private long _clockSecond = long.MinValue;
     private ArcMotionLevel _level = ArcMotionLevel.Full;
+    private string? _lastLiveButtonName;
+    private string? _lastPauseButtonName;
 
     private bool IsFullMotion => _level == ArcMotionLevel.Full;
 
@@ -78,11 +81,23 @@ public partial class RevenueGlobe
         }
         else
         {
+            _clockPendingDt = 0;
             _clockLoop.Stop();
         }
     }
 
-    private bool OnClockFrame(double dt) => AdvanceClock(dt);
+    private bool OnClockFrame(double dt)
+    {
+        var minInterval = _playback.State == RevenueGlobePlaybackState.Live ? 0.25 : 1d / 30;
+        _clockPendingDt += dt;
+        if (_clockPendingDt < minInterval)
+        {
+            return WantsClockFrames;
+        }
+        var step = _clockPendingDt;
+        _clockPendingDt = 0;
+        return AdvanceClock(step);
+    }
 
     /// <summary>
     /// One clock frame: moves the present with the real clock (Internal mode), steps the playhead, starts the arcs of
@@ -288,14 +303,21 @@ public partial class RevenueGlobe
     private void UpdatePlaybackVisuals()
     {
         var labels = Labels;
-        _liveText?.Text = _playback.IsLive ? IsFullMotion ? labels.Live : labels.Now : labels.GoLive;
-        if (_liveButton is not null)
+        var liveLabel = _playback.IsLive ? IsFullMotion ? labels.Live : labels.Now : labels.GoLive;
+        if (_liveText is not null && !string.Equals(_liveText.Text, liveLabel, StringComparison.Ordinal))
         {
-            Avalonia.Automation.AutomationProperties.SetName(_liveButton, _liveText?.Text ?? labels.Live);
+            _liveText.Text = liveLabel;
         }
-        if (_pauseButton is not null)
+        if (_liveButton is not null && !string.Equals(_lastLiveButtonName, liveLabel, StringComparison.Ordinal))
         {
-            Avalonia.Automation.AutomationProperties.SetName(_pauseButton, IsPausedState ? labels.Play : labels.Pause);
+            _lastLiveButtonName = liveLabel;
+            Avalonia.Automation.AutomationProperties.SetName(_liveButton, liveLabel);
+        }
+        var pauseLabel = IsPausedState ? labels.Play : labels.Pause;
+        if (_pauseButton is not null && !string.Equals(_lastPauseButtonName, pauseLabel, StringComparison.Ordinal))
+        {
+            _lastPauseButtonName = pauseLabel;
+            Avalonia.Automation.AutomationProperties.SetName(_pauseButton, pauseLabel);
         }
     }
 

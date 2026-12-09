@@ -1,10 +1,13 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using TKCode.Arc.DesignTokens;
 using TKCode.Arc.Motion;
@@ -31,11 +34,13 @@ internal readonly record struct OfficePlotEntry(
 /// </remarks>
 internal sealed class OfficesMapCanvas : Control
 {
-    private const int ArcSegments = 24;
+    private const int ArcSegments = 16;
     private const int MaxAmbientArcs = 3;
     private const int MaxPings = 8;
     private const int RingAlphaSteps = 16;
     private const int TerminatorSamples = 96;
+    private const double FrameSeconds = 1d / 24;
+    private static readonly RenderOptions s_lowQuality = new() { BitmapInterpolationMode = BitmapInterpolationMode.LowQuality };
 
     private struct AmbientArcState
     {
@@ -81,26 +86,26 @@ internal sealed class OfficesMapCanvas : Control
     private readonly AmbientArcState[] _ambientArcs = new AmbientArcState[MaxAmbientArcs];
     private readonly PingRingState[] _pings = new PingRingState[MaxPings];
     private readonly Point[] _arcScratch = new Point[ArcSegments + 1];
-    private readonly int[] _bucketStart = new int[OfficesMapWorldData.DaylightBuckets + 1];
-    private readonly int[] _bucketFill = new int[OfficesMapWorldData.DaylightBuckets];
 
     // Pre-projected dot buffers (resized only when dot density changes; zero per-frame allocations).
     private float[] _dotX = [];
     private float[] _dotY = [];
     private byte[] _dotBucket = [];
-    private int[] _dotOrder = [];
     private int _dotCount;
     private double _dotRadius = 1.65;
     private Rect _mapBounds;
 
-    // Invalidation keys for cached dot geometry, solar shading, and terminator curve.
+    // Pre-baked static dotted world map bitmap (rebuilt only on size, theme, or solar shading change).
     private Size _layoutSize;
     private bool _layoutCompact;
     private bool _dotsLayoutValid;
     private bool _solarShadingValid;
+    private bool _dotsBitmapDirty = true;
+    private WriteableBitmap? _dotsBitmap;
+    private int[] _dotsPixels = [];
+    private PixelSize _dotsBitmapSize;
+    private double _dotsBitmapScale;
     private StreamGeometry? _terminatorGeometry;
-    private StreamGeometry? _uniformDotsGeometry;
-    private readonly StreamGeometry?[] _daylightDotGeometries = new StreamGeometry?[OfficesMapWorldData.DaylightBuckets];
 
     // Scene state supplied by OfficesMap.
     private SolarState _solarState;
@@ -111,6 +116,7 @@ internal sealed class OfficesMapCanvas : Control
     private int _selectedIndex = -1;
     private int _hoveredIndex = -1;
     private double _pulseTime;
+    private double _sinceDraw;
     private double _spawnCooldown;
     private int _ambientSeed;
 
@@ -128,10 +134,10 @@ internal sealed class OfficesMapCanvas : Control
     private Typeface _cityTypeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
     private Typeface _timeTypeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.Normal);
 
-    private readonly IImmutableSolidColorBrush[] _daylightBrushes = new IImmutableSolidColorBrush[OfficesMapWorldData.DaylightBuckets];
+    private readonly Color[] _daylightColors = new Color[OfficesMapWorldData.DaylightBuckets];
+    private Color _uniformDotColor = Colors.Gray;
     private readonly IPen[] _openRingPens = new IPen[RingAlphaSteps];
     private readonly IPen[] _accentPingPens = new IPen[RingAlphaSteps];
-    private IImmutableSolidColorBrush _uniformDotBrush = new ImmutableSolidColorBrush(Colors.Gray);
     private IImmutableSolidColorBrush _knockoutBrush = new ImmutableSolidColorBrush(Colors.White);
     private IImmutableSolidColorBrush _labelBackdropBrush = new ImmutableSolidColorBrush(Colors.Transparent);
     private IImmutableSolidColorBrush _accentBrush = new ImmutableSolidColorBrush(Colors.Black);
@@ -318,7 +324,6 @@ internal sealed class OfficesMapCanvas : Control
             _dotX = new float[_dotCount];
             _dotY = new float[_dotCount];
             _dotBucket = new byte[_dotCount];
-            _dotOrder = new int[_dotCount];
         }
 
         for (var i = 0; i < _dotCount; i++)
@@ -326,6 +331,7 @@ internal sealed class OfficesMapCanvas : Control
             _dotX[i] = (float)(_mapBounds.X + dots[i].U * _mapBounds.Width);
             _dotY[i] = (float)(_mapBounds.Y + dots[i].V * _mapBounds.Height);
         }
+        _dotsBitmapDirty = true;
 
         for (var i = 0; i < _entries.Count; i++)
         {
@@ -372,6 +378,7 @@ internal sealed class OfficesMapCanvas : Control
     public void InvalidatePalette()
     {
         _colorsValid = false;
+        _dotsBitmapDirty = true;
         DisposeLabels();
         InvalidateVisual();
     }
@@ -381,6 +388,7 @@ internal sealed class OfficesMapCanvas : Control
         base.OnAttachedToVisualTree(e);
         ResourcesChanged += OnResourcesChanged;
         _colorsValid = false;
+        _dotsBitmapDirty = true;
         RefreshLoopState();
     }
 
@@ -389,6 +397,10 @@ internal sealed class OfficesMapCanvas : Control
         base.OnDetachedFromVisualTree(e);
         ResourcesChanged -= OnResourcesChanged;
         _loop.Stop();
+        _dotsBitmap?.Dispose();
+        _dotsBitmap = null;
+        _dotsPixels = [];
+        _dotsBitmapDirty = true;
         DisposeLabels();
     }
 
@@ -456,13 +468,22 @@ internal sealed class OfficesMapCanvas : Control
                 _pings[i].Active = false;
             }
             _pulseTime = 0;
+            _sinceDraw = 0;
             InvalidateVisual();
         }
     }
 
     private bool Step(double dt)
     {
-        _pulseTime += dt;
+        _sinceDraw += dt;
+        if (_sinceDraw < FrameSeconds)
+        {
+            return true;
+        }
+        var step = Math.Min(0.1, _sinceDraw);
+        _sinceDraw = 0;
+
+        _pulseTime += step;
         if (_pulseTime > 10000.0)
         {
             _pulseTime -= 10000.0;
@@ -470,9 +491,9 @@ internal sealed class OfficesMapCanvas : Control
 
         if (_showArcs && _entries.Count >= 2)
         {
-            AdvanceAmbientArcs(dt);
+            AdvanceAmbientArcs(step);
         }
-        AdvancePings(dt);
+        AdvancePings(step);
         InvalidateVisual();
         return true;
     }
@@ -638,37 +659,21 @@ internal sealed class OfficesMapCanvas : Control
             return;
         }
         _solarShadingValid = true;
+        _dotsBitmapDirty = true;
 
         var dots = _isCompact ? OfficesMapWorldData.CompactDots : OfficesMapWorldData.DesktopDots;
-        Span<int> counts = stackalloc int[OfficesMapWorldData.DaylightBuckets];
-        counts.Clear();
-
         var sx = (float)_solarState.Sx;
         var sy = (float)_solarState.Sy;
         var sz = (float)_solarState.Sz;
 
-        for (var i = 0; i < _dotCount; i++)
+        if (_showDaylight)
         {
-            var sinAlt = dots[i].Nx * sx + dots[i].Ny * sy + dots[i].Nz * sz;
-            var bucket = _showDaylight ? OfficesMapWorldData.DaylightBucket(sinAlt) : OfficesMapWorldData.DaylightBuckets - 1;
-            _dotBucket[i] = (byte)bucket;
-            counts[bucket]++;
+            for (var i = 0; i < _dotCount; i++)
+            {
+                var sinAlt = dots[i].Nx * sx + dots[i].Ny * sy + dots[i].Nz * sz;
+                _dotBucket[i] = (byte)OfficesMapWorldData.DaylightBucket(sinAlt);
+            }
         }
-
-        _bucketStart[0] = 0;
-        for (var b = 0; b < OfficesMapWorldData.DaylightBuckets; b++)
-        {
-            _bucketStart[b + 1] = _bucketStart[b] + counts[b];
-            _bucketFill[b] = _bucketStart[b];
-        }
-
-        for (var i = 0; i < _dotCount; i++)
-        {
-            var b = _dotBucket[i];
-            _dotOrder[_bucketFill[b]++] = i;
-        }
-
-        RebuildDotGeometries();
 
         if (_showDaylight && _mapBounds.Width > 0 && _mapBounds.Height > 0)
         {
@@ -719,10 +724,11 @@ internal sealed class OfficesMapCanvas : Control
         for (var b = 0; b < OfficesMapWorldData.DaylightBuckets; b++)
         {
             var t = b / (double)(OfficesMapWorldData.DaylightBuckets - 1);
-            _daylightBrushes[b] = new ImmutableSolidColorBrush(ArcColor.Lerp(nightDot, dayDot, t));
+            _daylightColors[b] = ArcColor.Lerp(nightDot, dayDot, t);
         }
 
-        _uniformDotBrush = new ImmutableSolidColorBrush(ArcColor.WithOpacity(_foreground, _isDark ? 0.34 : 0.28));
+        _uniformDotColor = ArcColor.WithOpacity(_foreground, _isDark ? 0.34 : 0.28);
+        _dotsBitmapDirty = true;
         _knockoutBrush = new ImmutableSolidColorBrush(_mapSurface);
         _labelBackdropBrush = new ImmutableSolidColorBrush(ArcColor.WithOpacity(_mapSurface, _isDark ? 0.86 : 0.88));
         _labelBorderPen = new ImmutablePen(new ImmutableSolidColorBrush(ArcColor.WithOpacity(_border, 0.7)), 1);
@@ -793,7 +799,7 @@ internal sealed class OfficesMapCanvas : Control
         EnsureProjectedLayout(size);
         EnsureSolarShading();
 
-        DrawWorldDots(context);
+        DrawWorldDots(context, size);
 
         if (_showDaylight && _terminatorGeometry is not null)
         {
@@ -814,86 +820,143 @@ internal sealed class OfficesMapCanvas : Control
         }
     }
 
-    private void RebuildDotGeometries()
+    private void EnsureDotsBitmap(Size size)
     {
-        var r = _dotRadius;
-        if (_dotCount == 0 || r <= 0)
+        if (_dotCount == 0 || _dotRadius <= 0 || size.Width <= 0 || size.Height <= 0)
         {
-            _uniformDotsGeometry = null;
-            Array.Clear(_daylightDotGeometries);
+            return;
+        }
+        var renderScale = Math.Clamp(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0, 1.0, 2.0);
+        var w = Math.Max(1, (int)Math.Ceiling(size.Width * renderScale));
+        var h = Math.Max(1, (int)Math.Ceiling(size.Height * renderScale));
+        var pixelSize = new PixelSize(w, h);
+
+        if (!_dotsBitmapDirty && _dotsBitmap is not null && _dotsBitmapSize == pixelSize && Math.Abs(_dotsBitmapScale - renderScale) < 0.01)
+        {
             return;
         }
 
-        if (!_showDaylight)
+        var pixelCount = w * h;
+        if (_dotsPixels.Length < pixelCount)
         {
-            Array.Clear(_daylightDotGeometries);
-            var geom = new StreamGeometry();
-            using (var ctx = geom.Open())
-            {
-                for (var i = 0; i < _dotCount; i++)
-                {
-                    AddDotCircle(ctx, _dotX[i], _dotY[i], r);
-                }
-            }
-            _uniformDotsGeometry = geom;
-            return;
+            _dotsPixels = new int[pixelCount];
+        }
+        else
+        {
+            Array.Clear(_dotsPixels, 0, pixelCount);
         }
 
-        _uniformDotsGeometry = null;
-        for (var b = 0; b < OfficesMapWorldData.DaylightBuckets; b++)
+        var rPx = _dotRadius * renderScale;
+        var rPlus = rPx + 0.5;
+        var rOuterSq = rPlus * rPlus;
+        var showDaylight = _showDaylight;
+        var pixels = _dotsPixels;
+
+        for (var i = 0; i < _dotCount; i++)
         {
-            var from = _bucketStart[b];
-            var to = _bucketStart[b + 1];
-            if (from == to)
+            var cx = _dotX[i] * renderScale;
+            var cy = _dotY[i] * renderScale;
+            var color = showDaylight ? _daylightColors[_dotBucket[i]] : _uniformDotColor;
+            var aBase = color.A * (1.0 / 255.0);
+            if (aBase <= 0.002)
             {
-                _daylightDotGeometries[b] = null;
                 continue;
             }
-            var geom = new StreamGeometry();
-            using (var ctx = geom.Open())
+            int cr = color.R;
+            int cg = color.G;
+            int cb = color.B;
+
+            var minX = Math.Max(0, (int)Math.Floor(cx - rPlus));
+            var maxX = Math.Min(w - 1, (int)Math.Ceiling(cx + rPlus));
+            var minY = Math.Max(0, (int)Math.Floor(cy - rPlus));
+            var maxY = Math.Min(h - 1, (int)Math.Ceiling(cy + rPlus));
+
+            for (var py = minY; py <= maxY; py++)
             {
-                for (var k = from; k < to; k++)
+                var dy = py + 0.5 - cy;
+                var dy2 = dy * dy;
+                var rowOff = py * w;
+                for (var px = minX; px <= maxX; px++)
                 {
-                    var idx = _dotOrder[k];
-                    AddDotCircle(ctx, _dotX[idx], _dotY[idx], r);
+                    var dx = px + 0.5 - cx;
+                    var d2 = dx * dx + dy2;
+                    if (d2 >= rOuterSq)
+                    {
+                        continue;
+                    }
+                    var cov = rPlus - Math.Sqrt(d2);
+                    if (cov > 1.0)
+                    {
+                        cov = 1.0;
+                    }
+                    var sa = (int)(aBase * cov * 255.0 + 0.5);
+                    if (sa <= 0)
+                    {
+                        continue;
+                    }
+                    var sr = (cr * sa + 127) / 255;
+                    var sg = (cg * sa + 127) / 255;
+                    var sb = (cb * sa + 127) / 255;
+                    var idx = rowOff + px;
+                    var dst = pixels[idx];
+                    if (dst == 0)
+                    {
+                        pixels[idx] = (sa << 24) | (sr << 16) | (sg << 8) | sb;
+                    }
+                    else
+                    {
+                        var inv = 255 - sa;
+                        var da = (dst >> 24) & 0xFF;
+                        var dr = (dst >> 16) & 0xFF;
+                        var dg = (dst >> 8) & 0xFF;
+                        var db = dst & 0xFF;
+                        var oa = sa + (da * inv + 127) / 255;
+                        var orr = sr + (dr * inv + 127) / 255;
+                        var og = sg + (dg * inv + 127) / 255;
+                        var ob = sb + (db * inv + 127) / 255;
+                        pixels[idx] = (oa << 24) | (orr << 16) | (og << 8) | ob;
+                    }
                 }
             }
-            _daylightDotGeometries[b] = geom;
         }
+
+        if (_dotsBitmap is null || _dotsBitmapSize != pixelSize)
+        {
+            _dotsBitmap?.Dispose();
+            _dotsBitmap = new WriteableBitmap(pixelSize, new Vector(96 * renderScale, 96 * renderScale), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            _dotsBitmapSize = pixelSize;
+        }
+        using (var fb = _dotsBitmap.Lock())
+        {
+            if (fb.RowBytes == w * 4)
+            {
+                Marshal.Copy(pixels, 0, fb.Address, pixelCount);
+            }
+            else
+            {
+                for (var py = 0; py < h; py++)
+                {
+                    Marshal.Copy(pixels, py * w, fb.Address + py * fb.RowBytes, w);
+                }
+            }
+        }
+        _dotsBitmapScale = renderScale;
+        _dotsBitmapDirty = false;
     }
 
-    private static void AddDotCircle(StreamGeometryContext ctx, double cx, double cy, double r)
-    {
-        var arcSize = new Size(r, r);
-        var left = new Point(cx - r, cy);
-        var right = new Point(cx + r, cy);
-        ctx.BeginFigure(left, isFilled: true);
-        ctx.ArcTo(right, arcSize, 0, isLargeArc: false, SweepDirection.Clockwise);
-        ctx.ArcTo(left, arcSize, 0, isLargeArc: false, SweepDirection.Clockwise);
-        ctx.EndFigure(isClosed: true);
-    }
-
-    private void DrawWorldDots(DrawingContext context)
+    private void DrawWorldDots(DrawingContext context, Size size)
     {
         if (_dotCount == 0)
         {
             return;
         }
 
-        if (!_showDaylight)
+        EnsureDotsBitmap(size);
+        if (_dotsBitmap is not null)
         {
-            if (_uniformDotsGeometry is { } uniform)
+            using (context.PushRenderOptions(s_lowQuality))
             {
-                context.DrawGeometry(_uniformDotBrush, null, uniform);
-            }
-            return;
-        }
-
-        for (var b = 0; b < OfficesMapWorldData.DaylightBuckets; b++)
-        {
-            if (_daylightDotGeometries[b] is { } bucketGeom)
-            {
-                context.DrawGeometry(_daylightBrushes[b], null, bucketGeom);
+                context.DrawImage(_dotsBitmap, new Rect(0, 0, _dotsBitmapSize.Width, _dotsBitmapSize.Height), new Rect(size));
             }
         }
     }

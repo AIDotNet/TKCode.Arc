@@ -164,7 +164,7 @@ internal sealed class SplitButtonLabel : Control
                 glyph.Enter = enter;
                 glyph.Spatial = full;
                 var delay = TimeSpan.FromTicks(Math.Min(ArcMotionPresets.StaggerChar.Ticks * glyph.Order, StaggerCap.Ticks));
-                _ = enter.AnimateTo(1, full
+                enter.Start(1, full
                     ? MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter, delay)
                     : MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard));
             }
@@ -233,12 +233,12 @@ internal sealed class SplitButtonLabel : Control
                     var motion = new MotionValue<double>(this, current, MotionVectors.Double);
                     motion.Changed += _ => InvalidateVisual();
                     glyph.X = motion;
-                    _ = motion.AnimateTo(x, MotionSpec.Spring(ArcSpring.Morph));
+                    motion.Start(x, MotionSpec.Spring(ArcSpring.Morph));
                 }
             }
             else if (animate && Math.Abs(glyph.X.Value - x) > 0.01)
             {
-                _ = glyph.X.AnimateTo(x, MotionSpec.Spring(ArcSpring.Morph));
+                glyph.X.Start(x, MotionSpec.Spring(ArcSpring.Morph));
             }
             else
             {

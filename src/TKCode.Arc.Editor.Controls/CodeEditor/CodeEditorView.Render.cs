@@ -74,6 +74,11 @@ internal sealed partial class CodeEditorView
     /// <summary>Repaints the given layers.</summary>
     internal void InvalidateLayers(CodeEditorLayers layers)
     {
+        if ((layers & (CodeEditorLayers.Background | CodeEditorLayers.Decorations)) != 0)
+        {
+            InvalidateDecorationRectCache();
+        }
+
         if (layers.HasFlag(CodeEditorLayers.Background))
         {
             _backgroundLayer.InvalidateVisual();

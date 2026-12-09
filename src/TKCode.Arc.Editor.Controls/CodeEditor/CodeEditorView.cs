@@ -220,6 +220,9 @@ internal sealed partial class CodeEditorView : Control
         _lineNumberCache?.Clear();
         _activeLineNumberCache?.Clear();
         _minimapView?.ReleaseBitmap();
+        InvalidateDecorationRectCache();
+        _decorationPens.Clear();
+        ClearContentTextLayouts();
         _viewModel = null;
         _handler = null;
         _editor = null;
@@ -237,6 +240,8 @@ internal sealed partial class CodeEditorView : Control
         _lineNumberCache?.Clear();
         _activeLineNumberCache?.Clear();
         _minimapView?.ReleaseBitmap();
+        InvalidateDecorationRectCache();
+        ClearContentTextLayouts();
     }
 
     /// <inheritdoc />
@@ -310,6 +315,8 @@ internal sealed partial class CodeEditorView : Control
         _textCache?.Clear();
         _lineNumberCache?.Clear();
         _activeLineNumberCache?.Clear();
+        InvalidateDecorationRectCache();
+        ClearContentTextLayouts();
         _textCache = new CodeEditorTextCache(_metrics);
         UpdatePalette();
         _lineNumberCache = null;

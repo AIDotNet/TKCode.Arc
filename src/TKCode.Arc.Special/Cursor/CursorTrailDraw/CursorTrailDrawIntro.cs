@@ -67,7 +67,7 @@ internal sealed class CursorTrailDrawIntro
         {
             // Each leg of a box is its own quick move with a short slow-down at the corner, like a hand.
             var legs = path.Length - 1;
-            var lengths = new double[legs];
+            Span<double> lengths = legs <= 64 ? stackalloc double[legs] : new double[legs];
             double total = 0;
             for (var i = 0; i < legs; i++)
             {

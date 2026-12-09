@@ -64,6 +64,8 @@ internal sealed class AuroraTriageRow : TemplatedControl
     public static readonly StyledProperty<bool> IsInteractiveProperty =
         AvaloniaProperty.Register<AuroraTriageRow, bool>(nameof(IsInteractive), true);
 
+    private static readonly Cursor s_handCursor = new(StandardCursorType.Hand);
+
     private readonly LazyFocusRing _focusRing;
     private readonly TranslateTransform _dropTranslate = new();
     private MotionValue<double>? _dropProgress;
@@ -264,7 +266,7 @@ internal sealed class AuroraTriageRow : TemplatedControl
         IsTabStop = interactive;
         _focusRing.IsAllowed = interactive;
         _focusRing.Update();
-        Cursor = interactive ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        Cursor = interactive ? s_handCursor : Cursor.Default;
         AutomationProperties.SetControlTypeOverride(this, interactive ? AutomationControlType.Button : AutomationControlType.Text);
     }
 

@@ -317,7 +317,7 @@ public class IconMorph : Control
     {
         if (animate && CanAnimate)
         {
-            _ = value.AnimateTo(target, spec);
+            value.Start(target, spec);
         }
         else
         {
@@ -389,7 +389,7 @@ public class IconMorph : Control
         _momentActive = true;
         _momentLength = length.TotalSeconds;
         _moment!.Jump(0);
-        _ = _moment.AnimateTo(length.TotalSeconds, MotionSpec.Tween(length, new LinearEasing()));
+        _moment.Start(length.TotalSeconds, MotionSpec.Tween(length, new LinearEasing()));
     }
 
     private double _momentLength;

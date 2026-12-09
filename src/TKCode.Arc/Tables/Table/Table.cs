@@ -16,6 +16,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Metadata;
+using Avalonia.Threading;
 using AvaloniaButton = Avalonia.Controls.Button;
 
 namespace TKCode.Arc;
@@ -385,11 +386,29 @@ public partial class Table : TemplatedControl
     private int _currentRow = -1;
     private double _widthHint = double.NaN;
 
+    private readonly TablePalette _palette = new();
+    private readonly Action _flushPalette;
+    private bool _paletteDirty;
+    private bool _paletteMeasureDirty;
+    private bool _paletteFlushPending;
+
     internal TableLayout Layout { get; } = new();
-    internal TablePalette Palette { get; } = new();
+
+    internal TablePalette Palette
+    {
+        get
+        {
+            if (_paletteDirty)
+            {
+                UpdatePalette();
+            }
+            return _palette;
+        }
+    }
 
     public Table()
     {
+        _flushPalette = FlushPalette;
         Columns.CollectionChanged += OnColumnsChanged;
         SetCurrentValue(SelectedItemsProperty, new AvaloniaList<object>());
         _presenter = new TablePresenter(this);
@@ -560,14 +579,44 @@ public partial class Table : TemplatedControl
 
     private void UpdatePalette()
     {
+        _paletteDirty = false;
         static Color ColorOf(IBrush? brush) => brush is ISolidColorBrush solid ? solid.Color : Colors.Transparent;
-        Palette.Update(ColorOf(Background), ColorOf(ColumnTintBrush), ColorOf(Foreground), ColorOf(SecondaryForeground),
+        _palette.Update(ColorOf(Background), ColorOf(ColumnTintBrush), ColorOf(Foreground), ColorOf(SecondaryForeground),
             ColorOf(MutedForeground), ColorOf(RuleBrush), ColorOf(DividerBrush), ColorOf(CheckboxBorderBrush),
             ColorOf(AccentBrush), ColorOf(CheckboxOnBrush), ColorOf(CheckmarkBrush),
             FocusRingBrush is ISolidColorBrush ring ? ring.Color : null, FontFamily, FontSize, SmallFontSize, MediumWeight,
             ColorOf(StripeBrush), ColorOf(StripeColumnBrush));
+    }
+
+    private void SchedulePaletteFlush(bool measureChanged)
+    {
+        _paletteDirty = true;
+        if (measureChanged)
+        {
+            _paletteMeasureDirty = true;
+        }
+        if (_paletteFlushPending)
+        {
+            return;
+        }
+        _paletteFlushPending = true;
+        Dispatcher.UIThread.Post(_flushPalette, DispatcherPriority.Render);
+    }
+
+    private void FlushPalette()
+    {
+        _paletteFlushPending = false;
+        var needMeasure = _paletteMeasureDirty;
+        _paletteMeasureDirty = false;
+        if (_paletteDirty)
+        {
+            UpdatePalette();
+        }
         _presenter?.InvalidateRows();
-        _presenter?.InvalidateMeasure();
+        if (needMeasure)
+        {
+            _presenter?.InvalidateMeasure();
+        }
     }
 
     private void UpdateCount()
@@ -707,11 +756,14 @@ public partial class Table : TemplatedControl
                  property == SecondaryForegroundProperty || property == MutedForegroundProperty || property == RuleBrushProperty ||
                  property == DividerBrushProperty || property == CheckboxBorderBrushProperty || property == AccentBrushProperty ||
                  property == CheckboxOnBrushProperty || property == CheckmarkBrushProperty || property == FocusRingBrushProperty ||
-                 property == StripeBrushProperty || property == StripeColumnBrushProperty ||
-                 property == FontFamilyProperty || property == FontSizeProperty || property == SmallFontSizeProperty ||
+                 property == StripeBrushProperty || property == StripeColumnBrushProperty)
+        {
+            SchedulePaletteFlush(measureChanged: false);
+        }
+        else if (property == FontFamilyProperty || property == FontSizeProperty || property == SmallFontSizeProperty ||
                  property == MediumWeightProperty)
         {
-            UpdatePalette();
+            SchedulePaletteFlush(measureChanged: true);
         }
         else if (property == WrapColumnMaxWidthProperty)
         {

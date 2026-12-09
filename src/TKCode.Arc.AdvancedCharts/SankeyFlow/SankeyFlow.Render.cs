@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 
@@ -15,6 +17,30 @@ public partial class SankeyFlow
     private const double ParticleTextMargin = 3;
     private const double GoldenRatio = 0.6180339887498949;
     private const double PlasticRatio = 0.7548776662466927;
+    private const int MaxFlowCacheDimension = 4096;
+
+    private readonly record struct FlowCacheKey(
+        int Stamp,
+        int TraceStamp,
+        Size BoundsSize,
+        double Scaling,
+        int PaletteVersion,
+        double NodeRadius,
+        bool Upright,
+        double Dim,
+        double Pour);
+
+    private RenderTargetBitmap? _flowCache;
+    private FlowCacheKey _flowCacheKey;
+
+    private void ReleaseFlowCache()
+    {
+        if (_flowCache is not null)
+        {
+            _flowCache.Dispose();
+            _flowCache = null;
+        }
+    }
 
     private static readonly double[] s_particleAlpha = [0.3, 0.65, 0.95];
 
@@ -173,6 +199,7 @@ public partial class SankeyFlow
         EnsureText();
         if (_model.IsEmpty && _linkItems.Count == 0)
         {
+            ReleaseFlowCache();
             context.DrawText(_empty!, new Point((width - _empty!.Width) / 2, (Bounds.Height - _empty.Height) / 2));
             return;
         }
@@ -180,7 +207,8 @@ public partial class SankeyFlow
         {
             return;
         }
-        using var fade = context.PushOpacity(_reveal.Fade);
+        var revealFade = _reveal.Fade;
+        using var fade = revealFade < 0.995 ? context.PushOpacity(revealFade) : default(DrawingContext.PushedState?);
         _headerKeepOut.Clear();
         // Stacked, a stage's name sits where the ribbons run, so it draws over them; side by side it sits above them.
         if (!_upright || !_reveal.IsRevealed)
@@ -189,20 +217,84 @@ public partial class SankeyFlow
         }
         if (!_reveal.IsRevealed)
         {
+            ReleaseFlowCache();
             return;
         }
         var dim = _dim.Value;
+        var pour = _pour.Value;
         var trace = dim > 0.001 ? _trace : null;
+        if (!TryDrawCachedFlow(context, trace, dim, pour))
+        {
+            DrawFlowContent(context, trace, dim);
+        }
+        DrawFocusRing(context);
+        if (_upright)
+        {
+            DrawHeaders(context);
+        }
+    }
+
+    private void DrawFlowContent(DrawingContext context, SankeyFlowTrace? trace, double dim)
+    {
         DrawRibbons(context, dim);
         if (trace is not null)
         {
             DrawTraceBands(context, trace, dim);
         }
         DrawNodes(context, trace, dim);
-        if (_upright)
+    }
+
+    private bool TryDrawCachedFlow(DrawingContext context, SankeyFlowTrace? trace, double dim, double pour)
+    {
+        if (_morphing || _dim.IsAnimating || _pour.IsAnimating)
         {
-            DrawHeaders(context);
+            ReleaseFlowCache();
+            return false;
         }
+
+        var width = Bounds.Width;
+        var height = Bounds.Height;
+        if (width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling is { } s && double.IsFinite(s) && s > 0 ? s : 1.0;
+        var pixelWidth = Math.Max(1, (int)Math.Ceiling(width * scaling));
+        var pixelHeight = Math.Max(1, (int)Math.Ceiling(height * scaling));
+        if (pixelWidth > MaxFlowCacheDimension || pixelHeight > MaxFlowCacheDimension)
+        {
+            ReleaseFlowCache();
+            return false;
+        }
+
+        var key = new FlowCacheKey(_stamp, _traceStamp, Bounds.Size, scaling, _palette.Version, NodeRadius, _upright, dim, pour);
+        if (_flowCache is null || _flowCacheKey != key)
+        {
+            ReleaseFlowCache();
+            RenderTargetBitmap? bitmap = null;
+            try
+            {
+                // Keep DPI at 96 and scale explicitly so Avalonia.Skia never applies a double _postTransform on clips.
+                bitmap = new RenderTargetBitmap(new PixelSize(pixelWidth, pixelHeight), new Vector(96, 96));
+                using (var targetCtx = bitmap.CreateDrawingContext())
+                using (Math.Abs(scaling - 1.0) > 0.001 ? targetCtx.PushTransform(Matrix.CreateScale(scaling, scaling)) : default(DrawingContext.PushedState?))
+                {
+                    DrawFlowContent(targetCtx, trace, dim);
+                }
+                _flowCache = bitmap;
+                _flowCacheKey = key;
+            }
+            catch
+            {
+                bitmap?.Dispose();
+                ReleaseFlowCache();
+                return false;
+            }
+        }
+
+        context.DrawImage(_flowCache, new Rect(0, 0, width * scaling, height * scaling), new Rect(0, 0, width, height));
+        return true;
     }
 
     private void DrawHeaders(DrawingContext context)
@@ -232,7 +324,8 @@ public partial class SankeyFlow
 
     private void DrawRibbons(DrawingContext context, double dim)
     {
-        using var dimmed = context.PushOpacity(1 - (1 - DimmedOpacity) * dim);
+        var ribbonOpacity = 1 - (1 - DimmedOpacity) * dim;
+        using var dimmed = ribbonOpacity < 0.995 ? context.PushOpacity(ribbonOpacity) : default(DrawingContext.PushedState?);
         foreach (var item in _linkItems)
         {
             if (item.Drawn.Thick <= 0.01)
@@ -255,7 +348,7 @@ public partial class SankeyFlow
         var brush = p.Brush(ChartsBMath.Alpha(p.Accent, BandAlpha));
         var front = ChartsBMath.Clamp(_pour.Value, 0, 1) * trace.MaxHop;
         var stamp = _stamp + (_traceStamp << 16);
-        using var opacity = context.PushOpacity(dim);
+        using var opacity = dim < 0.995 ? context.PushOpacity(dim) : default(DrawingContext.PushedState?);
         for (var i = 0; i < _model.Links.Count && i < trace.LinkFlow.Length; i++)
         {
             var flow = trace.LinkFlow[i];
@@ -277,7 +370,15 @@ public partial class SankeyFlow
             var pose = item.Drawn;
             if (local >= 0.999 || pose.M1 < pose.M0)
             {
-                using (context.PushOpacity(pose.M1 < pose.M0 ? local : 1))
+                var bandOpacity = pose.M1 < pose.M0 ? local : 1;
+                if (bandOpacity < 0.995)
+                {
+                    using (context.PushOpacity(bandOpacity))
+                    {
+                        context.DrawGeometry(brush, null, item.Band!);
+                    }
+                }
+                else
                 {
                     context.DrawGeometry(brush, null, item.Band!);
                 }
@@ -331,10 +432,14 @@ public partial class SankeyFlow
                 }
             }
         }
+    }
+
+    private void DrawFocusRing(DrawingContext context)
+    {
         if (_focusVisible && IsFocused && _keyNode >= 0 && _keyNode < _nodeItems.Count)
         {
             var ring = RectOf(_nodeItems[_keyNode].Drawn).Inflate(3);
-            context.DrawRectangle(null, p.Pen(p.FocusRing, 2), new RoundedRect(ring, radius + 3));
+            context.DrawRectangle(null, _palette.Pen(_palette.FocusRing, 2), new RoundedRect(ring, NodeRadius + 3));
         }
     }
 
@@ -348,12 +453,12 @@ public partial class SankeyFlow
             var dim = _dim.Value;
             var trace = dim > 0.001 ? _trace : null;
             var revealFade = _reveal.Fade;
-            using var fade = revealFade < 0.999 ? context.PushOpacity(revealFade) : default(DrawingContext.PushedState?);
+            using var fade = revealFade < 0.995 ? context.PushOpacity(revealFade) : default(DrawingContext.PushedState?);
             for (var i = 0; i < _model.Nodes.Count && i < _nodeNames.Count && i < _nodeItems.Count; i++)
             {
                 var dimmed = trace is not null && i < trace.NodeFlow.Length && trace.NodeFlow[i] <= 0;
                 var labelOpacity = dimmed ? 1 - (1 - DimmedOpacity) * dim : 1;
-                if (labelOpacity >= 0.999)
+                if (labelOpacity >= 0.995)
                 {
                     DrawNodeLabel(context, i, _nodeItems[i].Drawn);
                 }
@@ -381,7 +486,15 @@ public partial class SankeyFlow
         var band = pose;
         band.Extent = pose.Extent * Math.Min(1, fraction);
         band.Cross = pose.CrossCenter - band.Extent / 2;
-        using (context.PushOpacity(dim * local))
+        var nodeBandOpacity = dim * local;
+        if (nodeBandOpacity < 0.995)
+        {
+            using (context.PushOpacity(nodeBandOpacity))
+            {
+                context.DrawRectangle(_palette.Brush(_palette.Accent), null, new RoundedRect(RectOf(band), radius));
+            }
+        }
+        else
         {
             context.DrawRectangle(_palette.Brush(_palette.Accent), null, new RoundedRect(RectOf(band), radius));
         }

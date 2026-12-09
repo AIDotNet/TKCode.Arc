@@ -134,6 +134,15 @@ public sealed class ArcMotion
         }
 
         public void Invalidate() => _valid = false;
+
+        public bool RefreshLevel(out ArcMotionLevel level)
+        {
+            var wasValid = _valid;
+            var previous = _level;
+            _valid = false;
+            level = Level;
+            return !wasValid || level != previous;
+        }
     }
 
     private static readonly EventHandler<ResourcesChangedEventArgs> s_onSourceResourcesChanged = (sender, _) => OnSourceChanged(sender);
@@ -161,15 +170,18 @@ public sealed class ArcMotion
         {
             return;
         }
-        source.Invalidate();
         if (source.Tracking.Count == 0)
+        {
+            source.Invalidate();
+            return;
+        }
+        if (!source.RefreshLevel(out var level))
         {
             return;
         }
         // A snapshot: refreshing a control's pseudo-classes may load or unload controls that change the set.
         var controls = new Control[source.Tracking.Count];
         source.Tracking.CopyTo(controls);
-        var level = source.Level;
         foreach (var control in controls)
         {
             if (control.GetValue(ActiveProperty) && ReferenceEquals(control.GetValue(SourceProperty), source))

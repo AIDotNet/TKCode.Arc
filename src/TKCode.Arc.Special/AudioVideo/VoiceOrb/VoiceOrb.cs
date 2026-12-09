@@ -91,6 +91,12 @@ public class VoiceOrb : Control
     // takes over again. It decays linearly at this rate (level per second).
     private const double PulseHold = 1.5;
     private const double PulseDecay = 0.9;
+    private const int HaloSteps = 24;
+    private const int EffectSteps = 16;
+    private const double IdleFrameInterval = 1.0 / 24.0;
+    private const double TextureFrameInterval = 1.0 / 30.0;
+
+    private static readonly (double Cos, double Sin)[] s_unitCircle = BuildUnitCircle();
 
     private readonly VoiceOrbModel _model = new();
     private readonly VoiceOrbTexture _texture = new();
@@ -105,12 +111,14 @@ public class VoiceOrb : Control
     private bool _textureDirty = true;
     private (int Side, double Flow, double Twist, double Band, double BandAngle, double Saturation) _textureInputs = (-1, 0, 0, 0, 0, 0);
     private VoiceOrbTexture.Palette _palette;
-    private IBrush? _haloBrush;
-    private IBrush? _bandGlowBrush;
-    private IPen? _ringPen;
-    private IPen? _ringSoftPen;
+    private IImmutableBrush[]? _haloSteps;
+    private IImmutableBrush[]? _bandGlowSteps;
+    private ImmutablePen[]? _ringPenSteps;
+    private ImmutablePen[]? _ringSoftPenSteps;
     private double _pulse;
     private double _pulseAt = double.NegativeInfinity;
+    private double _idleRenderElapsed;
+    private double _textureElapsed;
 
     static VoiceOrb()
     {
@@ -122,7 +130,7 @@ public class VoiceOrb : Control
     /// <summary>Creates an idle orb.</summary>
     public VoiceOrb()
     {
-        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.LowQuality);
         // Why code and not the ControlTheme: the orb is drawn every frame from ten springs coupled to a live level, a
         // breathing sine, drifting harmonics and a ripple phase; none of it is a property a transition could animate.
         _loop = new LiveLoop(this, Step) { MinimumLevel = ArcMotionLevel.Full };
@@ -299,7 +307,27 @@ public class VoiceOrb : Control
             }
         }
         _model.Step(dt, level, sharp);
-        UpdateFrame();
+        var isIdleLike = (state == VoiceOrbState.Idle || (state == VoiceOrbState.Listening && IsMuted)) && !_model.IsSettling;
+        if (isIdleLike && !_paletteDirty && !sharp)
+        {
+            _idleRenderElapsed += dt;
+            if (_idleRenderElapsed < IdleFrameInterval)
+            {
+                return true;
+            }
+            _idleRenderElapsed = 0;
+            _textureElapsed = 0;
+            UpdateFrame(refreshTexture: true);
+            return true;
+        }
+        _idleRenderElapsed = 0;
+        _textureElapsed += dt;
+        var refreshTexture = _paletteDirty || _textureDirty || _textureElapsed >= TextureFrameInterval;
+        if (refreshTexture)
+        {
+            _textureElapsed = 0;
+        }
+        UpdateFrame(refreshTexture);
         return true;
     }
 
@@ -372,10 +400,12 @@ public class VoiceOrb : Control
     {
         _model.Snap();
         _model.PoseStill();
-        UpdateFrame();
+        _idleRenderElapsed = 0;
+        _textureElapsed = 0;
+        UpdateFrame(refreshTexture: true);
     }
 
-    private void UpdateFrame()
+    private void UpdateFrame(bool refreshTexture)
     {
         var size = Size;
         _model.Outline(size, _radii);
@@ -385,17 +415,31 @@ public class VoiceOrb : Control
         {
             RebuildPalette();
         }
-        var side = VoiceOrbTexture.SideFor(size);
-        _texture.Ensure(side);
-        // The texture depends on these and the palette alone; the outline above changes every frame regardless.
-        var inputs = (side, _model.Flow, _model.Twist, _model.BandStrength, _model.BandAngle, _model.SaturationFactor);
-        if (paletteChanged || inputs != _textureInputs)
+        if (refreshTexture || paletteChanged || _texture.Side == 0)
         {
-            _textureInputs = inputs;
-            _texture.Render(_model, _palette);
-            _textureDirty = true;
+            var side = VoiceOrbTexture.SideFor(size);
+            _texture.Ensure(side);
+            // The texture depends on these and the palette alone; the outline above changes every frame regardless.
+            var inputs = (side, _model.Flow, _model.Twist, _model.BandStrength, _model.BandAngle, _model.SaturationFactor);
+            if (paletteChanged || inputs != _textureInputs)
+            {
+                _textureInputs = inputs;
+                _texture.Render(_model, _palette);
+                _textureDirty = true;
+            }
         }
         InvalidateVisual();
+    }
+
+    private static (double Cos, double Sin)[] BuildUnitCircle()
+    {
+        var table = new (double Cos, double Sin)[VoiceOrbModel.Points];
+        for (var i = 0; i < table.Length; i++)
+        {
+            var theta = 2 * Math.PI * i / table.Length;
+            table[i] = (Math.Cos(theta), Math.Sin(theta));
+        }
+        return table;
     }
 
     private void UpdateOutline()
@@ -405,8 +449,8 @@ public class VoiceOrb : Control
         Span<Point> points = stackalloc Point[VoiceOrbModel.Points];
         for (var i = 0; i < n; i++)
         {
-            var theta = 2 * Math.PI * i / n;
-            points[i] = new Point(Math.Cos(theta) * _radii[i], Math.Sin(theta) * _radii[i]);
+            var (cos, sin) = s_unitCircle[i];
+            points[i] = new Point(cos * _radii[i], sin * _radii[i]);
         }
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
@@ -444,37 +488,67 @@ public class VoiceOrb : Control
             dark ? 0.45 : 0.08);
 
         // The halo: the tint fading out from the rim, halving every 0.04·size, gone by 0.47·size (measured at rest:
-        // .086 at the rim, .051 at .34, .024 at .38, .008 at .42). The orb's opacity scales it per state.
-        var halo = new RadialGradientBrush
-        {
-            Center = RelativePoint.Center,
-            GradientOrigin = RelativePoint.Center,
-            RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
-            RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative)
-        };
+        // .086 at the rim, .051 at .34, .024 at .38, .008 at .42). Pre-quantized opacity steps eliminate per-frame SaveLayers.
+        var haloStops = new ImmutableGradientStop[25];
         for (var i = 0; i <= 24; i++)
         {
             var r = 0.23 + i * 0.01;
             var alpha = HaloAlpha(r);
-            halo.GradientStops.Add(new GradientStop(Oklch.WithAlpha(tint, Math.Min(1, 3 * alpha)), r / VoiceOrbModel.HaloExtent));
+            haloStops[i] = new ImmutableGradientStop(r / VoiceOrbModel.HaloExtent, Oklch.WithAlpha(tint, Math.Min(1, 3 * alpha)));
         }
-        _haloBrush = halo.ToImmutable();
-
-        var glow = new RadialGradientBrush
+        var haloSteps = new IImmutableBrush[HaloSteps + 1];
+        for (var i = 0; i <= HaloSteps; i++)
         {
-            Center = RelativePoint.Center,
-            GradientOrigin = RelativePoint.Center,
-            GradientStops =
+            var halo = new RadialGradientBrush
             {
-                new GradientStop(Oklch.WithAlpha(band, 0.85), 0),
-                new GradientStop(Oklch.WithAlpha(band, 0.35), 0.45),
-                new GradientStop(Oklch.WithAlpha(band, 0), 1)
+                Opacity = i / (double)HaloSteps,
+                Center = RelativePoint.Center,
+                GradientOrigin = RelativePoint.Center,
+                RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+                RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative)
+            };
+            for (var s = 0; s < haloStops.Length; s++)
+            {
+                halo.GradientStops.Add(new GradientStop(haloStops[s].Color, haloStops[s].Offset));
             }
-        };
-        _bandGlowBrush = glow.ToImmutable();
+            haloSteps[i] = halo.ToImmutable();
+        }
+        _haloSteps = haloSteps;
+
+        var bandGlowSteps = new IImmutableBrush[EffectSteps + 1];
+        var bandStop0 = Oklch.WithAlpha(band, 0.85);
+        var bandStop1 = Oklch.WithAlpha(band, 0.35);
+        var bandStop2 = Oklch.WithAlpha(band, 0);
+        for (var i = 0; i <= EffectSteps; i++)
+        {
+            var glow = new RadialGradientBrush
+            {
+                Opacity = (i / (double)EffectSteps) * 0.5,
+                Center = RelativePoint.Center,
+                GradientOrigin = RelativePoint.Center,
+                GradientStops =
+                {
+                    new GradientStop(bandStop0, 0),
+                    new GradientStop(bandStop1, 0.45),
+                    new GradientStop(bandStop2, 1)
+                }
+            };
+            bandGlowSteps[i] = glow.ToImmutable();
+        }
+        _bandGlowSteps = bandGlowSteps;
+
         var scale = Size / 200;
-        _ringPen = new ImmutablePen(new ImmutableSolidColorBrush(tint), RingThickness * scale);
-        _ringSoftPen = new ImmutablePen(new ImmutableSolidColorBrush(Oklch.WithAlpha(tint, 0.3)), RingThickness * 2.8 * scale);
+        var ringPenSteps = new ImmutablePen[EffectSteps + 1];
+        var ringSoftPenSteps = new ImmutablePen[EffectSteps + 1];
+        var ringSoftBase = Oklch.WithAlpha(tint, 0.3);
+        for (var i = 0; i <= EffectSteps; i++)
+        {
+            var factor = i / (double)EffectSteps;
+            ringPenSteps[i] = new ImmutablePen(new ImmutableSolidColorBrush(tint, factor), RingThickness * scale);
+            ringSoftPenSteps[i] = new ImmutablePen(new ImmutableSolidColorBrush(ringSoftBase, factor), RingThickness * 2.8 * scale);
+        }
+        _ringPenSteps = ringPenSteps;
+        _ringSoftPenSteps = ringSoftPenSteps;
     }
 
     /// <summary>The halo's alpha at <paramref name="r"/> (a share of the size) for the idle orb.</summary>
@@ -504,30 +578,29 @@ public class VoiceOrb : Control
         var center = new Point(bounds.Width / 2, bounds.Height / 2);
         using var origin = context.PushTransform(Matrix.CreateTranslation(center.X, center.Y));
         var halo = VoiceOrbModel.HaloExtent * size;
-        if (_haloBrush is not null)
+        if (_haloSteps is not null)
         {
-            using (context.PushOpacity(Math.Clamp(_model.HaloStrength, 0, 3) / 3))
+            var haloStep = Math.Clamp((int)Math.Round(Math.Clamp(_model.HaloStrength, 0, 3) / 3 * HaloSteps), 0, HaloSteps);
+            if (haloStep > 0)
             {
                 // The brush holds the idle alpha times three, so states up to three times brighter stay in range.
-                context.DrawEllipse(_haloBrush, null, default, halo, halo);
+                context.DrawEllipse(_haloSteps[haloStep], null, default, halo, halo);
             }
         }
         var mean = _model.MeanRadius(size);
-        if (_ringPen is not null && _ringSoftPen is not null)
+        if (_ringPenSteps is not null && _ringSoftPenSteps is not null)
         {
             for (var ring = 0; ring < 2; ring++)
             {
                 var (offset, alpha) = _model.RippleRing(ring, size);
-                if (alpha <= 0.004)
+                var ringStep = Math.Clamp((int)Math.Round(alpha * EffectSteps), 0, EffectSteps);
+                if (ringStep <= 0)
                 {
                     continue;
                 }
-                using (context.PushOpacity(alpha))
-                {
-                    var rr = mean + offset;
-                    context.DrawEllipse(null, _ringSoftPen, default, rr, rr);
-                    context.DrawEllipse(null, _ringPen, default, rr, rr);
-                }
+                var rr = mean + offset;
+                context.DrawEllipse(null, _ringSoftPenSteps[ringStep], default, rr, rr);
+                context.DrawEllipse(null, _ringPenSteps[ringStep], default, rr, rr);
             }
         }
         if (_front is { } picture)
@@ -540,14 +613,15 @@ public class VoiceOrb : Control
             }
         }
         var band = _model.BandStrength;
-        if (band > 0.01 && _bandGlowBrush is not null)
+        if (band > 0.01 && _bandGlowSteps is not null)
         {
             // The band's light spills a little past the outline.
-            var angle = _model.BandAngle;
-            var at = new Point(Math.Cos(angle) * mean * 0.93, Math.Sin(angle) * mean * 0.93);
-            using (context.PushOpacity(0.5 * Math.Min(1, band)))
+            var bandStep = Math.Clamp((int)Math.Round(Math.Min(1, band) * EffectSteps), 0, EffectSteps);
+            if (bandStep > 0)
             {
-                context.DrawEllipse(_bandGlowBrush, null, at, mean * 0.42, mean * 0.42);
+                var angle = _model.BandAngle;
+                var at = new Point(Math.Cos(angle) * mean * 0.93, Math.Sin(angle) * mean * 0.93);
+                context.DrawEllipse(_bandGlowSteps[bandStep], null, at, mean * 0.42, mean * 0.42);
             }
         }
     }

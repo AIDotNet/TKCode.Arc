@@ -100,6 +100,10 @@ internal sealed class TreeTableGlyphButton : Control
     {
         if (!animate || !ArcMotion.IsFull(this) || !this.IsAttachedToVisualTree())
         {
+            if (_angle is null && Math.Abs(_staticAngle - degrees) < 0.001)
+            {
+                return;
+            }
             _angle?.Jump(degrees);
             _staticAngle = degrees;
             InvalidateVisual();
@@ -107,6 +111,10 @@ internal sealed class TreeTableGlyphButton : Control
         }
         if (_angle is null)
         {
+            if (Math.Abs(_staticAngle - degrees) < 0.001)
+            {
+                return;
+            }
             _angle = new MotionValue<double>(this, _staticAngle, MotionVectors.Double);
             _angle.Changed += OnMotionChanged;
         }

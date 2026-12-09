@@ -266,7 +266,7 @@ public partial class Beeswarm
             return;
         }
 
-        using var revealFade = _reveal.Fade < 0.999 ? context.PushOpacity(_reveal.Fade) : default(DrawingContext.PushedState?);
+        using var revealFade = _reveal.Fade < 0.995 ? context.PushOpacity(_reveal.Fade) : default(DrawingContext.PushedState?);
 
         DrawGridAndAxis(context, placement, width);
         DrawRows(context, placement);
@@ -310,7 +310,7 @@ public partial class Beeswarm
             return;
         }
         var rowHeight = Math.Max(22, _summaryLayout.Height);
-        using (_summaryFade.Value < 0.999 ? context.PushOpacity(_summaryFade.Value) : default(DrawingContext.PushedState?))
+        using (_summaryFade.Value < 0.995 ? context.PushOpacity(_summaryFade.Value) : default(DrawingContext.PushedState?))
         {
             _summaryLayout.Draw(context, new Point(0, (rowHeight - _summaryLayout.Height) * 0.5));
         }
@@ -514,6 +514,36 @@ public partial class Beeswarm
         var isolated = _isolatedCategory;
         var brush = _activeBrush.GetValueOrDefault();
         var separatorPen = p.Pen(p.Surface, 0.75, 0.7);
+        var isolatedCategoryIndex = -1;
+        if (isolated is not null)
+        {
+            for (var c = 0; c < placement.Categories.Length; c++)
+            {
+                if (string.Equals(placement.Categories[c].Key, isolated, StringComparison.Ordinal))
+                {
+                    isolatedCategoryIndex = c;
+                    break;
+                }
+            }
+        }
+
+        var series0 = p.Brush(p.Series(0));
+        var series1 = p.Brush(p.Series(1));
+        var series2 = p.Brush(p.Series(2));
+        var series3 = p.Brush(p.Series(3));
+        var dimFactor = isolated is not null ? QuantizeOpacity(IsolatedDimOpacity) : hasBrush ? QuantizeOpacity(BrushDimOpacity) : 1.0;
+        IBrush? dim0 = null;
+        IBrush? dim1 = null;
+        IBrush? dim2 = null;
+        IBrush? dim3 = null;
+        if (dimFactor < 1.0)
+        {
+            dim0 = p.Brush(p.Series(0), dimFactor);
+            dim1 = p.Brush(p.Series(1), dimFactor);
+            dim2 = p.Brush(p.Series(2), dimFactor);
+            dim3 = p.Brush(p.Series(3), dimFactor);
+        }
+
         DotVisual? activeVisual = null;
 
         for (var i = 0; i < _dots.Count; i++)
@@ -530,14 +560,13 @@ public partial class Beeswarm
             }
 
             var opacity = dot.Alpha;
+            var isDimmed = false;
             if (isolated is not null)
             {
-                var catKey = dot.CategoryIndex >= 0 && dot.CategoryIndex < placement.Categories.Length
-                    ? placement.Categories[dot.CategoryIndex].Key
-                    : null;
-                if (!string.Equals(catKey, isolated, StringComparison.Ordinal))
+                if (dot.CategoryIndex != isolatedCategoryIndex)
                 {
                     opacity *= IsolatedDimOpacity;
+                    isDimmed = true;
                 }
             }
             else if (hasBrush && dot.PlacementIndex >= 0 && dot.PlacementIndex < placement.Dots.Length)
@@ -545,16 +574,46 @@ public partial class Beeswarm
                 if (!brush.Contains(placement.Dots[dot.PlacementIndex].Value))
                 {
                     opacity *= BrushDimOpacity;
+                    isDimmed = true;
                 }
             }
 
-            var color = dot.FixedColor ?? p.Series(dot.CategoryIndex % 4);
             var q = QuantizeOpacity(opacity);
             if (q <= 0)
             {
                 continue;
             }
-            var fill = p.Brush(color, q);
+
+            IBrush fill;
+            if (dot.FixedColor is { } fixedColor)
+            {
+                fill = q >= 1.0 ? p.Brush(fixedColor) : p.Brush(fixedColor, q);
+            }
+            else if (q >= 1.0)
+            {
+                fill = (dot.CategoryIndex & 3) switch
+                {
+                    0 => series0,
+                    1 => series1,
+                    2 => series2,
+                    _ => series3
+                };
+            }
+            else if (isDimmed && dot.Alpha >= 0.995 && q == dimFactor)
+            {
+                fill = (dot.CategoryIndex & 3) switch
+                {
+                    0 => dim0!,
+                    1 => dim1!,
+                    2 => dim2!,
+                    _ => dim3!
+                };
+            }
+            else
+            {
+                fill = p.Brush(p.Series(dot.CategoryIndex & 3), q);
+            }
+
             var pen = dot.R >= 3.2 && q >= 0.85 ? separatorPen : null;
             context.DrawEllipse(fill, pen, new Point(dot.X, dot.Y), dot.R, dot.R);
         }

@@ -66,6 +66,12 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
     private int _tipStamp = -1;
     private long _tipSequence = -2;
     private int _textStamp;
+    private bool _valueTicksDirty = true;
+    private double _ticksLow;
+    private double _ticksHigh;
+    private bool _ticksNarrow;
+    private int _ticksColorVersion = -1;
+    private int _ticksTextStamp = -1;
 
     public RealtimeStreamPlot()
     {
@@ -149,9 +155,16 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
         InvalidateVisual();
     }
 
+    internal void MarkGeometryDirtyAndWake()
+    {
+        _geometryDirty = true;
+        _loop.Start();
+        InvalidateVisual();
+    }
+
     internal void OnAxisTargetChanged()
     {
-        RebuildValueTicks();
+        _valueTicksDirty = true;
         _geometryDirty = true;
         InvalidateVisual();
     }
@@ -186,6 +199,7 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
             tick.Text.Dispose();
         }
         _valueTicks.Clear();
+        _valueTicksDirty = true;
         _empty?.Dispose();
         _empty = null;
         if (_owner is { } owner)
@@ -209,7 +223,7 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
             if (Math.Abs(oldWidth - Bounds.Width) > 0.5)
             {
                 _gutter = 0;
-                RebuildValueTicks();
+                _valueTicksDirty = true;
             }
             _geometryDirty = true;
         }
@@ -453,7 +467,8 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
         _colorVersion = p.Version;
         var series = p.Series(0);
         _lineBrush = p.Brush(series);
-        _linePen = new ImmutablePen((IImmutableBrush)_lineBrush, owner.LineThickness, null, PenLineCap.Round, PenLineJoin.Round);
+        var lineJoin = owner.LineThickness <= 3 ? PenLineJoin.Bevel : PenLineJoin.Round;
+        _linePen = new ImmutablePen((IImmutableBrush)_lineBrush, owner.LineThickness, null, PenLineCap.Round, lineJoin);
         _areaBrush = p.Brush(ChartsBMath.Alpha(series, 0.12));
         _gridPen = p.Pen(p.BorderSubtle, 1);
         _axisPen = p.Pen(p.Border, 1);
@@ -475,10 +490,6 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
             ctx.EndFigure(true);
         }
         _diamond = diamond;
-        if (_valueTicks.Count == 0)
-        {
-            RebuildValueTicks();
-        }
     }
 
     private TextLayout Layout(string text, double size, Color color, double maxWidth = double.PositiveInfinity)
@@ -491,19 +502,36 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
     /// <summary>The value labels for the axis target. They change when the target does, not while the axis eases toward it.</summary>
     private void RebuildValueTicks()
     {
+        _valueTicksDirty = false;
+        if (_owner is not { } owner || owner.IsEmpty)
+        {
+            foreach (var tick in _valueTicks)
+            {
+                tick.Text.Dispose();
+            }
+            _valueTicks.Clear();
+            return;
+        }
+        var low = owner.TargetLow;
+        var high = owner.TargetHigh;
+        var narrow = Narrow;
+        var p = _palette;
+        if (_valueTicks.Count > 0 && _ticksLow == low && _ticksHigh == high && _ticksNarrow == narrow
+            && _ticksColorVersion == p.Version && _ticksTextStamp == _textStamp)
+        {
+            return;
+        }
         foreach (var tick in _valueTicks)
         {
             tick.Text.Dispose();
         }
         _valueTicks.Clear();
-        if (_owner is not { } owner || owner.IsEmpty)
-        {
-            return;
-        }
-        var low = owner.TargetLow;
-        var high = owner.TargetHigh;
-        var step = ChartsBMath.NiceStep(high - low, Narrow ? 3 : 4);
-        var p = _palette;
+        _ticksLow = low;
+        _ticksHigh = high;
+        _ticksNarrow = narrow;
+        _ticksColorVersion = p.Version;
+        _ticksTextStamp = _textStamp;
+        var step = ChartsBMath.NiceStep(high - low, narrow ? 3 : 4);
         var widest = 0.0;
         var first = Math.Ceiling(low / step - 1e-9);
         for (var i = 0; i < 12; i++)
@@ -544,24 +572,105 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
         var first = Math.Max(0, buffer.LowerBound(owner.HeadTicks - owner.WindowTicks) - 1);
         var count = buffer.Count;
         _geometryBase = buffer.TicksAt(first);
+        var axisLow = owner.AxisLow;
+        var span = owner.AxisHigh - axisLow;
+        var yScale = span == 0 ? 0 : rect.Height / span;
+        var bottom = rect.Bottom;
         var line = new StreamGeometry();
         var area = new StreamGeometry();
         using (var lineCtx = line.Open())
         using (var areaCtx = area.Open())
         {
-            var start = new Point(0, YOf(buffer.ValueAt(first), rect, owner));
+            var start = new Point(0, bottom - (buffer.ValueAt(first) - axisLow) * yScale);
             lineCtx.BeginFigure(start, false);
-            areaCtx.BeginFigure(new Point(0, rect.Bottom), true);
+            areaCtx.BeginFigure(new Point(0, bottom), true);
             areaCtx.LineTo(start);
-            var lastX = 0.0;
-            for (var i = first + 1; i < count; i++)
+            var lastX = start.X;
+            var lastY = start.Y;
+            var pointCount = count - first;
+            var bucketWidth = Math.Max(3.0, owner.LineThickness * 1.75);
+            var maxDirect = Math.Max(64, (int)(rect.Width / bucketWidth));
+            if (pointCount <= maxDirect || rect.Width < 2)
             {
-                var point = new Point((buffer.TicksAt(i) - _geometryBase) * scale, YOf(buffer.ValueAt(i), rect, owner));
-                lineCtx.LineTo(point);
-                areaCtx.LineTo(point);
-                lastX = point.X;
+                for (var i = first + 1; i < count; i++)
+                {
+                    var px = (buffer.TicksAt(i) - _geometryBase) * scale;
+                    var py = bottom - (buffer.ValueAt(i) - axisLow) * yScale;
+                    if (i + 1 < count && Math.Abs(px - lastX) < 0.25 && Math.Abs(py - lastY) < 0.25)
+                    {
+                        continue;
+                    }
+                    var point = new Point(px, py);
+                    lineCtx.LineTo(point);
+                    areaCtx.LineTo(point);
+                    lastX = px;
+                    lastY = py;
+                }
             }
-            areaCtx.LineTo(new Point(lastX, rect.Bottom));
+            else
+            {
+                // Min-max decimation per pixel-scaled bucket: preserves visual peaks, valleys, and endpoints while capping path vertices.
+                var invBucket = 1.0 / bucketWidth;
+                var end = count - 1;
+                var i = first + 1;
+                while (i < end)
+                {
+                    var bucket = (int)Math.Floor((buffer.TicksAt(i) - _geometryBase) * scale * invBucket);
+                    var minIdx = i;
+                    var maxIdx = i;
+                    var minVal = buffer.ValueAt(i);
+                    var maxVal = minVal;
+                    i++;
+                    while (i < end && (int)Math.Floor((buffer.TicksAt(i) - _geometryBase) * scale * invBucket) == bucket)
+                    {
+                        var v = buffer.ValueAt(i);
+                        if (v < minVal)
+                        {
+                            minVal = v;
+                            minIdx = i;
+                        }
+                        if (v > maxVal)
+                        {
+                            maxVal = v;
+                            maxIdx = i;
+                        }
+                        i++;
+                    }
+                    if (minIdx == maxIdx || (maxVal - minVal) * yScale < 0.75)
+                    {
+                        var px = (buffer.TicksAt(maxIdx) - _geometryBase) * scale;
+                        var py = bottom - ((minVal + maxVal) * 0.5 - axisLow) * yScale;
+                        var pt = new Point(px, py);
+                        lineCtx.LineTo(pt);
+                        areaCtx.LineTo(pt);
+                        lastX = px;
+                        lastY = py;
+                    }
+                    else
+                    {
+                        var firstIdx = minIdx < maxIdx ? minIdx : maxIdx;
+                        var firstVal = minIdx < maxIdx ? minVal : maxVal;
+                        var secondIdx = minIdx < maxIdx ? maxIdx : minIdx;
+                        var secondVal = minIdx < maxIdx ? maxVal : minVal;
+                        var pt1 = new Point((buffer.TicksAt(firstIdx) - _geometryBase) * scale, bottom - (firstVal - axisLow) * yScale);
+                        lineCtx.LineTo(pt1);
+                        areaCtx.LineTo(pt1);
+                        var pt2 = new Point((buffer.TicksAt(secondIdx) - _geometryBase) * scale, bottom - (secondVal - axisLow) * yScale);
+                        lineCtx.LineTo(pt2);
+                        areaCtx.LineTo(pt2);
+                        lastX = pt2.X;
+                        lastY = pt2.Y;
+                    }
+                }
+                if (end > first)
+                {
+                    var endPt = new Point((buffer.TicksAt(end) - _geometryBase) * scale, bottom - (buffer.ValueAt(end) - axisLow) * yScale);
+                    lineCtx.LineTo(endPt);
+                    areaCtx.LineTo(endPt);
+                    lastX = endPt.X;
+                }
+            }
+            areaCtx.LineTo(new Point(lastX, bottom));
             lineCtx.EndFigure(false);
             areaCtx.EndFigure(true);
         }
@@ -590,7 +699,7 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
             DrawFocus(context);
             return;
         }
-        if (_valueTicks.Count == 0)
+        if (_valueTicksDirty || _valueTicks.Count == 0)
         {
             RebuildValueTicks();
             rect = PlotRect;
@@ -676,11 +785,13 @@ internal sealed class RealtimeStreamPlot : Control, IChartsBAccessible, ICustomH
             }
             context.DrawLine(_axisPen!, new Point(Math.Round(x) + 0.5, baseline), new Point(Math.Round(x) + 0.5, baseline + 3));
             var fade = Math.Min(1, edge / fadeRoom);
-            if (fade < 1)
+            if (fade < 0.995)
             {
+                var labelLeft = x - half;
+                using (context.PushClip(new Rect(labelLeft - 1, y - 1, layout.WidthIncludingTrailingWhitespace + 2, layout.Height + 2)))
                 using (context.PushOpacity(fade))
                 {
-                    layout.Draw(context, new Point(x - half, y));
+                    layout.Draw(context, new Point(labelLeft, y));
                 }
             }
             else

@@ -232,7 +232,7 @@ internal sealed class RatingStars : Control
             var star = _stars[i];
             star.PopMotion ??= CreateMotion(star.Pop, v => star.Pop = v);
             var delay = wave ? TimeSpan.FromTicks(i * ArcMotionPresets.StaggerItem.Ticks) : TimeSpan.Zero;
-            _ = star.PopMotion.AnimateTo(1, MotionSpec.Spring(s_popSpring, delay), PopVelocity);
+            star.PopMotion.Start(1, MotionSpec.Spring(s_popSpring, delay), PopVelocity);
         }
     }
 
@@ -249,7 +249,7 @@ internal sealed class RatingStars : Control
         }
         if (motion.Target != target)
         {
-            _ = motion.AnimateTo(target, spec);
+            motion.Start(target, spec);
         }
         return motion;
     }

@@ -112,9 +112,9 @@ internal sealed class UserMenuPresenceDot : Control
         _bar ??= Create(MotionVectors.Double, BarTarget);
         if (animate && IsLoaded && ArcMotion.IsFull(this))
         {
-            _ = _color.AnimateTo(TargetColor, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Standard));
-            _ = _hole.AnimateTo(HoleTarget, MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring));
-            _ = _bar.AnimateTo(BarTarget, MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring));
+            _color.Start(TargetColor, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Standard));
+            _hole.Start(HoleTarget, MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring));
+            _bar.Start(BarTarget, MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring));
         }
         else
         {

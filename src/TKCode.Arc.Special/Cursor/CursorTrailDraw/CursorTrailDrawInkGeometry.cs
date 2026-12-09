@@ -36,12 +36,12 @@ internal static class CursorTrailDrawInkGeometry
         {
             return;
         }
-        if (count == 1 || TotalLength(points, count) < 0.01)
+        var total = count > 1 ? TotalLength(points, count) : 0;
+        if (count == 1 || total < 0.01)
         {
             AddDot(points[0], Math.Max(0.2, widths[0] * 0.5 * 0.5), outline);
             return;
         }
-        var total = TotalLength(points, count);
         var left = s_left;
         var right = s_right;
         left.Clear();

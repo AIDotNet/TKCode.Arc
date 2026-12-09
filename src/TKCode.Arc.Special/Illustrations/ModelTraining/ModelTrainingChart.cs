@@ -48,6 +48,10 @@ internal sealed class ModelTrainingChart : Control
     private Pen? _linePen;
     private IPen? _gridPen;
     private IPen? _axisPen;
+    private IPen? _headRingPen;
+    private Color _headRingColor;
+    private IPen? _validationPen;
+    private Color _validationColor;
     private ModelTraining? _owner;
     private double _builtWidth;
     private int _builtVersion = -1;
@@ -66,6 +70,8 @@ internal sealed class ModelTrainingChart : Control
             _linePen = null;
             _gridPen = null;
             _axisPen = null;
+            _headRingPen = null;
+            _validationPen = null;
             InvalidateVisual();
         };
     }
@@ -140,18 +146,29 @@ internal sealed class ModelTrainingChart : Control
         var headPoint = PointAt(head, right, timeline);
         if (validation < 1)
         {
-            using (context.PushOpacity(1 - validation))
+            var headOpacity = 1 - validation;
+            if (_headRingPen is null || _headRingColor != background)
             {
-                context.DrawEllipse(_text.Brush(accent), new ImmutablePen(_text.Brush(background), 2), headPoint, 3.5, 3.5);
+                _headRingColor = background;
+                _headRingPen = new ImmutablePen(_text.Brush(background), 2);
+            }
+            using (headOpacity < 0.995 ? context.PushOpacity(headOpacity) : default)
+            {
+                context.DrawEllipse(_text.Brush(accent), _headRingPen, headPoint, 3.5, 3.5);
             }
         }
         if (validation > 0)
         {
-            using (context.PushOpacity(validation))
+            var y = Y(timeline.ValidationLoss, timeline);
+            var secondary = ColorOf(SecondaryInk, Colors.DimGray);
+            if (_validationPen is null || _validationColor != secondary)
             {
-                var y = Y(timeline.ValidationLoss, timeline);
-                var secondary = ColorOf(SecondaryInk, Colors.DimGray);
-                context.DrawEllipse(_text.Brush(background), new ImmutablePen(_text.Brush(secondary), 1.5), new Point(right, y), 3.5, 3.5);
+                _validationColor = secondary;
+                _validationPen = new ImmutablePen(_text.Brush(secondary), 1.5);
+            }
+            using (validation < 0.995 ? context.PushOpacity(validation) : default)
+            {
+                context.DrawEllipse(_text.Brush(background), _validationPen, new Point(right, y), 3.5, 3.5);
                 var label = _text.Get(_owner.Labels.Validation(timeline.ValidationLoss), face, 12, muted);
                 label.Draw(context, new Point(right - 8 - label.WidthIncludingTrailingWhitespace, y - 7 - label.Baseline));
             }

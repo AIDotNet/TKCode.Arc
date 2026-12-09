@@ -952,7 +952,7 @@ public partial class Tabs : SelectingItemsControl
             _scroll.Jump(_viewport.Offset.X);
         }
         // P30: smooth scroll on the smooth spring; Reduced and Off jump (MotionValue honors the level).
-        _ = _scroll.AnimateTo(target, MotionSpec.Spring(ArcSpring.Smooth));
+        _scroll.Start(target, MotionSpec.Spring(ArcSpring.Smooth));
     }
 
     #endregion

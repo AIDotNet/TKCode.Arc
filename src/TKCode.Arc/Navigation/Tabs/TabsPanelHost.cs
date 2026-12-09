@@ -149,13 +149,13 @@ internal sealed class TabsPanelHost : Control
             {
                 slot.X.Jump(dir * 8);
             }
-            _ = slot.X.AnimateTo(0, MotionSpec.Spring(ArcSpring.Smooth));
-            _ = slot.Opacity.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
+            slot.X.Start(0, MotionSpec.Spring(ArcSpring.Smooth));
+            slot.Opacity.Start(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
         }
         else
         {
             slot.X.Jump(0);
-            _ = slot.Opacity.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Instant, LinearEase));
+            slot.Opacity.Start(1, MotionSpec.Tween(ArcMotionPresets.Instant, LinearEase));
         }
     }
 
@@ -173,7 +173,7 @@ internal sealed class TabsPanelHost : Control
         if (full)
         {
             var spec = MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard);
-            _ = slot.X.AnimateTo(-6 * dir, spec);
+            slot.X.Start(-6 * dir, spec);
             fade = slot.Opacity.AnimateTo(0, spec);
         }
         else
@@ -268,7 +268,7 @@ internal sealed class TabsPanelHost : Control
             {
                 _growing = target > _fromHeight;
                 _height.Jump(_fromHeight);
-                _ = _height.AnimateTo(target, MotionSpec.Spring(ArcSpring.Smooth));
+                _height.Start(target, MotionSpec.Spring(ArcSpring.Smooth));
             }
             else
             {
@@ -280,7 +280,7 @@ internal sealed class TabsPanelHost : Control
             if (Math.Abs(_height.Target - target) > 0.5)
             {
                 _growing = target > _height.Value;
-                _ = _height.AnimateTo(target, MotionSpec.Spring(ArcSpring.Smooth));
+                _height.Start(target, MotionSpec.Spring(ArcSpring.Smooth));
             }
         }
         else if (Math.Abs(_height.Value - target) > 0.01)

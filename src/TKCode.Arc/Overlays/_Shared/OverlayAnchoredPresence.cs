@@ -160,7 +160,7 @@ internal sealed class OverlayAnchoredPresence : IDisposable
             : _motion == OverlayAnchoredMotion.HoverCard && _still
                 ? MotionSpec.Tween(TimeSpan.FromMilliseconds(90), ArcEasings.Enter)
                 : MotionSpec.Tween(_motion == OverlayAnchoredMotion.HoverCard ? TimeSpan.FromMilliseconds(160) : ArcMotionPresets.Fast, ArcEasings.Enter);
-        _ = _opacity.AnimateTo(1, fade);
+        _opacity.Start(1, fade);
         if (_still)
         {
             _pose.Jump(new Point(0, 1));
@@ -170,7 +170,7 @@ internal sealed class OverlayAnchoredPresence : IDisposable
             var spec = _motion == OverlayAnchoredMotion.HoverCard
                 ? MotionSpec.Spring(ArcSpring.Smooth)
                 : MotionSpec.Tween(ArcMotionPresets.CssSpring, ArcEasings.CssSpring);
-            _ = _pose.AnimateTo(new Point(0, 1), spec);
+            _pose.Start(new Point(0, 1), spec);
         }
     }
 
@@ -201,7 +201,7 @@ internal sealed class OverlayAnchoredPresence : IDisposable
         if (!_still && level == ArcMotionLevel.Full)
         {
             var end = hover ? StartPose() : new Point(StartPose().X / 2, 0.98);
-            _ = _pose.AnimateTo(end, MotionSpec.Tween(duration, ArcEasings.Standard));
+            _pose.Start(end, MotionSpec.Tween(duration, ArcEasings.Standard));
         }
         var task = _opacity.AnimateTo(0, fade);
         if (task.IsCompleted)

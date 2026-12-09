@@ -96,11 +96,18 @@ public static class ArcThemeScope
 
         public override bool HasResources => _target is { HasResources: true };
 
-        public void SetTarget(IResourceProvider? target)
+        public bool SetTarget(IResourceProvider? target)
         {
+            if (ReferenceEquals(_target, target))
+            {
+                return false;
+            }
             _target = target;
             RaiseResourcesChanged();
+            return true;
         }
+
+        public void NotifyChanged() => RaiseResourcesChanged();
 
         public override bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
@@ -163,15 +170,18 @@ public static class ArcThemeScope
             else
             {
                 _fixedTokens ??= new ResourceDictionary();
-                ArcTokenCalculator.Publish(_fixedTokens, manager.Compute(state, isDark));
-                _provider.SetTarget(_fixedTokens);
+                var published = ArcTokenCalculator.Publish(_fixedTokens, manager.Compute(state, isDark));
+                if (!_provider.SetTarget(_fixedTokens) && published > 0)
+                {
+                    _provider.NotifyChanged();
+                }
             }
             var variant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
-            if (_element is ThemeVariantScope scope)
+            if (_element is ThemeVariantScope scope && scope.RequestedThemeVariant != variant)
             {
                 scope.RequestedThemeVariant = variant;
             }
-            else if (_element is TopLevel topLevel)
+            else if (_element is TopLevel topLevel && topLevel.RequestedThemeVariant != variant)
             {
                 topLevel.RequestedThemeVariant = variant;
             }

@@ -454,8 +454,8 @@ public class SplashScreen : ContentControl
         _motionProgress!.Jump(0);
         ApplyVisualState();
         var spec = MotionSpec.Tween(duration, ArcEasings.Enter);
-        _ = _opacity.AnimateTo(1, spec);
-        _ = _motionProgress.AnimateTo(1, spec);
+        _opacity.Start(1, spec);
+        _motionProgress.Start(1, spec);
     }
 
     private void BeginClose()
@@ -510,7 +510,7 @@ public class SplashScreen : ContentControl
         var duration = level == ArcMotionLevel.Reduced ? MinDuration(ExitDuration, ArcMotionPresets.Fast) : ExitDuration;
         var spec = MotionSpec.Tween(duration, ArcEasings.Exit);
         _motionProgress!.Jump(0);
-        _ = _motionProgress.AnimateTo(1, spec);
+        _motionProgress.Start(1, spec);
         var task = _opacity!.AnimateTo(0, spec);
         if (task.IsCompleted)
         {

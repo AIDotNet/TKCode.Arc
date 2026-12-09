@@ -173,7 +173,7 @@ internal sealed class MenuSurfaceSheet
         }
         else
         {
-            _ = _scrimOpacity.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromMilliseconds(level == ArcMotionLevel.Full ? 200 : 100), ArcEasings.Standard));
+            _scrimOpacity.Start(1, MotionSpec.Tween(TimeSpan.FromMilliseconds(level == ArcMotionLevel.Full ? 200 : 100), ArcEasings.Standard));
         }
     }
 
@@ -266,6 +266,6 @@ internal sealed class MenuSurfaceSheet
             _offset.Changed += value => _translate.Y = value;
         }
         _offset.Jump(_translate.Y);
-        _ = _offset.AnimateTo(0, MotionSpec.Spring(ArcSpring.Smooth));
+        _offset.Start(0, MotionSpec.Spring(ArcSpring.Smooth));
     }
 }

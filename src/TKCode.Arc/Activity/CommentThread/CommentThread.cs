@@ -475,28 +475,39 @@ public class CommentThread : TemplatedControl
         _emptyText.Text = labels.Empty;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         Sync(_listPanel, null, list, 0, animate && _rendered, seen);
-        var gone = _items.Values.Where(item => !seen.Contains(item.Id)).ToList();
-        foreach (var item in gone)
+        HashSet<CommentThreadItem>? gone = null;
+        foreach (var item in _items.Values)
         {
-            _items.Remove(item.Id);
-        }
-        foreach (var item in gone)
-        {
-            // A removed subtree leaves as one piece: only its topmost comment animates.
-            if (item.ParentItem is { } parent && gone.Contains(parent))
+            if (!seen.Contains(item.Id))
             {
-                continue;
+                gone ??= new HashSet<CommentThreadItem>();
+                gone.Add(item);
             }
-            if (item.Parent is Panel panel)
+        }
+        if (gone is not null)
+        {
+            foreach (var item in gone)
             {
-                if (animate && _rendered)
+                _items.Remove(item.Id);
+            }
+            foreach (var item in gone)
+            {
+                // A removed subtree leaves as one piece: only its topmost comment animates.
+                if (item.ParentItem is { } parent && gone.Contains(parent))
                 {
-                    item.Exited += (_, _) => panel.Children.Remove(item);
-                    item.Leave(animate: true);
+                    continue;
                 }
-                else
+                if (item.Parent is Panel panel)
                 {
-                    panel.Children.Remove(item);
+                    if (animate && _rendered)
+                    {
+                        item.Exited += (_, _) => panel.Children.Remove(item);
+                        item.Leave(animate: true);
+                    }
+                    else
+                    {
+                        panel.Children.Remove(item);
+                    }
                 }
             }
         }
@@ -579,14 +590,38 @@ public class CommentThread : TemplatedControl
             if (!ReferenceEquals(item.Parent, panel))
             {
                 (item.Parent as Panel)?.Children.Remove(item);
-                panel.Children.Insert(Math.Min(position, panel.Children.Count), item);
+                var insertAt = Math.Min(position, panel.Children.Count);
+                panel.Children.Insert(insertAt, item);
+                position = insertAt + 1;
+            }
+            else if (position < panel.Children.Count && ReferenceEquals(panel.Children[position], item))
+            {
+                position++;
             }
             else
             {
-                var at = panel.Children.IndexOf(item);
-                if (at != position && position < panel.Children.Count)
+                // Slots before position are already placed and seen, so look ahead first.
+                var at = -1;
+                for (var i = position + 1; i < panel.Children.Count; i++)
+                {
+                    if (ReferenceEquals(panel.Children[i], item))
+                    {
+                        at = i;
+                        break;
+                    }
+                }
+                if (at < 0)
+                {
+                    at = panel.Children.IndexOf(item);
+                }
+                if (at >= 0 && at != position && position < panel.Children.Count)
                 {
                     panel.Children.Move(at, position);
+                    position++;
+                }
+                else if (at >= 0)
+                {
+                    position = at + 1;
                 }
             }
             if (fresh)
@@ -598,8 +633,10 @@ public class CommentThread : TemplatedControl
             {
                 item.Enter(animate: true);
             }
-            Sync(item.RepliesPanel, item, comment.Replies, depth + 1, animate, seen);
-            position = panel.Children.IndexOf(item) + 1;
+            if (comment.Replies.Count > 0 || item.HasRepliesPanel)
+            {
+                Sync(item.RepliesPanel, item, comment.Replies, depth + 1, animate, seen);
+            }
         }
     }
 

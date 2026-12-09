@@ -236,7 +236,7 @@ public class RulerSlider : RangeBase
         Emit(next);
         if (CanAnimate)
         {
-            _ = _position.AnimateTo(ToPosition(next), MotionSpec.Spring(s_glideSpring), velocity);
+            _position.Start(ToPosition(next), MotionSpec.Spring(s_glideSpring), velocity);
         }
         else
         {
@@ -322,7 +322,7 @@ public class RulerSlider : RangeBase
                 StopFlight();
                 if (CanAnimate)
                 {
-                    _ = _position.AnimateTo(ToPosition(current), MotionSpec.Spring(s_glideSpring));
+                    _position.Start(ToPosition(current), MotionSpec.Spring(s_glideSpring));
                 }
                 else
                 {

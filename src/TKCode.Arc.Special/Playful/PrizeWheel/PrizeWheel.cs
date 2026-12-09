@@ -270,6 +270,13 @@ public class PrizeWheel : TemplatedControl
     private Vector _flightOffset;
     private double _exitTime = -1;
     private bool _ownsName;
+    private double _lastFaceRotation = double.NaN;
+    private double _lastFaceFlap = double.NaN;
+    private double _lastFaceHighlight = double.NaN;
+    private double _lastFaceCharge = double.NaN;
+    private double _lastFaceHubScale = double.NaN;
+    private double _lastFaceHubLabelOpacity = double.NaN;
+    private double _driftRenderElapsed;
 
     private enum Phase
     {
@@ -1057,15 +1064,60 @@ public class PrizeWheel : TemplatedControl
             _highlightTime += dt;
             _highlight = ArcEasings.Standard.Ease(Math.Min(1, _highlightTime / HighlightSeconds));
         }
-        var settling = StepHub(dt, full);
-        settling |= StepCard(dt);
+        var hubMoving = StepHub(dt, full);
+        var cardMoving = StepCard(dt);
+        var settling = hubMoving || cardMoving;
+        var keepRunning = _model.Drift != 0
+                          || _phase is Phase.Charging or Phase.Dragging or Phase.Spinning
+                          || _model.IsCoasting
+                          || _model.IsFlapMoving
+                          || (_resultIndex >= 0 && _highlight < 1)
+                          || settling;
+        var charge = Charge;
+        var faceChanged = double.IsNaN(_lastFaceRotation)
+                          || Math.Abs(_model.Rotation - _lastFaceRotation) > 1e-6
+                          || Math.Abs(_model.Flap - _lastFaceFlap) > 1e-5
+                          || Math.Abs(_highlight - _lastFaceHighlight) > 1e-5
+                          || Math.Abs(charge - _lastFaceCharge) > 1e-5
+                          || Math.Abs(_hubScale - _lastFaceHubScale) > 1e-5
+                          || Math.Abs(_hubLabelOpacity - _lastFaceHubLabelOpacity) > 1e-5;
+        if (faceChanged)
+        {
+            var slowIdleDrift = keepRunning
+                                && _phase == Phase.Idle
+                                && _model.Drift != 0
+                                && !_model.IsSpinning
+                                && !_model.IsCoasting
+                                && !_model.IsFlapMoving
+                                && _resultIndex < 0
+                                && !hubMoving;
+            if (slowIdleDrift)
+            {
+                _driftRenderElapsed += dt;
+                if (_driftRenderElapsed >= 1.0 / 30.0)
+                {
+                    _driftRenderElapsed = 0;
+                    CommitFaceVisual(charge);
+                }
+            }
+            else
+            {
+                _driftRenderElapsed = 0;
+                CommitFaceVisual(charge);
+            }
+        }
+        return keepRunning;
+    }
+
+    private void CommitFaceVisual(double charge)
+    {
+        _lastFaceRotation = _model.Rotation;
+        _lastFaceFlap = _model.Flap;
+        _lastFaceHighlight = _highlight;
+        _lastFaceCharge = charge;
+        _lastFaceHubScale = _hubScale;
+        _lastFaceHubLabelOpacity = _hubLabelOpacity;
         _face?.InvalidateVisual();
-        return _model.Drift != 0
-               || _phase is Phase.Charging or Phase.Dragging or Phase.Spinning
-               || _model.IsCoasting
-               || _model.IsFlapMoving
-               || (_resultIndex >= 0 && _highlight < 1)
-               || settling;
     }
 
     /// <summary>The hub's press scale (a critically damped spring) and its label's dimming while the wheel spins.</summary>

@@ -393,7 +393,7 @@ public class RangeHistogramSlider : TemplatedControl, ISliderRailOwner, ISliderT
                 continue;
             }
             position.Jump(from);
-            _ = position.AnimateTo(target, MotionSpec.Spring(s_thumbSpring));
+            position.Start(target, MotionSpec.Spring(s_thumbSpring));
         }
         if (_dragActive)
         {
@@ -561,7 +561,7 @@ public class RangeHistogramSlider : TemplatedControl, ISliderRailOwner, ISliderT
             var target = on ? LiftScale : 1.0;
             if (thumb.Lift is { } lift && lift.Target != target)
             {
-                _ = lift.AnimateTo(target, MotionSpec.Spring(ArcSpring.Snappy));
+                lift.Start(target, MotionSpec.Spring(ArcSpring.Snappy));
             }
             SetGuide(thumb, on);
         }
@@ -588,8 +588,8 @@ public class RangeHistogramSlider : TemplatedControl, ISliderRailOwner, ISliderT
         }
         if (thumb.GuideOpacity.Target != opacity)
         {
-            _ = thumb.GuideOpacity.AnimateTo(opacity, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
-            _ = thumb.GuideScale!.AnimateTo(on ? 1 : GuideRestScale, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
+            thumb.GuideOpacity.Start(opacity, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
+            thumb.GuideScale!.Start(on ? 1 : GuideRestScale, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
         }
     }
 
@@ -707,7 +707,7 @@ public class RangeHistogramSlider : TemplatedControl, ISliderRailOwner, ISliderT
             var from = position.Value;
             position.Jump(placed);
             thumb.Lag!.Jump(from - placed);
-            _ = thumb.Lag.AnimateTo(0, MotionSpec.Spring(s_thumbSpring));
+            thumb.Lag.Start(0, MotionSpec.Spring(s_thumbSpring));
         }
         else
         {
@@ -792,7 +792,7 @@ public class RangeHistogramSlider : TemplatedControl, ISliderRailOwner, ISliderT
         thumb.Goal = target;
         if (CanAnimate)
         {
-            _ = position.AnimateTo(target, MotionSpec.Spring(s_thumbSpring), velocity);
+            position.Start(target, MotionSpec.Spring(s_thumbSpring), velocity);
         }
         else
         {
@@ -864,7 +864,7 @@ public class RangeHistogramSlider : TemplatedControl, ISliderRailOwner, ISliderT
             var motion = _thumbs[index];
             if (toward != 0 && _rail is { } rail && CanAnimate && !double.IsNaN(motion.Goal) && motion.Position is { } position)
             {
-                _ = position.AnimateTo(motion.Goal, MotionSpec.Spring(s_kickSpring), toward * BumpSpeed / rail.TrackWidth * SliderMath.Span);
+                position.Start(motion.Goal, MotionSpec.Spring(s_kickSpring), toward * BumpSpeed / rail.TrackWidth * SliderMath.Span);
             }
             return;
         }

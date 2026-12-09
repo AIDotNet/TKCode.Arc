@@ -99,6 +99,8 @@ public class HeroSection : TemplatedControl
     private HeroScene? _scene;
     private IDisposable? _viewportWatch;
     private bool _hasPlayed;
+    private double _lastSceneWidth = -1;
+    private double _lastSceneViewportHeight = -1;
 
     /// <inheritdoc cref="VariantProperty"/>
     public HeroSectionVariant Variant { get => GetValue(VariantProperty); set => SetValue(VariantProperty, value); }
@@ -247,6 +249,8 @@ public class HeroSection : TemplatedControl
             };
         _sceneHost.Children.Add(_scene);
         AutomationProperties.SetName(this, custom ? Title : "Hero");
+        _lastSceneWidth = -1;
+        _lastSceneViewportHeight = -1;
         InvalidateMeasure();
         UpdateSceneSize();
     }
@@ -264,8 +268,18 @@ public class HeroSection : TemplatedControl
     private void UpdateSceneSize()
     {
         var width = Bounds.Width > 0 ? Bounds.Width : ArcViewport.GetSize(this)?.Width ?? 1280;
-        _scene?.UpdateSize(width, ViewportHeight);
-        _dots?.IsStacked = width <= 900;
+        var viewportHeight = ViewportHeight;
+        if (Math.Abs(width - _lastSceneWidth) < 0.5 && Math.Abs(viewportHeight - _lastSceneViewportHeight) < 0.5)
+        {
+            return;
+        }
+        _lastSceneWidth = width;
+        _lastSceneViewportHeight = viewportHeight;
+        _scene?.UpdateSize(width, viewportHeight);
+        if (_dots is not null)
+        {
+            _dots.IsStacked = width <= 900;
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize)

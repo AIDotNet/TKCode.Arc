@@ -422,7 +422,7 @@ public class ElasticSlider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISli
         else
         {
             position.Jump(from);
-            _ = position.AnimateTo(target, MotionSpec.Spring(ThumbSpring));
+            position.Start(target, MotionSpec.Spring(ThumbSpring));
         }
         _rail?.InvalidateVisual();
         _markLabels?.SyncMarkStates();
@@ -586,7 +586,7 @@ public class ElasticSlider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISli
         }
         var pulse = _pulses[markIndex] ??= Create(0, () => _rail?.InvalidateVisual());
         pulse.Jump(0);
-        _ = pulse.AnimateTo(1, MotionSpec.Tween(s_pulseDuration, s_linear));
+        pulse.Start(1, MotionSpec.Tween(s_pulseDuration, s_linear));
     }
 
     #endregion
@@ -649,7 +649,7 @@ public class ElasticSlider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISli
             return;
         }
         lag.Jump(from - placed);
-        _ = lag.AnimateTo(0, MotionSpec.Spring(ThumbSpring));
+        lag.Start(0, MotionSpec.Spring(ThumbSpring));
     }
 
     void ISliderRailOwner.OnRailPressed(SliderRailBase rail, PointerPressedEventArgs e)
@@ -683,8 +683,8 @@ public class ElasticSlider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISli
             thumb.Focus(NavigationMethod.Pointer);
         }
         // Springs jump under reduced motion (Arc: duration 0), so the thumb still swells, just at once.
-        _ = _press!.AnimateTo(1, MotionSpec.Spring(ArcSpring.Snappy));
-        _ = _lift!.AnimateTo(LiftedScale, MotionSpec.Spring(ArcSpring.Snappy));
+        _press!.Start(1, MotionSpec.Spring(ArcSpring.Snappy));
+        _lift!.Start(LiftedScale, MotionSpec.Spring(ArcSpring.Snappy));
         UpdateBubble();
         // A grabbed thumb stays put under the finger; a pressed track pulls the thumb over on a spring.
         Follow(rail, grabbed ? from + _grab : at, e.Timestamp, first: true);
@@ -765,10 +765,10 @@ public class ElasticSlider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISli
         _goal = target;
         if (IsLoaded && ArcMotion.IsFull(this))
         {
-            _ = position.AnimateTo(target, MotionSpec.Spring(ThumbSpring), velocity);
-            _ = over.AnimateTo(0, MotionSpec.Spring(SnapBack), overVelocity);
-            _ = press.AnimateTo(0, MotionSpec.Spring(ArcSpring.Snappy));
-            _ = lift.AnimateTo(1, MotionSpec.Spring(ArcSpring.Snappy));
+            position.Start(target, MotionSpec.Spring(ThumbSpring), velocity);
+            over.Start(0, MotionSpec.Spring(SnapBack), overVelocity);
+            press.Start(0, MotionSpec.Spring(ArcSpring.Snappy));
+            lift.Start(1, MotionSpec.Spring(ArcSpring.Snappy));
         }
         else
         {
@@ -840,7 +840,7 @@ public class ElasticSlider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISli
             var toward = Math.Sign(wanted - now);
             if (toward != 0 && IsLoaded && ArcMotion.IsFull(this) && _over is { } over)
             {
-                _ = over.AnimateTo(0, MotionSpec.Spring(SnapBack), toward * BumpSpeed);
+                over.Start(0, MotionSpec.Spring(SnapBack), toward * BumpSpeed);
             }
             return;
         }

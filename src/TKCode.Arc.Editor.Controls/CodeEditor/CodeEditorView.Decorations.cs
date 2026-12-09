@@ -94,6 +94,16 @@ internal sealed partial class CodeEditorView
 
     private readonly List<IBrush> _decorationBrushes = new();
     private readonly List<double> _fadeOpacities = new();
+    private readonly Dictionary<(IBrush Brush, double Thickness), ImmutablePen> _decorationPens = new();
+    private List<DecorationRect>? _cachedDecorationRects;
+    private bool _cachedDecorationRectsValid;
+    private int _cachedDecorationStartLine;
+    private int _cachedDecorationEndLine;
+    private double _cachedDecorationScrollTop;
+    private double _cachedDecorationScrollLeft;
+    private double _cachedDecorationGutterWidth;
+    private double _cachedDecorationTextAreaRight;
+    private double _cachedDecorationLineHeight;
     private int _decorationColorBase = -1;
     private int _fadeBase = -1;
     private int _fadeTableLength;
@@ -248,11 +258,67 @@ internal sealed partial class CodeEditorView
 
     private void OnThemeBrushChanged()
     {
-        // the inline colors live in the palette: start it over with the new brushes
+        // the inline colors live in the palette: mark dirty so a Light<->Dark burst rebuilds once
         _decorationBrushes.Clear();
         _fadeOpacities.Clear();
-        UpdatePalette();
+        _decorationPens.Clear();
+        ClearContentTextLayouts();
+        _paletteDirty = true;
         InvalidateLayers(CodeEditorLayers.All);
+    }
+
+    private void InvalidateDecorationRectCache()
+    {
+        _cachedDecorationRectsValid = false;
+    }
+
+    private ImmutablePen GetDecorationPen(IBrush brush, double thickness)
+    {
+        var key = (brush, thickness);
+        if (!_decorationPens.TryGetValue(key, out var pen))
+        {
+            if (_decorationPens.Count >= 64)
+            {
+                _decorationPens.Clear();
+            }
+
+            pen = new ImmutablePen(brush.ToImmutable(), thickness);
+            _decorationPens[key] = pen;
+        }
+
+        return pen;
+    }
+
+    private List<DecorationRect> GetCachedDecorationRects(int startLine, int endLine)
+    {
+        var scrollTop = ScrollTop;
+        var scrollLeft = ScrollLeft;
+        var gutterWidth = GutterWidth;
+        var textAreaRight = TextAreaRight;
+        if (_cachedDecorationRectsValid
+            && _cachedDecorationRects is not null
+            && _cachedDecorationStartLine == startLine
+            && _cachedDecorationEndLine == endLine
+            && _cachedDecorationScrollTop == scrollTop
+            && _cachedDecorationScrollLeft == scrollLeft
+            && _cachedDecorationGutterWidth == gutterWidth
+            && _cachedDecorationTextAreaRight == textAreaRight
+            && _cachedDecorationLineHeight == _lineHeight)
+        {
+            return _cachedDecorationRects;
+        }
+
+        var rects = GetDecorationRects(startLine, endLine, includeInlineBackgrounds: true);
+        _cachedDecorationRects = rects;
+        _cachedDecorationStartLine = startLine;
+        _cachedDecorationEndLine = endLine;
+        _cachedDecorationScrollTop = scrollTop;
+        _cachedDecorationScrollLeft = scrollLeft;
+        _cachedDecorationGutterWidth = gutterWidth;
+        _cachedDecorationTextAreaRight = textAreaRight;
+        _cachedDecorationLineHeight = _lineHeight;
+        _cachedDecorationRectsValid = true;
+        return rects;
     }
 
     // ---- what to draw (also the tests' view of it)
@@ -539,8 +605,10 @@ internal sealed partial class CodeEditorView
     private void RenderDecorationBackgrounds(DrawingContext context, int startLine, int endLine)
     {
         RenderInlineBackgrounds(context, startLine, endLine);
-        foreach (var rect in GetDecorationRects(startLine, endLine))
+        var rects = GetCachedDecorationRects(startLine, endLine);
+        for (var i = 0; i < rects.Count; i++)
         {
+            var rect = rects[i];
             if (rect.Kind == DecorationDrawKind.Underline)
             {
                 continue;
@@ -561,7 +629,7 @@ internal sealed partial class CodeEditorView
             if (rect.Stroke is { } stroke && rect.StrokeThickness > 0)
             {
                 var half = rect.StrokeThickness / 2;
-                context.DrawRectangle(null, new ImmutablePen(stroke.ToImmutable(), rect.StrokeThickness), rect.Bounds.Deflate(half));
+                context.DrawRectangle(null, GetDecorationPen(stroke, rect.StrokeThickness), rect.Bounds.Deflate(half));
             }
         }
     }
@@ -577,8 +645,10 @@ internal sealed partial class CodeEditorView
         var (startLine, endLine) = GetVisibleLines();
         using (context.PushClip(TextArea(GutterWidth)))
         {
-            foreach (var rect in GetDecorationRects(startLine, endLine, includeInlineBackgrounds: false))
+            var rects = GetCachedDecorationRects(startLine, endLine);
+            for (var i = 0; i < rects.Count; i++)
             {
+                var rect = rects[i];
                 if (rect.Kind == DecorationDrawKind.Underline && rect.Stroke is { } brush)
                 {
                     DrawUnderline(context, rect.Underline, brush, rect.Bounds);
@@ -632,7 +702,7 @@ internal sealed partial class CodeEditorView
                     g.EndFigure(false);
                 }
 
-                context.DrawGeometry(null, new ImmutablePen(brush.ToImmutable(), 1), geometry);
+                context.DrawGeometry(null, GetDecorationPen(brush, 1), geometry);
                 break;
             }
         }
@@ -651,7 +721,7 @@ internal sealed partial class CodeEditorView
             return;
         }
 
-        var changed = false;
+        var changed = _paletteDirty;
         var styles = editor.DecorationStyles;
         var decorations = viewModel.GetDecorationsInViewport(visibleRange);
         for (var i = 0; i < decorations.Count; i++)

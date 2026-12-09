@@ -25,11 +25,16 @@ internal sealed class ServerRackTextureSet
     public required WriteableBitmap FanRotorCrisp { get; init; }
     public required WriteableBitmap LedSocket { get; init; }
     public required WriteableBitmap LedGlowOk { get; init; }
+    public required IImmutableBrush[] LedGlowOkSteps { get; init; }
     public required WriteableBitmap LedGlowWarn { get; init; }
+    public required IImmutableBrush[] LedGlowWarnSteps { get; init; }
     public required WriteableBitmap LedGlowAct { get; init; }
+    public required IImmutableBrush[] LedGlowActSteps { get; init; }
     public required WriteableBitmap PowerButtonCap { get; init; }
     public required WriteableBitmap PowerRingGlow { get; init; }
+    public required IImmutableBrush[] PowerRingGlowSteps { get; init; }
     public required WriteableBitmap SoftShadowTop { get; init; }
+    public required IImmutableBrush[] SoftShadowTopSteps { get; init; }
 }
 
 /// <summary>
@@ -38,6 +43,11 @@ internal sealed class ServerRackTextureSet
 /// </summary>
 internal sealed class ServerRackRenderCache
 {
+    public const int OpacitySteps = 16;
+
+    public static int QuantizeOpacity(double opacity)
+        => Math.Clamp((int)Math.Round(opacity * OpacitySteps), 0, OpacitySteps);
+
     public required ServerRackPalette Palette { get; init; }
     public required ServerRackTextureSet Textures { get; init; }
 
@@ -80,6 +90,19 @@ internal sealed class ServerRackRenderCache
     public required ImmutableSolidColorBrush CycleBgHover { get; init; }
     public required ImmutableSolidColorBrush CycleBgWarn { get; init; }
     public required ImmutableSolidColorBrush CycleBgWarnHover { get; init; }
+
+    // Quantized opacity brush/pen tables (17 steps: 0..16, eliminates per-frame PushOpacity SaveLayers)
+    public required ImmutableSolidColorBrush[] VeilSteps { get; init; }
+    public required ImmutableSolidColorBrush[] LedActSteps { get; init; }
+    public required ImmutableSolidColorBrush[] LedActHaloSteps { get; init; }
+    public required ImmutableSolidColorBrush[] RailLatchSteps { get; init; }
+    public required ImmutableSolidColorBrush[] RailLatchGlowSteps { get; init; }
+    public required IImmutableBrush[] SpecularSheenGradSteps { get; init; }
+    public required IImmutableBrush[] GlintSweepGradSteps { get; init; }
+    public required IImmutableBrush[] MouthShadowGradSteps { get; init; }
+    public required IImmutableBrush[] LidSheenGradSteps { get; init; }
+    public required ImmutablePen[] BloomInnerPens { get; init; }
+    public required ImmutablePen[] BloomOuterPens { get; init; }
 
     // Gradient brushes (pre-converted to ImmutableLinearGradientBrush / ImmutableRadialGradientBrush)
     public required IImmutableBrush ChassisBaseGrad { get; init; }
@@ -167,6 +190,48 @@ internal sealed class ServerRackRenderCache
             return b.ToImmutable();
         }
 
+        static ImmutableSolidColorBrush[] SolidOpacitySteps(Color color)
+        {
+            var arr = new ImmutableSolidColorBrush[OpacitySteps + 1];
+            for (var i = 0; i <= OpacitySteps; i++)
+            {
+                arr[i] = new ImmutableSolidColorBrush(color, i / (double)OpacitySteps);
+            }
+            return arr;
+        }
+
+        static ImmutablePen[] PenOpacitySteps(Color color, double thickness)
+        {
+            var arr = new ImmutablePen[OpacitySteps + 1];
+            for (var i = 0; i <= OpacitySteps; i++)
+            {
+                arr[i] = new ImmutablePen(new ImmutableSolidColorBrush(color, i / (double)OpacitySteps), thickness);
+            }
+            return arr;
+        }
+
+        static IImmutableBrush[] LinearOpacitySteps(Point start, Point end, params GradientStop[] stops)
+        {
+            var arr = new IImmutableBrush[OpacitySteps + 1];
+            for (var i = 0; i <= OpacitySteps; i++)
+            {
+                var factor = i / (double)OpacitySteps;
+                var b = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(start, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(end, RelativeUnit.Relative)
+                };
+                foreach (var s in stops)
+                {
+                    var c = s.Color;
+                    var a = (byte)Math.Clamp((int)Math.Round(c.A * factor), 0, 255);
+                    b.GradientStops.Add(new GradientStop(Color.FromArgb(a, c.R, c.G, c.B), s.Offset));
+                }
+                arr[i] = b.ToImmutable();
+            }
+            return arr;
+        }
+
         static IImmutableBrush Radial(Point center, double rx, double ry, params GradientStop[] stops)
         {
             var b = new RadialGradientBrush
@@ -238,6 +303,32 @@ internal sealed class ServerRackRenderCache
             CycleBgHover = new ImmutableSolidColorBrush(Oklch.ToColor(1.0, 0, 0, 0.13)),
             CycleBgWarn = new ImmutableSolidColorBrush(Oklch.ToColor(0.96, 0, 0)),
             CycleBgWarnHover = new ImmutableSolidColorBrush(Colors.White),
+
+            VeilSteps = SolidOpacitySteps(p.Veil),
+            LedActSteps = SolidOpacitySteps(ledAct),
+            LedActHaloSteps = SolidOpacitySteps(Oklch.WithAlpha(ledAct, 0.45)),
+            RailLatchSteps = SolidOpacitySteps(Oklch.ToColor(0.95, 0, 0)),
+            RailLatchGlowSteps = SolidOpacitySteps(Oklch.ToColor(1.0, 0, 0, 0.45)),
+            SpecularSheenGradSteps = LinearOpacitySteps(new Point(0, 0), new Point(1, 0),
+                new GradientStop(clearWhite, 0.0),
+                new GradientStop(p.SpecSoft, 0.30),
+                new GradientStop(p.Spec, 0.50),
+                new GradientStop(p.SpecSoft, 0.70),
+                new GradientStop(clearWhite, 1.0)),
+            GlintSweepGradSteps = LinearOpacitySteps(new Point(0, 0), new Point(1, 0),
+                new GradientStop(clearWhite, 0.0),
+                new GradientStop(p.GlintTint, 0.50),
+                new GradientStop(clearWhite, 1.0)),
+            MouthShadowGradSteps = LinearOpacitySteps(new Point(0, 0), new Point(0, 1),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.60), 0.0),
+                new GradientStop(Oklch.ToColor(0, 0, 0, 0.20), 0.45),
+                new GradientStop(clearBlack, 1.0)),
+            LidSheenGradSteps = LinearOpacitySteps(new Point(0, 0), new Point(0, 1),
+                new GradientStop(clearWhite, 0.0),
+                new GradientStop(p.SpecSoft, 0.50),
+                new GradientStop(clearWhite, 1.0)),
+            BloomInnerPens = PenOpacitySteps(ledOk, 1.5),
+            BloomOuterPens = PenOpacitySteps(Oklch.WithAlpha(ledOk, 0.35), 4.5),
 
             ChassisBaseGrad = Linear(new Point(0, 0), new Point(0, 1),
                 new GradientStop(p.FrameHi, 0.0),
@@ -413,6 +504,7 @@ internal static class ServerRackTextures
     private static WriteableBitmap? s_fanCrisp;
     private static WriteableBitmap? s_screwDome;
     private static WriteableBitmap? s_softShadowTop;
+    private static IImmutableBrush[]? s_softShadowTopSteps;
 
     public static ServerRackTextureSet Get(ServerRackPalette p)
     {
@@ -452,7 +544,11 @@ internal static class ServerRackTextures
             }
 
             s_screwDome ??= BuildScrewDomeOverlay(40);
-            s_softShadowTop ??= BuildSoftShadowTop(96, 32);
+            if (s_softShadowTop is null || s_softShadowTopSteps is null)
+            {
+                s_softShadowTop = BuildSoftShadowTop(96, 32);
+                s_softShadowTopSteps = BuildImageOpacitySteps(s_softShadowTop);
+            }
 
             // Compact dimensions keep startup texture generation ~4x faster on Mono WASM while staying visually identical.
             var brushed = BuildBrushedMetal(256, 64, p);
@@ -466,6 +562,11 @@ internal static class ServerRackTextures
                 DestinationRect = new RelativeRect(0, 0, 48, 26, RelativeUnit.Absolute)
             }.ToImmutable();
 
+            var ledGlowOk = BuildLedGlowSprite(48, ledOk);
+            var ledGlowWarn = BuildLedGlowSprite(48, ledWarn);
+            var ledGlowAct = BuildLedGlowSprite(48, ledAct);
+            var powerRingGlow = BuildPowerRingGlow(64, ledOk);
+
             var set = new ServerRackTextureSet
             {
                 BrushedMetal = brushed,
@@ -478,18 +579,41 @@ internal static class ServerRackTextures
                 FanRotorBlurred = s_fanBlurred,
                 FanRotorCrisp = s_fanCrisp,
                 LedSocket = BuildLedSocket(16, p.BevelHi),
-                LedGlowOk = BuildLedGlowSprite(48, ledOk),
-                LedGlowWarn = BuildLedGlowSprite(48, ledWarn),
-                LedGlowAct = BuildLedGlowSprite(48, ledAct),
+                LedGlowOk = ledGlowOk,
+                LedGlowOkSteps = BuildImageOpacitySteps(ledGlowOk),
+                LedGlowWarn = ledGlowWarn,
+                LedGlowWarnSteps = BuildImageOpacitySteps(ledGlowWarn),
+                LedGlowAct = ledGlowAct,
+                LedGlowActSteps = BuildImageOpacitySteps(ledGlowAct),
                 PowerButtonCap = BuildPowerButtonCap(40, p),
-                PowerRingGlow = BuildPowerRingGlow(64, ledOk),
-                SoftShadowTop = s_softShadowTop
+                PowerRingGlow = powerRingGlow,
+                PowerRingGlowSteps = BuildImageOpacitySteps(powerRingGlow),
+                SoftShadowTop = s_softShadowTop,
+                SoftShadowTopSteps = s_softShadowTopSteps
             };
 
             s_lastKey = key;
             s_lastSet = set;
             return set;
         }
+    }
+
+    private static IImmutableBrush[] BuildImageOpacitySteps(WriteableBitmap bitmap)
+    {
+        var arr = new IImmutableBrush[ServerRackRenderCache.OpacitySteps + 1];
+        var src = new RelativeRect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height, RelativeUnit.Absolute);
+        for (var i = 0; i <= ServerRackRenderCache.OpacitySteps; i++)
+        {
+            arr[i] = new ImageBrush(bitmap)
+            {
+                TileMode = TileMode.None,
+                Stretch = Stretch.Fill,
+                SourceRect = src,
+                DestinationRect = RelativeRect.Fill,
+                Opacity = i / (double)ServerRackRenderCache.OpacitySteps
+            }.ToImmutable();
+        }
+        return arr;
     }
 
     // --- Noise helpers (deterministic tileable fractal value noise matching SVG feTurbulence) ---

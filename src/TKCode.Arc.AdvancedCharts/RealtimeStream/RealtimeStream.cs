@@ -162,6 +162,9 @@ public class RealtimeStream : TemplatedControl
     private int _rangeFirst = -1;
     private int _rangeLast = -1;
     private long _rangeDropped = -1;
+    private double _rangeLow;
+    private double _rangeHigh;
+    private string _trimmedUnit = string.Empty;
     private double _axisLow;
     private double _axisHigh = 1;
     private double _targetLow;
@@ -505,8 +508,7 @@ public class RealtimeStream : TemplatedControl
         if (!_isHeld || !live)
         {
             UpdateRange(force: !live);
-            _plot?.MarkGeometryDirty();
-            _plot?.Wake();
+            _plot?.MarkGeometryDirtyAndWake();
         }
     }
 
@@ -775,17 +777,68 @@ public class RealtimeStream : TemplatedControl
         {
             return false;
         }
+        var oldFirst = _rangeFirst;
+        var oldLast = _rangeLast;
+        var oldDropped = _rangeDropped;
         _rangeFirst = first;
         _rangeLast = last;
         _rangeDropped = _buffer.Dropped;
-        var low = double.PositiveInfinity;
-        var high = double.NegativeInfinity;
-        for (var i = first; i <= last; i++)
+        double low;
+        double high;
+        if (Minimum.HasValue && Maximum.HasValue)
         {
-            var value = _buffer.ValueAt(i);
-            low = Math.Min(low, value);
-            high = Math.Max(high, value);
+            low = Minimum.Value;
+            high = Maximum.Value;
         }
+        else if (!force && _hasAxis && oldFirst >= 0 && oldDropped == _buffer.Dropped
+            && first >= oldFirst && first <= oldLast + 1 && last >= oldLast)
+        {
+            var needRescan = false;
+            for (var i = oldFirst; i < first; i++)
+            {
+                var droppedValue = _buffer.ValueAt(i);
+                if (droppedValue <= _rangeLow || droppedValue >= _rangeHigh)
+                {
+                    needRescan = true;
+                    break;
+                }
+            }
+            if (needRescan)
+            {
+                low = double.PositiveInfinity;
+                high = double.NegativeInfinity;
+                for (var i = first; i <= last; i++)
+                {
+                    var value = _buffer.ValueAt(i);
+                    low = Math.Min(low, value);
+                    high = Math.Max(high, value);
+                }
+            }
+            else
+            {
+                low = _rangeLow;
+                high = _rangeHigh;
+                for (var i = oldLast + 1; i <= last; i++)
+                {
+                    var value = _buffer.ValueAt(i);
+                    low = Math.Min(low, value);
+                    high = Math.Max(high, value);
+                }
+            }
+        }
+        else
+        {
+            low = double.PositiveInfinity;
+            high = double.NegativeInfinity;
+            for (var i = first; i <= last; i++)
+            {
+                var value = _buffer.ValueAt(i);
+                low = Math.Min(low, value);
+                high = Math.Max(high, value);
+            }
+        }
+        _rangeLow = low;
+        _rangeHigh = high;
         var (targetLow, targetHigh) = AxisFor(low, high, Minimum, Maximum);
         if (targetLow != _targetLow || targetHigh != _targetHigh || !_hasAxis)
         {
@@ -1095,7 +1148,12 @@ public class RealtimeStream : TemplatedControl
         {
             return formatter(value);
         }
-        return ChartsBMath.Grouped(value).Replace("-", "−") + Unit;
+        var grouped = ChartsBMath.Grouped(value);
+        if (value < 0)
+        {
+            grouped = grouped.Replace("-", "−");
+        }
+        return string.IsNullOrEmpty(Unit) ? grouped : grouped + Unit;
     }
 
     internal string FormatTime(long ticks)
@@ -1138,19 +1196,35 @@ public class RealtimeStream : TemplatedControl
                 _digits.Value = value;
             }
         }
+        var formatted = !empty && custom ? Format(value) : null;
         if (_valueText is not null)
         {
-            _valueText.IsVisible = empty || custom;
-            _valueText.Text = empty ? "–" : custom ? Format(value) : null;
+            var showValueText = empty || custom;
+            if (_valueText.IsVisible != showValueText)
+            {
+                _valueText.IsVisible = showValueText;
+            }
+            var nextText = empty ? "–" : formatted;
+            if (!string.Equals(_valueText.Text, nextText, StringComparison.Ordinal))
+            {
+                _valueText.Text = nextText;
+            }
         }
         if (_unitText is not null)
         {
-            _unitText.IsVisible = !empty && !custom && !string.IsNullOrEmpty(Unit);
-            // The row already spaces the unit from the digits; a leading space in Unit is for the axis labels.
-            _unitText.Text = Unit.Trim();
+            var showUnit = !empty && !custom && !string.IsNullOrEmpty(Unit);
+            if (_unitText.IsVisible != showUnit)
+            {
+                _unitText.IsVisible = showUnit;
+            }
+            if (showUnit && !string.Equals(_unitText.Text, _trimmedUnit, StringComparison.Ordinal))
+            {
+                // The row already spaces the unit from the digits; a leading space in Unit is for the axis labels.
+                _unitText.Text = _trimmedUnit;
+            }
         }
         var label = string.IsNullOrEmpty(Label) ? "Current value" : Label;
-        AutomationProperties.SetName(_valueRow, empty ? $"{label}: {EmptyLabel}" : $"{label}: {Format(value)}");
+        AutomationProperties.SetName(_valueRow, empty ? $"{label}: {EmptyLabel}" : $"{label}: {formatted ?? Format(value)}");
     }
 
     private void UpdateStatus()
@@ -1262,6 +1336,10 @@ public class RealtimeStream : TemplatedControl
         }
         else if (property == ValueFormatterProperty || property == TimeFormatterProperty || property == UnitProperty)
         {
+            if (property == UnitProperty)
+            {
+                _trimmedUnit = (Unit ?? string.Empty).Trim();
+            }
             UpdateHeader();
             _plot?.OnTextChanged();
         }

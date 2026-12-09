@@ -26,6 +26,8 @@ internal sealed class GradientMeshCanvas : Control
     private const double DriftEaseRate = 3.2;
     private const double ReleaseDriftRate = 1.1;
     private const double HoldDriftRate = 12.0;
+    private const double IdleDriftInterval = 1.0 / 30.0;
+    private const int GrainOpacitySteps = 32;
 
     private sealed class SimPoint
     {
@@ -77,7 +79,7 @@ internal sealed class GradientMeshCanvas : Control
     private WriteableBitmap? _front;
     private WriteableBitmap? _back;
     private WriteableBitmap? _grainTile;
-    private ImageBrush? _grainBrush;
+    private readonly IImmutableBrush?[] _grainBrushes = new IImmutableBrush?[GrainOpacitySteps + 1];
     private int[] _pixels = [];
     private int _bufferWidth;
     private int _bufferHeight;
@@ -98,6 +100,7 @@ internal sealed class GradientMeshCanvas : Control
 
     private double _phase;
     private double _driftWeight;
+    private double _idleDriftAccum;
     private bool _wantsAnimated = true;
     private bool _isPaused;
     private double _speed = GradientMeshDefaults.DefaultSpeed;
@@ -113,7 +116,7 @@ internal sealed class GradientMeshCanvas : Control
 
     public GradientMeshCanvas()
     {
-        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.LowQuality);
         _loop = new LiveLoop(this, Step) { MinimumLevel = ArcMotionLevel.Full };
         _loop.RunningChanged += OnLoopRunningChanged;
         _resizeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
@@ -199,6 +202,7 @@ internal sealed class GradientMeshCanvas : Control
         }
         if (CanAnimate())
         {
+            _idleDriftAccum = 0.0;
             _loop.Start();
         }
     }
@@ -414,6 +418,7 @@ internal sealed class GradientMeshCanvas : Control
         base.OnDetachedFromVisualTree(e);
         _resizeTimer.Stop();
         _loop.Stop();
+        _idleDriftAccum = 0.0;
         DisposeBitmaps();
     }
 
@@ -490,7 +495,14 @@ internal sealed class GradientMeshCanvas : Control
         {
             return true;
         }
-        if (_driftWeight > 0.001)
+        return HasActiveInteractionOrTransition();
+    }
+
+    private bool HasActiveInteractionOrTransition()
+    {
+        var activeDrift = _wantsAnimated && !_isPaused && _speed > 0.0;
+        var targetDriftWeight = activeDrift ? 1.0 : 0.0;
+        if (Math.Abs(_driftWeight - targetDriftWeight) > 0.001)
         {
             return true;
         }
@@ -507,7 +519,7 @@ internal sealed class GradientMeshCanvas : Control
         for (var i = 0; i < _sim.Count; i++)
         {
             var sp = _sim[i];
-            if (sp.Removing)
+            if (sp.IsHeld || sp.Removing)
             {
                 return true;
             }
@@ -565,6 +577,21 @@ internal sealed class GradientMeshCanvas : Control
         if (dt <= 0.0)
         {
             return true;
+        }
+        // Pace gentle 20-second idle Lissajous drift to 30fps while keeping pointer drags and spring/color morphs at 60fps.
+        if (!HasActiveInteractionOrTransition())
+        {
+            _idleDriftAccum += dt;
+            if (_idleDriftAccum < IdleDriftInterval * 0.9)
+            {
+                return NeedsStep();
+            }
+            dt = _idleDriftAccum;
+            _idleDriftAccum = 0.0;
+        }
+        else
+        {
+            _idleDriftAccum = 0.0;
         }
         dt = Math.Min(dt, 0.05);
 
@@ -773,7 +800,7 @@ internal sealed class GradientMeshCanvas : Control
 
     private void EnsureGrainBrush()
     {
-        if (_grainBrush is not null || _bitmapFailed)
+        if (_grainTile is not null || _bitmapFailed)
         {
             return;
         }
@@ -797,19 +824,37 @@ internal sealed class GradientMeshCanvas : Control
                 }
             }
             _grainTile = bitmap;
-            _grainBrush = new ImageBrush(bitmap)
-            {
-                TileMode = TileMode.Tile,
-                Stretch = Stretch.None,
-                DestinationRect = new RelativeRect(0, 0, tile, tile, RelativeUnit.Absolute)
-            };
         }
         catch (Exception)
         {
             _grainTile?.Dispose();
             _grainTile = null;
-            _grainBrush = null;
+            Array.Clear(_grainBrushes);
         }
+    }
+
+    private IImmutableBrush? GetGrainBrush(double opacity)
+    {
+        if (_grainTile is null)
+        {
+            return null;
+        }
+        var step = Math.Clamp((int)Math.Round(opacity / 0.30 * GrainOpacitySteps), 1, GrainOpacitySteps);
+        var brush = _grainBrushes[step];
+        if (brush is null)
+        {
+            const int tile = GradientMeshMath.GrainTileSize;
+            brush = new ImageBrush(_grainTile)
+            {
+                TileMode = TileMode.Tile,
+                Stretch = Stretch.None,
+                SourceRect = new RelativeRect(0, 0, tile, tile, RelativeUnit.Absolute),
+                DestinationRect = new RelativeRect(0, 0, tile, tile, RelativeUnit.Absolute),
+                Opacity = step / (double)GrainOpacitySteps * 0.30
+            }.ToImmutable();
+            _grainBrushes[step] = brush;
+        }
+        return brush;
     }
 
     private void DisposeBitmaps()
@@ -820,7 +865,7 @@ internal sealed class GradientMeshCanvas : Control
         _front = null;
         _back = null;
         _grainTile = null;
-        _grainBrush = null;
+        Array.Clear(_grainBrushes);
         _pixels = [];
         _bufferWidth = 0;
         _bufferHeight = 0;
@@ -895,12 +940,9 @@ internal sealed class GradientMeshCanvas : Control
             RenderFallbackVector(context, bounds);
         }
 
-        if (_currentGrain > 0.002 && _grainBrush is not null)
+        if (_currentGrain > 0.002 && GetGrainBrush(Math.Clamp(_currentGrain * 0.22, 0.0, 0.30)) is { } grainBrush)
         {
-            using (context.PushOpacity(Math.Clamp(_currentGrain * 0.22, 0.0, 0.30)))
-            {
-                context.FillRectangle(_grainBrush, bounds);
-            }
+            context.FillRectangle(grainBrush, bounds);
         }
 
         if (_owner is { Mode: GradientMeshMode.Editor })

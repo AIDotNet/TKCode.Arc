@@ -436,7 +436,7 @@ public class Slider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISliderMark
                 continue;
             }
             position.Jump(from);
-            _ = position.AnimateTo(target, MotionSpec.Spring(ThumbSpring));
+            position.Start(target, MotionSpec.Spring(ThumbSpring));
         }
         if (_dragActive)
         {
@@ -743,7 +743,7 @@ public class Slider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISliderMark
             var lift = _thumbs[i].Lift;
             if (lift is not null && lift.Target != target)
             {
-                _ = lift.AnimateTo(target, MotionSpec.Spring(ArcSpring.Snappy));
+                lift.Start(target, MotionSpec.Spring(ArcSpring.Snappy));
             }
         }
     }
@@ -912,7 +912,7 @@ public class Slider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISliderMark
             var from = position.Value;
             position.Jump(placed);
             lag.Jump(from - placed);
-            _ = lag.AnimateTo(0, MotionSpec.Spring(ThumbSpring));
+            lag.Start(0, MotionSpec.Spring(ThumbSpring));
         }
         else
         {
@@ -990,7 +990,7 @@ public class Slider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISliderMark
         thumb.Goal = target;
         if (IsLoaded && ArcMotion.IsFull(this))
         {
-            _ = position.AnimateTo(target, MotionSpec.Spring(ThumbSpring), velocity);
+            position.Start(target, MotionSpec.Spring(ThumbSpring), velocity);
         }
         else
         {
@@ -1080,7 +1080,7 @@ public class Slider : RangeBase, ISliderRailOwner, ISliderThumbHost, ISliderMark
             if (toward != 0 && _rail is not null && IsLoaded && ArcMotion.IsFull(this) && !double.IsNaN(motion.Goal) && motion.Position is { } position)
             {
                 var velocity = toward * BumpSpeed / _rail.TrackWidth * SliderMath.Span;
-                _ = position.AnimateTo(motion.Goal, MotionSpec.Spring(KickSpring), velocity);
+                position.Start(motion.Goal, MotionSpec.Spring(KickSpring), velocity);
             }
             return;
         }

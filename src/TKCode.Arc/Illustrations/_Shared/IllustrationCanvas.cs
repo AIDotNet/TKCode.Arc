@@ -1,7 +1,10 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 
 namespace TKCode.Arc;
 
@@ -188,9 +191,12 @@ internal sealed class IllustrationCanvas : Control
     public Point ToScene(Point point) => new((point.X - _offset.X) / Scale, (point.Y - _offset.Y) / Scale);
 }
 
-/// <summary>The dotted backdrop of an illustration frame (drawn only when its size changes).</summary>
+/// <summary>The dotted backdrop of an illustration frame (drawn as a single cached tiled brush).</summary>
 internal sealed class IllustrationDots : Control
 {
+    private const double DotRadius = 0.9;
+    private const int TileScale = 2;
+
     public static readonly StyledProperty<IBrush?> DotBrushProperty =
         AvaloniaProperty.Register<IllustrationDots, IBrush?>(nameof(DotBrush));
 
@@ -201,6 +207,13 @@ internal sealed class IllustrationDots : Control
 
     public double Spacing { get => GetValue(SpacingProperty); set => SetValue(SpacingProperty, value); }
 
+    private Bitmap? _tileBitmap;
+    private ImageBrush? _tileBrush;
+    private double _tileSpacing;
+    private Color _tileColor;
+    private double _tileOpacity;
+    private IBrush? _tileNonSolidBrush;
+
     static IllustrationDots()
     {
         AffectsRender<IllustrationDots>(DotBrushProperty, SpacingProperty);
@@ -209,21 +222,128 @@ internal sealed class IllustrationDots : Control
 
     public override void Render(DrawingContext context)
     {
-        if (DotBrush is not { } brush || Spacing < 4)
+        var size = Bounds.Size;
+        var spacing = Spacing;
+        if (DotBrush is not { } brush || spacing < 4 || size.Width <= 0 || size.Height <= 0)
         {
             return;
         }
-        var size = Bounds.Size;
-        var spacing = Spacing;
-        var startX = (size.Width % spacing) / 2;
-        var startY = (size.Height % spacing) / 2;
-        for (var y = startY; y <= size.Height; y += spacing)
+        if (brush is ISolidColorBrush solid)
         {
-            for (var x = startX; x <= size.Width; x += spacing)
+            var opacity = Math.Clamp(solid.Opacity, 0, 1);
+            if (solid.Color.A == 0 || opacity <= 0.001)
             {
-                context.DrawEllipse(brush, null, new Point(x, y), 0.9, 0.9);
+                return;
+            }
+            if (_tileBrush is null || _tileNonSolidBrush is not null || _tileSpacing != spacing || _tileColor != solid.Color || _tileOpacity != opacity)
+            {
+                ClearTile();
+                _tileBitmap = CreateSolidTile(spacing, solid.Color, opacity);
+                _tileBrush = CreateTileBrush(_tileBitmap, spacing);
+                _tileSpacing = spacing;
+                _tileColor = solid.Color;
+                _tileOpacity = opacity;
+                _tileNonSolidBrush = null;
             }
         }
+        else if (_tileBrush is null || !ReferenceEquals(_tileNonSolidBrush, brush) || _tileSpacing != spacing)
+        {
+            ClearTile();
+            _tileBitmap = CreateBrushTile(spacing, brush);
+            _tileBrush = CreateTileBrush(_tileBitmap, spacing);
+            _tileSpacing = spacing;
+            _tileNonSolidBrush = brush;
+        }
+        var startX = (size.Width % spacing) / 2;
+        var startY = (size.Height % spacing) / 2;
+        var tx = startX - spacing / 2;
+        var ty = startY - spacing / 2;
+        using (context.PushTransform(Matrix.CreateTranslation(tx, ty)))
+        {
+            context.FillRectangle(_tileBrush!, new Rect(-tx, -ty, size.Width, size.Height));
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ClearTile();
+    }
+
+    private void ClearTile()
+    {
+        _tileBrush = null;
+        _tileBitmap?.Dispose();
+        _tileBitmap = null;
+        _tileNonSolidBrush = null;
+    }
+
+    private static ImageBrush CreateTileBrush(Bitmap bitmap, double spacing) => new(bitmap)
+    {
+        TileMode = TileMode.Tile,
+        Stretch = Stretch.Fill,
+        DestinationRect = new RelativeRect(0, 0, spacing, spacing, RelativeUnit.Absolute)
+    };
+
+    private static WriteableBitmap CreateSolidTile(double spacing, Color color, double opacity)
+    {
+        var pixels = Math.Max(1, (int)Math.Ceiling(spacing * TileScale));
+        var scale = pixels / spacing;
+        var cx = pixels / 2.0;
+        var cy = pixels / 2.0;
+        var r = DotRadius * scale;
+        var baseAlpha = color.A * opacity / 255.0;
+        var data = new int[pixels * pixels];
+        var minX = Math.Max(0, (int)Math.Floor(cx - r - 1));
+        var maxX = Math.Min(pixels - 1, (int)Math.Ceiling(cx + r + 1));
+        var minY = Math.Max(0, (int)Math.Floor(cy - r - 1));
+        var maxY = Math.Min(pixels - 1, (int)Math.Ceiling(cy + r + 1));
+        for (var py = minY; py <= maxY; py++)
+        {
+            var dy = py + 0.5 - cy;
+            var rowOffset = py * pixels;
+            for (var px = minX; px <= maxX; px++)
+            {
+                var dx = px + 0.5 - cx;
+                var coverage = Math.Clamp(r + 0.5 - Math.Sqrt(dx * dx + dy * dy), 0, 1);
+                if (coverage <= 0)
+                {
+                    continue;
+                }
+                var a = (int)Math.Round(baseAlpha * coverage * 255);
+                if (a <= 0)
+                {
+                    continue;
+                }
+                var af = a / 255.0;
+                var pr = (int)Math.Round(color.R * af);
+                var pg = (int)Math.Round(color.G * af);
+                var pb = (int)Math.Round(color.B * af);
+                data[rowOffset + px] = (a << 24) | (pr << 16) | (pg << 8) | pb;
+            }
+        }
+        var bitmap = new WriteableBitmap(new PixelSize(pixels, pixels), new Vector(96 * TileScale, 96 * TileScale),
+            PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using (var buffer = bitmap.Lock())
+        {
+            for (var y = 0; y < pixels; y++)
+            {
+                Marshal.Copy(data, y * pixels, buffer.Address + y * buffer.RowBytes, pixels);
+            }
+        }
+        return bitmap;
+    }
+
+    private static RenderTargetBitmap CreateBrushTile(double spacing, IBrush brush)
+    {
+        var pixels = Math.Max(1, (int)Math.Ceiling(spacing * TileScale));
+        var bitmap = new RenderTargetBitmap(new PixelSize(pixels, pixels), new Vector(96 * TileScale, 96 * TileScale));
+        using (var context = bitmap.CreateDrawingContext())
+        {
+            var middle = pixels / (double)TileScale / 2;
+            context.DrawEllipse(brush, null, new Point(middle, middle), DotRadius, DotRadius);
+        }
+        return bitmap;
     }
 }
 

@@ -7,7 +7,6 @@ using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using TKCode.Arc.Motion;
-using TKCode.Arc.Primitives;
 
 namespace TKCode.Arc;
 
@@ -37,9 +36,7 @@ internal sealed class AuroraHeadlineView : Control
 
     private const double RiseSeconds = 0.68;
     private const double FadeSeconds = 0.42;
-    private const double FocusSeconds = 0.54;
     private const double WordStaggerSeconds = 0.045;
-    private const double BlurStartPx = 6.0;
     private static readonly Easing s_linear = new LinearEasing();
 
     private sealed class WordSlot : IDisposable
@@ -385,12 +382,10 @@ internal sealed class AuroraHeadlineView : Control
 
             var riseT = Math.Clamp((elapsed - delay) / RiseSeconds, 0, 1);
             var fadeT = Math.Clamp((elapsed - delay) / FadeSeconds, 0, 1);
-            var focusT = Math.Clamp((elapsed - delay) / FocusSeconds, 0, 1);
             var rise = ArcEasings.Enter.Ease(riseT);
             var opacity = ArcEasings.Standard.Ease(fadeT);
-            var focus = ArcEasings.Enter.Ease(focusT);
 
-            if (rise >= 0.999 && opacity >= 0.999 && focus >= 0.999)
+            if (rise >= 0.999 && opacity >= 0.999)
             {
                 slot.Layout.Draw(context, new Point(x, y));
                 continue;
@@ -401,21 +396,15 @@ internal sealed class AuroraHeadlineView : Control
             }
 
             var dy = Math.Max(10, FontSize * 0.32) * (1.0 - rise);
-            var blur = BlurStartPx * (1.0 - focus);
-            var effect = ArcBlur.Get(blur);
-            using (context.PushOpacity(opacity))
+            if (opacity >= 0.995)
             {
-                if (effect is null)
+                slot.Layout.Draw(context, new Point(x, y + dy));
+            }
+            else
+            {
+                using (context.PushOpacity(opacity))
                 {
                     slot.Layout.Draw(context, new Point(x, y + dy));
-                }
-                else
-                {
-                    var bounds = new Rect(x - 10, y + dy - 6, slot.Width + 20, slot.Layout.Height + 14);
-                    using (context.PushEffect(effect, bounds))
-                    {
-                        slot.Layout.Draw(context, new Point(x, y + dy));
-                    }
                 }
             }
         }

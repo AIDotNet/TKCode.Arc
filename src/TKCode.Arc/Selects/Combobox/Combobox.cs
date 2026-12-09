@@ -197,6 +197,7 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
     private TextBlock? _description;
     private bool _syncingText;
     private bool _entriesRefreshPosted;
+    private int _lastDynamicVersion = -1;
     private MotionValue<double>? _settle;
     private TranslateTransform? _settleShift;
 
@@ -550,7 +551,13 @@ public class Combobox : SelectingItemsControl, ISelectOptionHost, ISelectFieldAu
         EnsureMenu();
         if (_entries.MarkDirtyIfDynamic())
         {
-            RefreshSelectedText();
+            var before = _lastDynamicVersion;
+            var after = _entries.Version;
+            _lastDynamicVersion = after;
+            if (after != before)
+            {
+                RefreshSelectedText();
+            }
         }
         // Arc positions the popover 8px under the whole field, so it hangs below the description when there is one.
         _popup.PlacementTarget = _description is { IsVisible: true } ? _description : _frame;

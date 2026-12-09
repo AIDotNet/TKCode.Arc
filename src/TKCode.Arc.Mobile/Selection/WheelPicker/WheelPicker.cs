@@ -94,6 +94,8 @@ public class WheelPicker : TemplatedControl
     private bool _dragging;
     private double _dragOrigin;
     private int _lastHapticIndex = -1;
+    private int _prevFirstVisible = -1;
+    private int _prevLastVisible = -1;
     private object? _raisedItem;
     private int _raisedIndex = -1;
 
@@ -232,6 +234,8 @@ public class WheelPicker : TemplatedControl
         _drag = null;
         _offset?.Dispose();
         _offset = null;
+        _prevFirstVisible = -1;
+        _prevLastVisible = -1;
         if (_root is not null)
         {
             _root.PointerWheelChanged -= OnWheel;
@@ -452,6 +456,8 @@ public class WheelPicker : TemplatedControl
         }
         _track.Children.Clear();
         _labels.Clear();
+        _prevFirstVisible = -1;
+        _prevLastVisible = -1;
         var choices = Choices;
         var rowHeight = ItemHeight;
         for (var i = 0; i < choices.Count; i++)
@@ -465,6 +471,7 @@ public class WheelPicker : TemplatedControl
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxLines = 1,
                 IsHitTestVisible = false,
+                IsVisible = false,
             };
             _labels.Add(label);
             _track.Children.Add(label);
@@ -478,24 +485,102 @@ public class WheelPicker : TemplatedControl
             return;
         }
         var rowHeight = ItemHeight;
+        var bandInset = BandInset;
         var width = Bounds.Width > 0 ? Bounds.Width : _track.Bounds.Width;
+        var labelWidth = Math.Max(0, width - bandInset * 2);
         var visible = EffectiveVisibleCount;
         var centerRow = (visible - 1) / 2.0;
         var centerY = centerRow * rowHeight;
+        var verticalTextOffset = (rowHeight - FontSize * 1.35) / 2;
         var offset = _offset?.Value ?? 0;
+        var maxDistance = centerRow + 1.2;
+        var centerIndex = offset / rowHeight;
+        var count = _labels.Count;
+        var windowStart = Math.Max(0, (int)Math.Floor(centerIndex - maxDistance));
+        var windowEnd = Math.Min(count - 1, (int)Math.Ceiling(centerIndex + maxDistance));
 
-        for (var i = 0; i < _labels.Count; i++)
+        if (_prevFirstVisible >= 0)
         {
-            var label = _labels[i];
-            var y = centerY + i * rowHeight - offset;
-            var distance = Math.Abs(y - centerY) / rowHeight;
-            label.Width = Math.Max(0, width - BandInset * 2);
-            Canvas.SetLeft(label, BandInset);
-            // Center the text vertically inside its slot height.
-            Canvas.SetTop(label, y + (rowHeight - FontSize * 1.35) / 2);
-            label.IsVisible = distance <= centerRow + 1.2;
-            label.Opacity = Math.Clamp(1.0 - distance * 0.34, 0.15, 1.0);
-            label.FontWeight = distance < 0.45 ? FontWeight.Medium : FontWeight.Normal;
+            var prevEnd = Math.Min(_prevLastVisible, count - 1);
+            if (windowStart > windowEnd)
+            {
+                for (var i = _prevFirstVisible; i <= prevEnd; i++)
+                {
+                    if (_labels[i].IsVisible)
+                    {
+                        _labels[i].IsVisible = false;
+                    }
+                }
+            }
+            else
+            {
+                var hideLeftEnd = Math.Min(prevEnd, windowStart - 1);
+                for (var i = _prevFirstVisible; i <= hideLeftEnd; i++)
+                {
+                    if (_labels[i].IsVisible)
+                    {
+                        _labels[i].IsVisible = false;
+                    }
+                }
+                var hideRightStart = Math.Max(_prevFirstVisible, windowEnd + 1);
+                for (var i = hideRightStart; i <= prevEnd; i++)
+                {
+                    if (_labels[i].IsVisible)
+                    {
+                        _labels[i].IsVisible = false;
+                    }
+                }
+            }
+        }
+
+        if (windowStart <= windowEnd)
+        {
+            for (var i = windowStart; i <= windowEnd; i++)
+            {
+                var label = _labels[i];
+                var y = centerY + i * rowHeight - offset;
+                var distance = Math.Abs(y - centerY) / rowHeight;
+                var isVisible = distance <= maxDistance;
+                if (label.IsVisible != isVisible)
+                {
+                    label.IsVisible = isVisible;
+                }
+                if (!isVisible)
+                {
+                    continue;
+                }
+                if (label.Width != labelWidth)
+                {
+                    label.Width = labelWidth;
+                }
+                if (Canvas.GetLeft(label) != bandInset)
+                {
+                    Canvas.SetLeft(label, bandInset);
+                }
+                // Center the text vertically inside its slot height.
+                var top = y + verticalTextOffset;
+                if (Canvas.GetTop(label) != top)
+                {
+                    Canvas.SetTop(label, top);
+                }
+                var opacity = Math.Clamp(1.0 - distance * 0.34, 0.15, 1.0);
+                if (label.Opacity != opacity)
+                {
+                    label.Opacity = opacity;
+                }
+                var weight = distance < 0.45 ? FontWeight.Medium : FontWeight.Normal;
+                if (label.FontWeight != weight)
+                {
+                    label.FontWeight = weight;
+                }
+            }
+            _prevFirstVisible = windowStart;
+            _prevLastVisible = windowEnd;
+        }
+        else
+        {
+            _prevFirstVisible = -1;
+            _prevLastVisible = -1;
         }
     }
 
@@ -534,7 +619,8 @@ public class WheelPicker : TemplatedControl
         {
             return;
         }
-        var max = Math.Max(0, (Choices.Count - 1) * ItemHeight);
+        var rowHeight = ItemHeight;
+        var max = Math.Max(0, (Choices.Count - 1) * rowHeight);
         // Dragging finger up (negative deltaY) moves towards later items (larger offset).
         var raw = _dragOrigin - deltaY;
         double clamped;
@@ -550,7 +636,7 @@ public class WheelPicker : TemplatedControl
         {
             clamped = raw;
         }
-        var currentIndex = Math.Clamp((int)Math.Round(clamped / ItemHeight), 0, Choices.Count - 1);
+        var currentIndex = Math.Clamp((int)Math.Round(clamped / rowHeight), 0, Choices.Count - 1);
         if (currentIndex != _lastHapticIndex)
         {
             _lastHapticIndex = currentIndex;

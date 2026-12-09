@@ -1,6 +1,7 @@
 using TKCode.Arc.DesignTokens;
 using System.Collections;
 using System.Collections.Specialized;
+using System.Text;
 using System.Windows.Input;
 using TKCode.Arc.Motion;
 using TKCode.Arc.Primitives;
@@ -211,9 +212,47 @@ public class ExpandingSearch : TemplatedControl
     private int _active = -1;
     private bool _keyboard;
     private ViewMode _mode;
-    private List<ExpandingSearchItem> _flat = new();
+    private sealed class GroupSection
+    {
+        public StackPanel Panel { get; }
+        public TextBlock Heading { get; }
+        public List<ExpandingSearchOption> Rows { get; } = new();
+
+        public GroupSection(ExpandingSearchPalette palette)
+        {
+            Heading = new TextBlock { Padding = new Thickness(12, 8, 12, 4), LineHeight = 12 * 1.4 };
+            ApplyPalette(palette);
+            Panel = new StackPanel();
+            Panel.Children.Add(Heading);
+        }
+
+        public void ApplyPalette(ExpandingSearchPalette palette)
+        {
+            Heading.Foreground = palette.TextMuted;
+            Heading.FontSize = palette.TypeXS;
+            Heading.FontWeight = palette.WeightMedium;
+            for (var i = 0; i < Rows.Count; i++)
+            {
+                Rows[i].ApplyPalette(palette);
+            }
+        }
+    }
+
+    private readonly ExpandingSearchPalette _palette = new();
+    private readonly List<ExpandingSearchItem> _flat = new();
     private readonly List<ExpandingSearchOption> _rows = new();
+    private readonly List<GroupSection> _sections = new();
+    private readonly List<(string Name, List<ExpandingSearchItem> Items)> _groupsScratch = new();
+    private readonly List<List<ExpandingSearchItem>> _groupListPool = new();
+    private readonly Dictionary<string, int> _groupOrder = new(StringComparer.Ordinal);
+    private readonly StringBuilder _keyBuilder = new(128);
+    private readonly Action _moveHighlight;
+    private IReadOnlyList<ExpandingSearchItem>? _cachedSource;
+    private INotifyCollectionChanged? _watchedSource;
+    private bool _groupOrderDirty = true;
+    private bool _moveHighlightPosted;
     private string _layoutKey = string.Empty;
+    private string _resultSetKey = string.Empty;
     private (string Id, string Set)? _lastHighlight;
     private bool _syncing;
 
@@ -226,18 +265,62 @@ public class ExpandingSearch : TemplatedControl
 
     public ExpandingSearch()
     {
+        _moveHighlight = MoveHighlight;
         Items.CollectionChanged += OnItemsChanged;
         PseudoClasses.Set(AnchorStartPseudoClass, Anchor == ExpandingSearchAnchor.Start);
     }
 
-    private IReadOnlyList<ExpandingSearchItem> SourceItems => ItemsSource switch
+    private IReadOnlyList<ExpandingSearchItem> SourceItems
     {
-        null => Items,
-        IReadOnlyList<ExpandingSearchItem> list => list,
-        { } items => items.ToList()
-    };
+        get
+        {
+            if (_cachedSource is not null)
+            {
+                return _cachedSource;
+            }
+            _cachedSource = ItemsSource switch
+            {
+                null => Items,
+                IReadOnlyList<ExpandingSearchItem> list => list,
+                { } items => items.ToList()
+            };
+            return _cachedSource;
+        }
+    }
 
-    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RefreshPanel();
+    private void InvalidateSourceCache()
+    {
+        _cachedSource = null;
+        _groupOrderDirty = true;
+    }
+
+    private void WatchItemsSource(IEnumerable<ExpandingSearchItem>? source)
+    {
+        if (!this.IsAttachedToVisualTree())
+        {
+            source = null;
+        }
+        if (ReferenceEquals(_watchedSource, source))
+        {
+            return;
+        }
+        if (_watchedSource is not null)
+        {
+            _watchedSource.CollectionChanged -= OnItemsChanged;
+            _watchedSource = null;
+        }
+        if (source is INotifyCollectionChanged notify)
+        {
+            _watchedSource = notify;
+            notify.CollectionChanged += OnItemsChanged;
+        }
+    }
+
+    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        InvalidateSourceCache();
+        RefreshPanel();
+    }
 
     // ---- template ------------------------------------------------------------------------------------------------
 
@@ -316,7 +399,13 @@ public class ExpandingSearch : TemplatedControl
         {
             _input.Text = Query;
         }
-        else if (change.Property == ItemsSourceProperty || change.Property == SuggestionsProperty ||
+        else if (change.Property == ItemsSourceProperty)
+        {
+            WatchItemsSource(ItemsSource);
+            InvalidateSourceCache();
+            RefreshPanel();
+        }
+        else if (change.Property == SuggestionsProperty ||
                  change.Property == SuggestionsLabelProperty || change.Property == MaxResultsProperty ||
                  change.Property == EmptyHintProperty)
         {
@@ -395,9 +484,19 @@ public class ExpandingSearch : TemplatedControl
     private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e)
     {
         RefreshRadii();
+        RefreshPalette();
         if (_width is not null)
         {
             SyncShape(_width.Value);
+        }
+    }
+
+    private void RefreshPalette()
+    {
+        _palette.Refresh(this);
+        for (var i = 0; i < _sections.Count; i++)
+        {
+            _sections[i].ApplyPalette(_palette);
         }
     }
 
@@ -659,27 +758,95 @@ public class ExpandingSearch : TemplatedControl
 
     private void RefreshPanel()
     {
+        if (!_open)
+        {
+            _flat.Clear();
+            _mode = ViewMode.None;
+            ClosePanel();
+            Announce(string.Empty);
+            return;
+        }
         var query = (_input?.Text ?? string.Empty).Trim();
         var source = SourceItems;
-        var suggestions = Suggestions?.ToList() ?? new List<ExpandingSearchItem>();
-        List<(string Name, List<ExpandingSearchItem> Items)> groups;
         ViewMode mode;
         if (query.Length == 0)
         {
-            mode = suggestions.Count > 0 ? ViewMode.Suggestions : ViewMode.None;
-            groups = mode == ViewMode.Suggestions ? new() { (SuggestionsLabel, suggestions) } : new();
+            for (var i = 0; i < _groupsScratch.Count; i++)
+            {
+                var bucket = _groupsScratch[i].Items;
+                bucket.Clear();
+                _groupListPool.Add(bucket);
+            }
+            _groupsScratch.Clear();
+            if (Suggestions is { } suggestionsSource)
+            {
+                List<ExpandingSearchItem> bucket;
+                if (_groupListPool.Count > 0)
+                {
+                    bucket = _groupListPool[^1];
+                    _groupListPool.RemoveAt(_groupListPool.Count - 1);
+                }
+                else
+                {
+                    bucket = new List<ExpandingSearchItem>();
+                }
+                foreach (var item in suggestionsSource)
+                {
+                    bucket.Add(item);
+                }
+                if (bucket.Count > 0)
+                {
+                    _groupsScratch.Add((SuggestionsLabel, bucket));
+                    mode = ViewMode.Suggestions;
+                }
+                else
+                {
+                    _groupListPool.Add(bucket);
+                    mode = ViewMode.None;
+                }
+            }
+            else
+            {
+                mode = ViewMode.None;
+            }
         }
         else
         {
             var results = ExpandingSearchRanking.Rank(source, query, Math.Max(0, MaxResults));
-            mode = results.Count > 0 ? ViewMode.Results : ViewMode.Empty;
-            groups = mode == ViewMode.Results ? ExpandingSearchRanking.Group(results, source) : new();
+            if (results.Count > 0)
+            {
+                mode = ViewMode.Results;
+                if (_groupOrderDirty)
+                {
+                    ExpandingSearchRanking.BuildGroupOrder(source, _groupOrder);
+                    _groupOrderDirty = false;
+                }
+                ExpandingSearchRanking.GroupInto(results, _groupOrder, _groupsScratch, _groupListPool);
+            }
+            else
+            {
+                mode = ViewMode.Empty;
+                for (var i = 0; i < _groupsScratch.Count; i++)
+                {
+                    var bucket = _groupsScratch[i].Items;
+                    bucket.Clear();
+                    _groupListPool.Add(bucket);
+                }
+                _groupsScratch.Clear();
+            }
         }
-        var flat = groups.SelectMany(g => g.Items).ToList();
+        _flat.Clear();
+        for (var g = 0; g < _groupsScratch.Count; g++)
+        {
+            var items = _groupsScratch[g].Items;
+            for (var i = 0; i < items.Count; i++)
+            {
+                _flat.Add(items[i]);
+            }
+        }
         var panelOpen = _open && _focused && mode != ViewMode.None;
         var modeChanged = mode != _mode;
         _mode = mode;
-        _flat = flat;
         if (!panelOpen)
         {
             ClosePanel();
@@ -687,8 +854,23 @@ public class ExpandingSearch : TemplatedControl
             return;
         }
         EnsurePanel();
-        var key = string.Join('|', flat.Select(i => i.Key)) + "#" + mode + "#" + query;
-        if (key != _layoutKey || modeChanged)
+        _keyBuilder.Clear();
+        for (var i = 0; i < _flat.Count; i++)
+        {
+            if (i > 0)
+            {
+                _keyBuilder.Append('|');
+            }
+            _keyBuilder.Append(_flat[i].Key);
+        }
+        _keyBuilder.Append('#');
+        _keyBuilder.Append((int)mode);
+        var setKey = _keyBuilder.ToString();
+        _keyBuilder.Append('#');
+        _keyBuilder.Append(query);
+        var key = _keyBuilder.ToString();
+        _resultSetKey = setKey;
+        if (!string.Equals(key, _layoutKey, StringComparison.Ordinal) || modeChanged)
         {
             _layoutKey = key;
             if (mode == ViewMode.Empty)
@@ -700,7 +882,7 @@ public class ExpandingSearch : TemplatedControl
             }
             else
             {
-                BuildRows(groups, mode == ViewMode.Results ? query : string.Empty);
+                BuildRows(_groupsScratch, mode == ViewMode.Results ? query : string.Empty);
                 _panelView!.Content = _listHost;
             }
         }
@@ -709,8 +891,8 @@ public class ExpandingSearch : TemplatedControl
         Announce(mode switch
         {
             ViewMode.Empty => $"No results for {query}",
-            ViewMode.Results => $"{flat.Count} {(flat.Count == 1 ? "result" : "results")}",
-            _ => $"{flat.Count} {SuggestionsLabel.ToLowerInvariant()} {(flat.Count == 1 ? "item" : "items")}"
+            ViewMode.Results => $"{_flat.Count} {(_flat.Count == 1 ? "result" : "results")}",
+            _ => $"{_flat.Count} {SuggestionsLabel.ToLowerInvariant()} {(_flat.Count == 1 ? "item" : "items")}"
         });
     }
 
@@ -724,31 +906,87 @@ public class ExpandingSearch : TemplatedControl
 
     private void BuildRows(List<(string Name, List<ExpandingSearchItem> Items)> groups, string query)
     {
-        _listStack!.Children.Clear();
         _rows.Clear();
         var index = 0;
-        foreach (var (name, items) in groups)
+        for (var g = 0; g < groups.Count; g++)
         {
-            var group = new StackPanel();
-            if (!string.IsNullOrEmpty(name))
+            var (name, items) = groups[g];
+            GroupSection section;
+            if (g < _sections.Count)
             {
-                var heading = new TextBlock { Text = name, Padding = new Thickness(12, 8, 12, 4), LineHeight = 12 * 1.4 };
-                ArcTokens.Bind(heading, TextBlock.ForegroundProperty, DesignTokens.ArcDesignTokenKind.TextMuted);
-                ArcTokens.Bind(heading, TextBlock.FontSizeProperty, DesignTokens.ArcDesignTokenKind.TypeXS);
-                ArcTokens.Bind(heading, TextBlock.FontWeightProperty, DesignTokens.ArcDesignTokenKind.WeightMedium);
-                group.Children.Add(heading);
+                section = _sections[g];
+                section.Panel.IsVisible = true;
             }
-            foreach (var item in items)
+            else
             {
-                var row = new ExpandingSearchOption(item, query, index++);
-                row.PointerMoved += OnOptionPointerMoved;
-                row.PointerPressed += OnOptionPressed;
-                row.PointerReleased += OnOptionReleased;
-                group.Children.Add(row);
+                section = new GroupSection(_palette);
+                _sections.Add(section);
+                _listStack!.Children.Add(section.Panel);
+            }
+
+            var hasName = !string.IsNullOrEmpty(name);
+            section.Heading.IsVisible = hasName;
+            if (hasName && !string.Equals(section.Heading.Text, name, StringComparison.Ordinal))
+            {
+                section.Heading.Text = name;
+            }
+
+            for (var i = 0; i < items.Count; i++)
+            {
+                ExpandingSearchOption row;
+                if (i < section.Rows.Count)
+                {
+                    row = section.Rows[i];
+                    row.IsVisible = true;
+                    row.Bind(items[i], query, index++);
+                }
+                else
+                {
+                    row = CreateOption();
+                    row.Bind(items[i], query, index++);
+                    section.Rows.Add(row);
+                    section.Panel.Children.Add(row);
+                }
                 _rows.Add(row);
             }
-            _listStack.Children.Add(group);
+
+            for (var r = items.Count; r < section.Rows.Count; r++)
+            {
+                var hidden = section.Rows[r];
+                if (hidden.IsVisible)
+                {
+                    hidden.IsVisible = false;
+                    hidden.Release();
+                }
+            }
         }
+
+        for (var g = groups.Count; g < _sections.Count; g++)
+        {
+            var section = _sections[g];
+            if (section.Panel.IsVisible)
+            {
+                section.Panel.IsVisible = false;
+                for (var r = 0; r < section.Rows.Count; r++)
+                {
+                    var hidden = section.Rows[r];
+                    if (hidden.IsVisible)
+                    {
+                        hidden.IsVisible = false;
+                        hidden.Release();
+                    }
+                }
+            }
+        }
+    }
+
+    private ExpandingSearchOption CreateOption()
+    {
+        var created = new ExpandingSearchOption(_palette);
+        created.PointerMoved += OnOptionPointerMoved;
+        created.PointerPressed += OnOptionPressed;
+        created.PointerReleased += OnOptionReleased;
+        return created;
     }
 
     private void OnOptionPointerMoved(object? sender, PointerEventArgs e)
@@ -776,8 +1014,9 @@ public class ExpandingSearch : TemplatedControl
     private void UpdateActive()
     {
         var active = ActiveIndex;
-        foreach (var row in _rows)
+        for (var i = 0; i < _rows.Count; i++)
         {
+            var row = _rows[i];
             row.SetActive(row.Index == active);
         }
         if (_input is not null)
@@ -785,7 +1024,11 @@ public class ExpandingSearch : TemplatedControl
             AutomationProperties.SetHelpText(_input, active >= 0 && active < _flat.Count ? _flat[active].Title : string.Empty);
         }
         // Rows need a layout pass before their position is known.
-        Dispatcher.UIThread.Post(MoveHighlight, DispatcherPriority.Loaded);
+        if (!_moveHighlightPosted)
+        {
+            _moveHighlightPosted = true;
+            Dispatcher.UIThread.Post(_moveHighlight, DispatcherPriority.Loaded);
+        }
     }
 
     /// <summary>
@@ -794,12 +1037,13 @@ public class ExpandingSearch : TemplatedControl
     /// </summary>
     private void MoveHighlight()
     {
+        _moveHighlightPosted = false;
         if (_highlight is null || _listHost is null || _popup?.IsOpen != true)
         {
             return;
         }
         var active = ActiveIndex;
-        var row = active >= 0 ? _rows.FirstOrDefault(r => r.Index == active) : null;
+        var row = active >= 0 && active < _rows.Count && _rows[active].Index == active ? _rows[active] : null;
         if (row is null || !row.IsArrangeValid || row.TranslatePoint(default, _listHost) is not { } origin)
         {
             _highlight.Hide(animate: false);
@@ -809,13 +1053,14 @@ public class ExpandingSearch : TemplatedControl
         var rect = new Rect(origin, row.Bounds.Size);
         var previous = _lastHighlight;
         var id = row.Item.Key;
-        _lastHighlight = (id, _layoutKey);
-        if (previous is { } last && last.Id == id && last.Set == _layoutKey)
+        var setKey = _resultSetKey;
+        _lastHighlight = (id, setKey);
+        if (previous is { } last && last.Id == id && last.Set == setKey)
         {
             _highlight.MoveTo(rect, animate: false);
             return;
         }
-        if (previous is { } prior && prior.Set == _layoutKey && _highlight.HasTarget)
+        if (previous is { } prior && prior.Set == setKey && _highlight.HasTarget)
         {
             _highlight.MoveTo(rect, animate: true, ArcSpring.Snappy);
         }
@@ -835,6 +1080,10 @@ public class ExpandingSearch : TemplatedControl
         if (_popup is not null)
         {
             return;
+        }
+        if (_palette.Foreground is null)
+        {
+            RefreshPalette();
         }
         _highlight = new GlidingIndicator { Spring = ArcSpring.Snappy };
         _highlight.BindCornerRadius(ArcDesignTokenKind.RadiusStep20);
@@ -945,13 +1194,16 @@ public class ExpandingSearch : TemplatedControl
     {
         base.OnAttachedToVisualTree(e);
         ResourcesChanged += OnResourcesChanged;
+        WatchItemsSource(ItemsSource);
         RefreshRadii();
+        RefreshPalette();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         ResourcesChanged -= OnResourcesChanged;
+        WatchItemsSource(null);
         ClosePanel();
     }
 }

@@ -180,6 +180,20 @@ internal sealed class SelectOptionView : Control
     private Pen? _iconPen;
     private Pen? _chevronPen;
 
+    // Cached result of MeasureContentWidth so reopening / resizing / filtering skips TextLayout shaping.
+    private ISelectOptionHost? _widthHost;
+    private int _widthEntriesVersion = -1;
+    private int _widthMaxItems;
+    private FontFamily? _widthFamily;
+    private double _widthFontSize;
+    private FontWeight _widthWeight;
+    private double _widthMetaFontSize;
+    private Thickness _widthPadding;
+    private double _widthContentSpacing;
+    private SelectCheckMode _widthCheckMode;
+    private double _widthCheckInset;
+    private double _cachedContentWidth;
+
     private struct Row
     {
         public int Position;
@@ -220,7 +234,11 @@ internal sealed class SelectOptionView : Control
     public ISelectOptionHost? Host
     {
         get => _host;
-        set => _host = value;
+        set
+        {
+            _host = value;
+            _widthEntriesVersion = -1;
+        }
     }
 
     /// <summary>Number of option rows (filtered entries).</summary>
@@ -375,31 +393,59 @@ internal sealed class SelectOptionView : Control
     {
         _layout.Clear();
         _optionRows.Clear();
-        var entries = _host?.Entries;
+        var count = _positions.Count;
+        if (count == 0)
+        {
+            _extent = 0;
+            return;
+        }
         var rowHeight = RowHeight;
         var spacing = RowSpacing;
         var groups = ShowGroups;
+        if (!groups)
+        {
+            if (_layout.Capacity < count)
+            {
+                _layout.Capacity = count;
+            }
+            if (_optionRows.Capacity < count)
+            {
+                _optionRows.Capacity = count;
+            }
+            var step = rowHeight + spacing;
+            for (var position = 0; position < count; position++)
+            {
+                _optionRows.Add(position);
+                _layout.Add(new Row { Position = position, Top = position * step, Height = rowHeight });
+            }
+            _extent = Math.Max(0, count * step - spacing);
+            return;
+        }
+        var entries = _host?.Entries;
+        var entryCount = entries?.Count ?? 0;
+        if (_optionRows.Capacity < count)
+        {
+            _optionRows.Capacity = count;
+        }
         double y = 0;
         string? group = null;
         var first = true;
-        for (var position = 0; position < _positions.Count; position++)
+        for (var position = 0; position < count; position++)
         {
-            var entry = entries is not null && _positions[position] < entries.Count ? entries[_positions[position]] : null;
-            if (groups)
+            var entryIndex = _positions[position];
+            var entry = entries is not null && entryIndex < entryCount ? entries[entryIndex] : null;
+            var next = entry?.Group;
+            if (first || !string.Equals(next, group, StringComparison.Ordinal))
             {
-                var next = entry?.Group;
-                if (first || !string.Equals(next, group, StringComparison.Ordinal))
+                if (!first)
                 {
-                    if (!first)
-                    {
-                        y += GroupSpacing;
-                    }
-                    group = next;
-                    if (!string.IsNullOrEmpty(next))
-                    {
-                        _layout.Add(new Row { Position = -1, Header = next, Top = y, Height = GroupHeaderHeight });
-                        y += GroupHeaderHeight + spacing;
-                    }
+                    y += GroupSpacing;
+                }
+                group = next;
+                if (!string.IsNullOrEmpty(next))
+                {
+                    _layout.Add(new Row { Position = -1, Header = next, Top = y, Height = GroupHeaderHeight });
+                    y += GroupHeaderHeight + spacing;
                 }
             }
             first = false;
@@ -407,7 +453,7 @@ internal sealed class SelectOptionView : Control
             _layout.Add(new Row { Position = position, Top = y, Height = rowHeight });
             y += rowHeight + spacing;
         }
-        _extent = _positions.Count > 0 ? Math.Max(0, y - spacing) : 0;
+        _extent = Math.Max(0, y - spacing);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -423,7 +469,7 @@ internal sealed class SelectOptionView : Control
                  change.Property == TextElement.FontFamilyProperty || change.Property == TextElement.FontSizeProperty ||
                  change.Property == TextElement.FontWeightProperty || change.Property == MetaFontSizeProperty)
         {
-            _texts.Clear();
+            ClearTextCache();
             _iconPen = null;
             _rows.InvalidateVisual();
         }
@@ -444,7 +490,7 @@ internal sealed class SelectOptionView : Control
         else if (change.Property == RowPaddingProperty || change.Property == ContentSpacingProperty || change.Property == CheckInsetProperty ||
                  change.Property == ReserveCheckProperty || change.Property == CheckModeProperty)
         {
-            _texts.Clear();
+            ClearTextCache();
             _rows.InvalidateVisual();
         }
     }
@@ -469,7 +515,7 @@ internal sealed class SelectOptionView : Control
         if (Math.Abs(finalSize.Width - _textWidth) > 0.5)
         {
             _textWidth = finalSize.Width;
-            _texts.Clear();
+            ClearTextCache();
             if (_active >= 0)
             {
                 _highlight.MoveTo(OptionRect(_active), animate: false);
@@ -593,29 +639,211 @@ internal sealed class SelectOptionView : Control
         var size = TextElement.GetFontSize(source);
         var weight = LabelFontWeight ?? TextElement.GetFontWeight(fontSource ?? source);
         var entries = host.Entries;
+        var entriesVersion = entries.Version;
         var padding = RowPadding;
-        var widest = 0.0;
+        var metaSize = MetaFontSize;
+        var contentSpacing = ContentSpacing;
+        var checkMode = CheckMode;
+        var checkInset = CheckInset;
+
+        if (ReferenceEquals(_widthHost, host) && _widthEntriesVersion == entriesVersion && _widthMaxItems == maxItems &&
+            Equals(_widthFamily, family) && _widthFontSize.Equals(size) && _widthWeight == weight &&
+            _widthMetaFontSize.Equals(metaSize) && _widthPadding == padding && _widthContentSpacing.Equals(contentSpacing) &&
+            _widthCheckMode == checkMode && _widthCheckInset.Equals(checkInset))
+        {
+            return _cachedContentWidth;
+        }
+
         // The entries, not the filtered rows: typing in a searchable menu must not make it jump in width.
         var count = Math.Min(entries.Count, maxItems);
-        for (var entryIndex = 0; entryIndex < count; entryIndex++)
+        var checkExtra = checkMode != SelectCheckMode.None && double.IsNaN(checkInset) ? 16 + contentSpacing : 0.0;
+        var widest = 0.0;
+
+        if (count <= 8)
         {
-            var entry = entries[entryIndex];
-            var width = MeasureText(entry.Text, family, weight, size);
-            if (entry.Icon is not null)
+            for (var entryIndex = 0; entryIndex < count; entryIndex++)
             {
-                width += 28;
+                widest = Math.Max(widest, MeasureEntryWidth(entries[entryIndex], family, weight, size, metaSize, contentSpacing, checkExtra));
             }
-            if (!string.IsNullOrEmpty(entry.Meta))
-            {
-                width += MeasureText(entry.Meta, family, FontWeight.Normal, MetaFontSize, tabular: true) + ContentSpacing;
-            }
-            if (CheckMode != SelectCheckMode.None && double.IsNaN(CheckInset))
-            {
-                width += 16 + ContentSpacing;
-            }
-            widest = Math.Max(widest, width);
         }
-        return widest + padding.Left + padding.Right;
+        else
+        {
+            // Fast pre-screen using font glyph advances (zero heap allocations), then exact TextLayout on only the top candidates.
+            Span<double> asciiAdvances = stackalloc double[95];
+            var hasAdvances = TryBuildAsciiAdvances(new Typeface(family, FontStyle.Normal, weight), size, asciiAdvances);
+            var metaScale = size > 0 ? metaSize / size : 1.0;
+
+            const int TopK = 4;
+            Span<int> topIndices = stackalloc int[TopK];
+            Span<double> topEstimates = stackalloc double[TopK];
+            var topCount = 0;
+            var minTop = double.NegativeInfinity;
+            var minTopSlot = 0;
+
+            for (var entryIndex = 0; entryIndex < count; entryIndex++)
+            {
+                var entry = entries[entryIndex];
+                var estimate = EstimateTextWidth(entry.Text, size, asciiAdvances, hasAdvances);
+                if (entry.Icon is not null)
+                {
+                    estimate += 28;
+                }
+                if (!string.IsNullOrEmpty(entry.Meta))
+                {
+                    estimate += EstimateTextWidth(entry.Meta, size, asciiAdvances, hasAdvances) * metaScale + contentSpacing;
+                }
+                estimate += checkExtra;
+
+                if (topCount < TopK)
+                {
+                    topIndices[topCount] = entryIndex;
+                    topEstimates[topCount] = estimate;
+                    topCount++;
+                    if (topCount == TopK)
+                    {
+                        minTop = topEstimates[0];
+                        minTopSlot = 0;
+                        for (var k = 1; k < TopK; k++)
+                        {
+                            if (topEstimates[k] < minTop)
+                            {
+                                minTop = topEstimates[k];
+                                minTopSlot = k;
+                            }
+                        }
+                    }
+                }
+                else if (estimate > minTop)
+                {
+                    topIndices[minTopSlot] = entryIndex;
+                    topEstimates[minTopSlot] = estimate;
+                    minTop = topEstimates[0];
+                    minTopSlot = 0;
+                    for (var k = 1; k < TopK; k++)
+                    {
+                        if (topEstimates[k] < minTop)
+                        {
+                            minTop = topEstimates[k];
+                            minTopSlot = k;
+                        }
+                    }
+                }
+            }
+
+            for (var k = 0; k < topCount; k++)
+            {
+                widest = Math.Max(widest, MeasureEntryWidth(entries[topIndices[k]], family, weight, size, metaSize, contentSpacing, checkExtra));
+            }
+        }
+
+        var result = widest + padding.Left + padding.Right;
+        _widthHost = host;
+        _widthEntriesVersion = entriesVersion;
+        _widthMaxItems = maxItems;
+        _widthFamily = family;
+        _widthFontSize = size;
+        _widthWeight = weight;
+        _widthMetaFontSize = metaSize;
+        _widthPadding = padding;
+        _widthContentSpacing = contentSpacing;
+        _widthCheckMode = checkMode;
+        _widthCheckInset = checkInset;
+        _cachedContentWidth = result;
+        return result;
+    }
+
+    private static double MeasureEntryWidth(SelectEntry entry, FontFamily family, FontWeight weight, double size,
+                                            double metaSize, double contentSpacing, double checkExtra)
+    {
+        var width = MeasureText(entry.Text, family, weight, size);
+        if (entry.Icon is not null)
+        {
+            width += 28;
+        }
+        if (!string.IsNullOrEmpty(entry.Meta))
+        {
+            width += MeasureText(entry.Meta, family, FontWeight.Normal, metaSize, tabular: true) + contentSpacing;
+        }
+        return width + checkExtra;
+    }
+
+    private static bool TryBuildAsciiAdvances(Typeface typeface, double fontSize, Span<double> advancesOut)
+    {
+        if (!FontManager.Current.TryGetGlyphTypeface(typeface, out var glyphTypeface))
+        {
+            return false;
+        }
+        var em = glyphTypeface.Metrics.DesignEmHeight;
+        if (em <= 0)
+        {
+            return false;
+        }
+        var map = glyphTypeface.CharacterToGlyphMap;
+        Span<ushort> glyphs = stackalloc ushort[95];
+        for (var i = 0; i < 95; i++)
+        {
+            if (map.TryGetGlyph(' ' + i, out var glyph))
+            {
+                glyphs[i] = glyph;
+            }
+        }
+        Span<ushort> rawAdvances = stackalloc ushort[95];
+        if (!glyphTypeface.TryGetHorizontalGlyphAdvances(glyphs, rawAdvances))
+        {
+            return false;
+        }
+        var scale = fontSize / em;
+        for (var i = 0; i < 95; i++)
+        {
+            advancesOut[i] = rawAdvances[i] * scale;
+        }
+        return true;
+    }
+
+    private static double EstimateTextWidth(string text, double fontSize, ReadOnlySpan<double> asciiAdvances, bool hasAdvances)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0;
+        }
+        var total = 0.0;
+        if (hasAdvances)
+        {
+            for (var i = 0; i < text.Length; i++)
+            {
+                var c = text[i];
+                if (c is >= ' ' and <= '~')
+                {
+                    total += asciiAdvances[c - ' '];
+                }
+                else
+                {
+                    total += c >= 0x1100 ? fontSize * 1.15 : fontSize * 0.7;
+                }
+            }
+            return total;
+        }
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is 'i' or 'I' or 'l' or '1' or '|' or '.' or ',' or ':' or ';' or '\'' or '!' or ' ')
+            {
+                total += fontSize * 0.35;
+            }
+            else if (c is 'M' or 'W' or '@' or '#' or '%' or '&')
+            {
+                total += fontSize * 0.9;
+            }
+            else if (c <= 0x7F)
+            {
+                total += fontSize * 0.6;
+            }
+            else
+            {
+                total += c >= 0x1100 ? fontSize * 1.15 : fontSize * 0.75;
+            }
+        }
+        return total;
     }
 
     protected override void OnPointerExited(PointerEventArgs e)

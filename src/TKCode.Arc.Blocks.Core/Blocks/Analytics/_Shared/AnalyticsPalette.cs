@@ -72,6 +72,9 @@ internal static class AnalyticsColors
 /// </summary>
 internal sealed class AnalyticsPalette
 {
+    private const int MaxCachedBrushes = 512;
+    private const int MaxCachedPens = 256;
+
     private readonly Dictionary<uint, IImmutableSolidColorBrush> _brushes = new();
     private readonly Dictionary<PenKey, ImmutablePen> _pens = new();
 
@@ -171,6 +174,10 @@ internal sealed class AnalyticsPalette
         var key = ((uint)a << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
         if (!_brushes.TryGetValue(key, out var brush))
         {
+            if (_brushes.Count >= MaxCachedBrushes)
+            {
+                _brushes.Clear();
+            }
             brush = new ImmutableSolidColorBrush(Color.FromArgb(a, color.R, color.G, color.B));
             _brushes[key] = brush;
         }
@@ -188,6 +195,10 @@ internal sealed class AnalyticsPalette
         var key = new PenKey(brush.Color, thickness, dash, gap, cap, join);
         if (!_pens.TryGetValue(key, out var pen))
         {
+            if (_pens.Count >= MaxCachedPens)
+            {
+                _pens.Clear();
+            }
             // Avalonia dashes are in multiples of the thickness; Arc's are in pixels.
             var dashStyle = dash > 0 && thickness > 0
                 ? new ImmutableDashStyle(new[] { dash / thickness, (gap > 0 ? gap : dash) / thickness }, 0)

@@ -88,6 +88,84 @@ public sealed class ArcThemeState
         ArcAppearance.System => systemIsDark,
         _ => false
     };
+
+    /// <summary>
+    /// True when every input that affects cached non-active scope dictionaries (everything except Appearance and Density,
+    /// which are the cache slot key) matches <paramref name="other"/>.
+    /// </summary>
+    internal bool HasSameScopeInputs(ArcThemeState other)
+    {
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+        if (Accent != other.Accent || MotionLevel != other.MotionLevel)
+        {
+            return false;
+        }
+        if (!SamePresets(Presets, other.Presets))
+        {
+            return false;
+        }
+        return SameOverrides(Overrides, other.Overrides);
+    }
+
+    private static bool SamePresets(ImmutableArray<ArcThemePreset> left, ImmutableArray<ArcThemePreset> right)
+    {
+        if (left == right)
+        {
+            return true;
+        }
+        if (left.Length != right.Length)
+        {
+            return false;
+        }
+        for (var i = 0; i < left.Length; i++)
+        {
+            if (!ReferenceEquals(left[i], right[i]))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool SameOverrides(ImmutableDictionary<string, ImmutableDictionary<string, string>> left,
+                                      ImmutableDictionary<string, ImmutableDictionary<string, string>> right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+        foreach (var (identity, tokens) in left)
+        {
+            if (!right.TryGetValue(identity, out var otherTokens))
+            {
+                return false;
+            }
+            if (ReferenceEquals(tokens, otherTokens))
+            {
+                continue;
+            }
+            if (tokens.Count != otherTokens.Count)
+            {
+                return false;
+            }
+            foreach (var (name, value) in tokens)
+            {
+                if (!otherTokens.TryGetValue(name, out var otherValue)
+                    || !string.Equals(value, otherValue, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
 }
 
 /// <summary>

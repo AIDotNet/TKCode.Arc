@@ -309,7 +309,7 @@ public class BreadcrumbItem : ContentControl
         EnsureTransform();
         _enter ??= CreateEnter();
         _enter.Jump(0);
-        _ = _enter.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
+        _enter.Start(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
     }
 
     /// <summary>Siblings make room: drawn at their old position, they spring to the new one (smooth).</summary>
@@ -322,7 +322,7 @@ public class BreadcrumbItem : ContentControl
             _shift.Changed += _ => ApplyTransform();
         }
         _shift.Jump(_shift.Value + from);
-        _ = _shift.AnimateTo(default, MotionSpec.Spring(ArcSpring.Smooth));
+        _shift.Start(default, MotionSpec.Spring(ArcSpring.Smooth));
     }
 
     /// <summary>Exit of a ghost copy: 4px back and fading into a subtle blur in 120ms.</summary>

@@ -7,6 +7,7 @@ namespace TKCode.Arc;
 internal sealed class TablePalette
 {
     public int Version { get; private set; }
+    public int FontVersion { get; private set; }
 
     public Color Surface { get; private set; }
     public Color ColumnTint { get; private set; }
@@ -56,19 +57,16 @@ internal sealed class TablePalette
         TextMuted = textMuted;
         BorderStrong = borderStrong;
         ControlOn = controlOn;
-        var bases = new[] { surface, columnTint };
-        for (var i = 0; i < 2; i++)
-        {
-            Hover[i] = Oklch.MixOklab(bases[i], foreground, 0.03);
-            Selected[i] = Oklch.MixOklab(bases[i], accent, 0.08);
-            SelectedHover[i] = Oklch.MixOklab(bases[i], accent, 0.11);
-        }
+        Hover[0] = Oklch.MixOklab(surface, foreground, 0.03);
+        Selected[0] = Oklch.MixOklab(surface, accent, 0.08);
+        SelectedHover[0] = Oklch.MixOklab(surface, accent, 0.11);
+        Hover[1] = Oklch.MixOklab(columnTint, foreground, 0.03);
+        Selected[1] = Oklch.MixOklab(columnTint, accent, 0.08);
+        SelectedHover[1] = Oklch.MixOklab(columnTint, accent, 0.11);
         Stripe[0] = stripe;
         Stripe[1] = stripeColumn;
-        for (var i = 0; i < 2; i++)
-        {
-            StripeHover[i] = Oklch.MixOklab(Stripe[i], foreground, 0.03);
-        }
+        StripeHover[0] = Oklch.MixOklab(stripe, foreground, 0.03);
+        StripeHover[1] = Oklch.MixOklab(stripeColumn, foreground, 0.03);
         SurfaceBrush = new ImmutableSolidColorBrush(surface);
         ColumnTintBrush = new ImmutableSolidColorBrush(columnTint);
         ForegroundBrush = new ImmutableSolidColorBrush(foreground);
@@ -80,11 +78,15 @@ internal sealed class TablePalette
         GlyphPen = new ImmutablePen(new ImmutableSolidColorBrush(controlGlyph), 1.75, lineCap: PenLineCap.Round,
             lineJoin: PenLineJoin.Round);
         FocusPen = focusRing is { } ring ? new ImmutablePen(new ImmutableSolidColorBrush(ring), 2) : null;
-        FontFamily = fontFamily;
-        FontSize = fontSize;
-        SmallFontSize = smallFontSize;
-        Regular = new Typeface(fontFamily, FontStyle.Normal, FontWeight.Normal);
-        Medium = new Typeface(fontFamily, FontStyle.Normal, medium);
+        if (FontVersion == 0 || !Equals(FontFamily, fontFamily) || FontSize != fontSize || SmallFontSize != smallFontSize || Medium.Weight != medium)
+        {
+            FontFamily = fontFamily;
+            FontSize = fontSize;
+            SmallFontSize = smallFontSize;
+            Regular = new Typeface(fontFamily, FontStyle.Normal, FontWeight.Normal);
+            Medium = new Typeface(fontFamily, FontStyle.Normal, medium);
+            FontVersion++;
+        }
         Version++;
     }
 

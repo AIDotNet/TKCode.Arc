@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 
 namespace TKCode.Arc;
@@ -26,7 +27,13 @@ namespace TKCode.Arc;
 internal sealed class HoloCardSheen : Control
 {
     private const int FoilDownsample = 4;
-    private const int GlareDownsample = 2;
+    private const int GlareDownsample = 4;
+    private const int MaxGradientDimension = 128;
+    private const double MaxGlitterDimension = 256;
+    private const double LightEpsilon = 0.002;
+    private const double ShineEpsilon = 0.002;
+    private const double FlipEpsilon = 0.1;
+    private const double IntensityEpsilon = 0.002;
     private const double GlitterTile = 120;
     private const double GlitterOverscan = 24;
     private const double FoilAngleDegrees = 118;
@@ -34,8 +41,8 @@ internal sealed class HoloCardSheen : Control
     private const double FoilBoxScale = 2.6;
     private const int LutSize = 256;
 
-    private static readonly RenderOptions s_colorDodge = new() { BitmapBlendingMode = BitmapBlendingMode.ColorDodge, BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality };
-    private static readonly RenderOptions s_overlay = new() { BitmapBlendingMode = BitmapBlendingMode.Overlay, BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality };
+    private static readonly RenderOptions s_colorDodge = new() { BitmapBlendingMode = BitmapBlendingMode.ColorDodge, BitmapInterpolationMode = BitmapInterpolationMode.LowQuality };
+    private static readonly RenderOptions s_overlay = new() { BitmapBlendingMode = BitmapBlendingMode.Overlay, BitmapInterpolationMode = BitmapInterpolationMode.LowQuality };
     private static readonly RenderOptions s_overlaySharp = new() { BitmapBlendingMode = BitmapBlendingMode.Overlay, BitmapInterpolationMode = BitmapInterpolationMode.LowQuality };
 
     /// <summary>The foil's colour stops over one period (position in the period, sRGB 0..1).</summary>
@@ -53,11 +60,12 @@ internal sealed class HoloCardSheen : Control
     private WriteableBitmap? _glare;
     private WriteableBitmap? _glitter;
     private int[] _row = [];
-    private int[] _written = new int[4096];
+    private int[] _glitterPixels = [];
+    private int[] _written = new int[2048];
     private int _writtenCount;
-    private double _scaling = 1;
+    private double _glitterScale = 1;
     private bool _dirty = true;
-    private Pen? _edgePen;
+    private IPen? _edgePen;
 
     // Baked state (what the bitmaps show).
     private Vector _bakedLight = new(double.NaN, double.NaN);
@@ -104,12 +112,12 @@ internal sealed class HoloCardSheen : Control
         base.OnPropertyChanged(change);
         if (change.Property == EdgeLightProperty)
         {
-            _edgePen = EdgeLight is { } brush ? new Pen(brush, 1) : null;
+            _edgePen = EdgeLight is { } brush ? new ImmutablePen(brush.ToImmutable(), 1) : null;
             InvalidateVisual();
         }
     }
 
-    /// <summary>Sets what the layers show; rebakes on the next render when anything moved.</summary>
+    /// <summary>Sets what the layers show; rebakes on the next render when anything moved noticeably.</summary>
     public void Update(Vector light, double shine, double flipAngle, double intensity, bool glitter)
     {
         if (light == Light && shine == Shine && flipAngle == FlipAngle && intensity == Intensity && glitter == ShowsGlitter)
@@ -121,19 +129,30 @@ internal sealed class HoloCardSheen : Control
         FlipAngle = flipAngle;
         Intensity = intensity;
         ShowsGlitter = glitter;
-        _dirty = true;
-        InvalidateVisual();
+        if (NeedsBake())
+        {
+            _dirty = true;
+            InvalidateVisual();
+        }
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    private bool NeedsBake()
     {
-        base.OnAttachedToVisualTree(e);
-        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        if (scaling != _scaling)
+        if (double.IsNaN(_bakedShine) || ShowsGlitter != _bakedGlitter)
         {
-            _scaling = scaling;
-            DisposeBitmaps();
+            return true;
         }
+        var activeNow = Shine * Intensity > 0.001;
+        var activeBaked = _bakedShine * _bakedIntensity > 0.001;
+        if (activeNow != activeBaked)
+        {
+            return true;
+        }
+        return Math.Abs(Light.X - _bakedLight.X) >= LightEpsilon
+            || Math.Abs(Light.Y - _bakedLight.Y) >= LightEpsilon
+            || Math.Abs(Shine - _bakedShine) >= ShineEpsilon
+            || Math.Abs(FlipAngle - _bakedFlip) >= FlipEpsilon
+            || Math.Abs(Intensity - _bakedIntensity) >= IntensityEpsilon;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -160,8 +179,7 @@ internal sealed class HoloCardSheen : Control
         if (strength > 0.001)
         {
             EnsureBitmaps(size);
-            if (_dirty || _bakedLight != Light || _bakedShine != Shine || _bakedFlip != FlipAngle ||
-                _bakedIntensity != Intensity || _bakedGlitter != ShowsGlitter)
+            if (_dirty || NeedsBake())
             {
                 Bake(size);
             }
@@ -169,11 +187,11 @@ internal sealed class HoloCardSheen : Control
             {
                 context.DrawImage(_foil!, new Rect(0, 0, _foil!.PixelSize.Width, _foil.PixelSize.Height), rect);
             }
-            if (ShowsGlitter)
+            if (ShowsGlitter && _glitter is not null)
             {
                 using (context.PushRenderOptions(s_overlaySharp))
                 {
-                    context.DrawImage(_glitter!, new Rect(0, 0, _glitter!.PixelSize.Width, _glitter.PixelSize.Height), rect);
+                    context.DrawImage(_glitter, new Rect(0, 0, _glitter.PixelSize.Width, _glitter.PixelSize.Height), rect);
                 }
             }
             using (context.PushRenderOptions(s_overlay))
@@ -190,33 +208,42 @@ internal sealed class HoloCardSheen : Control
 
     private void EnsureBitmaps(Size size)
     {
-        if (_foil is not null && _glare is not null && _glitter is not null)
+        var needsGlitter = ShowsGlitter;
+        if (_foil is not null && _glare is not null && (!needsGlitter || _glitter is not null))
         {
             return;
         }
-        DisposeBitmaps();
-        var lowW = Math.Max(2, (int)Math.Ceiling(size.Width / FoilDownsample));
-        var lowH = Math.Max(2, (int)Math.Ceiling(size.Height / FoilDownsample));
         var dpi96 = new Vector(96, 96);
-        _foil = new WriteableBitmap(new PixelSize(lowW, lowH), dpi96, PixelFormat.Bgra8888, AlphaFormat.Premul);
-        var glareW = Math.Max(2, (int)Math.Ceiling(size.Width / GlareDownsample));
-        var glareH = Math.Max(2, (int)Math.Ceiling(size.Height / GlareDownsample));
-        _glare = new WriteableBitmap(new PixelSize(glareW, glareH), dpi96, PixelFormat.Bgra8888, AlphaFormat.Premul);
-        var hiW = Math.Max(1, (int)Math.Ceiling(size.Width * _scaling));
-        var hiH = Math.Max(1, (int)Math.Ceiling(size.Height * _scaling));
-        _glitter = new WriteableBitmap(new PixelSize(hiW, hiH), dpi96 * _scaling, PixelFormat.Bgra8888, AlphaFormat.Premul);
-        using (var fb = _glitter.Lock())
+        if (_foil is null || _glare is null)
         {
-            var zero = new int[hiW];
-            for (var y = 0; y < hiH; y++)
+            DisposeBitmaps();
+            var lowW = Math.Clamp((int)Math.Ceiling(size.Width / FoilDownsample), 2, MaxGradientDimension);
+            var lowH = Math.Clamp((int)Math.Ceiling(size.Height / FoilDownsample), 2, MaxGradientDimension);
+            _foil = new WriteableBitmap(new PixelSize(lowW, lowH), dpi96, PixelFormat.Bgra8888, AlphaFormat.Premul);
+            var glareW = Math.Clamp((int)Math.Ceiling(size.Width / GlareDownsample), 2, MaxGradientDimension);
+            var glareH = Math.Clamp((int)Math.Ceiling(size.Height / GlareDownsample), 2, MaxGradientDimension);
+            _glare = new WriteableBitmap(new PixelSize(glareW, glareH), dpi96, PixelFormat.Bgra8888, AlphaFormat.Premul);
+            if (_row.Length < Math.Max(lowW, glareW))
             {
-                Marshal.Copy(zero, 0, fb.Address + y * fb.RowBytes, hiW);
+                _row = new int[Math.Max(lowW, glareW)];
             }
         }
-        _writtenCount = 0;
-        if (_row.Length < Math.Max(lowW, glareW))
+        if (needsGlitter && _glitter is null)
         {
-            _row = new int[Math.Max(lowW, glareW)];
+            var maxDim = Math.Max(size.Width, size.Height);
+            _glitterScale = maxDim > MaxGlitterDimension ? MaxGlitterDimension / maxDim : 1.0;
+            var glW = Math.Max(1, (int)Math.Ceiling(size.Width * _glitterScale));
+            var glH = Math.Max(1, (int)Math.Ceiling(size.Height * _glitterScale));
+            _glitter = new WriteableBitmap(new PixelSize(glW, glH), dpi96, PixelFormat.Bgra8888, AlphaFormat.Premul);
+            if (_glitterPixels.Length != glW * glH)
+            {
+                _glitterPixels = new int[glW * glH];
+            }
+            else
+            {
+                Array.Clear(_glitterPixels);
+            }
+            _writtenCount = 0;
         }
         _dirty = true;
     }
@@ -329,14 +356,12 @@ internal sealed class HoloCardSheen : Control
     {
         var bitmap = _glitter!;
         int pw = bitmap.PixelSize.Width, ph = bitmap.PixelSize.Height;
-        var scale = _scaling;
-        using var fb = bitmap.Lock();
-        var address = fb.Address;
-        var stride = fb.RowBytes;
-        // Clear last bake's dots.
+        var scale = _glitterScale;
+        var pixels = _glitterPixels;
+        // Clear last bake's dots in managed memory (zero per-pixel Marshal.WriteInt32 calls).
         for (var i = 0; i < _writtenCount; i++)
         {
-            Marshal.WriteInt32(address, _written[i], 0);
+            pixels[_written[i]] = 0;
         }
         _writtenCount = 0;
         // The glitter box is the face grown by 24 on every side and moved against the light; its mask is a disc
@@ -346,6 +371,7 @@ internal sealed class HoloCardSheen : Control
         double originX = -GlitterOverscan + drift.X, originY = -GlitterOverscan + drift.Y;
         double cx = originX + Light.X * boxW, cy = originY + Light.Y * boxH;
         var reach = 0.55 * FarthestCorner(Light.X * boxW, Light.Y * boxH, boxW, boxH);
+        var invReach = 1.0 / reach;
         var alpha = HoloCardMath.GlitterOpacity * strength;
         var tilesX = (int)Math.Ceiling(boxW / GlitterTile);
         var tilesY = (int)Math.Ceiling(boxH / GlitterTile);
@@ -361,67 +387,79 @@ internal sealed class HoloCardSheen : Control
                     {
                         continue;
                     }
-                    var distance = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
-                    var mask = 1 - distance / reach;
+                    var dx = x - cx;
+                    var dy = y - cy;
+                    var distance = Math.Sqrt(dx * dx + dy * dy);
+                    var mask = 1 - distance * invReach;
                     if (mask <= 0)
                     {
                         continue;
                     }
-                    SplatDot(address, stride, pw, ph, x * scale, y * scale, dot.Radius * scale, alpha * mask);
+                    SplatDot(pixels, pw, ph, x * scale, y * scale, dot.Radius * scale, alpha * mask);
                 }
+            }
+        }
+        using var fb = bitmap.Lock();
+        if (fb.RowBytes == pw * 4)
+        {
+            Marshal.Copy(pixels, 0, fb.Address, pixels.Length);
+        }
+        else
+        {
+            for (var y = 0; y < ph; y++)
+            {
+                Marshal.Copy(pixels, y * pw, fb.Address + y * fb.RowBytes, pw);
             }
         }
     }
 
-    private void SplatDot(nint address, int stride, int pw, int ph, double x, double y, double radius, double alpha)
+    private void SplatDot(int[] pixels, int pw, int ph, double x, double y, double radius, double alpha)
     {
         // Anti-aliased disc: coverage = radius + 0.5 − distance to the pixel centre, clamped; tiny dots spread their
         // area over the neighbouring pixels instead.
         var tiny = radius < 0.7;
         var area = Math.PI * radius * radius;
         var reach = (int)Math.Ceiling(radius + 1);
-        var x0 = (int)Math.Floor(x) - reach;
-        var y0 = (int)Math.Floor(y) - reach;
-        for (var py = y0; py <= y0 + 2 * reach + 1; py++)
+        var x0 = Math.Max(0, (int)Math.Floor(x) - reach);
+        var y0 = Math.Max(0, (int)Math.Floor(y) - reach);
+        var x1 = Math.Min(pw - 1, (int)Math.Floor(x) + reach + 1);
+        var y1 = Math.Min(ph - 1, (int)Math.Floor(y) + reach + 1);
+        for (var py = y0; py <= y1; py++)
         {
-            if (py < 0 || py >= ph)
+            var rowOffset = py * pw;
+            var dy = py + 0.5 - y;
+            var dy2 = dy * dy;
+            var wy = tiny ? Math.Max(0, 1 - Math.Abs(dy)) : 0;
+            for (var px = x0; px <= x1; px++)
             {
-                continue;
-            }
-            for (var px = x0; px <= x0 + 2 * reach + 1; px++)
-            {
-                if (px < 0 || px >= pw)
-                {
-                    continue;
-                }
-                double dx = px + 0.5 - x, dy = py + 0.5 - y;
+                var dx = px + 0.5 - x;
                 double coverage;
                 if (tiny)
                 {
                     var wx = Math.Max(0, 1 - Math.Abs(dx));
-                    var wy = Math.Max(0, 1 - Math.Abs(dy));
                     coverage = Math.Min(1, area * wx * wy * 1.6);
                 }
                 else
                 {
-                    coverage = Math.Clamp(radius + 0.5 - Math.Sqrt(dx * dx + dy * dy), 0, 1);
+                    coverage = Math.Clamp(radius + 0.5 - Math.Sqrt(dx * dx + dy2), 0, 1);
                 }
                 if (coverage <= 0.002)
                 {
                     continue;
                 }
-                var offset = py * stride + px * 4;
-                var previous = Marshal.ReadInt32(address, offset);
-                var previousAlpha = ((previous >> 24) & 0xFF) / 255.0;
+                var index = rowOffset + px;
+                var previous = pixels[index];
+                var previousAlpha = ((previous >> 24) & 0xFF) * (1.0 / 255.0);
                 var a = Math.Min(1, previousAlpha + alpha * coverage * (1 - previousAlpha));
-                Marshal.WriteInt32(address, offset, PackPremultiplied(a, a, a, a));
+                var ai = Math.Clamp((int)Math.Round(a * 255), 0, 255);
+                pixels[index] = (ai << 24) | (ai << 16) | (ai << 8) | ai;
                 if (previous == 0)
                 {
                     if (_writtenCount == _written.Length)
                     {
                         Array.Resize(ref _written, _written.Length * 2);
                     }
-                    _written[_writtenCount++] = offset;
+                    _written[_writtenCount++] = index;
                 }
             }
         }

@@ -108,7 +108,7 @@ internal sealed class MetricCardSparkline : Control
         if (animate && IsLoaded)
         {
             reveal.Jump(0);
-            _ = reveal.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromSeconds(0.9), ArcEasings.InOut));
+            reveal.Start(1, MotionSpec.Tween(TimeSpan.FromSeconds(0.9), ArcEasings.InOut));
         }
         else
         {
@@ -129,7 +129,7 @@ internal sealed class MetricCardSparkline : Control
             {
                 var swap = Value(ref _swap, 1);
                 swap.Jump(0);
-                _ = swap.AnimateTo(1, MotionSpec.Tween(level == ArcMotionLevel.Full ? ArcMotionPresets.Standard : ArcMotionPresets.Instant, ArcEasings.Standard));
+                swap.Start(1, MotionSpec.Tween(level == ArcMotionLevel.Full ? ArcMotionPresets.Standard : ArcMotionPresets.Instant, ArcEasings.Standard));
             }
             InvalidateVisual();
         }

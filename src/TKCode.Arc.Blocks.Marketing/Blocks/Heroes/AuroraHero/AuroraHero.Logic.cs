@@ -50,6 +50,8 @@ public partial class AuroraHero
     private bool _isWindowHovered;
     private bool _hasPlayedEntrance;
     private bool _hasFiledInitial;
+    private double _lastResponsiveWidth = -1;
+    private double _lastResponsiveHeight = -1;
 
     internal AuroraHeroBackdrop? Backdrop => _backdrop;
     internal AuroraHeroWindowStage? WindowStage => _windowStage;
@@ -215,6 +217,8 @@ public partial class AuroraHero
         SyncFootnote();
         SyncWindow(animateTopDrop: false, animateReasons: false);
         UpdateAutomation();
+        _lastResponsiveWidth = -1;
+        _lastResponsiveHeight = -1;
         UpdateResponsiveState();
         PlayEntrance();
         UpdateLiveLoopState();
@@ -703,6 +707,14 @@ public partial class AuroraHero
     private void UpdateResponsiveState()
     {
         var width = Bounds.Width > 0 ? Bounds.Width : ArcViewport.GetSize(this)?.Width ?? 1280;
+        var height = Bounds.Height;
+        if (Math.Abs(width - _lastResponsiveWidth) < 0.5 && Math.Abs(height - _lastResponsiveHeight) < 0.5)
+        {
+            return;
+        }
+        _lastResponsiveWidth = width;
+        _lastResponsiveHeight = height;
+
         var isCompact = width < 760;
         var isNarrow = width < 560;
         var stackActions = width < 360;
@@ -714,7 +726,10 @@ public partial class AuroraHero
         if (_headline is not null)
         {
             var titleSize = Math.Clamp(22.0 + 0.04 * width, 30, 56);
-            _headline.FontSize = titleSize;
+            if (Math.Abs(_headline.FontSize - titleSize) > 0.01)
+            {
+                _headline.FontSize = titleSize;
+            }
         }
 
         if (_windowStage is not null)
@@ -722,7 +737,7 @@ public partial class AuroraHero
             var pad = isNarrow ? 32 : isCompact ? 40 : 64;
             var stageWidth = Math.Min(1120, Math.Max(260, width - pad));
             _windowStage.ProductWindow.UpdateContainerWidth(stageWidth);
-            _windowStage.SetBottomFade(Bounds.Height > 0 && Bounds.Height >= 640);
+            _windowStage.SetBottomFade(height > 0 && height >= 640);
         }
 
         _backdrop?.SetHorizonRatio(isNarrow ? 0.56 : 0.64);

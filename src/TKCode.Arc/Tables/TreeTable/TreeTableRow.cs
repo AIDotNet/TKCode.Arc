@@ -39,6 +39,9 @@ internal sealed class TreeTableLine
 
     /// <summary>Index in the table's line list (pre-order), so a branch's descendants are the lines after it with a greater depth.</summary>
     public int Index { get; set; }
+
+    /// <summary>Zero-based index among visible <see cref="TreeTableLineKind.Row"/> lines (used for striping).</summary>
+    public int RowIndex { get; set; }
 }
 
 /// <summary>Draws the indent guides of a tree cell: one hairline through each ancestor's chevron column.</summary>
@@ -98,12 +101,14 @@ internal sealed class TreeTableRow : Grid
     internal const string StripedPseudoClass = ":striped";
 
     private readonly TreeTable _owner;
-    private readonly List<Control> _cells = new();
-    private readonly Border _divider = new();
+    private Border? _divider;
     private TextBlock?[] _texts = [];
     private TreeTableGuides? _guides;
     private TreeTableGlyphButton? _chevron;
+    private DockPanel? _treeInner;
     private ArcSpinner? _spinner;
+    private TextBlock? _pendingText;
+    private List<Border>? _skeletons;
     private ContentPresenter? _treePresenter;
     private Checkbox? _check;
     private bool _syncingCheck;
@@ -113,9 +118,16 @@ internal sealed class TreeTableRow : Grid
     private TranslateTransform? _slide;
     private object? _item;
     private bool _selected;
+    private bool _loading;
     private TreeTableLineKind _kind;
     private bool _exiting;
     private int _builtVersion = -1;
+    private int _paletteVersion = -1;
+    private string? _lastAutomationName;
+    private int _lastPosition = -1;
+    private int _lastSize = -1;
+    private string? _lastItemStatus;
+    private string? _lastCheckName;
 
     public TreeTableRow(TreeTable owner, object key)
     {
@@ -130,9 +142,11 @@ internal sealed class TreeTableRow : Grid
         VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
     }
 
-    public object Key { get; }
+    public object Key { get; private set; }
 
     public TreeTableLine Line { get; private set; } = null!;
+
+    internal TreeTableLineKind LineKind => _kind;
 
     public bool IsExiting => _exiting;
 
@@ -177,26 +191,56 @@ internal sealed class TreeTableRow : Grid
         {
             BuildCells();
         }
-        else if (itemChanged)
+        else
         {
-            RefreshValues();
+            if (itemChanged)
+            {
+                RefreshValues();
+            }
+            if (_paletteVersion != _owner.Palette.Version)
+            {
+                RefreshPalette();
+            }
         }
         PseudoClasses.Set(PendingPseudoClass, line.Kind != TreeTableLineKind.Row);
         PseudoClasses.Set(ExpandablePseudoClass, line.Expandable);
         UpdateTreeCell();
-        AutomationProperties.SetName(this, line.Kind == TreeTableLineKind.Row
+        var name = line.Kind == TreeTableLineKind.Row
             ? _owner.LabelOf(line.Item!)
-            : line.Kind == TreeTableLineKind.Loading ? "Loading" : "Couldn't load");
+            : line.Kind == TreeTableLineKind.Loading ? "Loading" : "Couldn't load";
+        if (!string.Equals(_lastAutomationName, name, StringComparison.Ordinal))
+        {
+            _lastAutomationName = name;
+            AutomationProperties.SetName(this, name);
+        }
         if (line.Kind == TreeTableLineKind.Row)
         {
-            AutomationProperties.SetPositionInSet(this, line.Position);
-            AutomationProperties.SetSizeOfSet(this, line.Size);
-            AutomationProperties.SetItemStatus(this, line.Expandable ? line.Expanded ? "expanded" : "collapsed" : string.Empty);
+            if (_lastPosition != line.Position)
+            {
+                _lastPosition = line.Position;
+                AutomationProperties.SetPositionInSet(this, line.Position);
+            }
+            if (_lastSize != line.Size)
+            {
+                _lastSize = line.Size;
+                AutomationProperties.SetSizeOfSet(this, line.Size);
+            }
+            var status = line.Expandable ? line.Expanded ? "expanded" : "collapsed" : string.Empty;
+            if (!string.Equals(_lastItemStatus, status, StringComparison.Ordinal))
+            {
+                _lastItemStatus = status;
+                AutomationProperties.SetItemStatus(this, status);
+            }
         }
         // The checkbox label depends on the item, position and size only, all set here; Sync no longer formats it per call.
         if (_check is not null)
         {
-            AutomationProperties.SetName(_check, _owner.RowLabelFor(this));
+            var checkName = _owner.RowLabelFor(this);
+            if (!string.Equals(_lastCheckName, checkName, StringComparison.Ordinal))
+            {
+                _lastCheckName = checkName;
+                AutomationProperties.SetName(_check, checkName);
+            }
         }
     }
 
@@ -226,21 +270,58 @@ internal sealed class TreeTableRow : Grid
             _chevron.SetAngle(Line.Expanded ? 90 : 0, animate);
             _chevron.GlyphBrush = Line.Expanded ? _owner.Palette.Foreground : null;
         }
-        _spinner?.IsVisible = loading;
+        if (loading)
+        {
+            if (_spinner is null && _treeInner is not null)
+            {
+                var extent = _owner.ChevronExtent;
+                var pad = Math.Max(0, (extent - 16) / 2);
+                _spinner = new ArcSpinner
+                {
+                    Width = 16,
+                    Height = 16,
+                    Margin = new Thickness(pad, 0, pad + 4, 0),
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                };
+                DockPanel.SetDock(_spinner, Dock.Left);
+                _treeInner.Children.Insert(0, _spinner);
+            }
+            if (_spinner is not null)
+            {
+                _spinner.IsVisible = true;
+            }
+        }
+        else if (_spinner is not null)
+        {
+            _spinner.IsVisible = false;
+        }
+        if (_loading != loading)
+        {
+            _loading = loading;
+            UpdateTreeCell();
+        }
         PseudoClasses.Set(":busy", loading);
     }
 
     private void BuildCells()
     {
         _builtVersion = _owner.ColumnVersion;
+        _paletteVersion = _owner.Palette.Version;
         Children.Clear();
         ColumnDefinitions.Clear();
-        _cells.Clear();
+        _presenters.Clear();
+        _divider = null;
         _guides = null;
         _chevron = null;
+        _treeInner = null;
         _spinner = null;
+        _loading = false;
+        _pendingText = null;
+        _skeletons?.Clear();
         _treePresenter = null;
         _check = null;
+        _lastCheckName = null;
         RetryButton = null;
         var shown = _owner.ShownColumns;
         _texts = new TextBlock?[shown.Count];
@@ -271,13 +352,18 @@ internal sealed class TreeTableRow : Grid
             Control cell = i == 0 ? BuildTreeCell(shown[i]) : BuildCell(i, shown[i]);
             SetColumn(cell, column + i);
             Children.Add(cell);
-            _cells.Add(cell);
         }
-        _divider.Height = 1;
-        _divider.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom;
-        _divider.IsHitTestVisible = false;
-        _divider.Background = _owner.Palette.Divider;
-        SetColumnSpan(_divider, Math.Max(1, ColumnDefinitions.Count));
+        _divider = new Border
+        {
+            Height = 1,
+            Background = _owner.Palette.Divider,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom,
+            IsHitTestVisible = false
+        };
+        if (ColumnDefinitions.Count > 0)
+        {
+            SetColumnSpan(_divider, ColumnDefinitions.Count);
+        }
         Children.Add(_divider);
         RefreshValues();
     }
@@ -292,17 +378,18 @@ internal sealed class TreeTableRow : Grid
             LastChildFill = true,
             Margin = new Thickness((Line.Depth - 1) * _owner.IndentWidth, 0, 12, 0)
         };
+        _treeInner = inner;
         if (_kind == TreeTableLineKind.Row)
         {
-            var slot = new Grid { Width = _owner.ChevronExtent, Height = _owner.ChevronExtent, Margin = new Thickness(0, 0, 4, 0) };
-            _chevron = new TreeTableGlyphButton(_owner, _owner.ChevronExtent, 8, isTabStop: false);
+            _chevron = new TreeTableGlyphButton(_owner, _owner.ChevronExtent, 8, isTabStop: false)
+            {
+                Margin = new Thickness(0, 0, 4, 0),
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+            };
             _chevron.SetGlyph(ArcIcons.ChevronRight, animate: false);
             _chevron.Clicked += () => _owner.ToggleFromChevron(this);
-            _spinner = new ArcSpinner { Width = 16, Height = 16, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, IsVisible = false };
-            slot.Children.Add(_chevron);
-            slot.Children.Add(_spinner);
-            DockPanel.SetDock(slot, Dock.Left);
-            inner.Children.Add(slot);
+            DockPanel.SetDock(_chevron, Dock.Left);
+            inner.Children.Add(_chevron);
             _treePresenter = null;
             inner.Children.Add(BuildContent(0, column, treeColumn: true));
         }
@@ -327,11 +414,13 @@ internal sealed class TreeTableRow : Grid
         if (_kind == TreeTableLineKind.Loading)
         {
             stack.Children.Add(new ArcSpinner { Width = 16, Height = 16, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-            stack.Children.Add(Text("Loading", _owner.Palette.TextMuted));
+            _pendingText = Text("Loading", _owner.Palette.TextMuted);
+            stack.Children.Add(_pendingText);
         }
         else
         {
-            stack.Children.Add(Text("Couldn't load", _owner.Palette.Danger));
+            _pendingText = Text("Couldn't load", _owner.Palette.Danger);
+            stack.Children.Add(_pendingText);
             var retry = new Button
             {
                 Content = "Retry",
@@ -363,7 +452,7 @@ internal sealed class TreeTableRow : Grid
             // A quiet skeleton bar stands in for the values that are still loading.
             if (_kind == TreeTableLineKind.Loading)
             {
-                return new Border
+                var skeleton = new Border
                 {
                     Height = 10,
                     Width = 72,
@@ -372,15 +461,16 @@ internal sealed class TreeTableRow : Grid
                     HorizontalAlignment = column.IsEndAligned ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Left,
                     Margin = new Thickness(_owner.CellInlinePadding, 0)
                 }.BindCornerRadius(ArcDesignTokenKind.RadiusStep5);
+                _skeletons ??= new List<Border>();
+                _skeletons.Add(skeleton);
+                return skeleton;
             }
             return new Border();
         }
         var content = BuildContent(index, column, treeColumn: false);
         content.Margin = new Thickness(_owner.CellInlinePadding, 0);
         content.HorizontalAlignment = column.IsEndAligned ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Left;
-        var host = new Grid { Height = _owner.RowHeight, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top, ClipToBounds = true };
-        host.Children.Add(content);
-        return host;
+        return content;
     }
 
     private Control BuildContent(int index, TreeTableColumn column, bool treeColumn)
@@ -450,10 +540,18 @@ internal sealed class TreeTableRow : Grid
 
     private void UpdateTreeCell()
     {
-        // Tree indent depends on the depth, which is fixed per row key (a row never changes level).
-        if (_cells.Count > 0 && _cells[0] is Grid host && host.Children.Count > 1 && host.Children[1] is DockPanel inner)
+        if (_treeInner is not null)
         {
-            inner.Margin = new Thickness((Line.Depth - 1) * _owner.IndentWidth, 0, 12, 0);
+            var left = (Line.Depth - 1) * _owner.IndentWidth;
+            if (_kind == TreeTableLineKind.Row && !Line.Expandable && !_loading)
+            {
+                left += _owner.ChevronExtent + 4;
+            }
+            var margin = new Thickness(left, 0, 12, 0);
+            if (_treeInner.Margin != margin)
+            {
+                _treeInner.Margin = margin;
+            }
         }
     }
 
@@ -465,10 +563,78 @@ internal sealed class TreeTableRow : Grid
         }
     }
 
+    internal void Reassign(object key)
+    {
+        Key = key;
+        _exiting = false;
+        IsHitTestVisible = true;
+    }
+
+    internal void PrepareForPool()
+    {
+        _item = null;
+        _exiting = false;
+        _loading = false;
+        IsHitTestVisible = true;
+        IsTabStop = false;
+        Opacity = 1;
+        _height?.Jump(1);
+        _fade?.Jump(1);
+        _shift?.Jump(0);
+        if (_slide is not null)
+        {
+            _slide.Y = 0;
+        }
+        if (_spinner is not null)
+        {
+            _spinner.IsVisible = false;
+        }
+        if (_treePresenter is not null)
+        {
+            _treePresenter.Content = null;
+        }
+        foreach (var presenter in _presenters.Values)
+        {
+            presenter.Content = null;
+        }
+        PseudoClasses.Set(SelectedPseudoClass, false);
+        PseudoClasses.Set(StripedPseudoClass, false);
+        PseudoClasses.Set(":busy", false);
+    }
+
     internal void RefreshPalette()
     {
-        _divider.Background = _owner.Palette.Divider;
-        _builtVersion = -1;
+        var palette = _owner.Palette;
+        _paletteVersion = palette.Version;
+        if (_divider is not null)
+        {
+            _divider.Background = palette.Divider;
+        }
+        for (var i = 0; i < _texts.Length; i++)
+        {
+            if (_texts[i] is { } text)
+            {
+                text.Foreground = i == 0 ? palette.Foreground : palette.TextSecondary;
+            }
+        }
+        if (_chevron is not null && Line is not null && Line.Kind == TreeTableLineKind.Row)
+        {
+            _chevron.GlyphBrush = Line.Expanded ? palette.Foreground : null;
+            _chevron.InvalidateVisual();
+        }
+        _guides?.InvalidateVisual();
+        if (_pendingText is not null)
+        {
+            _pendingText.Foreground = _kind == TreeTableLineKind.Loading ? palette.TextMuted : palette.Danger;
+        }
+        if (_skeletons is not null)
+        {
+            var skeletonBrush = palette.Skeleton;
+            for (var i = 0; i < _skeletons.Count; i++)
+            {
+                _skeletons[i].Background = skeletonBrush;
+            }
+        }
     }
 
     #region Presence

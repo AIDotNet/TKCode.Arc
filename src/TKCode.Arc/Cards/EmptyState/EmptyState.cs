@@ -243,7 +243,7 @@ public class EmptyState : TemplatedControl
         }
         _settle = new MotionValue<double>(this, 0, MotionVectors.Double);
         _settle.Changed += ApplySettle;
-        _ = _settle.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Considered, ArcEasings.Enter));
+        _settle.Start(1, MotionSpec.Tween(ArcMotionPresets.Considered, ArcEasings.Enter));
     }
 
     private void ApplySettle(double p)

@@ -43,6 +43,8 @@ public partial class TaskBreakdown
         "Interview five customers about how they recommend us. Design the invite screen and the reward email. "
         + "Build the referral links and the tracking. Test the reward rules with finance. Write the help article, then release to 10% of accounts.";
 
+    private static readonly FontFeatureCollection s_tnumFeatures = new() { FontFeature.Parse("tnum") };
+
     private bool _compact;
     private bool _syncing;
     private bool _samplesChecked;
@@ -189,7 +191,7 @@ public partial class TaskBreakdown
         if (_body is not null)
         {
             _body.Child = BuildBody();
-            RebuildList();
+            UpdateSummary();
         }
     }
 
@@ -272,7 +274,7 @@ public partial class TaskBreakdown
         // Footer: the total, each person's load and the create button.
         var footer = new Border { Padding = new Thickness(0, 14, 0, 0), BorderThickness = new Thickness(0, 1, 0, 0) };
         ArcTokens.Bind(footer, Border.BorderBrushProperty, ArcDesignTokenKind.Border);
-        _total = new TextBlock { FontWeight = FontWeight.Medium, LineHeight = 19.6, FontFeatures = new FontFeatureCollection { FontFeature.Parse("tnum") } };
+        _total = new TextBlock { FontWeight = FontWeight.Medium, LineHeight = 19.6, FontFeatures = s_tnumFeatures };
         ArcTokens.Bind(_total, TextBlock.ForegroundProperty, ArcDesignTokenKind.Foreground);
         ArcTokens.Bind(_total, TextBlock.FontSizeProperty, ArcDesignTokenKind.TypeSM);
         AutomationProperties.SetLiveSetting(_total, AutomationLiveSetting.Polite);
@@ -304,7 +306,7 @@ public partial class TaskBreakdown
             Text = index.ToString(CultureInfo.CurrentCulture),
             Width = 20,
             VerticalAlignment = VerticalAlignment.Center,
-            FontFeatures = new FontFeatureCollection { FontFeature.Parse("tnum") },
+            FontFeatures = s_tnumFeatures,
             Tag = "number",
         };
         ArcTokens.Bind(number, TextBlock.ForegroundProperty, ArcDesignTokenKind.TextMuted);
@@ -366,33 +368,68 @@ public partial class TaskBreakdown
             string.IsNullOrEmpty(subtask.Title) ? string.Format(CultureInfo.CurrentCulture, labels.SubtaskFormat, index) : subtask.Title));
         remove.Click += (_, _) => Subtasks.Remove(subtask);
 
-        var grid = new Grid { ColumnSpacing = 8, RowSpacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        if (_compact)
+        var details = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        details.Children.Add(estimate);
+        details.Children.Add(assignee);
+
+        var grid = new RowGrid(details, remove)
         {
-            grid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
-            grid.RowDefinitions = new RowDefinitions("Auto,Auto");
-            var details = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            details.Children.Add(estimate);
-            details.Children.Add(assignee);
-            Grid.SetColumn(details, 1);
-            Grid.SetRow(details, 1);
-            grid.Children.Add(details);
-            Grid.SetColumn(remove, 2);
-        }
-        else
-        {
-            grid.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto");
-            Grid.SetColumn(estimate, 2);
-            Grid.SetColumn(assignee, 3);
-            Grid.SetColumn(remove, 4);
-            grid.Children.Add(estimate);
-            grid.Children.Add(assignee);
-        }
+            ColumnSpacing = 8,
+            RowSpacing = 6,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Grid.SetColumn(number, 0);
+        Grid.SetRow(number, 0);
         grid.Children.Add(number);
         Grid.SetColumn(title, 1);
+        Grid.SetRow(title, 0);
         grid.Children.Add(title);
+        grid.Children.Add(details);
         grid.Children.Add(remove);
+        grid.ApplyCompact(_compact);
         return grid;
+    }
+
+    private sealed class RowGrid : Grid
+    {
+        private readonly Control _details;
+        private readonly Control _remove;
+        private bool _applied;
+        private bool _isCompact;
+
+        public RowGrid(Control details, Control remove)
+        {
+            _details = details;
+            _remove = remove;
+        }
+
+        public void ApplyCompact(bool compact)
+        {
+            if (_applied && _isCompact == compact)
+            {
+                return;
+            }
+            _applied = true;
+            _isCompact = compact;
+            if (compact)
+            {
+                ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
+                RowDefinitions = new RowDefinitions("Auto,Auto");
+                Grid.SetColumn(_details, 1);
+                Grid.SetRow(_details, 1);
+                Grid.SetColumn(_remove, 2);
+                Grid.SetRow(_remove, 0);
+            }
+            else
+            {
+                ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto");
+                RowDefinitions = new RowDefinitions("Auto");
+                Grid.SetColumn(_details, 2);
+                Grid.SetRow(_details, 0);
+                Grid.SetColumn(_remove, 3);
+                Grid.SetRow(_remove, 0);
+            }
+        }
     }
 
     #endregion
@@ -523,7 +560,7 @@ public partial class TaskBreakdown
             if (_body is not null)
             {
                 _body.Child = BuildBody();
-                RebuildList();
+                UpdateSummary();
             }
         }
         else if (change.Property == IsFramedProperty)
@@ -551,7 +588,23 @@ public partial class TaskBreakdown
         }
         _compact = compact;
         PseudoClasses.Set(CompactPseudoClass, compact);
-        RebuildList();
+        UpdateRowLayouts();
+    }
+
+    private void UpdateRowLayouts()
+    {
+        if (_list is null)
+        {
+            return;
+        }
+        for (var i = 0; i < Subtasks.Count; i++)
+        {
+            if (_list.ContainerFromItem(Subtasks[i]) is Control container
+                && container.GetLogicalDescendants().OfType<RowGrid>().FirstOrDefault() is { } row)
+            {
+                row.ApplyCompact(_compact);
+            }
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

@@ -290,8 +290,12 @@ internal sealed class HeroRelayEdges : Control
         base.OnPropertyChanged(change);
         if (change.Property == WireBrushProperty && WireBrush is { } wire)
         {
-            _wirePen = new ImmutablePen(wire.ToImmutable(), 1.25);
-            _dashPen = new ImmutablePen(wire.ToImmutable(), 1.25, new ImmutableDashStyle(new[] { 3 / 1.25, 4 / 1.25 }, 0));
+            var immutableWire = wire.ToImmutable();
+            _wirePen = new ImmutablePen(immutableWire, 1.25);
+            var dashBrush = wire is ISolidColorBrush solid
+                ? new ImmutableSolidColorBrush(ArcColor.WithOpacity(solid.Color, 0.7))
+                : immutableWire;
+            _dashPen = new ImmutablePen(dashBrush, 1.25, new ImmutableDashStyle(new[] { 3 / 1.25, 4 / 1.25 }, 0));
         }
         else if (change.Property == FlowBrushProperty && FlowBrush is { } flow)
         {
@@ -307,12 +311,9 @@ internal sealed class HeroRelayEdges : Control
             var pen = _skipped[e] ? _dashPen : _wirePen;
             if (pen is not null)
             {
-                using (context.PushOpacity(_skipped[e] ? 0.7 : 1))
+                for (var i = 1; i < points.Length; i++)
                 {
-                    for (var i = 1; i < points.Length; i++)
-                    {
-                        context.DrawLine(pen, points[i - 1], points[i]);
-                    }
+                    context.DrawLine(pen, points[i - 1], points[i]);
                 }
             }
             var progress = _progress[e];

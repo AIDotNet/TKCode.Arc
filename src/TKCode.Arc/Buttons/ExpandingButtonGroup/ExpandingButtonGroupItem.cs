@@ -277,12 +277,12 @@ public class ExpandingButtonGroupItem : AvaloniaButton
         }
         else if (level == ArcMotionLevel.Reduced)
         {
-            _ = _reveal.AnimateTo(expanded ? 1 : 0, MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard));
+            _reveal.Start(expanded ? 1 : 0, MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard));
         }
         else
         {
             // The label slides out from behind the icon as the width opens, and tucks back a little faster than it came.
-            _ = _reveal.AnimateTo(expanded ? 1 : 0, expanded
+            _reveal.Start(expanded ? 1 : 0, expanded
                 ? MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter, TimeSpan.FromSeconds(0.04))
                 : MotionSpec.Tween(ArcMotionPresets.Instant, ArcEasings.Standard));
         }
@@ -399,7 +399,7 @@ public class ExpandingButtonGroupItem : AvaloniaButton
             // Neighbours slide and the group follows without a jump; the first width and reduced motion place at once.
             if (IsLoaded && text > 0 && ArcMotion.IsFull(this))
             {
-                _ = _width.AnimateTo(target, MotionSpec.Spring(ArcSpring.Morph));
+                _width.Start(target, MotionSpec.Spring(ArcSpring.Morph));
             }
             else
             {

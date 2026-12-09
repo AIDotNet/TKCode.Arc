@@ -35,23 +35,33 @@ public sealed class PixelMascotLoop : AvaloniaObject
     public static readonly StyledProperty<bool> IsEnabledProperty =
         AvaloniaProperty.Register<PixelMascotLoop, bool>(nameof(IsEnabled), true);
 
-    private readonly DispatcherTimer _timer;
+    private DispatcherTimer? _timer;
+    private PixelMascotStatus _status = Steps[0].Status;
     private int _index;
+    private bool _observed;
 
-    /// <summary>Creates the loop on its first step; it starts moving at once unless <see cref="IsEnabled"/> is false.</summary>
+    /// <summary>Creates the loop on its first step; it starts moving once observed unless <see cref="IsEnabled"/> is false.</summary>
     public PixelMascotLoop()
     {
-        _timer = new DispatcherTimer { Interval = Steps[0].Duration };
-        _timer.Tick += (_, _) => Advance();
-        _timer.Start();
     }
 
     /// <inheritdoc cref="StatusProperty"/>
     public PixelMascotStatus Status
     {
-        get;
-        private set => SetAndRaise(StatusProperty, ref field, value);
-    } = Steps[0].Status;
+        get
+        {
+            if (!_observed)
+            {
+                _observed = true;
+                if (IsEnabled)
+                {
+                    Restart();
+                }
+            }
+            return _status;
+        }
+        private set => SetAndRaise(StatusProperty, ref _status, value);
+    }
 
     /// <inheritdoc cref="IsEnabledProperty"/>
     public bool IsEnabled { get => GetValue(IsEnabledProperty); set => SetValue(IsEnabledProperty, value); }
@@ -86,7 +96,10 @@ public sealed class PixelMascotLoop : AvaloniaObject
     {
         _index = (_index + 1) % Steps.Count;
         Status = Steps[_index].Status;
-        Restart();
+        if (_observed)
+        {
+            Restart();
+        }
     }
 
     /// <summary>Goes back to the first step.</summary>
@@ -94,7 +107,22 @@ public sealed class PixelMascotLoop : AvaloniaObject
     {
         _index = 0;
         Status = Steps[0].Status;
+        if (_observed)
+        {
+            Restart();
+        }
+    }
+
+    internal void Start()
+    {
+        _observed = true;
         Restart();
+    }
+
+    internal void Stop()
+    {
+        _observed = false;
+        _timer?.Stop();
     }
 
     /// <inheritdoc />
@@ -103,17 +131,45 @@ public sealed class PixelMascotLoop : AvaloniaObject
         base.OnPropertyChanged(change);
         if (change.Property == IsEnabledProperty)
         {
-            Restart();
+            if (!IsEnabled)
+            {
+                _timer?.Stop();
+            }
+            else if (_observed)
+            {
+                Restart();
+            }
         }
     }
 
     private void Restart()
     {
-        _timer.Stop();
-        if (IsEnabled)
+        if (!IsEnabled)
         {
-            _timer.Interval = Steps[_index].Duration;
-            _timer.Start();
+            _timer?.Stop();
+            return;
         }
+        _timer ??= CreateTimer(this);
+        _timer.Stop();
+        _timer.Interval = Steps[_index].Duration;
+        _timer.Start();
+    }
+
+    private static DispatcherTimer CreateTimer(PixelMascotLoop owner)
+    {
+        var weak = new WeakReference<PixelMascotLoop>(owner);
+        var timer = new DispatcherTimer { Interval = Steps[0].Duration };
+        timer.Tick += (sender, _) =>
+        {
+            if (weak.TryGetTarget(out var target))
+            {
+                target.Advance();
+            }
+            else if (sender is DispatcherTimer t)
+            {
+                t.Stop();
+            }
+        };
+        return timer;
     }
 }

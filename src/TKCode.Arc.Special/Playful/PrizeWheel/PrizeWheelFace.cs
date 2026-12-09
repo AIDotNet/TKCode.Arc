@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 
@@ -136,6 +137,29 @@ internal sealed class PrizeWheelFace : Control
     private IBrush? _hubBrush;
     private bool _dirty = true;
     private bool _brushesDirty = true;
+    private bool _rtbUnsupported;
+    private int _buildVersion;
+    private int _brushesVersion;
+    private int _shadowVersion;
+    private RenderTargetBitmap? _wheelShadowLayer;
+    private ShadowCacheKey _wheelShadowKey;
+    private Rect _wheelShadowLocalBounds;
+    private RenderTargetBitmap? _discLayer;
+    private DiscCacheKey _discKey;
+    private RenderTargetBitmap? _hubLayer;
+    private HubCacheKey _hubKey;
+    private Rect _hubLocalBounds;
+
+    private readonly record struct ShadowCacheKey(int PixelWidth, int PixelHeight, int ScaleKey, int ShadowVersion, int RadiusKey);
+
+    private readonly record struct DiscCacheKey(int PixelSide, int BuildVersion, int BrushesVersion, int Winner, bool Won);
+
+    private readonly record struct HubCacheKey(int PixelWidth, int PixelHeight, int ScaleKey, int BrushesVersion, int ShadowVersion, int RadiusKey);
+
+    public PrizeWheelFace()
+    {
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.LowQuality);
+    }
 
     static PrizeWheelFace()
     {
@@ -262,13 +286,41 @@ internal sealed class PrizeWheelFace : Control
         }
         else if (property == DividerBrushProperty || property == EdgeBrushProperty || property == RimBrushProperty
                  || property == RimSheenStartProperty || property == RimSheenEndProperty || property == HairlineBrushProperty
-                 || property == PegStrokeProperty || property == PointerStrokeProperty || property == HubTopProperty
+                 || property == PegFillProperty || property == PegStrokeProperty || property == PegHighlightProperty
+                 || property == PointerStrokeProperty || property == HubTopProperty
                  || property == HubMiddleProperty || property == HubBottomProperty || property == RimWidthProperty
                  || property == HubForegroundProperty || property == MutedBrushProperty || property == PointerLengthProperty)
         {
             _brushesDirty = true;
             InvalidateVisual();
         }
+        else if (property == WheelShadowProperty || property == HubShadowProperty)
+        {
+            _shadowVersion++;
+            InvalidateVisual();
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        DisposeRenderCaches();
+    }
+
+    private void DisposeRenderCaches()
+    {
+        _wheelShadowLayer?.Dispose();
+        _wheelShadowLayer = null;
+        _discLayer?.Dispose();
+        _discLayer = null;
+        _hubLayer?.Dispose();
+        _hubLayer = null;
+    }
+
+    private double GetRenderScaling()
+    {
+        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        return double.IsFinite(scaling) && scaling > 0.0 ? Math.Clamp(scaling, 0.5, 4.0) : 1.0;
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -304,9 +356,8 @@ internal sealed class PrizeWheelFace : Control
 
         // The soft shadow under the wheel, in pixels (it does not scale with the wheel).
         var shadowRadius = ShadowRadius * unit;
-        context.DrawRectangle(Brushes.Transparent, null,
-            new RoundedRect(new Rect(center.X - shadowRadius, center.Y - shadowRadius, shadowRadius * 2, shadowRadius * 2), shadowRadius),
-            WheelShadow);
+        var scaling = GetRenderScaling();
+        DrawWheelShadow(context, center, shadowRadius, scaling);
 
         var box = Matrix.CreateScale(unit, unit) * Matrix.CreateTranslation(center.X - Box / 2 * unit, center.Y - Box / 2 * unit);
         using (context.PushTransform(box))
@@ -314,13 +365,163 @@ internal sealed class PrizeWheelFace : Control
             var spin = Matrix.CreateTranslation(-200, -200) * Matrix.CreateRotation(Radians(model.Rotation)) * Matrix.CreateTranslation(200, 200);
             using (context.PushTransform(spin))
             {
-                DrawWheel(context, owner, model, winner, highlight);
+                var canCacheDisc = winner < 0 || highlight <= 0.001 || highlight >= 0.999;
+                if (canCacheDisc && EnsureDiscLayer(owner, model, scaling, winner >= 0 && highlight >= 0.999 ? winner : -1, winner >= 0 && highlight >= 0.999) is { } discLayer)
+                {
+                    var px = discLayer.PixelSize;
+                    context.DrawImage(discLayer, new Rect(0, 0, px.Width, px.Height), new Rect(0, 0, Box, Box));
+                }
+                else
+                {
+                    DrawWheel(context, owner, model, winner, highlight);
+                }
             }
             // The sheen stays still while the wheel turns under it.
             context.DrawEllipse(null, _sheenPen, new Point(200, 200), RimRadius, RimRadius);
             DrawPointer(context, model.Flap);
         }
-        DrawHub(context, owner, center, unit);
+        DrawHub(context, owner, center, unit, scaling);
+    }
+
+    private void DrawWheelShadow(DrawingContext context, Point center, double shadowRadius, double scaling)
+    {
+        var shadows = WheelShadow;
+        if (shadows.Count == 0 || shadowRadius <= 0)
+        {
+            return;
+        }
+        if (EnsureWheelShadowLayer(shadowRadius, scaling, shadows, out var localBounds) is { } layer)
+        {
+            var px = layer.PixelSize;
+            var dst = new Rect(center.X + localBounds.X, center.Y + localBounds.Y, localBounds.Width, localBounds.Height);
+            context.DrawImage(layer, new Rect(0, 0, px.Width, px.Height), dst);
+            return;
+        }
+        context.DrawRectangle(Brushes.Transparent, null,
+            new RoundedRect(new Rect(center.X - shadowRadius, center.Y - shadowRadius, shadowRadius * 2, shadowRadius * 2), shadowRadius),
+            shadows);
+    }
+
+    private RenderTargetBitmap? EnsureWheelShadowLayer(double shadowRadius, double scaling, BoxShadows shadows, out Rect localBounds)
+    {
+        var shapeRect = new Rect(-shadowRadius, -shadowRadius, shadowRadius * 2, shadowRadius * 2);
+        localBounds = shadows.TransformBounds(shapeRect).Inflate(4);
+        if (_rtbUnsupported || localBounds.Width <= 0 || localBounds.Height <= 0)
+        {
+            return null;
+        }
+        var maxBlur = 0.0;
+        for (var i = 0; i < shadows.Count; i++)
+        {
+            if (shadows[i].Blur > maxBlur)
+            {
+                maxBlur = shadows[i].Blur;
+            }
+        }
+        // Large soft drop shadows have no high-frequency detail; half-res cuts Gaussian blur cost by 4-16x.
+        var shadowScale = maxBlur >= 20 ? 0.5 : Math.Min(scaling, 1.0);
+        var pixelW = Math.Max(1, (int)Math.Ceiling(localBounds.Width * shadowScale));
+        var pixelH = Math.Max(1, (int)Math.Ceiling(localBounds.Height * shadowScale));
+        var key = new ShadowCacheKey(pixelW, pixelH, (int)Math.Round(shadowScale * 100.0), _shadowVersion, (int)Math.Round(shadowRadius * 2.0));
+        if (_wheelShadowLayer is not null && _wheelShadowKey == key)
+        {
+            localBounds = _wheelShadowLocalBounds;
+            return _wheelShadowLayer;
+        }
+        RenderTargetBitmap bitmap;
+        try
+        {
+            bitmap = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), new Vector(96, 96));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
+        {
+            _rtbUnsupported = true;
+            return null;
+        }
+        using (var ctx = bitmap.CreateDrawingContext())
+        using (ctx.PushTransform(Matrix.CreateTranslation(-localBounds.X, -localBounds.Y) * Matrix.CreateScale(shadowScale, shadowScale)))
+        {
+            ctx.DrawRectangle(Brushes.Transparent, null, new RoundedRect(shapeRect, shadowRadius), shadows);
+        }
+        _wheelShadowLayer?.Dispose();
+        _wheelShadowLayer = bitmap;
+        _wheelShadowKey = key;
+        _wheelShadowLocalBounds = localBounds;
+        return bitmap;
+    }
+
+    private RenderTargetBitmap? EnsureDiscLayer(PrizeWheel owner, PrizeWheelModel model, double scaling, int bakedWinner, bool bakedWon)
+    {
+        if (_rtbUnsupported || Side <= 0)
+        {
+            return null;
+        }
+        var pixelSide = Math.Clamp((int)Math.Ceiling(Side * scaling), 1, 1024);
+        var key = new DiscCacheKey(pixelSide, _buildVersion, _brushesVersion, bakedWinner, bakedWon);
+        if (_discLayer is not null && _discKey == key)
+        {
+            return _discLayer;
+        }
+        RenderTargetBitmap bitmap;
+        try
+        {
+            bitmap = new RenderTargetBitmap(new PixelSize(pixelSide, pixelSide), new Vector(96, 96));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
+        {
+            _rtbUnsupported = true;
+            return null;
+        }
+        var discScale = pixelSide / Box;
+        using (var ctx = bitmap.CreateDrawingContext())
+        using (ctx.PushTransform(Matrix.CreateScale(discScale, discScale)))
+        {
+            DrawWheel(ctx, owner, model, bakedWinner, bakedWon ? 1.0 : 0.0);
+        }
+        _discLayer?.Dispose();
+        _discLayer = bitmap;
+        _discKey = key;
+        return bitmap;
+    }
+
+    private RenderTargetBitmap? EnsureHubLayer(double radius, double scaling, out Rect localBounds)
+    {
+        var shapeRect = new Rect(-radius, -radius, radius * 2, radius * 2);
+        var shadows = HubShadow;
+        localBounds = shadows.Count > 0 ? shadows.TransformBounds(shapeRect).Inflate(4) : shapeRect.Inflate(2);
+        if (_rtbUnsupported || localBounds.Width <= 0 || localBounds.Height <= 0)
+        {
+            return null;
+        }
+        var hubScale = Math.Min(scaling, 2.0);
+        var pixelW = Math.Max(1, (int)Math.Ceiling(localBounds.Width * hubScale));
+        var pixelH = Math.Max(1, (int)Math.Ceiling(localBounds.Height * hubScale));
+        var key = new HubCacheKey(pixelW, pixelH, (int)Math.Round(hubScale * 100.0), _brushesVersion, _shadowVersion, (int)Math.Round(radius * 4.0));
+        if (_hubLayer is not null && _hubKey == key)
+        {
+            localBounds = _hubLocalBounds;
+            return _hubLayer;
+        }
+        RenderTargetBitmap bitmap;
+        try
+        {
+            bitmap = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), new Vector(96, 96));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or NotImplementedException)
+        {
+            _rtbUnsupported = true;
+            return null;
+        }
+        using (var ctx = bitmap.CreateDrawingContext())
+        using (ctx.PushTransform(Matrix.CreateTranslation(-localBounds.X, -localBounds.Y) * Matrix.CreateScale(hubScale, hubScale)))
+        {
+            ctx.DrawRectangle(_hubBrush, null, new RoundedRect(shapeRect, radius), shadows);
+        }
+        _hubLayer?.Dispose();
+        _hubLayer = bitmap;
+        _hubKey = key;
+        _hubLocalBounds = localBounds;
+        return bitmap;
     }
 
     private void DrawWheel(DrawingContext context, PrizeWheel owner, PrizeWheelModel model, int winner, double highlight)
@@ -332,9 +533,20 @@ internal sealed class PrizeWheelFace : Control
             context.DrawGeometry(_fills[i], null, _slices[i]);
             if (i == winner && highlight > 0)
             {
-                using (context.PushOpacity(highlight))
+                if (highlight >= 0.999)
                 {
                     context.DrawGeometry(AccentBrush, null, _slices[i]);
+                }
+                else if (AccentBrush is ISolidColorBrush solidAccent)
+                {
+                    context.DrawGeometry(new ImmutableSolidColorBrush(solidAccent.Color, highlight), null, _slices[i]);
+                }
+                else
+                {
+                    using (context.PushOpacity(highlight))
+                    {
+                        context.DrawGeometry(AccentBrush, null, _slices[i]);
+                    }
                 }
             }
         }
@@ -371,11 +583,18 @@ internal sealed class PrizeWheelFace : Control
             {
                 if (i == winner && highlight > 0 && _winnerLabelIndex == i && _winnerLabel is { } lit)
                 {
-                    using (context.PushOpacity(1 - highlight))
+                    if (highlight < 0.999)
                     {
-                        label.Draw(context, origin);
+                        using (context.PushOpacity(1 - highlight))
+                        {
+                            label.Draw(context, origin);
+                        }
+                        using (context.PushOpacity(highlight))
+                        {
+                            lit.Draw(context, new Point(200 + LabelEnd - lit.WidthIncludingTrailingWhitespace, origin.Y));
+                        }
                     }
-                    using (context.PushOpacity(highlight))
+                    else
                     {
                         lit.Draw(context, new Point(200 + LabelEnd - lit.WidthIncludingTrailingWhitespace, origin.Y));
                     }
@@ -410,15 +629,27 @@ internal sealed class PrizeWheelFace : Control
         context.DrawEllipse(PegFill, _pegPen, pivot, 2.6, 2.6);
     }
 
-    private void DrawHub(DrawingContext context, PrizeWheel owner, Point center, double unit)
+    private void DrawHub(DrawingContext context, PrizeWheel owner, Point center, double unit, double scaling)
     {
         var radius = HubRadius * unit;
         var scale = owner.HubScale;
-        var transform = Matrix.CreateTranslation(-center.X, -center.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(center.X, center.Y);
-        using (context.PushTransform(transform))
+        var hasScale = Math.Abs(scale - 1.0) > 1e-4;
+        var transform = hasScale
+            ? Matrix.CreateTranslation(-center.X, -center.Y) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(center.X, center.Y)
+            : Matrix.Identity;
+        using (hasScale ? context.PushTransform(transform) : default(DrawingContext.PushedState?))
         {
-            context.DrawRectangle(_hubBrush, null, new RoundedRect(new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2), radius),
-                HubShadow);
+            if (EnsureHubLayer(radius, scaling, out var hubBounds) is { } hubLayer)
+            {
+                var px = hubLayer.PixelSize;
+                var dst = new Rect(center.X + hubBounds.X, center.Y + hubBounds.Y, hubBounds.Width, hubBounds.Height);
+                context.DrawImage(hubLayer, new Rect(0, 0, px.Width, px.Height), dst);
+            }
+            else
+            {
+                context.DrawRectangle(_hubBrush, null, new RoundedRect(new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2), radius),
+                    HubShadow);
+            }
             var charge = owner.Charge;
             if (charge > 0.001)
             {
@@ -450,9 +681,18 @@ internal sealed class PrizeWheelFace : Control
             }
             if (_hubLabel is { } hub)
             {
-                using (context.PushOpacity(owner.HubLabelOpacity))
+                var labelOpacity = owner.HubLabelOpacity;
+                var pos = new Point(center.X - hub.WidthIncludingTrailingWhitespace / 2, center.Y - hub.Height / 2);
+                if (labelOpacity < 0.999)
                 {
-                    hub.Draw(context, new Point(center.X - hub.WidthIncludingTrailingWhitespace / 2, center.Y - hub.Height / 2));
+                    using (context.PushOpacity(labelOpacity))
+                    {
+                        hub.Draw(context, pos);
+                    }
+                }
+                else
+                {
+                    hub.Draw(context, pos);
                 }
             }
         }
@@ -461,6 +701,7 @@ internal sealed class PrizeWheelFace : Control
     private void Build(PrizeWheel owner)
     {
         _dirty = false;
+        _buildVersion++;
         foreach (var label in _labels)
         {
             label?.Dispose();
@@ -501,6 +742,7 @@ internal sealed class PrizeWheelFace : Control
     private void BuildBrushes()
     {
         _brushesDirty = false;
+        _brushesVersion++;
         _dividerPen = new ImmutablePen((DividerBrush ?? Brushes.Gray).ToImmutable(), 1);
         _edgePen = new ImmutablePen((EdgeBrush ?? Brushes.Gray).ToImmutable(), 1);
         _rimPen = new ImmutablePen((RimBrush ?? Brushes.Gray).ToImmutable(), RimWidth);
@@ -546,6 +788,7 @@ internal sealed class PrizeWheelFace : Control
             return;
         }
         _winnerLabel = Label(text, new Typeface(FontFamily, FontStyle.Normal, FontWeight.Medium), AccentForeground ?? Foreground);
+        _buildVersion++;
         InvalidateVisual();
     }
 

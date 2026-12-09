@@ -10,9 +10,10 @@ using TKCode.Arc.DesignTokens;
 namespace TKCode.Arc;
 
 /// <summary>
-/// Frosted-glass backdrop and specular rim behind <see cref="GradientMeshInspector"/>. Uses Avalonia 12's compositor
-/// <see cref="Visual.BackdropEffect"/> when floating and transparency is allowed, falling back to an opaque surface
-/// when docked or under <see cref="ReduceTransparencyProperty"/>.
+/// Frosted-glass backdrop and specular rim behind <see cref="GradientMeshInspector"/>. Paints a translucent frosted
+/// tint, top glaze, and specular rim directly over the already-smooth mesh canvas (avoiding expensive per-frame
+/// volatile backdrop blur readbacks), falling back to an opaque surface when docked or under
+/// <see cref="ReduceTransparencyProperty"/>.
 /// </summary>
 internal sealed class GradientMeshGlassSurface : Control
 {
@@ -49,10 +50,6 @@ internal sealed class GradientMeshGlassSurface : Control
     public static readonly StyledProperty<BoxShadows> BoxShadowProperty =
         AvaloniaProperty.Register<GradientMeshGlassSurface, BoxShadows>(nameof(BoxShadow));
 
-    private static readonly VolatileBackdropEffectCache s_volatile = new();
-
-    private readonly Border _frost;
-    private RectangleGeometry? _frostClip;
     private bool _brushesValid;
     private IImmutableBrush? _glazeBrush;
     private ImmutablePen? _edgePen;
@@ -65,9 +62,6 @@ internal sealed class GradientMeshGlassSurface : Control
 
     public GradientMeshGlassSurface()
     {
-        _frost = new Border { IsHitTestVisible = false };
-        VisualChildren.Add(_frost);
-        LogicalChildren.Add(_frost);
     }
 
     public CornerRadius CornerRadius { get => GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
@@ -90,13 +84,11 @@ internal sealed class GradientMeshGlassSurface : Control
         var p = change.Property;
         if (p == BlurRadiusProperty || p == ReduceTransparencyProperty || p == IsDockedProperty)
         {
-            SyncFrost();
             _brushesValid = false;
             InvalidateVisual();
         }
         else if (p == CornerRadiusProperty)
         {
-            UpdateFrostClip(Bounds.Size);
             InvalidateVisual();
         }
         else if (p == TintProperty || p == SolidFillProperty || p == SolidBorderProperty ||
@@ -107,62 +99,9 @@ internal sealed class GradientMeshGlassSurface : Control
         }
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        SyncFrost();
-    }
+    protected override Size MeasureOverride(Size availableSize) => default;
 
-    protected override Size MeasureOverride(Size availableSize)
-    {
-        _frost.Measure(availableSize);
-        return default;
-    }
-
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        _frost.Arrange(new Rect(finalSize));
-        UpdateFrostClip(finalSize);
-        return finalSize;
-    }
-
-    private void SyncFrost()
-    {
-        if (UseFrost)
-        {
-            _frost.IsVisible = true;
-            _frost.BackdropEffect = new ImmutableBlurEffect(BlurRadius);
-            _frost.BackdropEffectCache = s_volatile;
-        }
-        else
-        {
-            _frost.IsVisible = false;
-            _frost.BackdropEffect = null;
-            _frost.BackdropEffectCache = null;
-        }
-    }
-
-    private void UpdateFrostClip(Size size)
-    {
-        if (size.Width <= 0 || size.Height <= 0)
-        {
-            return;
-        }
-        var radius = Math.Min(CornerRadius.TopLeft, Math.Min(size.Width, size.Height) * 0.5);
-        var rect = new Rect(size);
-        if (_frostClip is null)
-        {
-            _frostClip = new RectangleGeometry(rect, radius, radius);
-            _frost.Clip = _frostClip;
-        }
-        else if (_frostClip.Rect != rect || Math.Abs(_frostClip.RadiusX - radius) > 0.05)
-        {
-            _frostClip.Rect = rect;
-            _frostClip.RadiusX = radius;
-            _frostClip.RadiusY = radius;
-            _frost.InvalidateVisual();
-        }
-    }
+    protected override Size ArrangeOverride(Size finalSize) => finalSize;
 
     private void EnsureBrushes()
     {
@@ -253,6 +192,7 @@ internal sealed class GradientMeshGlassSurface : Control
 internal sealed class GradientMeshColorPad : Control
 {
     private static readonly Cursor s_crossCursor = new(StandardCursorType.Cross);
+    private static readonly ImmutablePen s_thumbPen = new(Brushes.White, 2.0);
     private static readonly IImmutableBrush s_darkGradient = new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative),
@@ -267,6 +207,8 @@ internal sealed class GradientMeshColorPad : Control
     private IPointer? _pointer;
     private IImmutableBrush? _hueBrush;
     private double _cachedHue = -1;
+    private IImmutableBrush? _thumbBrush;
+    private Color _thumbColor;
 
     static GradientMeshColorPad()
     {
@@ -408,7 +350,12 @@ internal sealed class GradientMeshColorPad : Control
 
         var thumbCenter = new Point(_saturation * bounds.Width, (1.0 - _value) * bounds.Height);
         var current = GradientMeshHsv.ToColor(_hue, _saturation, _value);
-        context.DrawEllipse(new ImmutableSolidColorBrush(current), new ImmutablePen(Brushes.White, 2.0), thumbCenter, 7, 7);
+        if (_thumbBrush is null || _thumbColor != current)
+        {
+            _thumbColor = current;
+            _thumbBrush = new ImmutableSolidColorBrush(current);
+        }
+        context.DrawEllipse(_thumbBrush, s_thumbPen, thumbCenter, 7, 7);
     }
 }
 
@@ -416,6 +363,7 @@ internal sealed class GradientMeshColorPad : Control
 internal sealed class GradientMeshHueBar : Control
 {
     private static readonly Cursor s_handCursor = new(StandardCursorType.Hand);
+    private static readonly ImmutablePen s_thumbPen = new(Brushes.White, 2.0);
     private static readonly IImmutableBrush s_spectrum = new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
@@ -435,6 +383,8 @@ internal sealed class GradientMeshHueBar : Control
     private double _hue;
     private bool _dragging;
     private IPointer? _pointer;
+    private IImmutableBrush? _thumbBrush;
+    private Color _thumbColor;
 
     static GradientMeshHueBar()
     {
@@ -560,7 +510,12 @@ internal sealed class GradientMeshHueBar : Control
         x = Math.Clamp(x, radius, Math.Max(radius, bounds.Width - radius));
         var center = new Point(x, bounds.Height * 0.5);
         var pure = GradientMeshHsv.ToColor(_hue, 1.0, 1.0);
-        context.DrawEllipse(new ImmutableSolidColorBrush(pure), new ImmutablePen(Brushes.White, 2.0), center, radius - 1, radius - 1);
+        if (_thumbBrush is null || _thumbColor != pure)
+        {
+            _thumbColor = pure;
+            _thumbBrush = new ImmutableSolidColorBrush(pure);
+        }
+        context.DrawEllipse(_thumbBrush, s_thumbPen, center, radius - 1, radius - 1);
     }
 }
 

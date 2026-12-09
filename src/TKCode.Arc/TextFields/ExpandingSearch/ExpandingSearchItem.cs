@@ -77,78 +77,204 @@ public sealed class ExpandingSearchItemSelectedEventArgs : RoutedEventArgs
 /// <summary>Arc's ranking and grouping for <see cref="ExpandingSearch"/> results.</summary>
 internal static class ExpandingSearchRanking
 {
+    internal static bool IsAscii(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] > 0x7F)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    internal static int IndexOfIgnoreCase(string text, string query, bool queryAscii)
+    {
+        var comparison = queryAscii && IsAscii(text)
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.CurrentCultureIgnoreCase;
+        return text.IndexOf(query, comparison);
+    }
+
     /// <summary>
     /// Title starts beat word starts, which beat matches inside a word, which beat keyword and meta matches.
     /// Ties keep the original order.
     /// </summary>
     public static List<ExpandingSearchItem> Rank(IReadOnlyList<ExpandingSearchItem> items, string query, int limit)
     {
-        var scored = new List<(ExpandingSearchItem Item, int Score, int Order)>();
+        var result = new List<ExpandingSearchItem>(Math.Min(limit, items.Count));
+        if (limit <= 0 || items.Count == 0)
+        {
+            return result;
+        }
+        var queryAscii = IsAscii(query);
+        List<ExpandingSearchItem>? b0 = null;
+        List<ExpandingSearchItem>? b1 = null;
+        List<ExpandingSearchItem>? b2 = null;
+        List<ExpandingSearchItem>? b3 = null;
+        var c0 = 0;
+        var c1 = 0;
+        var c2 = 0;
+        var c3 = 0;
         for (var order = 0; order < items.Count; order++)
         {
             var item = items[order];
             var title = item.Title;
-            var at = title.IndexOf(query, StringComparison.CurrentCultureIgnoreCase);
-            var extra = Contains(item.Meta, query);
+            var at = IndexOfIgnoreCase(title, query, queryAscii);
+            if (at == 0)
+            {
+                b0 ??= new List<ExpandingSearchItem>(Math.Min(limit, 8));
+                b0.Add(item);
+                c0++;
+                if (c0 >= limit)
+                {
+                    break;
+                }
+                continue;
+            }
+            if (at > 0)
+            {
+                if (IsBoundary(title[at - 1]))
+                {
+                    if (c0 + c1 < limit)
+                    {
+                        b1 ??= new List<ExpandingSearchItem>(Math.Min(limit, 8));
+                        b1.Add(item);
+                        c1++;
+                    }
+                }
+                else if (c0 + c1 + c2 < limit)
+                {
+                    b2 ??= new List<ExpandingSearchItem>(Math.Min(limit, 8));
+                    b2.Add(item);
+                    c2++;
+                }
+                continue;
+            }
+            if (c0 + c1 + c2 + c3 >= limit)
+            {
+                continue;
+            }
+            var extra = Contains(item.Meta, query, queryAscii);
             if (!extra && item.Keywords is { } keywords)
             {
-                foreach (var keyword in keywords)
+                for (var k = 0; k < keywords.Count; k++)
                 {
-                    if (Contains(keyword, query))
+                    if (Contains(keywords[k], query, queryAscii))
                     {
                         extra = true;
                         break;
                     }
                 }
             }
-            var score = at == 0 ? 0
-                : at > 0 && IsBoundary(title[at - 1]) ? 1
-                : at > 0 ? 2
-                : extra ? 3
-                : -1;
-            if (score >= 0)
+            if (extra)
             {
-                scored.Add((item, score, order));
+                b3 ??= new List<ExpandingSearchItem>(Math.Min(limit, 8));
+                b3.Add(item);
+                c3++;
             }
         }
-        scored.Sort((a, b) => a.Score != b.Score ? a.Score.CompareTo(b.Score) : a.Order.CompareTo(b.Order));
-        var result = new List<ExpandingSearchItem>(Math.Min(limit, scored.Count));
-        for (var i = 0; i < scored.Count && i < limit; i++)
-        {
-            result.Add(scored[i].Item);
-        }
+        AppendUpTo(result, b0, limit);
+        AppendUpTo(result, b1, limit);
+        AppendUpTo(result, b2, limit);
+        AppendUpTo(result, b3, limit);
         return result;
     }
 
-    private static bool Contains(string? text, string query)
-        => text is not null && text.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+    private static void AppendUpTo(List<ExpandingSearchItem> target, List<ExpandingSearchItem>? bucket, int limit)
+    {
+        if (bucket is null || target.Count >= limit)
+        {
+            return;
+        }
+        var take = Math.Min(bucket.Count, limit - target.Count);
+        for (var i = 0; i < take; i++)
+        {
+            target.Add(bucket[i]);
+        }
+    }
+
+    private static bool Contains(string? text, string query, bool queryAscii)
+        => text is not null && IndexOfIgnoreCase(text, query, queryAscii) >= 0;
 
     private static bool IsBoundary(char c) => char.IsWhiteSpace(c) || c == '-' || c == '/';
 
-    /// <summary>Groups <paramref name="list"/> in the order each group first appears in <paramref name="source"/>.</summary>
-    public static List<(string Name, List<ExpandingSearchItem> Items)> Group(List<ExpandingSearchItem> list, IReadOnlyList<ExpandingSearchItem> source)
+    internal static void BuildGroupOrder(IReadOnlyList<ExpandingSearchItem> source, Dictionary<string, int> order)
     {
-        var order = new Dictionary<string, int>(StringComparer.Ordinal);
+        order.Clear();
         for (var i = 0; i < source.Count; i++)
         {
             order.TryAdd(source[i].Group ?? string.Empty, i);
         }
-        var groups = new List<(string Name, List<ExpandingSearchItem> Items)>();
-        foreach (var item in list)
+    }
+
+    /// <summary>Groups <paramref name="list"/> in the order each group first appears in <paramref name="source"/>.</summary>
+    public static List<(string Name, List<ExpandingSearchItem> Items)> Group(List<ExpandingSearchItem> list, IReadOnlyList<ExpandingSearchItem> source,
+        Dictionary<string, int>? cachedOrder = null)
+    {
+        Dictionary<string, int> order;
+        if (cachedOrder is not null)
         {
+            order = cachedOrder;
+        }
+        else
+        {
+            order = new Dictionary<string, int>(StringComparer.Ordinal);
+            BuildGroupOrder(source, order);
+        }
+        var groups = new List<(string Name, List<ExpandingSearchItem> Items)>();
+        GroupInto(list, order, groups, listPool: null);
+        return groups;
+    }
+
+    internal static void GroupInto(List<ExpandingSearchItem> list, Dictionary<string, int> order,
+        List<(string Name, List<ExpandingSearchItem> Items)> groups, List<List<ExpandingSearchItem>>? listPool)
+    {
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var bucket = groups[i].Items;
+            bucket.Clear();
+            listPool?.Add(bucket);
+        }
+        groups.Clear();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var item = list[i];
             var name = item.Group ?? string.Empty;
-            var index = groups.FindIndex(g => g.Name == name);
+            var index = -1;
+            for (var g = 0; g < groups.Count; g++)
+            {
+                if (string.Equals(groups[g].Name, name, StringComparison.Ordinal))
+                {
+                    index = g;
+                    break;
+                }
+            }
             if (index < 0)
             {
-                groups.Add((name, new List<ExpandingSearchItem> { item }));
+                List<ExpandingSearchItem> bucket;
+                if (listPool is { Count: > 0 })
+                {
+                    bucket = listPool[^1];
+                    listPool.RemoveAt(listPool.Count - 1);
+                }
+                else
+                {
+                    bucket = new List<ExpandingSearchItem>();
+                }
+                bucket.Add(item);
+                groups.Add((name, bucket));
             }
             else
             {
                 groups[index].Items.Add(item);
             }
         }
-        groups.Sort((a, b) => order.GetValueOrDefault(a.Name).CompareTo(order.GetValueOrDefault(b.Name)));
-        return groups;
+        if (groups.Count > 1)
+        {
+            groups.Sort((a, b) => order.GetValueOrDefault(a.Name).CompareTo(order.GetValueOrDefault(b.Name)));
+        }
     }
 }
 

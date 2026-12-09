@@ -790,7 +790,7 @@ public class ConfirmMorph : TemplatedControl
         }
         _widthToken = token;
         _pill.Width = from;
-        _ = _width.AnimateTo(target, MotionSpec.Spring(target > from ? Grow : Shrink));
+        _width.Start(target, MotionSpec.Spring(target > from ? Grow : Shrink));
         if (!_width.IsAnimating)
         {
             _pill.Width = double.NaN;
@@ -824,7 +824,7 @@ public class ConfirmMorph : TemplatedControl
         motion.Stop();
         _exiting[(int)which] = (start, full);
         motion.Jump(0);
-        _ = motion.AnimateTo(1, MotionSpec.Tween(full ? ArcMotionPresets.Instant : TimeSpan.FromMilliseconds(100), ArcEasings.Standard));
+        motion.Start(1, MotionSpec.Tween(full ? ArcMotionPresets.Instant : TimeSpan.FromMilliseconds(100), ArcEasings.Standard));
     }
 
     private readonly (double Start, bool Blur)?[] _exiting = new (double, bool)?[6];
@@ -898,14 +898,14 @@ public class ConfirmMorph : TemplatedControl
             var count = incoming.Children.Count;
             var total = 0.05 + Math.Max(0, count - 1) * 0.035 + 0.26;
             motion.Jump(0);
-            _ = motion.AnimateTo(total, MotionSpec.Tween(TimeSpan.FromSeconds(total), new Avalonia.Animation.Easings.LinearEasing()));
+            motion.Start(total, MotionSpec.Tween(TimeSpan.FromSeconds(total), new Avalonia.Animation.Easings.LinearEasing()));
         }
         else
         {
             ResetParts(incoming);
             incoming.Opacity = 0;
             motion.Jump(0);
-            _ = motion.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromMilliseconds(140), ArcEasings.Standard));
+            motion.Start(1, MotionSpec.Tween(TimeSpan.FromMilliseconds(140), ArcEasings.Standard));
         }
     }
 

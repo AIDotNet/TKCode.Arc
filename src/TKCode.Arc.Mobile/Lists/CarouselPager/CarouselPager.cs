@@ -90,7 +90,7 @@ public class CarouselPager : TemplatedControl
 
     private readonly AvaloniaList<object?> _items = new();
     private readonly List<object?> _materialized = [];
-    private readonly List<Control> _pageHosts = [];
+    private readonly List<Control?> _pageHosts = [];
     private readonly List<Border> _indicatorDots = [];
     private readonly TranslateTransform _translate = new();
     private Border? _viewport;
@@ -102,6 +102,10 @@ public class CarouselPager : TemplatedControl
     private DispatcherTimer? _autoPlayTimer;
     private INotifyCollectionChanged? _subscribedSource;
     private int _pageCount;
+    private int _firstVisible = -1;
+    private int _lastVisible = -1;
+    private double _layoutWidth = double.NaN;
+    private double _layoutHeight = double.NaN;
     private bool _dragging;
     private double _dragOrigin;
 
@@ -283,6 +287,10 @@ public class CarouselPager : TemplatedControl
         _drag = null;
         _offset?.Dispose();
         _offset = null;
+        _firstVisible = -1;
+        _lastVisible = -1;
+        _layoutWidth = double.NaN;
+        _layoutHeight = double.NaN;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -396,6 +404,23 @@ public class CarouselPager : TemplatedControl
 
     private void RebuildPages()
     {
+        if (_track is not null)
+        {
+            for (var i = 0; i < _pageHosts.Count; i++)
+            {
+                if (_pageHosts[i] is { } host && i < _materialized.Count && ReferenceEquals(host, _materialized[i]) && !host.IsVisible)
+                {
+                    host.IsVisible = true;
+                }
+            }
+            _track.Children.Clear();
+            _pageHosts.Clear();
+            _firstVisible = -1;
+            _lastVisible = -1;
+            _layoutWidth = double.NaN;
+            _layoutHeight = double.NaN;
+        }
+
         _materialized.Clear();
         IEnumerable source = ItemsSource ?? _items;
         foreach (var item in source)
@@ -407,30 +432,10 @@ public class CarouselPager : TemplatedControl
 
         if (_track is not null)
         {
-            _track.Children.Clear();
-            _pageHosts.Clear();
             for (var i = 0; i < _materialized.Count; i++)
             {
-                var item = _materialized[i];
-                Control host;
-                if (item is Control ctrl)
-                {
-                    host = ctrl;
-                }
-                else
-                {
-                    host = new ContentPresenter
-                    {
-                        Content = item,
-                        ContentTemplate = ItemTemplate,
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        VerticalAlignment = VerticalAlignment.Stretch,
-                    };
-                }
-                _pageHosts.Add(host);
-                _track.Children.Add(host);
+                _pageHosts.Add(null);
             }
-            LayoutPages();
         }
 
         RebuildIndicators();
@@ -445,9 +450,14 @@ public class CarouselPager : TemplatedControl
             SetCurrentValue(SelectedIndexProperty, 0);
         }
         UpdateIndicatorsVisual();
+
+        if (_track is not null)
+        {
+            LayoutPages(useSelectedIndex: true);
+        }
     }
 
-    private void LayoutPages()
+    private void LayoutPages(bool useSelectedIndex = false)
     {
         if (_track is null)
         {
@@ -455,16 +465,112 @@ public class CarouselPager : TemplatedControl
         }
         var w = PageWidth;
         var h = PageHeight;
-        _track.Width = w * Math.Max(1, _pageHosts.Count);
-        _track.Height = h;
-        for (var i = 0; i < _pageHosts.Count; i++)
+        var trackWidth = w * Math.Max(1, _pageCount);
+        if (_track.Width != trackWidth)
+        {
+            _track.Width = trackWidth;
+        }
+        if (_track.Height != h)
+        {
+            _track.Height = h;
+        }
+        var sizeChanged = _layoutWidth != w || _layoutHeight != h;
+        _layoutWidth = w;
+        _layoutHeight = h;
+        var x = useSelectedIndex || _offset is null ? -SelectedIndex * w : _offset.Value;
+        UpdateVisiblePages(x, w, forceLayout: sizeChanged);
+    }
+
+    private void UpdateVisiblePages(double x, double w, bool forceLayout)
+    {
+        if (_track is null || _pageCount == 0 || _pageHosts.Count == 0)
+        {
+            _firstVisible = -1;
+            _lastVisible = -1;
+            return;
+        }
+        var count = _pageHosts.Count;
+        var center = w > 0
+            ? Math.Clamp((int)Math.Round(-x / w), 0, count - 1)
+            : Math.Clamp(SelectedIndex, 0, count - 1);
+        var first = Math.Max(0, center - 1);
+        var last = Math.Min(count - 1, center + 1);
+
+        if (!forceLayout && first == _firstVisible && last == _lastVisible)
+        {
+            return;
+        }
+
+        if (_firstVisible >= 0)
+        {
+            var prevEnd = Math.Min(_lastVisible, count - 1);
+            var hideLeftEnd = Math.Min(prevEnd, first - 1);
+            for (var i = _firstVisible; i <= hideLeftEnd; i++)
+            {
+                if (_pageHosts[i] is { } host && host.IsVisible)
+                {
+                    host.IsVisible = false;
+                }
+            }
+            var hideRightStart = Math.Max(_firstVisible, last + 1);
+            for (var i = hideRightStart; i <= prevEnd; i++)
+            {
+                if (_pageHosts[i] is { } host && host.IsVisible)
+                {
+                    host.IsVisible = false;
+                }
+            }
+        }
+
+        var h = PageHeight;
+        for (var i = first; i <= last; i++)
         {
             var host = _pageHosts[i];
-            host.Width = w;
-            host.Height = h;
-            Canvas.SetLeft(host, i * w);
-            Canvas.SetTop(host, 0);
+            if (host is null)
+            {
+                var item = _materialized[i];
+                if (item is Control ctrl)
+                {
+                    host = ctrl;
+                }
+                else
+                {
+                    host = new ContentPresenter
+                    {
+                        Content = item,
+                        ContentTemplate = ItemTemplate,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        VerticalAlignment = VerticalAlignment.Stretch,
+                    };
+                }
+                _pageHosts[i] = host;
+                _track.Children.Add(host);
+            }
+            if (host.Width != w)
+            {
+                host.Width = w;
+            }
+            if (host.Height != h)
+            {
+                host.Height = h;
+            }
+            var left = i * w;
+            if (Canvas.GetLeft(host) != left)
+            {
+                Canvas.SetLeft(host, left);
+            }
+            if (Canvas.GetTop(host) != 0)
+            {
+                Canvas.SetTop(host, 0);
+            }
+            if (!host.IsVisible)
+            {
+                host.IsVisible = true;
+            }
         }
+
+        _firstVisible = first;
+        _lastVisible = last;
     }
 
     private void RebuildIndicators()
@@ -532,9 +638,20 @@ public class CarouselPager : TemplatedControl
         {
             var active = i == SelectedIndex;
             var dot = _indicatorDots[i];
-            dot.Width = active ? activeWidth : dotSize;
-            dot.Height = dotSize;
-            dot.Background = active ? activeBrush : inactiveBrush;
+            var targetWidth = active ? activeWidth : dotSize;
+            if (dot.Width != targetWidth)
+            {
+                dot.Width = targetWidth;
+            }
+            if (dot.Height != dotSize)
+            {
+                dot.Height = dotSize;
+            }
+            var targetBrush = active ? activeBrush : inactiveBrush;
+            if (!Equals(dot.Background, targetBrush))
+            {
+                dot.Background = targetBrush;
+            }
         }
     }
 
@@ -645,7 +762,13 @@ public class CarouselPager : TemplatedControl
 
     private void ApplyOffset()
     {
-        _translate.X = _offset?.Value ?? (-SelectedIndex * PageWidth);
+        var w = PageWidth;
+        var x = _offset?.Value ?? (-SelectedIndex * w);
+        if (_translate.X != x)
+        {
+            _translate.X = x;
+        }
+        UpdateVisiblePages(x, w, forceLayout: false);
     }
 
     private void UpdateAutoPlay()

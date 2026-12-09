@@ -31,16 +31,19 @@ internal sealed class FileDropzoneToken : AbstractControlDesignToken
 
     public double RemoveSize { get; set; }
 
+    private static readonly BoxShadows s_sheetShadow = BoxShadows.Parse("0 1 2 0 #0D000000, 0 3 8 0 #0A000000");
+    private static readonly Color s_failedRowBorderLight = Oklch.MixOklab(ArcPalette.Neutrals(false).Border, ArcPalette.Neutrals(false).Danger, 0.26);
+    private static readonly Color s_failedRowBorderDark = Oklch.MixOklab(ArcPalette.Neutrals(true).Border, ArcPalette.Neutrals(true).Danger, 0.26);
+
     public override void CalculateTokenValues(bool isDarkMode)
     {
         base.CalculateTokenValues(isDarkMode);
-        var neutrals = ArcPalette.Neutrals(isDarkMode);
         TriggerPadding = new Thickness(20, 26, 20, 34);
         TriggerPaddingCompact = new Thickness(20, 16, 20, 16);
         TriggerPaddingInside = new Thickness(20, 26, 20, 26);
         TriggerPaddingCompactInside = new Thickness(20, 16, 20, 8);
-        FailedRowBorderColor = Oklch.MixOklab(neutrals.Border, neutrals.Danger, 0.26);
-        SheetShadow = BoxShadows.Parse("0 1 2 0 #0D000000, 0 3 8 0 #0A000000");
+        FailedRowBorderColor = isDarkMode ? s_failedRowBorderDark : s_failedRowBorderLight;
+        SheetShadow = s_sheetShadow;
         SheetRadius = new CornerRadius(7);
         RowMinHeight = 58;
         ThumbRadius = new CornerRadius(10);

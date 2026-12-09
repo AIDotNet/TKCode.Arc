@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 
 namespace TKCode.Arc;
 
@@ -28,11 +29,15 @@ internal sealed class ChartsBPalette
     private readonly Dictionary<(Color, double, PenLineCap), IPen> _pens = new();
     private readonly List<IDisposable> _subscriptions = new();
     private readonly Action _changed;
+    private readonly Action _notify;
+    private bool _notifyPending;
+    private bool _subscribing;
 
     public ChartsBPalette(Control owner, Action changed)
     {
         _owner = owner;
         _changed = changed;
+        _notify = NotifyChanged;
         _colors[0] = Colors.Black;
         _colors[7] = Colors.White;
         Subscribe();
@@ -64,25 +69,112 @@ internal sealed class ChartsBPalette
     private void Subscribe()
     {
         var owner = _owner;
-        for (var i = 0; i < s_colorKinds.Length; i++)
+        var before = Version;
+        _subscribing = true;
+        try
         {
-            var index = i;
-            Watch(owner, s_colorKinds[i], value =>
+            for (var i = 0; i < s_colorKinds.Length; i++)
             {
-                if (ToColor(value) is { } color)
+                var index = i;
+                Watch(owner, s_colorKinds[i], value =>
                 {
-                    _colors[index] = color;
+                    if (ToColor(value) is { } color && _colors[index] != color)
+                    {
+                        _colors[index] = color;
+                        return true;
+                    }
+                    return false;
+                });
+            }
+            Watch(owner, ArcDesignTokenKind.ShadowFloating, value =>
+            {
+                var next = value is BoxShadows s ? s : default;
+                if (ShadowFloating.Equals(next))
+                {
+                    return false;
                 }
+                ShadowFloating = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.ShadowRaised, value =>
+            {
+                var next = value is BoxShadows s ? s : default;
+                if (ShadowRaised.Equals(next))
+                {
+                    return false;
+                }
+                ShadowRaised = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.BodyFontFamily, value =>
+            {
+                var next = value as FontFamily ?? FontFamily.Default;
+                if (Equals(BodyFont, next))
+                {
+                    return false;
+                }
+                BodyFont = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.DisplayFontFamily, value =>
+            {
+                var next = value as FontFamily ?? FontFamily.Default;
+                if (Equals(DisplayFont, next))
+                {
+                    return false;
+                }
+                DisplayFont = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.TypeXS, value =>
+            {
+                var next = value is double d ? d : 12;
+                if (TypeXS == next)
+                {
+                    return false;
+                }
+                TypeXS = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.TypeSM, value =>
+            {
+                var next = value is double d ? d : 14;
+                if (TypeSM == next)
+                {
+                    return false;
+                }
+                TypeSM = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.TypeBase, value =>
+            {
+                var next = value is double d ? d : 16;
+                if (TypeBase == next)
+                {
+                    return false;
+                }
+                TypeBase = next;
+                return true;
+            });
+            Watch(owner, ArcDesignTokenKind.RadiusControl, value =>
+            {
+                var next = value is CornerRadius r ? r.TopLeft : 18;
+                if (RadiusControl == next)
+                {
+                    return false;
+                }
+                RadiusControl = next;
+                return true;
             });
         }
-        Watch(owner, ArcDesignTokenKind.ShadowFloating, value => ShadowFloating = value is BoxShadows s ? s : default);
-        Watch(owner, ArcDesignTokenKind.ShadowRaised, value => ShadowRaised = value is BoxShadows s ? s : default);
-        Watch(owner, ArcDesignTokenKind.BodyFontFamily, value => BodyFont = value as FontFamily ?? FontFamily.Default);
-        Watch(owner, ArcDesignTokenKind.DisplayFontFamily, value => DisplayFont = value as FontFamily ?? FontFamily.Default);
-        Watch(owner, ArcDesignTokenKind.TypeXS, value => TypeXS = value is double d ? d : 12);
-        Watch(owner, ArcDesignTokenKind.TypeSM, value => TypeSM = value is double d ? d : 14);
-        Watch(owner, ArcDesignTokenKind.TypeBase, value => TypeBase = value is double d ? d : 16);
-        Watch(owner, ArcDesignTokenKind.RadiusControl, value => RadiusControl = value is CornerRadius r ? r.TopLeft : 18);
+        finally
+        {
+            _subscribing = false;
+        }
+        if (Version != before)
+        {
+            ScheduleChanged();
+        }
     }
 
     /// <summary>Incremented on every token change; text and geometry caches compare against it.</summary>
@@ -196,17 +288,43 @@ internal sealed class ChartsBPalette
 
     public Typeface Body(FontWeight weight = FontWeight.Normal) => new(BodyFont, FontStyle.Normal, weight);
 
-    private void Watch(Control owner, ArcDesignTokenKind kind, Action<object?> apply)
+    private void Watch(Control owner, ArcDesignTokenKind kind, Func<object?, bool> apply)
         => _subscriptions.Add(owner.GetResourceObservable(ArcDesignTokens.Key(kind)).Subscribe(new Observer(value =>
         {
             if (value == AvaloniaProperty.UnsetValue)
             {
                 return;
             }
-            apply(value);
+            if (!apply(value))
+            {
+                return;
+            }
             Version++;
-            _changed();
+            if (!_subscribing)
+            {
+                ScheduleChanged();
+            }
         })));
+
+    private void ScheduleChanged()
+    {
+        if (_notifyPending)
+        {
+            return;
+        }
+        _notifyPending = true;
+        Dispatcher.UIThread.Post(_notify, DispatcherPriority.Render);
+    }
+
+    private void NotifyChanged()
+    {
+        _notifyPending = false;
+        if (_subscriptions.Count == 0)
+        {
+            return;
+        }
+        _changed();
+    }
 
     private static Color? ToColor(object? value) => value switch
     {

@@ -49,11 +49,11 @@ internal class PaginationButton : AvaloniaButton
         _beltX ??= CreateX();
         _beltOpacity ??= CreateOpacity();
         _beltX.Jump(from);
-        _ = _beltX.AnimateTo(0, MotionSpec.Spring(ArcSpring.Smooth));
+        _beltX.Start(0, MotionSpec.Spring(ArcSpring.Smooth));
         if (fadeIn)
         {
             _beltOpacity.Jump(0);
-            _ = _beltOpacity.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
+            _beltOpacity.Start(1, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.Enter));
         }
         else if (!_beltOpacity.IsAnimating)
         {

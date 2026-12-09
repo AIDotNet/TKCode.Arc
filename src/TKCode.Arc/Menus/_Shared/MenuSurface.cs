@@ -1564,7 +1564,7 @@ internal sealed class MenuSurfaceStagger
             visual.RenderTransform = state._transform;
         }
         state._progress.Jump(0);
-        _ = state._progress.AnimateTo(1, MotionSpec.Tween(duration, ArcEasings.Enter, delay));
+        state._progress.Start(1, MotionSpec.Tween(duration, ArcEasings.Enter, delay));
     }
 
     private void Apply(double value)

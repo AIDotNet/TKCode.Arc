@@ -28,7 +28,7 @@ internal sealed class VoiceOrbTexture
     private float[] _fresnel = [];
     private float[] _specular = [];
     private float[] _bandRadial = [];
-    private bool[] _inside = [];
+    private int[] _insideIndices = [];
 
     // exp(-(δ/0.63)²) for the band's angular profile, δ in [-π, π].
     private const int BandTableSize = 1024;
@@ -61,7 +61,8 @@ internal sealed class VoiceOrbTexture
         _fresnel = new float[n];
         _specular = new float[n];
         _bandRadial = new float[n];
-        _inside = new bool[n];
+        var insideCount = 0;
+        var insideBuffer = new int[n];
         var step = 2 * Extent / side;
         for (var y = 0; y < side; y++)
         {
@@ -86,9 +87,13 @@ internal sealed class VoiceOrbTexture
                 _bandRadial[i] = r > 0.35 ? (float)Math.Exp(-rd * rd) : 0f;
                 // The outline never passes the texture's inscribed circle (Extent) and clips everything outside it: those
                 // texels are never seen. One texel of margin keeps the bilinear filter at the edge fed.
-                _inside[i] = r <= Extent + step;
+                if (r <= Extent + step)
+                {
+                    insideBuffer[insideCount++] = i;
+                }
             }
         }
+        _insideIndices = insideBuffer[..insideCount];
     }
 
     /// <summary>Colors and finish for one theme and tint (rebuilt only when they change).</summary>
@@ -109,112 +114,163 @@ internal sealed class VoiceOrbTexture
         {
             return;
         }
-        var flow = model.Flow;
-        var twist = model.Twist;
-        var band = model.BandStrength;
-        var bandAngle = model.BandAngle;
-        var saturation = model.SaturationFactor;
-        var glow = 0.12 * band;
-        var dr = palette.Dark.R / 255.0;
-        var dg = palette.Dark.G / 255.0;
-        var db = palette.Dark.B / 255.0;
-        var lr = palette.Light.R / 255.0;
-        var lg = palette.Light.G / 255.0;
-        var lb = palette.Light.B / 255.0;
-        var br = palette.Band.R / 255.0;
-        var bg = palette.Band.G / 255.0;
-        var bb = palette.Band.B / 255.0;
-        var hr = palette.Highlight.R / 255.0;
-        var hg = palette.Highlight.G / 255.0;
-        var hb = palette.Highlight.B / 255.0;
-        var limbK = palette.Limb;
-        var fresnelK = palette.Fresnel;
-        var specularK = palette.Specular;
+        var flow = (float)model.Flow;
+        var twist = (float)model.Twist;
+        var band = (float)model.BandStrength;
+        var bandAngle = (float)model.BandAngle;
+        var saturation = (float)model.SaturationFactor;
+        var glow = 0.12f * band;
+        var dr = palette.Dark.R * (1f / 255f);
+        var dg = palette.Dark.G * (1f / 255f);
+        var db = palette.Dark.B * (1f / 255f);
+        var lr = palette.Light.R * (1f / 255f);
+        var lg = palette.Light.G * (1f / 255f);
+        var lb = palette.Light.B * (1f / 255f);
+        var br = palette.Band.R * (1f / 255f);
+        var bg = palette.Band.G * (1f / 255f);
+        var bb = palette.Band.B * (1f / 255f);
+        var hr = palette.Highlight.R * (1f / 255f);
+        var hg = palette.Highlight.G * (1f / 255f);
+        var hb = palette.Highlight.B * (1f / 255f);
+        var limbK = (float)palette.Limb;
+        var fresnelK = (float)palette.Fresnel;
+        var specularK = (float)palette.Specular;
         // The whole field turns slowly and drifts; the swirl twists it more near the centre.
-        var spin = 0.07 * flow;
-        var driftX = 0.11 * flow;
-        var driftY = -0.07 * flow;
-        var w1y = 9.2 + 0.13 * flow;
-        var w2x = 8.3 - 0.1 * flow;
+        var spin = 0.07f * flow;
+        var driftX = 0.11f * flow;
+        var driftY = -0.07f * flow;
+        var w1y = 9.2f + 0.13f * flow;
+        var w2x = 8.3f - 0.1f * flow;
         // Without a swirl the turn is the same for every texel: one sine and cosine for the frame.
-        var swirl = Math.Abs(twist) > 0.002;
-        var cs = Math.Cos(spin);
-        var ss = Math.Sin(spin);
-        var drawBand = band > 0.002;
-        var bandWeight = 0.9 * band;
-        var tableScale = BandTableSize / (2 * Math.PI);
-        var muted = saturation < 0.999;
-        var dim = 0.9 + 0.1 * saturation;
-        var n = side * side;
+        var swirl = MathF.Abs(twist) > 0.002f;
+        var (ss, cs) = MathF.SinCos(spin);
+        var drawBand = band > 0.002f;
+        var bandWeight = 0.9f * band;
+        const float twoPi = 2f * MathF.PI;
+        const float invTwoPi = 1f / twoPi;
+        const float tableScale = BandTableSize / twoPi;
+        var muted = saturation < 0.999f;
+        var dim = 0.9f + 0.1f * saturation;
         var pixels = _pixels;
-        for (var i = 0; i < n; i++)
+        var uxArr = _ux;
+        var uyArr = _uy;
+        var falloffArr = _falloff;
+        var angleArr = _angle;
+        var limbArr = _limb;
+        var fresnelArr = _fresnel;
+        var specularArr = _specular;
+        var bandRadialArr = _bandRadial;
+        var bandAngular = s_bandAngular;
+        var perm = s_perm;
+        var inside = _insideIndices;
+        var dlr = lr - dr;
+        var dlg = lg - dg;
+        var dlb = lb - db;
+
+        for (var idx = 0; idx < inside.Length; idx++)
         {
-            if (!_inside[i])
-            {
-                continue;
-            }
-            double ux = _ux[i];
-            double uy = _uy[i];
+            var i = inside[idx];
+            var ux = uxArr[i];
+            var uy = uyArr[i];
             var ct = cs;
             var st = ss;
             if (swirl)
             {
-                var turn = twist * _falloff[i] + spin;
-                ct = Math.Cos(turn);
-                st = Math.Sin(turn);
+                (st, ct) = MathF.SinCos(twist * falloffArr[i] + spin);
             }
             var qx = ux * ct - uy * st + driftX;
             var qy = ux * st + uy * ct + driftY;
             // Domain warp: two noise fields displace the third, which gives the soft, folded marble.
-            var w1 = Noise(qx + 1.7, qy + w1y);
-            var w2 = Noise(qx + w2x, qy + 2.8);
-            var m = Noise(qx * 1.3 + 1.3 * w1, qy * 1.3 + 1.3 * w2);
+            var w1 = NoiseF(perm, qx + 1.7f, qy + w1y);
+            var w2 = NoiseF(perm, qx + w2x, qy + 2.8f);
+            var m = NoiseF(perm, qx * 1.3f + 1.3f * w1, qy * 1.3f + 1.3f * w2);
             // Broad, soft folds: mostly mid tones, the light tint only on the crests.
-            var stripe = SmoothStep(-0.5, 0.55, m);
-            var t = 0.1 + 0.9 * stripe * stripe * (0.6 + 0.4 * stripe);
-            var cr = dr + (lr - dr) * t;
-            var cg = dg + (lg - dg) * t;
-            var cb = db + (lb - db) * t;
+            var s = Math.Clamp((m + 0.5f) * (1f / 1.05f), 0f, 1f);
+            var stripe = s * s * (3f - 2f * s);
+            var t = 0.1f + 0.9f * stripe * stripe * (0.6f + 0.4f * stripe);
+            var cr = dr + dlr * t;
+            var cg = dg + dlg * t;
+            var cb = db + dlb * t;
             // Thinking lifts the whole body toward the light tint.
             cr += (lr - cr) * glow;
             cg += (lg - cg) * glow;
             cb += (lb - cb) * glow;
             // Sphere shading (darker toward the limb) and a fresnel rim just inside the edge.
-            var shade = 1 - limbK * _limb[i];
+            var shade = 1f - limbK * limbArr[i];
             cr *= shade;
             cg *= shade;
             cb *= shade;
-            var fresnel = fresnelK * _fresnel[i];
+            var fresnel = fresnelK * fresnelArr[i];
             cr += (lr - cr) * fresnel;
             cg += (lg - cg) * fresnel;
             cb += (lb - cb) * fresnel;
             // A soft specular spot up and to the left.
-            var spec = specularK * _specular[i];
+            var spec = specularK * specularArr[i];
             cr += (hr - cr) * spec;
             cg += (hg - cg) * spec;
             cb += (hb - cb) * spec;
             // The thinking band: a bright arc just inside the rim (half width ≈ 60°).
-            if (drawBand && _bandRadial[i] > 0)
+            if (drawBand)
             {
-                var delta = _angle[i] - bandAngle;
-                delta -= 2 * Math.PI * Math.Floor((delta + Math.PI) / (2 * Math.PI));
-                var slot = (int)((delta + Math.PI) * tableScale);
-                var weight = bandWeight * s_bandAngular[Math.Clamp(slot, 0, BandTableSize - 1)] * _bandRadial[i];
-                cr += (br - cr) * weight;
-                cg += (bg - cg) * weight;
-                cb += (bb - cb) * weight;
+                var bandR = bandRadialArr[i];
+                if (bandR > 0f)
+                {
+                    var delta = angleArr[i] - bandAngle;
+                    delta -= twoPi * MathF.Floor((delta + MathF.PI) * invTwoPi);
+                    var slot = (int)((delta + MathF.PI) * tableScale);
+                    var weight = bandWeight * bandAngular[Math.Clamp(slot, 0, BandTableSize - 1)] * bandR;
+                    cr += (br - cr) * weight;
+                    cg += (bg - cg) * weight;
+                    cb += (bb - cb) * weight;
+                }
             }
             // Muted: color drains toward gray and dims a little.
             if (muted)
             {
-                var luma = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+                var luma = 0.2126f * cr + 0.7152f * cg + 0.0722f * cb;
                 cr = (luma + (cr - luma) * saturation) * dim;
                 cg = (luma + (cg - luma) * saturation) * dim;
                 cb = (luma + (cb - luma) * saturation) * dim;
             }
-            pixels[i] = Pack(cr, cg, cb);
+            var R = (int)(Math.Clamp(cr, 0f, 1f) * 255f + 0.5f);
+            var G = (int)(Math.Clamp(cg, 0f, 1f) * 255f + 0.5f);
+            var B = (int)(Math.Clamp(cb, 0f, 1f) * 255f + 0.5f);
+            pixels[i] = unchecked((int)(0xFF000000u | ((uint)R << 16) | ((uint)G << 8) | (uint)B));
         }
     }
+
+    private static float NoiseF(byte[] p, float x, float y)
+    {
+        var xf = MathF.Floor(x);
+        var yf = MathF.Floor(y);
+        var xi = (int)xf & 255;
+        var yi = (int)yf & 255;
+        x -= xf;
+        y -= yf;
+        var u = x * x * x * (x * (x * 6f - 15f) + 10f);
+        var v = y * y * y * (y * (y * 6f - 15f) + 10f);
+        var pxi = p[xi];
+        var pxi1 = p[xi + 1];
+        var aa = p[pxi + yi];
+        var ab = p[pxi + yi + 1];
+        var ba = p[pxi1 + yi];
+        var bb = p[pxi1 + yi + 1];
+        var x1 = GradF(aa, x, y) + (GradF(ba, x - 1f, y) - GradF(aa, x, y)) * u;
+        var x2 = GradF(ab, x, y - 1f) + (GradF(bb, x - 1f, y - 1f) - GradF(ab, x, y - 1f)) * u;
+        return x1 + (x2 - x1) * v;
+    }
+
+    private static float GradF(int hash, float x, float y) => (hash & 7) switch
+    {
+        0 => x + y,
+        1 => -x + y,
+        2 => x - y,
+        3 => -x - y,
+        4 => x,
+        5 => -x,
+        6 => y,
+        _ => -y
+    };
 
     private static float[] BuildBandTable()
     {
@@ -226,20 +282,6 @@ internal sealed class VoiceOrbTexture
             table[i] = (float)Math.Exp(-ad * ad);
         }
         return table;
-    }
-
-    private static int Pack(double r, double g, double b)
-    {
-        var R = (int)(Math.Clamp(r, 0, 1) * 255 + 0.5);
-        var G = (int)(Math.Clamp(g, 0, 1) * 255 + 0.5);
-        var B = (int)(Math.Clamp(b, 0, 1) * 255 + 0.5);
-        return unchecked((int)(0xFF000000u | ((uint)R << 16) | ((uint)G << 8) | (uint)B));
-    }
-
-    private static double SmoothStep(double a, double b, double x)
-    {
-        var t = Math.Clamp((x - a) / (b - a), 0, 1);
-        return t * t * (3 - 2 * t);
     }
 
     /// <summary>2D gradient noise (Perlin), roughly −0.7 to 0.7.</summary>

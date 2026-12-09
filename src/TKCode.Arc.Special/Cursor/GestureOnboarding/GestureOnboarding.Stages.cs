@@ -222,6 +222,7 @@ internal sealed partial class GestureOnboardingStageSurface : Control
     private double _coachIdleSeconds;
     private bool _coachSuppressed;
     private CoachPose _activeCoachPose = CoachPose.Hidden;
+    private double _coachRenderElapsed;
 
     // Summary celebration state.
     private double _summaryReveal;
@@ -258,6 +259,7 @@ internal sealed partial class GestureOnboardingStageSurface : Control
 
     public GestureOnboardingStageSurface()
     {
+        RenderOptions.SetBitmapInterpolationMode(this, Avalonia.Media.Imaging.BitmapInterpolationMode.LowQuality);
         _holdArcFigure.Segments!.Add(_holdArcSegment);
         _holdArcGeometry.Figures!.Add(_holdArcFigure);
         _pullArcFigure.Segments!.Add(_pullArcSegment);
@@ -717,6 +719,8 @@ internal sealed partial class GestureOnboardingStageSurface : Control
         }
 
         // 3. Coach loop clock & visibility spring.
+        var prevPose = _activeCoachPose;
+        var prevCoachVis = _coachVis;
         var currentSlide = CurrentSlide();
         var stepDone = Owner?.IsCurrentStepCompleted ?? true;
         var userInteracting = _swipeDragging || _pullDragging || _holdActive || (currentSlide?.PullRefreshing ?? false);
@@ -762,8 +766,39 @@ internal sealed partial class GestureOnboardingStageSurface : Control
         }
 
         UpdateArcGeometries();
-        InvalidateVisual();
-        return NeedsLoop();
+        var keepRunning = NeedsLoop();
+        var idleCoachOnly = keepRunning
+            && !userInteracting
+            && Math.Abs(_carouselPos - _targetSlideIndex) <= 0.001
+            && Math.Abs(_carouselVel) <= 0.01
+            && Owner is { IsCompleted: false }
+            && !stepDone
+            && !_coachSuppressed
+            && currentSlide is { SwipeArchived: false, HoldIsPeekOpen: false, TapHeartClock: < 0, TapRippleClock: < 0, PullRefreshing: false, PullRefreshed: false };
+        if (idleCoachOnly)
+        {
+            var poseChanged = _activeCoachPose != prevPose || Math.Abs(_coachVis - prevCoachVis) > 1e-4;
+            if (!poseChanged && !IsSlideAnimating(currentSlide!))
+            {
+                _coachRenderElapsed = 0;
+            }
+            else
+            {
+                _coachRenderElapsed += dt;
+                var visibilityBoundary = (prevPose.Opacity > 0.005) != (_activeCoachPose.Opacity > 0.005);
+                if (visibilityBoundary || _coachRenderElapsed >= 1.0 / 28.0)
+                {
+                    _coachRenderElapsed = 0;
+                    InvalidateVisual();
+                }
+            }
+        }
+        else
+        {
+            _coachRenderElapsed = 0;
+            InvalidateVisual();
+        }
+        return keepRunning;
     }
 
     private void UpdateActiveCoachPose()
@@ -1056,6 +1091,7 @@ internal sealed partial class GestureOnboardingStageSurface : Control
         _texts?.Dispose();
         _texts = null;
         _textsDirty = true;
+        DisposeCardShadowCache();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -1070,6 +1106,10 @@ internal sealed partial class GestureOnboardingStageSurface : Control
         {
             _paletteDirty = true;
             _textsDirty = true;
+        }
+        else if (p == CardShadowProperty)
+        {
+            _cardShadowVersion++;
         }
         else if (p == FontFamilyProperty)
         {

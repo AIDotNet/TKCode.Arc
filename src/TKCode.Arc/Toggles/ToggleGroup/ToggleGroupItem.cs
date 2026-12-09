@@ -107,11 +107,11 @@ public sealed class ToggleGroupItem : TogglesItem
         else if (down)
         {
             var scale = Token(ToggleGroupItemTokenKind.PressScale, PressedScale);
-            _ = _pressScale.AnimateTo(scale, MotionSpec.Tween(Token(ToggleGroupItemTokenKind.PressDownDuration, s_pressDown), ArcEasings.Standard));
+            _pressScale.Start(scale, MotionSpec.Tween(Token(ToggleGroupItemTokenKind.PressDownDuration, s_pressDown), ArcEasings.Standard));
         }
         else
         {
-            _ = _pressScale.AnimateTo(1, MotionSpec.Tween(Token(ToggleGroupItemTokenKind.PressUpDuration, s_pressUp), ArcEasings.CssSpring));
+            _pressScale.Start(1, MotionSpec.Tween(Token(ToggleGroupItemTokenKind.PressUpDuration, s_pressUp), ArcEasings.CssSpring));
         }
     }
 

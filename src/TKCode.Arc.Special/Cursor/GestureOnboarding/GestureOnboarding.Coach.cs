@@ -414,7 +414,7 @@ internal sealed partial class GestureOnboardingStageSurface
             return;
         }
 
-        // 1. Fading segmented motion trail for Swipe and PullToRefresh.
+        // 1. Fading segmented motion trail for Swipe and PullToRefresh (quantized pens, zero SaveLayers).
         if (pose.TrailProgress > 0.01)
         {
             var dx = pose.TrailEnd.X - pose.TrailStart.X;
@@ -429,12 +429,10 @@ internal sealed partial class GestureOnboardingStageSurface
                     var p0 = new Point(pose.TrailStart.X + (dx * u0), pose.TrailStart.Y + (dy * u0));
                     var p1 = new Point(pose.TrailStart.X + (dx * u1), pose.TrailStart.Y + (dy * u1));
                     var segOpacity = (0.06 + (0.42 * u1)) * pose.TrailProgress * visibility;
-                    if (segOpacity > 0.005)
+                    var segStep = StagePalette.QuantizeOpacity(segOpacity);
+                    if (segStep > 0)
                     {
-                        using (context.PushOpacity(segOpacity))
-                        {
-                            context.DrawLine(_palette.TrailPens[i], p0, p1);
-                        }
+                        context.DrawLine(_palette.TrailPenSteps[i][segStep], p0, p1);
                     }
                 }
             }
@@ -444,14 +442,14 @@ internal sealed partial class GestureOnboardingStageSurface
         DrawCoachRipple(context, pose.X, pose.Y, pose.Ripple1, visibility);
         DrawCoachRipple(context, pose.X, pose.Y, pose.Ripple2, visibility);
 
-        // 3. Soft contact halo when pressing down.
+        // 3. Soft contact halo when pressing down (quantized brush, zero SaveLayer).
         if (pose.Press > 0.05)
         {
-            var haloOpacity = 0.24 * pose.Press * alpha;
-            var haloRadius = 8 + (4 * pose.Press);
-            using (context.PushOpacity(haloOpacity))
+            var haloStep = StagePalette.QuantizeOpacity(0.24 * pose.Press * alpha);
+            if (haloStep > 0)
             {
-                context.DrawEllipse(_palette.AccentBrush, null, new Point(pose.X, pose.Y), haloRadius, haloRadius);
+                var haloRadius = 8 + (4 * pose.Press);
+                context.DrawEllipse(_palette.AccentFillSteps[haloStep], null, new Point(pose.X, pose.Y), haloRadius, haloRadius);
             }
         }
 
@@ -462,7 +460,7 @@ internal sealed partial class GestureOnboardingStageSurface
             Matrix.CreateScale(pose.Scale, pose.Scale) *
             Matrix.CreateTranslation(pose.X, pose.Y);
 
-        using (context.PushOpacity(alpha))
+        using (alpha < 0.995 ? context.PushOpacity(alpha) : default(DrawingContext.PushedState?))
         {
             // Soft drop shadow offset below the glassy hand.
             var shadowTransform =
@@ -481,9 +479,10 @@ internal sealed partial class GestureOnboardingStageSurface
 
                 if (pose.Press > 0.08)
                 {
-                    using (context.PushOpacity(0.85 * pose.Press))
+                    var dotStep = StagePalette.QuantizeOpacity(0.85 * pose.Press);
+                    if (dotStep > 0)
                     {
-                        context.DrawEllipse(_palette.AccentBrush, null, new Point(0, 3.2), 2.3, 2.3);
+                        context.DrawEllipse(_palette.AccentFillSteps[dotStep], null, new Point(0, 3.2), 2.3, 2.3);
                     }
                 }
             }
@@ -498,21 +497,18 @@ internal sealed partial class GestureOnboardingStageSurface
         }
         var eased = 1 - Math.Pow(1 - progress, 2.2);
         var radius = 7 + (25 * eased);
-        var strokeOpacity = (1 - progress) * 0.72 * visibility;
-        var fillOpacity = (1 - progress) * 0.14 * visibility;
-        if (strokeOpacity <= 0.005)
+        var strokeStep = StagePalette.QuantizeOpacity((1 - progress) * 0.72 * visibility);
+        if (strokeStep <= 0)
         {
             return;
         }
+        var fillStep = StagePalette.QuantizeOpacity((1 - progress) * 0.14 * visibility);
         var center = new Point(x, y);
-        using (context.PushOpacity(fillOpacity))
+        if (fillStep > 0)
         {
-            context.DrawEllipse(_palette.AccentBrush, null, center, radius, radius);
+            context.DrawEllipse(_palette.AccentFillSteps[fillStep], null, center, radius, radius);
         }
-        using (context.PushOpacity(strokeOpacity))
-        {
-            context.DrawEllipse(null, _palette.RipplePen, center, radius, radius);
-        }
+        context.DrawEllipse(null, _palette.RipplePenSteps[strokeStep], center, radius, radius);
     }
 
     private static double SmoothStep(double u)

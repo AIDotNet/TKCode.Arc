@@ -1,8 +1,12 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using TKCode.Arc.DesignTokens;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
+using Avalonia.Platform;
 
 namespace TKCode.Arc;
 
@@ -70,12 +74,28 @@ internal sealed partial class RevenueGlobeCanvas
         _focusPen = null;
     }
 
+    private const int AlphaSteps = 32;
+    private const int MaxCachedBrushes = 512;
+    private const int MaxCachedPens = 256;
+    private static readonly RenderOptions s_lowQuality = new() { BitmapInterpolationMode = BitmapInterpolationMode.LowQuality };
+
+    private static byte QuantizeAlpha(Color color, double alpha)
+    {
+        var clamped = Math.Clamp(alpha, 0, 1);
+        var quantized = Math.Round(clamped * AlphaSteps) / AlphaSteps;
+        return (byte)Math.Clamp(Math.Round(color.A * quantized), 0, 255);
+    }
+
     private IImmutableSolidColorBrush Brush(Color color, double alpha)
     {
-        var a = (byte)Math.Clamp(Math.Round(color.A * Math.Clamp(alpha, 0, 1)), 0, 255);
+        var a = QuantizeAlpha(color, alpha);
         var key = ((uint)a << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
         if (!_brushes.TryGetValue(key, out var brush))
         {
+            if (_brushes.Count >= MaxCachedBrushes)
+            {
+                _brushes.Clear();
+            }
             brush = new ImmutableSolidColorBrush(Color.FromArgb(a, color.R, color.G, color.B));
             _brushes[key] = brush;
         }
@@ -84,11 +104,16 @@ internal sealed partial class RevenueGlobeCanvas
 
     private IPen Pen(Color color, double alpha, double width)
     {
-        var a = (byte)Math.Clamp(Math.Round(color.A * Math.Clamp(alpha, 0, 1)), 0, 255);
-        var key = (((uint)a << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B, (int)Math.Round(width * 20));
+        var a = QuantizeAlpha(color, alpha);
+        var widthKey = (int)Math.Round(width * 8);
+        var key = (((uint)a << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B, widthKey);
         if (!_pens.TryGetValue(key, out var pen))
         {
-            pen = new ImmutablePen(Brush(color, alpha), key.Item2 / 20.0, null, PenLineCap.Round, PenLineJoin.Round);
+            if (_pens.Count >= MaxCachedPens)
+            {
+                _pens.Clear();
+            }
+            pen = new ImmutablePen(Brush(color, alpha), widthKey / 8.0, null, PenLineCap.Round, PenLineJoin.Round);
             _pens[key] = pen;
         }
         return pen;
@@ -123,9 +148,8 @@ internal sealed partial class RevenueGlobeCanvas
         // 1. The disc: Foreground at 3% and a 1px Border outline (no gradient, glow or graticule).
         context.DrawEllipse(Brush(_foreground, 0.03), Pen(_border, 1, 1), center, r, r);
 
-        // 2. Land dots, 8 depth buckets far to near; 3. sea squares, the same buckets.
-        DrawDots(context, projector, _land.LandPoints.Span, scale, land: true);
-        DrawDots(context, projector, _land.OceanPoints.Span, scale, land: false);
+        // 2. Land dots and 3. sea squares, rasterized into a reusable cached pixel buffer (1 draw call).
+        DrawGlobeDotsLayer(context, in view, in projector, size, scale);
 
         // 4. Cities.
         DrawCities(context, projector, scale);
@@ -150,7 +174,118 @@ internal sealed partial class RevenueGlobeCanvas
         }
     }
 
-    private void DrawDots(DrawingContext context, in Projector projector, ReadOnlySpan<float> points, double scale, bool land)
+    private void DrawGlobeDotsLayer(DrawingContext context, in ShowpieceSphereView view, in Projector projector, Size size, double scale)
+    {
+        var landSpan = _land.LandPoints.Span;
+        var oceanSpan = _land.OceanPoints.Span;
+        if (landSpan.Length == 0 && oceanSpan.Length == 0)
+        {
+            return;
+        }
+
+        var center = view.Center;
+        var r = view.Radius;
+        var left = Math.Max(0, Math.Floor(center.X - r - 4));
+        var top = Math.Max(0, Math.Floor(center.Y - r - 4));
+        var right = Math.Min(size.Width, Math.Ceiling(center.X + r + 4));
+        var bottom = Math.Min(size.Height, Math.Ceiling(center.Y + r + 4));
+        var dstW = right - left;
+        var dstH = bottom - top;
+        if (dstW <= 0 || dstH <= 0)
+        {
+            return;
+        }
+
+        var dstRect = new Rect(left, top, dstW, dstH);
+        var renderScale = Math.Clamp(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0, 1.0, 2.0);
+        var w = Math.Max(1, (int)Math.Ceiling(dstW * renderScale));
+        var h = Math.Max(1, (int)Math.Ceiling(dstH * renderScale));
+        var pixelSize = new PixelSize(w, h);
+
+        var poseMatches = _dotsBitmapValid
+            && _dotsBitmap is not null
+            && _dotsBitmapSize == pixelSize
+            && ReferenceEquals(_cachedLand, _land)
+            && _cachedForeground == _foreground
+            && Math.Abs(_cachedRenderScale - renderScale) < 0.01
+            && _cachedDstRect == dstRect
+            && Math.Abs(_cachedCenterLon - view.CenterLongitude) < 1e-6
+            && Math.Abs(_cachedCenterLat - view.CenterLatitude) < 1e-6
+            && Math.Abs(_cachedRadius - r) < 0.05
+            && Math.Abs(_cachedCenter.X - center.X) < 0.05
+            && Math.Abs(_cachedCenter.Y - center.Y) < 0.05;
+
+        if (!poseMatches)
+        {
+            var pixelCount = w * h;
+            if (_dotsPixels.Length < pixelCount)
+            {
+                _dotsPixels = new int[pixelCount];
+            }
+            else
+            {
+                Array.Clear(_dotsPixels, 0, pixelCount);
+            }
+
+            var scaleX = w / dstW;
+            var scaleY = h / dstH;
+            RasterizeDots(_dotsPixels, w, h, left, top, scaleX, scaleY, in projector, landSpan, scale, renderScale, land: true);
+            RasterizeDots(_dotsPixels, w, h, left, top, scaleX, scaleY, in projector, oceanSpan, scale, renderScale, land: false);
+
+            if (_dotsBitmap is null || _dotsBitmapSize != pixelSize)
+            {
+                _dotsBitmap?.Dispose();
+                _dotsBitmap = new WriteableBitmap(pixelSize, new Vector(96 * renderScale, 96 * renderScale), PixelFormat.Bgra8888, AlphaFormat.Premul);
+                _dotsBitmapSize = pixelSize;
+            }
+            using (var fb = _dotsBitmap.Lock())
+            {
+                if (fb.RowBytes == w * 4)
+                {
+                    Marshal.Copy(_dotsPixels, 0, fb.Address, pixelCount);
+                }
+                else
+                {
+                    for (var py = 0; py < h; py++)
+                    {
+                        Marshal.Copy(_dotsPixels, py * w, fb.Address + py * fb.RowBytes, w);
+                    }
+                }
+            }
+
+            _cachedDstRect = dstRect;
+            _cachedCenterLon = view.CenterLongitude;
+            _cachedCenterLat = view.CenterLatitude;
+            _cachedRadius = r;
+            _cachedCenter = center;
+            _cachedForeground = _foreground;
+            _cachedLand = _land;
+            _cachedRenderScale = renderScale;
+            _dotsBitmapValid = true;
+        }
+
+        if (_dotsBitmap is not null)
+        {
+            using (context.PushRenderOptions(s_lowQuality))
+            {
+                context.DrawImage(_dotsBitmap, new Rect(0, 0, _dotsBitmapSize.Width, _dotsBitmapSize.Height), dstRect);
+            }
+        }
+    }
+
+    private void RasterizeDots(
+        int[] pixels,
+        int w,
+        int h,
+        double offsetX,
+        double offsetY,
+        double scaleX,
+        double scaleY,
+        in Projector projector,
+        ReadOnlySpan<float> points,
+        double scale,
+        double renderScale,
+        bool land)
     {
         var n = points.Length / 3;
         if (n == 0)
@@ -178,8 +313,8 @@ internal sealed partial class RevenueGlobeCanvas
             var b = RevenueGlobeMath.Bucket(depth);
             buckets[i] = (byte)b;
             counts[b]++;
-            _dotX[i] = (float)sx;
-            _dotY[i] = (float)sy;
+            _dotX[i] = (float)((sx - offsetX) * scaleX);
+            _dotY[i] = (float)((sy - offsetY) * scaleY);
         }
         _bucketStart[0] = 0;
         for (var b = 0; b < RevenueGlobeMath.Buckets; b++)
@@ -195,6 +330,12 @@ internal sealed partial class RevenueGlobeCanvas
                 _order[_bucketFill[b]++] = i;
             }
         }
+
+        var fgA = _foreground.A * (1.0 / 255.0);
+        int cr = _foreground.R;
+        int cg = _foreground.G;
+        int cb = _foreground.B;
+
         for (var b = 0; b < RevenueGlobeMath.Buckets; b++)
         {
             var from = _bucketStart[b];
@@ -205,25 +346,127 @@ internal sealed partial class RevenueGlobeCanvas
             }
             if (land)
             {
-                var brush = Brush(_foreground, RevenueGlobeMath.LandDotAlpha(b));
-                var radius = RevenueGlobeMath.LandDotRadius(b) * scale;
+                var aBase = RevenueGlobeMath.LandDotAlpha(b) * fgA;
+                if (aBase <= 0.002)
+                {
+                    continue;
+                }
+                var rPx = RevenueGlobeMath.LandDotRadius(b) * scale * renderScale;
+                var rPlus = rPx + 0.5;
+                var rOuterSq = rPlus * rPlus;
                 for (var k = from; k < to; k++)
                 {
                     var i = _order[k];
-                    context.DrawEllipse(brush, null, new Point(_dotX[i], _dotY[i]), radius, radius);
+                    var cx = _dotX[i];
+                    var cy = _dotY[i];
+                    var minX = Math.Max(0, (int)Math.Floor(cx - rPlus));
+                    var maxX = Math.Min(w - 1, (int)Math.Ceiling(cx + rPlus));
+                    var minY = Math.Max(0, (int)Math.Floor(cy - rPlus));
+                    var maxY = Math.Min(h - 1, (int)Math.Ceiling(cy + rPlus));
+                    for (var py = minY; py <= maxY; py++)
+                    {
+                        var dy = py + 0.5 - cy;
+                        var dy2 = dy * dy;
+                        var rowOff = py * w;
+                        for (var px = minX; px <= maxX; px++)
+                        {
+                            var dx = px + 0.5 - cx;
+                            var d2 = dx * dx + dy2;
+                            if (d2 >= rOuterSq)
+                            {
+                                continue;
+                            }
+                            var cov = rPlus - Math.Sqrt(d2);
+                            if (cov > 1.0)
+                            {
+                                cov = 1.0;
+                            }
+                            var sa = (int)(aBase * cov * 255.0 + 0.5);
+                            if (sa <= 0)
+                            {
+                                continue;
+                            }
+                            BlendPremulPixel(pixels, rowOff + px, sa, cr, cg, cb);
+                        }
+                    }
                 }
             }
             else
             {
-                var brush = Brush(_foreground, RevenueGlobeMath.OceanDotAlpha(b));
-                var side = RevenueGlobeMath.OceanSquareSize * scale;
-                var half = side / 2;
+                var aBase = RevenueGlobeMath.OceanDotAlpha(b) * fgA;
+                if (aBase <= 0.002)
+                {
+                    continue;
+                }
+                var halfPx = RevenueGlobeMath.OceanSquareSize * scale * 0.5 * renderScale;
+                var halfPlus = halfPx + 0.5;
                 for (var k = from; k < to; k++)
                 {
                     var i = _order[k];
-                    context.DrawRectangle(brush, null, new Rect(_dotX[i] - half, _dotY[i] - half, side, side));
+                    var cx = _dotX[i];
+                    var cy = _dotY[i];
+                    var minX = Math.Max(0, (int)Math.Floor(cx - halfPlus));
+                    var maxX = Math.Min(w - 1, (int)Math.Ceiling(cx + halfPlus));
+                    var minY = Math.Max(0, (int)Math.Floor(cy - halfPlus));
+                    var maxY = Math.Min(h - 1, (int)Math.Ceiling(cy + halfPlus));
+                    for (var py = minY; py <= maxY; py++)
+                    {
+                        var covY = halfPlus - Math.Abs(py + 0.5 - cy);
+                        if (covY <= 0)
+                        {
+                            continue;
+                        }
+                        if (covY > 1.0)
+                        {
+                            covY = 1.0;
+                        }
+                        var rowOff = py * w;
+                        for (var px = minX; px <= maxX; px++)
+                        {
+                            var covX = halfPlus - Math.Abs(px + 0.5 - cx);
+                            if (covX <= 0)
+                            {
+                                continue;
+                            }
+                            if (covX > 1.0)
+                            {
+                                covX = 1.0;
+                            }
+                            var sa = (int)(aBase * covX * covY * 255.0 + 0.5);
+                            if (sa <= 0)
+                            {
+                                continue;
+                            }
+                            BlendPremulPixel(pixels, rowOff + px, sa, cr, cg, cb);
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    private static void BlendPremulPixel(int[] pixels, int idx, int sa, int cr, int cg, int cb)
+    {
+        var sr = (cr * sa + 127) / 255;
+        var sg = (cg * sa + 127) / 255;
+        var sb = (cb * sa + 127) / 255;
+        var dst = pixels[idx];
+        if (dst == 0)
+        {
+            pixels[idx] = (sa << 24) | (sr << 16) | (sg << 8) | sb;
+        }
+        else
+        {
+            var inv = 255 - sa;
+            var da = (dst >> 24) & 0xFF;
+            var dr = (dst >> 16) & 0xFF;
+            var dg = (dst >> 8) & 0xFF;
+            var db = dst & 0xFF;
+            var oa = sa + (da * inv + 127) / 255;
+            var orr = sr + (dr * inv + 127) / 255;
+            var og = sg + (dg * inv + 127) / 255;
+            var ob = sb + (db * inv + 127) / 255;
+            pixels[idx] = (oa << 24) | (orr << 16) | (og << 8) | ob;
         }
     }
 
@@ -352,17 +595,11 @@ internal sealed partial class RevenueGlobeCanvas
         {
             return;
         }
-        var geometry = new StreamGeometry();
-        using (var g = geometry.Open())
+        var pen = Pen(color, alpha, width);
+        for (var i = 1; i < count; i++)
         {
-            g.BeginFigure(_run[0], false);
-            for (var i = 1; i < count; i++)
-            {
-                g.LineTo(_run[i]);
-            }
-            g.EndFigure(false);
+            context.DrawLine(pen, _run[i - 1], _run[i]);
         }
-        context.DrawGeometry(null, Pen(color, alpha, width), geometry);
     }
 
     private void DrawRings(DrawingContext context, in Projector projector)
@@ -392,17 +629,11 @@ internal sealed partial class RevenueGlobeCanvas
                 projector.Project(p.X, p.Y, p.Z, out var sx, out var sy);
                 _ringPoints[j] = new Point(sx, sy);
             }
-            var geometry = new StreamGeometry();
-            using (var g = geometry.Open())
+            var pen = ring.Arrival ? Pen(_accent, alpha, 1.4) : Pen(_foreground, alpha, 1);
+            for (var j = 1; j <= RingSegments; j++)
             {
-                g.BeginFigure(_ringPoints[0], false);
-                for (var j = 1; j <= RingSegments; j++)
-                {
-                    g.LineTo(_ringPoints[j]);
-                }
-                g.EndFigure(true);
+                context.DrawLine(pen, _ringPoints[j - 1], _ringPoints[j]);
             }
-            context.DrawGeometry(null, ring.Arrival ? Pen(_accent, alpha, 1.4) : Pen(_foreground, alpha, 1), geometry);
         }
     }
 
@@ -425,15 +656,17 @@ internal sealed partial class RevenueGlobeCanvas
 
     private void DrawLabel(DrawingContext context, string text, Point baseline, Color color, double alpha)
     {
-        if (string.IsNullOrEmpty(text) || Label(text) is not { } geometry)
+        var clamped = Math.Clamp(alpha, 0, 1);
+        if (clamped <= 0.01 || string.IsNullOrEmpty(text) || Label(text) is not { } geometry)
         {
             return;
         }
-        using (context.PushOpacity(Math.Clamp(alpha, 0, 1)))
+        var halo = clamped >= 0.99 ? _haloPen : Pen(_background, clamped, 3.5);
+        var fill = Brush(color, clamped);
         using (context.PushTransform(Matrix.CreateTranslation(baseline.X, baseline.Y)))
         {
-            context.DrawGeometry(null, _haloPen, geometry);
-            context.DrawGeometry(Brush(color, 1), null, geometry);
+            context.DrawGeometry(null, halo, geometry);
+            context.DrawGeometry(fill, null, geometry);
         }
     }
 

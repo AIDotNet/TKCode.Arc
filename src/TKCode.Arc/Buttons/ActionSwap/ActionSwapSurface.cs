@@ -216,7 +216,7 @@ internal sealed class ActionSwapSurface : Control
         }
         if (Full)
         {
-            _ = _fold.AnimateTo(target, MotionSpec.Spring(WidthSpring));
+            _fold.Start(target, MotionSpec.Spring(WidthSpring));
         }
         else
         {
@@ -248,7 +248,7 @@ internal sealed class ActionSwapSurface : Control
         {
             if (Full)
             {
-                _ = _iconWidth.AnimateTo(width, MotionSpec.Spring(IconSlotSpring));
+                _iconWidth.Start(width, MotionSpec.Spring(IconSlotSpring));
             }
             else
             {
@@ -300,19 +300,19 @@ internal sealed class ActionSwapSurface : Control
         if (!full)
         {
             // Reduced: a short fade, no scale, blur or wipe.
-            _ = phase.Opacity.AnimateTo(1, MotionSpec.Tween(Fade, ArcEasings.Standard));
+            phase.Opacity.Start(1, MotionSpec.Tween(Fade, ArcEasings.Standard));
             return;
         }
         phase.Scale.Jump(0.5);
         phase.Blur.Jump(BlurRadius);
-        _ = phase.Scale.AnimateTo(1, MotionSpec.Spring(wipe ? SuccessPop : IconPop));
-        _ = phase.Opacity.AnimateTo(1, MotionSpec.Tween(GlyphEnter, ArcEasings.Enter));
-        _ = phase.Blur.AnimateTo(0, MotionSpec.Tween(GlyphEnter, ArcEasings.Enter));
+        phase.Scale.Start(1, MotionSpec.Spring(wipe ? SuccessPop : IconPop));
+        phase.Opacity.Start(1, MotionSpec.Tween(GlyphEnter, ArcEasings.Enter));
+        phase.Blur.Start(0, MotionSpec.Tween(GlyphEnter, ArcEasings.Enter));
         if (wipe)
         {
             // The tick's stroke wipes in from the leading edge while the icon settles.
             phase.Wipe.Jump(0);
-            _ = phase.Wipe.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromMilliseconds(360), ArcEasings.Standard, TimeSpan.FromMilliseconds(20)));
+            phase.Wipe.Start(1, MotionSpec.Tween(TimeSpan.FromMilliseconds(360), ArcEasings.Standard, TimeSpan.FromMilliseconds(20)));
         }
     }
 
@@ -327,8 +327,8 @@ internal sealed class ActionSwapSurface : Control
         Task<bool> done;
         if (Full)
         {
-            _ = phase.Scale.AnimateTo(0.5, MotionSpec.Tween(Leave, ArcEasings.Standard));
-            _ = phase.Blur.AnimateTo(BlurRadius, MotionSpec.Tween(Leave, ArcEasings.Standard));
+            phase.Scale.Start(0.5, MotionSpec.Tween(Leave, ArcEasings.Standard));
+            phase.Blur.Start(BlurRadius, MotionSpec.Tween(Leave, ArcEasings.Standard));
             done = phase.Opacity.AnimateTo(0, MotionSpec.Tween(Leave, ArcEasings.Standard));
         }
         else
@@ -439,7 +439,7 @@ internal sealed class ActionSwapSurface : Control
                 glyph.Enter.Jump(0);
                 var order = i - start;
                 var delay = lead + Math.Min(order * ArcMotionPresets.StaggerChar.TotalSeconds, 0.12);
-                _ = glyph.Enter.AnimateTo(1, full
+                glyph.Enter.Start(1, full
                     ? MotionSpec.Tween(GlyphEnter, ArcEasings.Enter, TimeSpan.FromSeconds(delay))
                     : MotionSpec.Tween(Fade, ArcEasings.Standard));
             }
@@ -510,12 +510,12 @@ internal sealed class ActionSwapSurface : Control
                 if (animate && placed && Math.Abs(current - x) > 0.001)
                 {
                     glyph.X = NewValue(current);
-                    _ = glyph.X.AnimateTo(x, MotionSpec.Spring(WidthSpring));
+                    glyph.X.Start(x, MotionSpec.Spring(WidthSpring));
                 }
             }
             else if (animate)
             {
-                _ = glyph.X.AnimateTo(x, MotionSpec.Spring(WidthSpring));
+                glyph.X.Start(x, MotionSpec.Spring(WidthSpring));
             }
             else
             {
@@ -531,7 +531,7 @@ internal sealed class ActionSwapSurface : Control
         }
         else if (animate)
         {
-            _ = _textWidth.AnimateTo(total, MotionSpec.Spring(WidthSpring));
+            _textWidth.Start(total, MotionSpec.Spring(WidthSpring));
         }
         else
         {

@@ -38,7 +38,7 @@ internal class CommentThreadGrow : Decorator
     private MotionValue<double>? _fade;
     private double _target = double.NaN;
     private int _generation;
-    private readonly RectangleGeometry _clip = new();
+    private RectangleGeometry? _clip;
 
     /// <summary>Raised when an exit finished (the part is hidden and takes no space).</summary>
     public event EventHandler? Exited;
@@ -234,6 +234,7 @@ internal class CommentThreadGrow : Decorator
         child.Arrange(new Rect(0, 0, finalSize.Width, Math.Max(child.DesiredSize.Height, finalSize.Height)));
         if (IsMoving)
         {
+            _clip ??= new RectangleGeometry();
             _clip.Rect = new Rect(-ClipMargin, 0, finalSize.Width + 2 * ClipMargin, finalSize.Height);
             Clip = _clip;
             InvalidateVisual();
@@ -257,13 +258,22 @@ internal sealed class CommentThreadAutoHeight : Decorator
     private MotionValue<double>? _height;
     private double _target = double.NaN;
     private DateTime _morphUntil;
-    private readonly RectangleGeometry _clip = new();
+    private RectangleGeometry? _clip;
 
     /// <summary>Overflow kept visible left and right while clipping.</summary>
     public double ClipMargin { get; set; }
 
     /// <summary>True while the height springs.</summary>
     public bool IsMoving => _height?.IsAnimating == true;
+
+    /// <summary>Seeds the previous measured height when wrapped lazily right before a morph.</summary>
+    internal void PrimeHeight(double height)
+    {
+        if (double.IsNaN(_target) && height > 0)
+        {
+            _target = height;
+        }
+    }
 
     /// <summary>The next content height change springs instead of jumping.</summary>
     public void ArmMorph()
@@ -280,31 +290,35 @@ internal sealed class CommentThreadAutoHeight : Decorator
         }
         child.Measure(availableSize.WithHeight(double.PositiveInfinity));
         var desired = child.DesiredSize;
-        if (_height is null)
+        if (double.IsNaN(_target))
         {
-            _height = new MotionValue<double>(this, desired.Height, MotionVectors.Double);
-            _height.Changed += _ => InvalidateMeasure();
             _target = desired.Height;
         }
         else if (Math.Abs(desired.Height - _target) > 0.01)
         {
+            var previous = _target;
             _target = desired.Height;
-            var full = IsLoaded && ArcMotion.IsFull(this);
+            var full = (IsLoaded || (VisualRoot is not null && Parent is Control p && p.IsLoaded)) && ArcMotion.IsFull(this);
             if (full && DateTime.UtcNow <= _morphUntil)
             {
                 _morphUntil = default;
+                if (_height is null)
+                {
+                    _height = new MotionValue<double>(this, previous, MotionVectors.Double);
+                    _height.Changed += _ => InvalidateMeasure();
+                }
                 _ = _height.AnimateTo(_target, MotionSpec.Spring(CommentThreadMotion.Height), _height.Velocity);
             }
-            else if (full && _height.IsAnimating)
+            else if (full && _height is { IsAnimating: true })
             {
                 _ = _height.AnimateTo(_target, MotionSpec.Spring(CommentThreadMotion.Height), _height.Velocity);
             }
             else
             {
-                _height.Jump(_target);
+                _height?.Jump(_target);
             }
         }
-        return new Size(desired.Width, Math.Max(0, _height.IsAnimating ? _height.Value : _target));
+        return new Size(desired.Width, Math.Max(0, _height is { IsAnimating: true } ? _height.Value : _target));
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -316,6 +330,7 @@ internal sealed class CommentThreadAutoHeight : Decorator
         child.Arrange(new Rect(0, 0, finalSize.Width, Math.Max(child.DesiredSize.Height, finalSize.Height)));
         if (IsMoving)
         {
+            _clip ??= new RectangleGeometry();
             _clip.Rect = new Rect(-ClipMargin, 0, finalSize.Width + 2 * ClipMargin, finalSize.Height);
             Clip = _clip;
             InvalidateVisual();
@@ -371,7 +386,8 @@ internal sealed class CommentThreadFaces : Panel
             face.IsVisible = true;
             return;
         }
-        var full = animate && IsLoaded && ArcMotion.IsFull(this);
+        var loaded = IsLoaded || (VisualRoot is Control root && root.IsLoaded);
+        var full = animate && loaded && ArcMotion.IsFull(this);
         var previous = Active;
         Active = face;
         if (previous is not null && !ReferenceEquals(previous, face))
@@ -383,14 +399,14 @@ internal sealed class CommentThreadFaces : Panel
         state.Generation++;
         face.IsVisible = true;
         face.IsHitTestVisible = true;
-        state.Fade ??= CreateFade(face, 0);
         if (!full)
         {
-            state.Fade.Jump(1);
+            state.Fade?.Jump(1);
             ApplyFade(face, 1);
         }
         else
         {
+            state.Fade ??= CreateFade(face, 0);
             if (!state.Fade.IsAnimating && state.Fade.Value >= 1)
             {
                 state.Fade.Jump(0);
@@ -406,15 +422,15 @@ internal sealed class CommentThreadFaces : Panel
         state.Leaving = true;
         var generation = ++state.Generation;
         face.IsHitTestVisible = false;
-        state.Fade ??= CreateFade(face, 1);
         if (!animate)
         {
-            state.Fade.Jump(0);
+            state.Fade?.Jump(0);
             ApplyFade(face, 0);
             face.IsVisible = false;
             state.Leaving = false;
             return;
         }
+        state.Fade ??= CreateFade(face, 1);
         _ = HideAsync(face, state, generation);
     }
 
@@ -521,7 +537,8 @@ internal sealed class CommentThreadSequence : Panel
         }
         _wanted = face;
         _wantedOffset = offsetX;
-        var full = animate && IsLoaded && ArcMotion.IsFull(this);
+        var loaded = IsLoaded || (VisualRoot is Control root && root.IsLoaded);
+        var full = animate && loaded && ArcMotion.IsFull(this);
         if (_displayed is null || !full)
         {
             _generation++;

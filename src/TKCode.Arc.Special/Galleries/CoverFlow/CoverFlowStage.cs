@@ -123,6 +123,12 @@ internal sealed class CoverFlowStage : Control
     /// <summary>Pixels the hand travels to move one cover.</summary>
     private double Step => Math.Max(16, SideSpacing * 1.4);
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _wheelRest.Stop();
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);

@@ -268,7 +268,7 @@ public class SegmentedControl : SelectingItemsControl
         else
         {
             _scroll.Jump(offset);
-            _ = _scroll.AnimateTo(target, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.InOut));
+            _scroll.Start(target, MotionSpec.Tween(ArcMotionPresets.Standard, ArcEasings.InOut));
         }
         _scrolledOnce = true;
     }

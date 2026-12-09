@@ -159,12 +159,13 @@ public sealed class ArcThemeManager
             return Resources;
         }
         var slot = CacheSlot(isDark, density);
-        if (_scopeStates[slot] != State || _scopeDictionaries[slot] is null)
+        if (_scopeStates[slot] is not { } cachedState || !cachedState.HasSameScopeInputs(State) || _scopeDictionaries[slot] is null)
         {
             var state = density == State.Density ? State : State.With(t => t.Density(density));
             var values = Compute(state, isDark);
-            var dictionary = _scopeDictionaries[slot] ??= new ResourceDictionary();
+            var dictionary = new ResourceDictionary();
             ArcTokenCalculator.Publish(dictionary, values);
+            _scopeDictionaries[slot] = dictionary;
             _scopeStates[slot] = State;
         }
         return _scopeDictionaries[slot]!;
@@ -206,8 +207,8 @@ public sealed class ArcThemeManager
         var started = Stopwatch.GetTimestamp();
         var oldState = State;
         var wasDark = IsDark;
-        // Drop cached non-active scope dictionaries when the state changed so stale token sets are not retained.
-        if (state != oldState)
+        // Drop cached non-active scope dictionaries when inputs beyond appearance/density changed so stale token sets are not retained.
+        if (!state.HasSameScopeInputs(oldState))
         {
             Array.Clear(_scopeStates);
             Array.Clear(_scopeDictionaries);
@@ -216,7 +217,11 @@ public sealed class ArcThemeManager
         IsDark = isDark;
         // The variant first: built-in theme dictionaries keyed by variant and ActualThemeVariant readers agree with the
         // tokens by the time the resource notification goes out.
-        _application.RequestedThemeVariant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        var variant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        if (_application.RequestedThemeVariant != variant)
+        {
+            _application.RequestedThemeVariant = variant;
+        }
         LastPublishedCount = ArcTokenCalculator.Publish(Resources, values);
         LastPublishDuration = Stopwatch.GetElapsedTime(started);
         FollowSystem(state.Appearance == ArcAppearance.System);

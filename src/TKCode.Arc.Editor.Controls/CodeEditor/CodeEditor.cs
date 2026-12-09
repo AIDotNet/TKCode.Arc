@@ -84,6 +84,8 @@ public sealed partial class CodeEditor : TemplatedControl
     private static int s_nextEditorId;
 
     private readonly int _editorId = Interlocked.Increment(ref s_nextEditorId);
+    private readonly IdleScheduler _backgroundScheduler;
+    private BackgroundIdleHandle? _pendingBackgroundIdle;
     private CodeEditorView? _view;
     private bool _syncingText;
     private bool _textSyncPending;
@@ -92,6 +94,12 @@ public sealed partial class CodeEditor : TemplatedControl
     private readonly IDisposable _markerDecorationsRegistration;
     private readonly CodeEditorModeContext _modeContext;
     private bool _textFocused;
+    private bool _isAttached;
+    private bool _tokenThemeInitialized;
+    private bool _tokenThemeIsDark;
+    private string? _tokenThemeForegroundHex;
+    private string? _tokenThemeBackgroundHex;
+    private bool _tokenThemeUpdatePending;
 
     static CodeEditor()
     {
@@ -112,6 +120,10 @@ public sealed partial class CodeEditor : TemplatedControl
     internal CodeEditor(IReadOnlyList<EditorContributionDescription> contributions, IReadOnlyList<EditorCommand> editorCommands)
     {
         _contributionDescriptions = contributions;
+        _backgroundScheduler = new IdleScheduler(
+            ScheduleBackgroundIdle,
+            idleTimeBudget: 6,
+            runAfter: static (delay, action) => PostAfter(delay, action));
         LanguageServices = new LanguageServices();
         foreach (var language in BuiltInLanguages.All)
         {
@@ -119,7 +131,7 @@ public sealed partial class CodeEditor : TemplatedControl
         }
 
         UpdateTokenTheme();
-        ActualThemeVariantChanged += (_, _) => UpdateTokenTheme();
+        ActualThemeVariantChanged += (_, _) => ScheduleTokenThemeUpdate();
         CommandsRegistry = new CommandsRegistry();
         KeybindingsRegistry = new KeybindingsRegistry(CommandsRegistry);
         CoreCommandsRegistration.Register(CommandsRegistry, KeybindingsRegistry);
@@ -288,6 +300,8 @@ public sealed partial class CodeEditor : TemplatedControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _isAttached = true;
+        _pendingBackgroundIdle?.Start();
         InitializeContributions();
     }
 
@@ -295,6 +309,8 @@ public sealed partial class CodeEditor : TemplatedControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _isAttached = false;
+        _pendingBackgroundIdle?.Pause();
         _textSyncTimer?.Stop();
         DisposeContributions();
     }
@@ -305,7 +321,7 @@ public sealed partial class CodeEditor : TemplatedControl
         base.OnPropertyChanged(change);
         if (change.Property == ForegroundProperty || change.Property == BackgroundProperty)
         {
-            UpdateTokenTheme();
+            ScheduleTokenThemeUpdate();
         }
 
         if (change.Property == TextProperty && !_syncingText)
@@ -358,6 +374,30 @@ public sealed partial class CodeEditor : TemplatedControl
     }
 
     /// <summary>
+    /// Coalesces theme-switch bursts (ActualThemeVariantChanged + Foreground + Background) into one token theme rebuild.
+    /// </summary>
+    private void ScheduleTokenThemeUpdate()
+    {
+        if (!_isAttached)
+        {
+            UpdateTokenTheme();
+            return;
+        }
+
+        if (_tokenThemeUpdatePending)
+        {
+            return;
+        }
+
+        _tokenThemeUpdatePending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _tokenThemeUpdatePending = false;
+            UpdateTokenTheme();
+        }, DispatcherPriority.Render);
+    }
+
+    /// <summary>
     /// The token colors: Monaco's light or dark theme (vs, vs-dark) after the editor's appearance, extended with
     /// VS Code Light+/Dark+ semantic token rules for connected language servers and the editor's own foreground and
     /// background as the default token colors, so that untokenized text matches the rest of Arc.
@@ -365,15 +405,31 @@ public sealed partial class CodeEditor : TemplatedControl
     private void UpdateTokenTheme()
     {
         var isDark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
-        var colors = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (Foreground is ISolidColorBrush { Color: var foreground })
+        var fgHex = Foreground is ISolidColorBrush { Color: var foreground } ? ToHex(foreground) : null;
+        var bgHex = Background is ISolidColorBrush { Color: var background } && background.A == 255 ? ToHex(background) : null;
+
+        if (_tokenThemeInitialized
+            && _tokenThemeIsDark == isDark
+            && string.Equals(_tokenThemeForegroundHex, fgHex, StringComparison.Ordinal)
+            && string.Equals(_tokenThemeBackgroundHex, bgHex, StringComparison.Ordinal))
         {
-            colors["editor.foreground"] = ToHex(foreground);
+            return;
         }
 
-        if (Background is ISolidColorBrush { Color: var background } && background.A == 255)
+        _tokenThemeInitialized = true;
+        _tokenThemeIsDark = isDark;
+        _tokenThemeForegroundHex = fgHex;
+        _tokenThemeBackgroundHex = bgHex;
+
+        var colors = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (fgHex is not null)
         {
-            colors["editor.background"] = ToHex(background);
+            colors["editor.foreground"] = fgHex;
+        }
+
+        if (bgHex is not null)
+        {
+            colors["editor.background"] = bgHex;
         }
 
         var themes = LanguageServices.ThemeService;
@@ -450,7 +506,7 @@ public sealed partial class CodeEditor : TemplatedControl
         var options = TextModel.DefaultCreationOptions with { TabSize = TabSize, IndentSize = null, InsertSpaces = InsertSpaces };
         return new TextModel(
             text, languageId, options, new UndoRedoService(new NoDialogs(), new NoNotifications()), null, LanguageIdCodec,
-            TokenizationRegistry, IdleScheduler);
+            TokenizationRegistry, _backgroundScheduler);
     }
 
     private void AttachModel(TextModel model)
@@ -568,6 +624,83 @@ public sealed partial class CodeEditor : TemplatedControl
         {
             _attachedView = null;
             Model.OnBeforeDetached(attachedView);
+        }
+    }
+
+    private IDisposable ScheduleBackgroundIdle(Action action)
+    {
+        var handle = new BackgroundIdleHandle(this, action);
+        _pendingBackgroundIdle = handle;
+        if (_isAttached)
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                handle.Start();
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(handle.Start, DispatcherPriority.Background);
+            }
+        }
+
+        return handle;
+    }
+
+    private sealed class BackgroundIdleHandle(CodeEditor owner, Action action) : IDisposable
+    {
+        private Action? _action = action;
+        private DispatcherTimer? _timer;
+        private bool _disposed;
+
+        public void Start()
+        {
+            if (_disposed || _timer is not null || _action is null || !owner._isAttached)
+            {
+                return;
+            }
+
+            var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Background, OnTick);
+            _timer = timer;
+            timer.Start();
+        }
+
+        public void Pause()
+        {
+            if (_timer is { } timer)
+            {
+                timer.Stop();
+                _timer = null;
+            }
+        }
+
+        private void OnTick(object? sender, EventArgs e)
+        {
+            Pause();
+            if (_disposed)
+            {
+                return;
+            }
+
+            var callback = _action;
+            _action = null;
+            _disposed = true;
+            if (ReferenceEquals(owner._pendingBackgroundIdle, this))
+            {
+                owner._pendingBackgroundIdle = null;
+            }
+
+            callback?.Invoke();
+        }
+
+        public void Dispose()
+        {
+            _disposed = true;
+            _action = null;
+            Pause();
+            if (ReferenceEquals(owner._pendingBackgroundIdle, this))
+            {
+                owner._pendingBackgroundIdle = null;
+            }
         }
     }
 

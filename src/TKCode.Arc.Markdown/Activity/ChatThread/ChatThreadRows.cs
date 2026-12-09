@@ -8,11 +8,20 @@ internal abstract class ChatThreadRow
 
     /// <summary>Set for rows added after the thread was shown: their first realization plays the arrival.</summary>
     public bool Fresh { get; set; }
+
+    /// <summary>Bumped whenever a rebuild changes this row's derived state, so unchanged realized containers skip Refresh.</summary>
+    public int Version { get; set; }
 }
 
 /// <summary>A day separator ("Today", "Yesterday", "Monday", "Mon, Oct 12").</summary>
 internal sealed class ChatThreadDayRow(DateOnly day) : ChatThreadRow
 {
+    private DateOnly _labelToday;
+    private TimeZoneInfo? _labelZone;
+    private System.Globalization.CultureInfo? _labelCulture;
+    private ChatThreadLabels? _labelSource;
+    private bool _hasCachedLabel;
+
     public DateOnly Day { get; } = day;
 
     /// <summary>A moment of that day (for formatting the label).</summary>
@@ -24,6 +33,19 @@ internal sealed class ChatThreadDayRow(DateOnly day) : ChatThreadRow
     public bool IsFirst { get; set; }
 
     public override string Key { get; } = "day-" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    public bool HasLabelFor(DateOnly today, TimeZoneInfo zone, System.Globalization.CultureInfo culture, ChatThreadLabels labels) =>
+        _hasCachedLabel && _labelToday == today && ReferenceEquals(_labelZone, zone) && ReferenceEquals(_labelCulture, culture) && ReferenceEquals(_labelSource, labels);
+
+    public void CacheLabel(string label, DateOnly today, TimeZoneInfo zone, System.Globalization.CultureInfo culture, ChatThreadLabels labels)
+    {
+        Label = label;
+        _labelToday = today;
+        _labelZone = zone;
+        _labelCulture = culture;
+        _labelSource = labels;
+        _hasCachedLabel = true;
+    }
 }
 
 /// <summary>A message with its place in its group.</summary>

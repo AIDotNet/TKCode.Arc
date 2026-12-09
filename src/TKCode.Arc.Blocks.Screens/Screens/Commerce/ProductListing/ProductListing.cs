@@ -582,8 +582,8 @@ public class ProductListing : TemplatedControl
         {
             return;
         }
-        var arriving = new List<Control>();
-        _grid.Children.Clear();
+        var desired = new List<Control>(visible.Count);
+        var desiredSet = new HashSet<Control>(visible.Count);
         foreach (var product in visible)
         {
             if (!_cards.TryGetValue(product, out var card))
@@ -591,26 +591,73 @@ public class ProductListing : TemplatedControl
                 card = BuildCard(product);
                 _cards[product] = card;
             }
-            if (card.Root.Parent is null && ArcMotion.IsFull(this))
-            {
-                arriving.Add(card.Root);
-            }
-            _grid.Children.Add(card.Root);
+            desired.Add(card.Root);
+            desiredSet.Add(card.Root);
         }
-        // Cards that join the grid fade in; the others keep their place.
-        foreach (var root in arriving)
+
+        // Reconcile children in place so cards that stay visible are neither detached nor re-faded.
+        var children = _grid.Children;
+        var sameOrder = children.Count == desired.Count;
+        if (sameOrder)
         {
-            root.Opacity = 0;
-        }
-        if (arriving.Count > 0)
-        {
-            Dispatcher.UIThread.Post(() =>
+            for (var i = 0; i < desired.Count; i++)
             {
-                foreach (var root in arriving)
+                if (!ReferenceEquals(children[i], desired[i]))
                 {
-                    root.Opacity = 1;
+                    sameOrder = false;
+                    break;
                 }
-            }, DispatcherPriority.Render);
+            }
+        }
+        if (!sameOrder)
+        {
+            for (var i = children.Count - 1; i >= 0; i--)
+            {
+                if (!desiredSet.Contains(children[i]))
+                {
+                    children.RemoveAt(i);
+                }
+            }
+            var fullMotion = ArcMotion.IsFull(this);
+            List<Control>? arriving = null;
+            for (var i = 0; i < desired.Count; i++)
+            {
+                var root = desired[i];
+                if (i < children.Count && ReferenceEquals(children[i], root))
+                {
+                    continue;
+                }
+                var existing = children.IndexOf(root);
+                if (existing >= 0)
+                {
+                    children.Move(existing, i);
+                }
+                else
+                {
+                    if (fullMotion)
+                    {
+                        arriving ??= new List<Control>();
+                        arriving.Add(root);
+                        root.Opacity = 0;
+                    }
+                    else if (root.Opacity != 1)
+                    {
+                        root.Opacity = 1;
+                    }
+                    children.Insert(i, root);
+                }
+            }
+            // Cards that join the grid fade in; the others keep their place.
+            if (arriving is { Count: > 0 })
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    foreach (var root in arriving)
+                    {
+                        root.Opacity = 1;
+                    }
+                }, DispatcherPriority.Render);
+            }
         }
         if (announce)
         {

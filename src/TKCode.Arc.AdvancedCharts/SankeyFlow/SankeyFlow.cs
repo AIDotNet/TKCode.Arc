@@ -159,6 +159,7 @@ public partial class SankeyFlow : Control, IChartsBAccessible, Avalonia.Renderin
         _palette = new ChartsBPalette(this, () =>
         {
             _textDirty = true;
+            ReleaseFlowCache();
             Repaint();
             _particleLayer?.InvalidateVisual();
         });
@@ -427,6 +428,7 @@ public partial class SankeyFlow : Control, IChartsBAccessible, Avalonia.Renderin
         _nodesWatcher.Detach();
         _linksWatcher.Detach();
         _reveal.Detach();
+        ReleaseFlowCache();
     }
 
     protected override void OnLoaded(Avalonia.Interactivity.RoutedEventArgs e)
@@ -442,6 +444,7 @@ public partial class SankeyFlow : Control, IChartsBAccessible, Avalonia.Renderin
         _modelDirty = true;
         _placementDirty = true;
         _dataChanged = true;
+        ReleaseFlowCache();
         InvalidateMeasure();
         Repaint();
     }
@@ -534,6 +537,7 @@ public partial class SankeyFlow : Control, IChartsBAccessible, Avalonia.Renderin
         _placedSize = size;
         _upright = size.Width > 0 && size.Width < UprightBelow;
         _textDirty = true;
+        ReleaseFlowCache();
         SankeyFlowLayoutOptions options;
         if (_upright)
         {

@@ -307,6 +307,8 @@ public class ChatThread : ItemsControl
 
     private readonly ObservableCollection<ChatThreadRow> _rows = new();
     private readonly Dictionary<string, ChatThreadRow> _rowsByKey = new(StringComparer.Ordinal);
+    private readonly Dictionary<DateOnly, ChatThreadDayRow> _dayRows = new();
+    private readonly Dictionary<string, ChatParticipant> _unknownAuthors = new(StringComparer.Ordinal);
     private readonly Dictionary<ChatMessage, ChatThreadMessageRow> _messageRows = new(ReferenceEqualityComparer.Instance);
     // The messages the rows and bodies were made for; while the thread is attached it also listens to each of them.
     private readonly HashSet<ChatMessage> _tracked = new(ReferenceEqualityComparer.Instance);
@@ -322,6 +324,11 @@ public class ChatThread : ItemsControl
     private readonly HashSet<ChatMessage> _currentMessages = new(ReferenceEqualityComparer.Instance);
     private readonly List<ChatParticipant> _typers = new();
     private readonly HashSet<ChatThreadRow> _wantedRows = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, List<ChatParticipant>> _receiptsScratch = new(StringComparer.Ordinal);
+    private readonly Stack<List<ChatParticipant>> _receiptListPool = new();
+    private readonly List<ChatThreadMessageRow> _freshRows = new();
+    private readonly Action _rebuildCallback;
+    private readonly Action _clearFreshCallback;
     private readonly ChatThreadBodies _bodies;
     private ChatThreadPicker? _picker;
     private ScrollViewer? _scroller;
@@ -351,6 +358,9 @@ public class ChatThread : ItemsControl
     private string _typingAnnouncement = string.Empty;
     private ChatThreadTypingRow? _typingRow;
     private bool _rebuildQueued;
+    private bool _refreshAllOnRebuild;
+    private int _pillLastUnread = -1;
+    private ChatThreadLabels? _pillLastLabels;
     private IBrush? _mineCodeBrush;
     private IBrush? _mineSelectionBrush;
 
@@ -366,9 +376,11 @@ public class ChatThread : ItemsControl
 
     public ChatThread()
     {
+        _rebuildCallback = RunQueuedRebuild;
+        _clearFreshCallback = ClearFresh;
         _bodies = new ChatThreadBodies(this);
         ItemsView.CollectionChanged += OnMessagesChanged;
-        _observedParticipants = new ObservedItems(_ => QueueRebuild());
+        _observedParticipants = new ObservedItems(_ => QueueRebuild(refreshAll: true));
     }
 
     #region Public API
@@ -494,6 +506,7 @@ public class ChatThread : ItemsControl
         {
             _pillHost.SetCurrentValue(PresenceHost.IsPresentProperty, false);
         }
+        _refreshAllOnRebuild = true;
         Rebuild();
     }
 
@@ -511,6 +524,7 @@ public class ChatThread : ItemsControl
         WatchTyping(TypingParticipantIds);
         _observedParticipants.Observe(Participants);
         _bodies.CatchUp();
+        _refreshAllOnRebuild = true;
         Rebuild();
     }
 
@@ -579,10 +593,15 @@ public class ChatThread : ItemsControl
             {
                 _observedParticipants.Observe(_watching ? Participants : null);
             }
+            if (change.Property == LabelsProperty)
+            {
+                _unknownAuthors.Clear();
+            }
             if (change.Property == CurrentUserIdProperty || change.Property == MessageFormatProperty)
             {
                 _bodies.Clear();
             }
+            _refreshAllOnRebuild = true;
             Rebuild();
         }
         else if (change.Property == TypingParticipantIdsProperty)
@@ -674,9 +693,9 @@ public class ChatThread : ItemsControl
     }
 
     // Collection changes are coalesced into one rebuild per dispatcher turn: adding N messages in a row rebuilds once.
-    private void OnMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueRebuild();
+    private void OnMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueRebuild(refreshAll: false);
 
-    private void OnTypingChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueRebuild();
+    private void OnTypingChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueRebuild(refreshAll: false);
 
     private void OnMessagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -689,12 +708,20 @@ public class ChatThread : ItemsControl
             case nameof(ChatMessage.AuthorId):
             case nameof(ChatMessage.CreatedAt):
             case nameof(ChatMessage.Id):
-                QueueRebuild();
+                if (_messageRows.TryGetValue(message, out var metaRow))
+                {
+                    metaRow.Version++;
+                }
+                QueueRebuild(refreshAll: false);
                 break;
             case nameof(ChatMessage.Status):
                 // Status moves the "read" state and the dimmed bubble; the rows' derived status comes from a rebuild.
+                if (_messageRows.TryGetValue(message, out var statusRow))
+                {
+                    statusRow.Version++;
+                }
                 ArmGrowth();
-                QueueRebuild();
+                QueueRebuild(refreshAll: false);
                 break;
             case nameof(ChatMessage.Text):
                 _bodies.OnTextChanged(message);
@@ -715,20 +742,26 @@ public class ChatThread : ItemsControl
         }
     }
 
-    private void QueueRebuild()
+    private void QueueRebuild(bool refreshAll = false)
     {
+        if (refreshAll)
+        {
+            _refreshAllOnRebuild = true;
+        }
         if (_rebuildQueued)
         {
             return;
         }
         _rebuildQueued = true;
-        Dispatcher.UIThread.Post(() =>
+        Dispatcher.UIThread.Post(_rebuildCallback, DispatcherPriority.Background);
+    }
+
+    private void RunQueuedRebuild()
+    {
+        if (_rebuildQueued)
         {
-            if (_rebuildQueued)
-            {
-                Rebuild();
-            }
-        }, DispatcherPriority.Background);
+            Rebuild();
+        }
     }
 
     private void RefreshMessage(ChatMessage message)
@@ -746,7 +779,7 @@ public class ChatThread : ItemsControl
         }
     }
 
-    internal void RefreshRealized()
+    internal void RefreshRealized(bool onlyChanged = false)
     {
         if (_list is null)
         {
@@ -757,13 +790,22 @@ public class ChatThread : ItemsControl
             switch (container)
             {
                 case ChatThreadMessageView view:
-                    view.Refresh();
+                    if (!onlyChanged || view.NeedsRefresh)
+                    {
+                        view.Refresh();
+                    }
                     break;
                 case ChatThreadDayView day:
-                    day.Refresh();
+                    if (!onlyChanged || day.NeedsRefresh)
+                    {
+                        day.Refresh();
+                    }
                     break;
                 case ChatThreadTypingView typing:
-                    typing.Refresh();
+                    if (!onlyChanged || typing.NeedsRefresh)
+                    {
+                        typing.Refresh();
+                    }
                     break;
             }
         }
@@ -777,6 +819,8 @@ public class ChatThread : ItemsControl
     internal void Rebuild()
     {
         _rebuildQueued = false;
+        var refreshAll = _refreshAllOnRebuild;
+        _refreshAllOnRebuild = false;
         _messages.Clear();
         foreach (var item in ItemsView)
         {
@@ -841,7 +885,19 @@ public class ChatThread : ItemsControl
         var window = GroupWindow;
 
         // Receipts: a reader's avatar under their own message says nothing new, so it waits until they read past it.
-        Dictionary<string, List<ChatParticipant>>? receipts = null;
+        var receipts = _receiptsScratch;
+        if (receipts.Count > 0)
+        {
+            foreach (var list in receipts.Values)
+            {
+                list.Clear();
+                if (_receiptListPool.Count < 32)
+                {
+                    _receiptListPool.Push(list);
+                }
+            }
+            receipts.Clear();
+        }
         var indexById = _indexById;
         indexById.Clear();
         for (var i = 0; i < _messages.Count; i++)
@@ -857,17 +913,16 @@ public class ChatThread : ItemsControl
                 {
                     continue;
                 }
-                receipts ??= new Dictionary<string, List<ChatParticipant>>(StringComparer.Ordinal);
                 if (!receipts.TryGetValue(messageId, out var list))
                 {
-                    list = new List<ChatParticipant>();
+                    list = _receiptListPool.Count > 0 ? _receiptListPool.Pop() : new List<ChatParticipant>();
                     receipts[messageId] = list;
                 }
                 list.Add(who);
             }
         }
         _readIndex = -1;
-        if (receipts is not null)
+        if (receipts.Count > 0)
         {
             foreach (var messageId in receipts.Keys)
             {
@@ -887,6 +942,8 @@ public class ChatThread : ItemsControl
         var next = _nextRows;
         next.Clear();
         var today = ActivityTime.DayOf(Now(), zone);
+        var culture = EffectiveCulture;
+        var labels = Labels;
         DateOnly? lastDay = null;
         var added = _addedMessages;
         added.Clear();
@@ -898,14 +955,26 @@ public class ChatThread : ItemsControl
             var afterDay = false;
             if (day != lastDay)
             {
-                var key = "day-" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                if (!_rowsByKey.TryGetValue(key, out var existing) || existing is not ChatThreadDayRow dayRow)
+                if (!_dayRows.TryGetValue(day, out var dayRow))
                 {
                     dayRow = new ChatThreadDayRow(day);
+                    _dayRows[day] = dayRow;
                 }
                 dayRow.Sample = message.CreatedAt;
-                dayRow.Label = DayLabel(day, today, message.CreatedAt);
-                dayRow.IsFirst = next.Count == 0;
+                var nextLabel = dayRow.HasLabelFor(today, zone, culture, labels)
+                    ? dayRow.Label
+                    : DayLabel(day, today, message.CreatedAt);
+                var nextIsFirst = next.Count == 0;
+                if (!string.Equals(dayRow.Label, nextLabel, StringComparison.Ordinal) || dayRow.IsFirst != nextIsFirst)
+                {
+                    dayRow.CacheLabel(nextLabel, today, zone, culture, labels);
+                    dayRow.IsFirst = nextIsFirst;
+                    dayRow.Version++;
+                }
+                else if (!dayRow.HasLabelFor(today, zone, culture, labels))
+                {
+                    dayRow.CacheLabel(nextLabel, today, zone, culture, labels);
+                }
                 next.Add(dayRow);
                 lastDay = day;
                 afterDay = true;
@@ -913,19 +982,26 @@ public class ChatThread : ItemsControl
             if (_shown && _known.Add(message.Id))
             {
                 row.Fresh = true;
+                _freshRows.Add(row);
                 added.Add(message);
             }
-            row.Author = people.TryGetValue(message.AuthorId, out var author)
-                ? author
-                : new ChatParticipant(message.AuthorId, Labels.UnknownAuthor);
-            row.Mine = message.AuthorId == me;
-            row.Index = i;
-            row.AfterDay = afterDay;
-            row.First = !Joins(i - 1, message, day, window, zone);
-            row.Last = !Joins(i + 1, message, day, window, zone);
-            row.Readers = receipts is not null && receipts.TryGetValue(message.Id, out var readers) ? readers : Array.Empty<ChatParticipant>();
-            row.ShowsStatus = row.Mine && i == _lastMine;
-            row.Status = message.Status switch
+            if (!people.TryGetValue(message.AuthorId, out var nextAuthor))
+            {
+                if (!_unknownAuthors.TryGetValue(message.AuthorId, out nextAuthor))
+                {
+                    nextAuthor = new ChatParticipant(message.AuthorId, Labels.UnknownAuthor);
+                    _unknownAuthors[message.AuthorId] = nextAuthor;
+                }
+            }
+            var nextMine = message.AuthorId == me;
+            var nextFirst = !Joins(i - 1, message, day, window, zone);
+            var nextLast = !Joins(i + 1, message, day, window, zone);
+            IReadOnlyList<ChatParticipant> candidateReaders = receipts.Count > 0 && receipts.TryGetValue(message.Id, out var readers)
+                ? readers
+                : Array.Empty<ChatParticipant>();
+            var readersChanged = !ReadersEqual(row.Readers, candidateReaders);
+            var nextShowsStatus = nextMine && i == _lastMine;
+            var nextStatus = message.Status switch
             {
                 ChatMessageStatus.Failed => ChatMessageStatus.Failed,
                 ChatMessageStatus.Sending => ChatMessageStatus.Sending,
@@ -933,6 +1009,32 @@ public class ChatThread : ItemsControl
                 { } status => status,
                 _ => ChatMessageStatus.Sent
             };
+
+            var rowChanged = !ReferenceEquals(row.Author, nextAuthor)
+                || row.Mine != nextMine
+                || row.AfterDay != afterDay
+                || row.First != nextFirst
+                || row.Last != nextLast
+                || row.ShowsStatus != nextShowsStatus
+                || row.Status != nextStatus
+                || readersChanged;
+
+            row.Author = nextAuthor;
+            row.Mine = nextMine;
+            row.Index = i;
+            row.AfterDay = afterDay;
+            row.First = nextFirst;
+            row.Last = nextLast;
+            if (readersChanged)
+            {
+                row.Readers = candidateReaders.Count == 0 ? Array.Empty<ChatParticipant>() : [.. candidateReaders];
+            }
+            row.ShowsStatus = nextShowsStatus;
+            row.Status = nextStatus;
+            if (rowChanged)
+            {
+                row.Version++;
+            }
             next.Add(row);
         }
 
@@ -958,7 +1060,11 @@ public class ChatThread : ItemsControl
                 _typingRow.Leaving = false;
                 _typingRow.Fresh = _shown && fresh;
             }
-            _typingRow.Typer = typers[0];
+            if (!ReferenceEquals(_typingRow.Typer, typers[0]))
+            {
+                _typingRow.Typer = typers[0];
+                _typingRow.Version++;
+            }
             next.Add(_typingRow);
         }
         else if (_typingRow is not null)
@@ -983,7 +1089,7 @@ public class ChatThread : ItemsControl
             ArmGrowth();
         }
         Sync(next);
-        RefreshRealized();
+        RefreshRealized(onlyChanged: !refreshAll);
         AnnounceTyping(typers);
         AnnounceAdded(added, people);
         foreach (var message in added)
@@ -1003,7 +1109,7 @@ public class ChatThread : ItemsControl
         if (_shown && added.Count > 0)
         {
             // Rows that arrived out of view do not play their arrival later, when the reader scrolls to them.
-            Dispatcher.UIThread.Post(ClearFresh, DispatcherPriority.Background);
+            Dispatcher.UIThread.Post(_clearFreshCallback, DispatcherPriority.Background);
         }
         FlyReceiptsLater();
     }
@@ -1037,12 +1143,15 @@ public class ChatThread : ItemsControl
     /// <summary>Day labels follow the calendar ("Today" becomes "Yesterday" at midnight) without rebuilding rows.</summary>
     internal void RefreshDayLabels()
     {
-        var today = ActivityTime.DayOf(Now(), EffectiveTimeZone);
+        var zone = EffectiveTimeZone;
+        var culture = EffectiveCulture;
+        var labels = Labels;
+        var today = ActivityTime.DayOf(Now(), zone);
         foreach (var row in _rows)
         {
             if (row is ChatThreadDayRow day)
             {
-                day.Label = DayLabel(day.Day, today, day.Sample);
+                day.CacheLabel(DayLabel(day.Day, today, day.Sample), today, zone, culture, labels);
             }
         }
         if (_list is null)
@@ -1057,18 +1166,61 @@ public class ChatThread : ItemsControl
 
     private void ClearFresh()
     {
-        foreach (var row in _rows)
+        for (var i = 0; i < _freshRows.Count; i++)
         {
-            if (row is ChatThreadMessageRow { Fresh: true } message)
+            _freshRows[i].Fresh = false;
+        }
+        _freshRows.Clear();
+    }
+
+    private static bool ReadersEqual(IReadOnlyList<ChatParticipant> a, IReadOnlyList<ChatParticipant> b)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return true;
+        }
+        if (a.Count != b.Count)
+        {
+            return false;
+        }
+        for (var i = 0; i < a.Count; i++)
+        {
+            if (!ReferenceEquals(a[i], b[i]))
             {
-                message.Fresh = false;
+                return false;
             }
         }
+        return true;
     }
 
     /// <summary>Brings the observable row list in line with <paramref name="next"/> using the fewest changes.</summary>
     private void Sync(List<ChatThreadRow> next)
     {
+        // Fast path for pure tail appends (the common live-message case): existing prefix matches identically.
+        var existingCount = _rows.Count;
+        if (existingCount <= next.Count)
+        {
+            var isTailAppend = true;
+            for (var i = 0; i < existingCount; i++)
+            {
+                if (!ReferenceEquals(_rows[i], next[i]))
+                {
+                    isTailAppend = false;
+                    break;
+                }
+            }
+            if (isTailAppend)
+            {
+                for (var i = existingCount; i < next.Count; i++)
+                {
+                    var row = next[i];
+                    _rows.Add(row);
+                    _rowsByKey[row.Key] = row;
+                }
+                return;
+            }
+        }
+
         var wanted = _wantedRows;
         wanted.Clear();
         foreach (var row in next)
@@ -1180,6 +1332,13 @@ public class ChatThread : ItemsControl
     {
         if (added.Count == 0 || _logRegion is null)
         {
+            return;
+        }
+        if (added.Count == 1)
+        {
+            var m = added[0];
+            var name = people.TryGetValue(m.AuthorId, out var who) ? who.Name : Labels.UnknownAuthor;
+            _logRegion.Announce(string.IsNullOrEmpty(m.Text) ? name : $"{name}: {m.Text}");
             return;
         }
         var parts = added.Select(m =>
@@ -1347,13 +1506,19 @@ public class ChatThread : ItemsControl
         }
         UnreadCount = unread;
         var show = !IsPinned && (unread > 0 || _far);
-        if (_pillLabel is not null)
+        var labels = Labels;
+        if (_pillLastUnread != unread || !ReferenceEquals(_pillLastLabels, labels))
         {
-            _pillLabel.Update(unread, Labels);
-        }
-        if (_pill is not null)
-        {
-            AutomationProperties.SetName(_pill, unread > 0 ? Labels.NewMessages(unread) : Labels.JumpToLatest);
+            _pillLastUnread = unread;
+            _pillLastLabels = labels;
+            if (_pillLabel is not null)
+            {
+                _pillLabel.Update(unread, labels);
+            }
+            if (_pill is not null)
+            {
+                AutomationProperties.SetName(_pill, unread > 0 ? labels.NewMessages(unread) : labels.JumpToLatest);
+            }
         }
         if (_pillHost is not null && _pillHost.IsPresent != show)
         {
@@ -1767,6 +1932,7 @@ internal sealed class ChatThreadPillLabel : StackPanel
 internal sealed class ChatThreadBodies(ChatThread thread)
 {
     private const int Capacity = 64;
+    private const int MaxPoolSize = 16;
 
     private readonly Dictionary<ChatMessage, Markdown> _bodies = new(ReferenceEqualityComparer.Instance);
     private readonly LinkedList<ChatMessage> _recent = new();
@@ -1775,6 +1941,7 @@ internal sealed class ChatThreadBodies(ChatThread thread)
     // The message text each body was last given, to spot changes the thread missed while it was detached.
     private readonly Dictionary<ChatMessage, string?> _given = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<ChatMessage, bool> _mine = new(ReferenceEqualityComparer.Instance);
+    private readonly Stack<Markdown> _pool = new();
     private ChatMessage? _appending;
 
     public int Count => _bodies.Count;
@@ -1788,15 +1955,25 @@ internal sealed class ChatThreadBodies(ChatThread thread)
 
     public Markdown Acquire(ChatMessage message, bool mine)
     {
+        var isNew = false;
         if (!_bodies.TryGetValue(message, out var markdown))
         {
-            markdown = Create();
+            isNew = true;
+            markdown = RentOrCreate();
             markdown.Text = message.Text;
             _bodies[message] = markdown;
             _given[message] = message.Text;
         }
         Touch(message);
-        if (!_mine.TryGetValue(message, out var was) || was != mine)
+        if (isNew)
+        {
+            _mine[message] = mine;
+            if (mine)
+            {
+                ApplyColors(markdown, true);
+            }
+        }
+        else if (!_mine.TryGetValue(message, out var was) || was != mine)
         {
             _mine[message] = mine;
             ApplyColors(markdown, mine);
@@ -1899,15 +2076,26 @@ internal sealed class ChatThreadBodies(ChatThread thread)
         }
     }
 
-    public void Forget(ChatMessage message)
+    public void Forget(ChatMessage message, bool recycle = false)
     {
-        if (_bodies.Remove(message, out var markdown) && markdown.Parent is Decorator host)
+        var wasMine = _mine.Remove(message, out var m) && m;
+        if (_bodies.Remove(message, out var markdown))
         {
-            host.Child = null;
+            if (markdown.Parent is Decorator host)
+            {
+                host.Child = null;
+            }
+            if (recycle && !markdown.IsStreaming && markdown.Stream is null && _pool.Count < MaxPoolSize)
+            {
+                if (wasMine)
+                {
+                    ApplyColors(markdown, false);
+                }
+                _pool.Push(markdown);
+            }
         }
         _streaming.Remove(message);
         _given.Remove(message);
-        _mine.Remove(message);
         if (_nodes.Remove(message, out var node))
         {
             _recent.Remove(node);
@@ -1916,6 +2104,7 @@ internal sealed class ChatThreadBodies(ChatThread thread)
 
     public void Clear()
     {
+        _pool.Clear();
         foreach (var message in _bodies.Keys.ToList())
         {
             if (!_streaming.Contains(message))
@@ -1955,14 +2144,33 @@ internal sealed class ChatThreadBodies(ChatThread thread)
             var message = node.Value;
             if (!_streaming.Contains(message) && _bodies.TryGetValue(message, out var markdown) && markdown.Parent is null)
             {
-                Forget(message);
+                Forget(message, recycle: true);
             }
             node = previous;
         }
     }
 
-    private Markdown Create()
+    private Markdown RentOrCreate()
     {
+        if (_pool.Count > 0)
+        {
+            var reused = _pool.Pop();
+            if (!reused.LineHeight.Equals(thread.BubbleLineHeight))
+            {
+                reused.LineHeight = thread.BubbleLineHeight;
+            }
+            if (!reused.BlockSpacing.Equals(thread.BubbleBlockSpacing))
+            {
+                reused.BlockSpacing = thread.BubbleBlockSpacing;
+            }
+            var services = thread.EffectiveMarkdownServices;
+            if (!ReferenceEquals(reused.Services, services))
+            {
+                reused.Services = services;
+            }
+            return reused;
+        }
+
         var markdown = new Markdown
         {
             LineHeight = thread.BubbleLineHeight,

@@ -1012,7 +1012,8 @@ public class SlopeChart : Control, IChartsBAccessible, Avalonia.Rendering.ICusto
         var gap = Narrow ? 6 : 8;
         var labelOpacity = 1 - 0.7 * dim;
         // The name's hover color is a brush swap on the laid-out run, not a relayout.
-        var nameBrush = p.Brush(accent ? p.Foreground : ChartsBMath.Lerp(p.TextSecondary, p.Foreground, row.Emphasis.Value));
+        var nameColor = accent ? p.Foreground : ChartsBMath.Lerp(p.TextSecondary, p.Foreground, row.Emphasis.Value);
+        var nameBrush = !accent && row.Emphasis.IsAnimating ? new ImmutableSolidColorBrush(nameColor) : p.Brush(nameColor);
         if (row.StartLabel.Value > 0.001)
         {
             using (context.PushOpacity(row.StartLabel.Value * labelOpacity))

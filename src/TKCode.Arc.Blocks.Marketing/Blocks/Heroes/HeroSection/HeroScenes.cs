@@ -109,19 +109,24 @@ internal sealed class HeroDashboard : Border
     private readonly LineChart _chart;
     private readonly TextBlock _insightLead;
     private readonly TextBlock _insightRest;
-    private readonly bool _isNarrow;
+    private readonly UniformGrid _kpis;
+    private readonly Grid _cards;
+    private readonly Border _movers;
+    private readonly Grid _app;
+    private readonly Control _sidebar;
+    private readonly StackPanel _main;
+    private bool _isNarrow;
+    private bool _layoutApplied;
     private int _range;
 
     public HeroDashboard(bool isNarrow)
     {
-        _isNarrow = isNarrow;
         AutomationProperties.SetName(this, "Revenue dashboard, sample data");
         BorderThickness = new Thickness(1);
         ClipToBounds = true;
         this.BindCornerRadius(ArcDesignTokenKind.RadiusStep16);
         ArcTokens.Bind(this, BackgroundProperty, ArcDesignTokenKind.Surface);
         ArcTokens.Bind(this, BorderBrushProperty, ArcDesignTokenKind.Border);
-        ArcTokens.Bind(this, BoxShadowProperty, ArcDesignTokenKind.ShadowFloating);
 
         Range = new SegmentedControl { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(Range, "Date range");
@@ -138,7 +143,7 @@ internal sealed class HeroDashboard : Border
         var head = new DockPanel { Children = { Range, new StackPanel { Spacing = 2, Children = { title, synced } } } };
 
         _sparklines = new Sparkline[HeroDashboardData.Kpis.Length];
-        var kpis = new UniformGrid { Columns = isNarrow ? 2 : 4, ColumnSpacing = 12, RowSpacing = 12 };
+        _kpis = new UniformGrid { Columns = isNarrow ? 2 : 4, ColumnSpacing = 12, RowSpacing = 12 };
         for (var i = 0; i < _sparklines.Length; i++)
         {
             var kpi = HeroDashboardData.Kpis[i];
@@ -150,7 +155,7 @@ internal sealed class HeroDashboard : Border
                 IsInteractive = false,
                 YSelector = static o => (double)o
             };
-            kpis.Children.Add(Tile(_sparklines[i], new Thickness(16, 14, 16, 12)));
+            _kpis.Children.Add(Tile(_sparklines[i], new Thickness(16, 14, 16, 12)));
         }
 
         _insightLead = HeroText.Line(null, ArcDesignTokenKind.Foreground, ArcDesignTokenKind.TypeSM, true);
@@ -175,37 +180,51 @@ internal sealed class HeroDashboard : Border
         _chart.Series.Add(new ChartSeries { Name = "Last period", IsDashed = true, ValueSelector = static o => ((HeroDashboardData.Point)o).Previous });
 
         var chartCard = Tile(new StackPanel { Spacing = 14, Children = { insight, _chart } }, new Thickness(18, 16));
-        var cards = new Grid { ColumnSpacing = 12 };
-        if (isNarrow)
+        _movers = Tile(BuildMovers(), new Thickness(18, 16));
+        Grid.SetColumn(chartCard, 0);
+        Grid.SetColumn(_movers, 1);
+        _cards = new Grid
         {
-            cards.Children.Add(chartCard);
-        }
-        else
-        {
-            cards.ColumnDefinitions = new ColumnDefinitions("1.7*,*");
-            var movers = Tile(BuildMovers(), new Thickness(18, 16));
-            Grid.SetColumn(movers, 1);
-            cards.Children.Add(chartCard);
-            cards.Children.Add(movers);
-        }
+            ColumnDefinitions = new ColumnDefinitions("1.7*,*"),
+            ColumnSpacing = 12,
+            Children = { chartCard, _movers }
+        };
 
-        var main = new StackPanel { Spacing = 16, Margin = new Thickness(24, 22), Children = { head, kpis, cards } };
-        var app = new Grid();
-        if (isNarrow)
+        _main = new StackPanel { Spacing = 16, Margin = new Thickness(24, 22), Children = { head, _kpis, _cards } };
+        _sidebar = BuildSidebar();
+        Grid.SetColumn(_sidebar, 0);
+        Grid.SetColumn(_main, 1);
+        _app = new Grid
         {
-            app.Children.Add(main);
-        }
-        else
-        {
-            app.ColumnDefinitions = new ColumnDefinitions("224,*");
-            Grid.SetColumn(main, 1);
-            app.Children.Add(BuildSidebar());
-            app.Children.Add(main);
-        }
+            ColumnDefinitions = new ColumnDefinitions("224,*"),
+            Children = { _sidebar, _main }
+        };
+
+        SetNarrow(isNarrow);
+
         var chrome = BuildChrome();
         DockPanel.SetDock(chrome, Dock.Top);
-        Child = new DockPanel { Children = { chrome, app } };
+        Child = new DockPanel { Children = { chrome, _app } };
         SetRange(0);
+    }
+
+    internal void SetNarrow(bool narrow)
+    {
+        if (_layoutApplied && _isNarrow == narrow)
+        {
+            return;
+        }
+        _layoutApplied = true;
+        _isNarrow = narrow;
+        _kpis.Columns = narrow ? 2 : 4;
+        _chart.PlotHeight = narrow ? 210 : 232;
+        _movers.IsVisible = !narrow;
+        _cards.ColumnSpacing = narrow ? 0 : 12;
+        _cards.ColumnDefinitions[0].Width = narrow ? new GridLength(1, GridUnitType.Star) : new GridLength(1.7, GridUnitType.Star);
+        _cards.ColumnDefinitions[1].Width = narrow ? new GridLength(0, GridUnitType.Pixel) : new GridLength(1, GridUnitType.Star);
+        _sidebar.IsVisible = !narrow;
+        _app.ColumnDefinitions[0].Width = narrow ? new GridLength(0, GridUnitType.Pixel) : new GridLength(224, GridUnitType.Pixel);
+        _app.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
     }
 
     internal SegmentedControl Range { get; }
@@ -387,9 +406,14 @@ internal sealed class HeroDashboardStage : Control
     private const double NarrowHeight = 700;
     private const double Perspective = 2200;
 
-    private static readonly IImmutableBrush s_mask = new ImmutableLinearGradientBrush(
-        new[] { new ImmutableGradientStop(0.62, Colors.Black), new ImmutableGradientStop(1, Colors.Transparent) },
-        1, null, null, GradientSpreadMethod.Pad, new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative));
+    private static readonly (double OffsetY, double Expand, double RadiusAdd, double LightAlpha, double DarkAlpha)[] s_shadowLayers =
+    [
+        (22, 26, 20, 0.025, 0.085),
+        (16, 17, 14, 0.035, 0.115),
+        (10, 10, 9,  0.045, 0.145),
+        (4,  4,  4,  0.050, 0.165),
+        (1,  1,  1,  0.040, 0.120)
+    ];
 
     private readonly ScaleTransform _fit = new();
     private readonly Rotate3DTransform _tilt = new() { Depth = Perspective };
@@ -397,12 +421,20 @@ internal sealed class HeroDashboardStage : Control
     private double _centerX;
     private readonly TranslateTransform _rise = new();
     private readonly TransformGroup _transform = new();
+    private readonly HeroStageBottomFade _bottomFade = new();
+    private readonly IImmutableSolidColorBrush?[] _shadowBrushes = new IImmutableSolidColorBrush?[s_shadowLayers.Length];
     private HeroDashboard? _dashboard;
+    private Rect _dashboardVisualRect;
     private bool? _isNarrow;
     private double _halo = 96;
     private double _gutter = 40;
     private double _scale = 1;
     private double _tiltAmount;
+    private IImmutableBrush? _haloBrush;
+    private Color _haloAccent;
+    private bool _haloDark;
+    private bool _shadowBrushesBuilt;
+    private bool _shadowBrushesDark;
 
     public static readonly StyledProperty<IBrush?> AccentBrushProperty =
         AvaloniaProperty.Register<HeroDashboardStage, IBrush?>(nameof(AccentBrush));
@@ -417,13 +449,18 @@ internal sealed class HeroDashboardStage : Control
     public HeroDashboardStage()
     {
         ArcTokens.Bind(this, AccentBrushProperty, ArcDesignTokenKind.Accent);
-        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            _haloBrush = null;
+            _shadowBrushesBuilt = false;
+            InvalidateVisual();
+        };
         ClipToBounds = true;
-        OpacityMask = s_mask;
-        RenderTransform = _rise;
         _transform.Children.Add(_fit);
         _transform.Children.Add(_tilt);
         _transform.Children.Add(_settle);
+        VisualChildren.Add(_bottomFade);
+        LogicalChildren.Add(_bottomFade);
     }
 
     internal HeroDashboard? Dashboard => _dashboard;
@@ -435,6 +472,10 @@ internal sealed class HeroDashboardStage : Control
     /// <summary>Sets the room above the window and at its sides.</summary>
     public void SetMargins(double halo, double gutter)
     {
+        if (Math.Abs(_halo - halo) < 0.01 && Math.Abs(_gutter - gutter) < 0.01)
+        {
+            return;
+        }
         _halo = halo;
         _gutter = gutter;
         InvalidateMeasure();
@@ -448,13 +489,44 @@ internal sealed class HeroDashboardStage : Control
     }
 
     /// <summary>Sets the rise of the whole stage (px).</summary>
-    public void SetRise(double y) => _rise.Y = y;
+    public void SetRise(double y)
+    {
+        _rise.Y = y;
+        RenderTransform = Math.Abs(y) <= 1e-4 ? null : _rise;
+    }
 
     private void ApplyTilt()
     {
         _tilt.AngleX = 22 * _tiltAmount;
         var scale = 1 - 0.06 * _tiltAmount;
         _settle.Matrix = Matrix.CreateTranslation(-_centerX, 0) * Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(_centerX, 0);
+        SyncDashboardTransform();
+    }
+
+    private void SyncDashboardTransform()
+    {
+        if (_dashboard is null)
+        {
+            return;
+        }
+        if (_tiltAmount > 1e-4)
+        {
+            if (!ReferenceEquals(_dashboard.RenderTransform, _transform))
+            {
+                _dashboard.RenderTransform = _transform;
+            }
+        }
+        else if (Math.Abs(_scale - 1.0) > 1e-4)
+        {
+            if (!ReferenceEquals(_dashboard.RenderTransform, _fit))
+            {
+                _dashboard.RenderTransform = _fit;
+            }
+        }
+        else if (_dashboard.RenderTransform is not null)
+        {
+            _dashboard.RenderTransform = null;
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -462,22 +534,24 @@ internal sealed class HeroDashboardStage : Control
         var width = double.IsInfinity(availableSize.Width) ? Wide + 2 * _gutter : availableSize.Width;
         var inner = Math.Max(1, width - 2 * _gutter);
         var narrow = inner < 720;
-        if (_isNarrow != narrow)
+        if (_dashboard is null)
         {
             _isNarrow = narrow;
-            if (_dashboard is not null)
-            {
-                VisualChildren.Remove(_dashboard);
-                LogicalChildren.Remove(_dashboard);
-            }
-            _dashboard = new HeroDashboard(narrow) { RenderTransform = _transform, RenderTransformOrigin = RelativePoint.TopLeft };
-            VisualChildren.Add(_dashboard);
-            LogicalChildren.Add(_dashboard);
+            _dashboard = new HeroDashboard(narrow) { RenderTransformOrigin = RelativePoint.TopLeft };
+            // Insert below _bottomFade so the bottom fade overlay renders on top of the dashboard.
+            VisualChildren.Insert(0, _dashboard);
+            LogicalChildren.Insert(0, _dashboard);
+        }
+        else if (_isNarrow != narrow)
+        {
+            _isNarrow = narrow;
+            _dashboard.SetNarrow(narrow);
         }
         var design = narrow ? Narrow : Wide;
         _scale = narrow ? Math.Max(0.6, Math.Min(1, inner / design)) : Math.Min(1, inner / design);
-        _dashboard!.Measure(new Size(design, narrow ? NarrowHeight : WideHeight));
+        _dashboard.Measure(new Size(design, narrow ? NarrowHeight : WideHeight));
         var height = double.IsInfinity(availableSize.Height) ? _halo + (narrow ? NarrowHeight : WideHeight) * _scale : availableSize.Height;
+        _bottomFade.Measure(new Size(width, height));
         return new Size(width, height);
     }
 
@@ -494,8 +568,26 @@ internal sealed class HeroDashboardStage : Control
         _tilt.CenterY = 0;
         _centerX = shown / 2;
         ApplyTilt();
-        _dashboard?.Arrange(new Rect((finalSize.Width - shown) / 2, _halo, design, height));
+        var left = (finalSize.Width - shown) / 2;
+        _dashboardVisualRect = new Rect(left, _halo, shown, height * _scale);
+        _dashboard?.Arrange(new Rect(left, _halo, design, height));
+        _bottomFade.Arrange(new Rect(finalSize));
         return finalSize;
+    }
+
+    private void EnsureShadowBrushes(bool isDark)
+    {
+        if (_shadowBrushesBuilt && _shadowBrushesDark == isDark)
+        {
+            return;
+        }
+        _shadowBrushesBuilt = true;
+        _shadowBrushesDark = isDark;
+        for (var i = 0; i < s_shadowLayers.Length; i++)
+        {
+            var alpha = isDark ? s_shadowLayers[i].DarkAlpha : s_shadowLayers[i].LightAlpha;
+            _shadowBrushes[i] = new ImmutableSolidColorBrush(Color.FromArgb((byte)Math.Round(alpha * 255), 0, 0, 0));
+        }
     }
 
     public override void Render(DrawingContext context)
@@ -503,14 +595,102 @@ internal sealed class HeroDashboardStage : Control
         // The light behind the window: a soft ellipse above its top edge.
         var accent = AccentBrush is ISolidColorBrush solid ? solid.Color : Colors.Transparent;
         var isDark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
-        var tint = Oklch.MixOklab(Color.Parse(isDark ? "#6e7cff" : "#7d8cff"), accent, isDark ? 0.30 : 0.35);
-        var glow = Oklch.WithAlpha(tint, isDark ? 0.58 : 0.36);
+        if (_haloBrush is null || _haloAccent != accent || _haloDark != isDark)
+        {
+            _haloAccent = accent;
+            _haloDark = isDark;
+            var tint = Oklch.MixOklab(Color.Parse(isDark ? "#6e7cff" : "#7d8cff"), accent, isDark ? 0.30 : 0.35);
+            var glow = Oklch.WithAlpha(tint, isDark ? 0.58 : 0.36);
+            _haloBrush = new ImmutableRadialGradientBrush(
+                new[] { new ImmutableGradientStop(0, glow), new ImmutableGradientStop(0.72, Color.FromArgb(0, glow.R, glow.G, glow.B)) },
+                1, null, null, GradientSpreadMethod.Pad, RelativePoint.Center, RelativePoint.Center,
+                new RelativeScalar(0.5, RelativeUnit.Relative), new RelativeScalar(0.5, RelativeUnit.Relative));
+        }
         var rect = new Rect(Bounds.Width * 0.1, _halo - 110, Bounds.Width * 0.8, 240);
-        var brush = new ImmutableRadialGradientBrush(
-            new[] { new ImmutableGradientStop(0, glow), new ImmutableGradientStop(0.72, Color.FromArgb(0, glow.R, glow.G, glow.B)) },
-            1, null, null, GradientSpreadMethod.Pad, RelativePoint.Center, RelativePoint.Center,
-            new RelativeScalar(0.5, RelativeUnit.Relative), new RelativeScalar(0.5, RelativeUnit.Relative));
-        context.FillRectangle(brush, rect);
+        context.FillRectangle(_haloBrush, rect);
+
+        // Layered soft elevation shadow behind the dashboard frame (replaces full-res 48–55px BoxShadow Gaussian blur).
+        if (_dashboardVisualRect.Width > 0 && _dashboardVisualRect.Height > 0)
+        {
+            EnsureShadowBrushes(isDark);
+            var baseRadius = 16 * _scale;
+            for (var i = 0; i < s_shadowLayers.Length; i++)
+            {
+                if (_shadowBrushes[i] is not { } brush)
+                {
+                    continue;
+                }
+                var layer = s_shadowLayers[i];
+                var expand = layer.Expand * _scale;
+                var shadowRect = new Rect(
+                    _dashboardVisualRect.X - expand,
+                    _dashboardVisualRect.Y + layer.OffsetY * _scale - expand * 0.4,
+                    _dashboardVisualRect.Width + expand * 2,
+                    _dashboardVisualRect.Height + expand * 1.4);
+                var radius = baseRadius + layer.RadiusAdd * _scale;
+                context.DrawRectangle(brush, null, shadowRect, radius, radius);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Bottom fade overlay for <see cref="HeroDashboardStage"/>: draws a single cached linear gradient over the bottom
+/// strip instead of applying an <see cref="Visual.OpacityMask"/> SaveLayer around the entire dashboard stage.
+/// </summary>
+internal sealed class HeroStageBottomFade : Control
+{
+    public static readonly StyledProperty<IBrush?> FadeBrushProperty =
+        AvaloniaProperty.Register<HeroStageBottomFade, IBrush?>(nameof(FadeBrush));
+
+    private IImmutableBrush? _cachedBrush;
+    private Color _cachedColor;
+
+    static HeroStageBottomFade()
+    {
+        IsHitTestVisibleProperty.OverrideDefaultValue<HeroStageBottomFade>(false);
+        AffectsRender<HeroStageBottomFade>(FadeBrushProperty);
+    }
+
+    public HeroStageBottomFade()
+    {
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        ArcTokens.Bind(this, FadeBrushProperty, ArcDesignTokenKind.Background);
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            _cachedBrush = null;
+            InvalidateVisual();
+        };
+    }
+
+    public IBrush? FadeBrush { get => GetValue(FadeBrushProperty); set => SetValue(FadeBrushProperty, value); }
+
+    public override void Render(DrawingContext context)
+    {
+        var size = Bounds.Size;
+        if (size.Width <= 0 || size.Height <= 0)
+        {
+            return;
+        }
+        var color = FadeBrush is ISolidColorBrush solid ? solid.Color : Colors.Transparent;
+        if (color.A == 0)
+        {
+            return;
+        }
+        if (_cachedBrush is null || _cachedColor != color)
+        {
+            _cachedColor = color;
+            _cachedBrush = new ImmutableLinearGradientBrush(
+            [
+                new ImmutableGradientStop(0.0, Color.FromArgb(0, color.R, color.G, color.B)),
+                new ImmutableGradientStop(1.0, color)
+            ],
+                1, null, null, GradientSpreadMethod.Pad,
+                new RelativePoint(0, 0, RelativeUnit.Relative),
+                new RelativePoint(0, 1, RelativeUnit.Relative));
+        }
+        var top = size.Height * 0.62;
+        context.FillRectangle(_cachedBrush, new Rect(0, top, size.Width, size.Height - top));
     }
 }
 

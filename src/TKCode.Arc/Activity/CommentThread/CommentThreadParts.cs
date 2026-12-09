@@ -272,6 +272,7 @@ internal sealed class CommentThreadText : TextBlock
     private string? _part;
     private FontWeight _partWeight = FontWeight.Medium;
     private bool _usesParts;
+    private Run? _emphasizedRun;
 
     public CommentThreadText()
     {
@@ -302,7 +303,14 @@ internal sealed class CommentThreadText : TextBlock
         base.OnPropertyChanged(change);
         if (change.Property == EmphasisBrushProperty && _usesParts)
         {
-            Rebuild();
+            if (_emphasizedRun is not null)
+            {
+                _emphasizedRun.Foreground = EmphasisBrush;
+            }
+            else
+            {
+                Rebuild();
+            }
         }
         else if (change.Property == RoleProperty)
         {
@@ -329,6 +337,7 @@ internal sealed class CommentThreadText : TextBlock
         var at = string.IsNullOrEmpty(_part) ? -1 : text.IndexOf(_part, StringComparison.Ordinal);
         Inlines ??= new InlineCollection();
         Inlines.Clear();
+        _emphasizedRun = null;
         if (at < 0)
         {
             Inlines.Add(new Run(text));
@@ -338,7 +347,8 @@ internal sealed class CommentThreadText : TextBlock
         {
             Inlines.Add(new Run(text[..at]));
         }
-        Inlines.Add(new Run(_part) { FontWeight = _partWeight, Foreground = EmphasisBrush });
+        _emphasizedRun = new Run(_part) { FontWeight = _partWeight, Foreground = EmphasisBrush };
+        Inlines.Add(_emphasizedRun);
         if (at + _part!.Length < text.Length)
         {
             Inlines.Add(new Run(text[(at + _part.Length)..]));
@@ -365,6 +375,7 @@ internal sealed class CommentThreadBody : TextBlock
 
     private string _body = string.Empty;
     private Regex? _mentions;
+    private List<Run>? _mentionRuns;
 
     /// <summary>The mentions found in the body, in order (tests).</summary>
     public IReadOnlyList<string> Mentions { get; private set; } = Array.Empty<string>();
@@ -386,7 +397,16 @@ internal sealed class CommentThreadBody : TextBlock
         base.OnPropertyChanged(change);
         if (change.Property == MentionBrushProperty || change.Property == MentionWeightProperty)
         {
-            Rebuild();
+            if (_mentionRuns is { Count: > 0 })
+            {
+                var brush = MentionBrush;
+                var weight = MentionWeight;
+                for (var i = 0; i < _mentionRuns.Count; i++)
+                {
+                    _mentionRuns[i].Foreground = brush;
+                    _mentionRuns[i].FontWeight = weight;
+                }
+            }
         }
     }
 
@@ -394,30 +414,41 @@ internal sealed class CommentThreadBody : TextBlock
     {
         Inlines ??= new InlineCollection();
         Inlines.Clear();
-        var found = new List<string>();
-        if (_mentions is null)
+        _mentionRuns?.Clear();
+        if (_mentions is null || _body.IndexOf('@') < 0)
         {
             Inlines.Add(new Run(_body));
+            Mentions = Array.Empty<string>();
+            return;
         }
-        else
+        // Split with a capture group: odd parts are the mentions (Arc's text.split(/(@(?:names))/)).
+        var parts = _mentions.Split(_body);
+        if (parts.Length <= 1)
         {
-            // Split with a capture group: odd parts are the mentions (Arc's text.split(/(@(?:names))/)).
-            var parts = _mentions.Split(_body);
-            for (var i = 0; i < parts.Length; i++)
+            Inlines.Add(new Run(_body));
+            Mentions = Array.Empty<string>();
+            return;
+        }
+        var found = new List<string>(parts.Length / 2);
+        _mentionRuns ??= new List<Run>(parts.Length / 2);
+        var brush = MentionBrush;
+        var weight = MentionWeight;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length == 0)
             {
-                if (parts[i].Length == 0)
-                {
-                    continue;
-                }
-                if (i % 2 == 1)
-                {
-                    found.Add(parts[i]);
-                    Inlines.Add(new Run(parts[i]) { Foreground = MentionBrush, FontWeight = MentionWeight });
-                }
-                else
-                {
-                    Inlines.Add(new Run(parts[i]));
-                }
+                continue;
+            }
+            if (i % 2 == 1)
+            {
+                found.Add(parts[i]);
+                var run = new Run(parts[i]) { Foreground = brush, FontWeight = weight };
+                _mentionRuns.Add(run);
+                Inlines.Add(run);
+            }
+            else
+            {
+                Inlines.Add(new Run(parts[i]));
             }
         }
         Mentions = found;

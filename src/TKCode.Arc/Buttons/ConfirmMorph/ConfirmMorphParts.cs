@@ -160,9 +160,9 @@ internal sealed class ConfirmMorphCheck : Control
         {
             return;
         }
-        _ = scale.AnimateTo(1, MotionSpec.Spring(Pop));
-        _ = opacity.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromSeconds(0.12), ArcEasings.Standard));
-        _ = draw.AnimateTo(1, MotionSpec.Tween(TimeSpan.FromSeconds(0.3), ArcEasings.Enter, TimeSpan.FromSeconds(0.14)));
+        scale.Start(1, MotionSpec.Spring(Pop));
+        opacity.Start(1, MotionSpec.Tween(TimeSpan.FromSeconds(0.12), ArcEasings.Standard));
+        draw.Start(1, MotionSpec.Tween(TimeSpan.FromSeconds(0.3), ArcEasings.Enter, TimeSpan.FromSeconds(0.14)));
     }
 
     public override void Render(DrawingContext context)

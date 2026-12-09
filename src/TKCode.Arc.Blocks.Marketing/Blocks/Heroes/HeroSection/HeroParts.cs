@@ -49,19 +49,21 @@ internal sealed class HeroEntrance
     private const double RiseDuration = 640;
     private const double Stagger = 80;
     private const double FirstDelay = 40;
+    private static readonly LinearEasing s_linear = new();
 
     private readonly Visual _owner;
     private readonly List<Action<double, bool>> _tracks = new();
     private MotionValue<double>? _clock;
     private double _total;
     private int _riseCount;
+    private bool _fullMotion;
 
     public HeroEntrance(Visual owner)
     {
         _owner = owner;
     }
 
-    /// <summary>Adds the next item of the reading order: it rises 12 px out of a 2 px blur in 640 ms.</summary>
+    /// <summary>Adds the next item of the reading order: it rises 12 px in 640 ms.</summary>
     public void AddRise(Control control)
     {
         var delay = FirstDelay + _riseCount * Stagger;
@@ -75,7 +77,6 @@ internal sealed class HeroEntrance
             {
                 control.RenderTransform = eased >= 1 ? null : translate;
                 translate.Y = 12 * (1 - eased);
-                control.Effect = eased >= 1 ? null : ArcBlur.Get(2 * (1 - eased));
             }
         });
     }
@@ -96,14 +97,21 @@ internal sealed class HeroEntrance
             Apply(double.PositiveInfinity, false);
             return;
         }
-        var full = level == ArcMotionLevel.Full;
-        Apply(0, full);
-        _clock ??= new MotionValue<double>(_owner, 0, MotionVectors.Double);
-        _clock.Changed += value => Apply(value, full);
-        var finished = await _clock.AnimateTo(_total, MotionSpec.Tween(TimeSpan.FromMilliseconds(_total), new LinearEasing()));
+        _fullMotion = level == ArcMotionLevel.Full;
+        Apply(0, _fullMotion);
+        if (_clock is null)
+        {
+            _clock = new MotionValue<double>(_owner, 0, MotionVectors.Double);
+            _clock.Changed += value => Apply(value, _fullMotion);
+        }
+        else
+        {
+            _clock.Jump(0);
+        }
+        var finished = await _clock.AnimateTo(_total, MotionSpec.Tween(TimeSpan.FromMilliseconds(_total), s_linear));
         if (finished)
         {
-            Apply(double.PositiveInfinity, full);
+            Apply(double.PositiveInfinity, _fullMotion);
         }
     }
 
@@ -138,6 +146,10 @@ internal static class HeroText
     /// </summary>
     public static void SetTitleSize(CtaBalancedText block, double size)
     {
+        if (Math.Abs(block.FontSize - size) < 0.01)
+        {
+            return;
+        }
         block.FontSize = size;
         var room = size * 0.2;
         block.Padding = new Thickness(0, 0, 0, room);

@@ -104,7 +104,7 @@ internal sealed class PaginationPanel : Panel
         x.Changed += _ => layer.InvalidateVisual();
         opacity.Changed += _ => layer.InvalidateVisual();
         layer.Ghosts.Add(ghost);
-        _ = x.AnimateTo(from + by, MotionSpec.Spring(ArcSpring.Smooth));
+        x.Start(from + by, MotionSpec.Spring(ArcSpring.Smooth));
         RemoveWhenFaded(ghost);
     }
 

@@ -688,7 +688,7 @@ public class FluidTabControl : SelectingItemsControl
         HookLayout();
         // Code-driven: the target is measured from the laid-out sections and is retargeted when they move, and a click
         // during the scroll continues from the current position; a ControlTheme transition on Offset can do neither.
-        _ = _contentScroll.AnimateTo(target, MotionSpec.Tween(AnimationDuration, EasingFunction));
+        _contentScroll.Start(target, MotionSpec.Tween(AnimationDuration, EasingFunction));
     }
 
     private void WriteContentOffset(double value)
@@ -766,7 +766,7 @@ public class FluidTabControl : SelectingItemsControl
             var target = TargetOffset(_scrollIndex);
             if (Math.Abs(running.Target - target) >= 0.5)
             {
-                _ = running.AnimateTo(target, MotionSpec.Tween(AnimationDuration, EasingFunction));
+                running.Start(target, MotionSpec.Tween(AnimationDuration, EasingFunction));
             }
         }
         UnhookLayoutWhenIdle();
@@ -988,7 +988,7 @@ public class FluidTabControl : SelectingItemsControl
             _listScroll.Jump(offset);
         }
         // Smooth spring (Reduced and Off jump inside MotionValue).
-        _ = _listScroll.AnimateTo(target, MotionSpec.Spring(ArcSpring.Smooth));
+        _listScroll.Start(target, MotionSpec.Spring(ArcSpring.Smooth));
     }
 
     #endregion

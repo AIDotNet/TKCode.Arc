@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
@@ -89,7 +90,7 @@ internal sealed partial class ServerRackStage : Control
     private const double PlinthMarginTop = 8.0;
     private const double PlinthHeight = 18.0;
     private const double LidOverhang = 48.0;
-    private const double BrowserIdleFrameInterval = 1.0 / 30.0;
+    private const double IdleFrameInterval = 1.0 / 24.0;
 
     private static readonly Geometry s_powerGlyph = ArcIcons.Parse("M12 2v10 M18.4 6.6a9 9 0 1 1-12.77.04"); // Lucide "power"
     private static readonly Geometry s_okGlyph = ArcIcons.CircleCheck;
@@ -166,7 +167,15 @@ internal sealed partial class ServerRackStage : Control
     private bool _interacted;
     private bool _dragging;
     private bool _needsRestartLoop;
-    private double _browserIdleAccum;
+    private double _idleFrameAccum;
+
+    // Cached static RenderTargetBitmap layers (chassis + per-unit faceplate base)
+    private RenderTargetBitmap? _chassisLayer;
+    private ChassisCacheKey _chassisCacheKey;
+    private readonly Dictionary<string, CachedUnitFaceplate> _faceplateCache = new(StringComparer.Ordinal);
+    private bool _rtbUnsupported;
+    private int _paletteVersion;
+    private int _fontVersion;
 
     // Focus tracking
     private ServerRackFocusTarget? _focusedTarget;
@@ -191,6 +200,36 @@ internal sealed partial class ServerRackStage : Control
         Color Color,
         bool Tabular,
         double MaxWidth);
+
+    private readonly record struct ChassisCacheKey(
+        int PixelW,
+        int PixelH,
+        int ScalingKey,
+        int PaletteVersion,
+        int RackLeftHalf,
+        int RackWidthHalf,
+        int WellHeightHalf);
+
+    private readonly record struct FaceplateCacheKey(
+        int PixelW,
+        int PixelH,
+        int ScalingKey,
+        int PaletteVersion,
+        int FontVersion,
+        int ReadoutWidthHalf,
+        string Name,
+        string? Role,
+        ServerRackUnitKind Kind,
+        int Size,
+        bool Compact480,
+        bool Compact380,
+        int ScrewBaseKey);
+
+    private sealed class CachedUnitFaceplate
+    {
+        public FaceplateCacheKey Key;
+        public required RenderTargetBitmap Bitmap;
+    }
 
     private sealed class DragSession
     {
@@ -239,10 +278,14 @@ internal sealed partial class ServerRackStage : Control
         if (paletteChanged)
         {
             _cache = ServerRackRenderCache.Build(palette);
+            _paletteVersion++;
+            DisposeBitmapCaches();
         }
         if (fontChanged)
         {
             ClearTextCache();
+            _fontVersion++;
+            DisposeFaceplateCaches();
         }
         InvalidateVisual();
     }
@@ -299,6 +342,10 @@ internal sealed partial class ServerRackStage : Control
             foreach (var key in stale)
             {
                 _states.Remove(key);
+                if (_faceplateCache.Remove(key, out var cachedFace))
+                {
+                    cachedFace.Bitmap.Dispose();
+                }
             }
         }
 
@@ -441,7 +488,7 @@ internal sealed partial class ServerRackStage : Control
         _loop.MinimumLevel = _needsRestartLoop ? ArcMotionLevel.Off : ArcMotionLevel.Reduced;
     }
 
-    private void EnsureLoop()
+    internal void EnsureLoop()
     {
         if (!this.IsAttachedToVisualTree())
         {
@@ -449,6 +496,11 @@ internal sealed partial class ServerRackStage : Control
         }
         var level = ArcMotion.GetEffectiveLevel(this);
         if (level == ArcMotionLevel.Off && !_needsRestartLoop)
+        {
+            _loop.Stop();
+            return;
+        }
+        if (_owner.IsPaused && !HasInteractiveMotion() && (_entered || !_owner.AutoOpenFault))
         {
             _loop.Stop();
             return;
@@ -709,10 +761,13 @@ internal sealed partial class ServerRackStage : Control
             var st = _ordered[i];
             if (st.IsDragging || st.IsRestarting || st.GlintElapsed >= 0 || st.BloomElapsed >= 0 ||
                 Math.Abs(st.V) > 1e-3 || Math.Abs(st.S - st.Target) > 1e-3 ||
-                Math.Abs(st.HoverV) > 1e-3 || Math.Abs(st.PressV) > 1e-3 ||
+                st.Hover > 1e-3 || Math.Abs(st.HoverV) > 1e-3 ||
+                st.Press > 1e-3 || Math.Abs(st.PressV) > 1e-3 ||
                 Math.Abs(st.Pop) > 1e-3 || Math.Abs(st.PopV) > 1e-3 ||
+                Math.Abs(st.PowerScale - 1.0) > 1e-3 || Math.Abs(st.PowerScaleV) > 1e-3 ||
+                Math.Abs(st.CycleScale - 1.0) > 1e-3 || Math.Abs(st.CycleScaleV) > 1e-3 ||
                 Math.Abs(st.ScrewV) > 0.05 || Math.Abs(st.ChartV) > 1e-3 ||
-                st.Click > 0.01 || st.Fade < 0.995)
+                st.Click > 0.01 || st.Ring > 1e-3 || st.Jolt > 1e-3 || st.Fade < 0.995)
             {
                 return true;
             }
@@ -724,20 +779,27 @@ internal sealed partial class ServerRackStage : Control
     {
         dt = Math.Min(0.05, Math.Max(0.0, dt));
 
-        // On WebAssembly, pace passive idle telemetry to ~30fps while keeping all interactions/animations at full 60fps.
-        if (OperatingSystem.IsBrowser() && !HasInteractiveMotion())
+        var interactive = HasInteractiveMotion();
+        if (_owner.IsPaused && !interactive && (_entered || !_owner.AutoOpenFault))
         {
-            _browserIdleAccum += dt;
-            if (_browserIdleAccum < BrowserIdleFrameInterval)
+            _idleFrameAccum = 0.0;
+            return false;
+        }
+
+        // Pace passive idle telemetry to ~24fps on all platforms while keeping interactions and drawer physics at full 60fps.
+        if (!interactive)
+        {
+            _idleFrameAccum += dt;
+            if (_idleFrameAccum < IdleFrameInterval * 0.9)
             {
                 return ArcMotion.GetEffectiveLevel(this) != ArcMotionLevel.Off || _needsRestartLoop;
             }
-            dt = Math.Min(0.05, _browserIdleAccum);
-            _browserIdleAccum = 0.0;
+            dt = Math.Min(0.05, _idleFrameAccum);
+            _idleFrameAccum = 0.0;
         }
         else
         {
-            _browserIdleAccum = 0.0;
+            _idleFrameAccum = 0.0;
         }
 
         StepSimulation(dt);
@@ -1176,10 +1238,28 @@ internal sealed partial class ServerRackStage : Control
         EnsureLoop();
     }
 
+    private void DisposeFaceplateCaches()
+    {
+        foreach (var entry in _faceplateCache.Values)
+        {
+            entry.Bitmap.Dispose();
+        }
+        _faceplateCache.Clear();
+    }
+
+    private void DisposeBitmapCaches()
+    {
+        _chassisLayer?.Dispose();
+        _chassisLayer = null;
+        _chassisCacheKey = default;
+        DisposeFaceplateCaches();
+    }
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         _loop.Stop();
+        DisposeBitmapCaches();
         ClearTextCache();
         _textBrushCache.Clear();
         _ventGeoCache.Clear();
