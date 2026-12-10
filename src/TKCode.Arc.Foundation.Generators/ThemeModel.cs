@@ -224,46 +224,107 @@ namespace TKCode.Arc.Foundation.Generators
                         AddPrefixed(attrValue, element);
                         continue;
                     }
-                    // Scan markup extensions like {x:Type arc:Foo} or {arc:FooTokenResource ...}
-                    if (attrValue.IndexOf('{') >= 0)
+                    // Scan markup extensions like {x:Type arc:Foo}, {x:Static arc:Foo.Bar},
+                    // {arc:FooTokenResource ...}, or {arc:FooLangResource ...} (including nested braces).
+                    if (attrValue.IndexOf('{') >= 0 && !attrValue.StartsWith("{}", StringComparison.Ordinal))
                     {
                         var pos = 0;
                         while ((pos = attrValue.IndexOf('{', pos)) >= 0)
                         {
-                            var end = attrValue.IndexOf('}', pos + 1);
-                            if (end < 0)
+                            var start = pos + 1;
+                            while (start < attrValue.Length && char.IsWhiteSpace(attrValue[start]))
                             {
-                                break;
+                                start++;
                             }
-                            var inner = attrValue.Substring(pos + 1, end - pos - 1).Trim();
-                            var space = inner.IndexOf(' ');
-                            var ext = space > 0 ? inner.Substring(0, space) : inner;
-                            if (ext == "x:Type" || ext == "x:TypeExtension")
+                            var extEnd = start;
+                            while (extEnd < attrValue.Length
+                                   && !char.IsWhiteSpace(attrValue[extEnd])
+                                   && attrValue[extEnd] != ','
+                                   && attrValue[extEnd] != '}'
+                                   && attrValue[extEnd] != '{')
                             {
-                                if (space > 0)
+                                extEnd++;
+                            }
+                            if (extEnd > start)
+                            {
+                                var ext = attrValue.Substring(start, extEnd - start);
+                                var colon = ext.IndexOf(':');
+                                if (colon > 0)
                                 {
-                                    var arg = inner.Substring(space + 1).Trim();
-                                    if (arg.StartsWith("TypeName=", StringComparison.Ordinal))
+                                    var prefix = ext.Substring(0, colon);
+                                    var local = ext.Substring(colon + 1);
+                                    var extNs = element.GetNamespaceOfPrefix(prefix)?.NamespaceName;
+                                    if (extNs == XamlNamespace)
                                     {
-                                        arg = arg.Substring("TypeName=".Length).Trim();
+                                        if (local == "Type" || local == "TypeExtension")
+                                        {
+                                            var arg = ReadMarkupArgument(attrValue, extEnd, "TypeName=");
+                                            if (arg.Length > 0)
+                                            {
+                                                AddPrefixed(arg, element);
+                                            }
+                                        }
+                                        else if (local == "Static" || local == "StaticExtension")
+                                        {
+                                            var arg = ReadMarkupArgument(attrValue, extEnd, "Member=");
+                                            if (arg.Length > 0)
+                                            {
+                                                AddPrefixed(arg, element);
+                                            }
+                                        }
                                     }
-                                    AddPrefixed(arg, element);
+                                    else if (extNs is not null && extNs != "https://github.com/avaloniaui")
+                                    {
+                                        if (local.EndsWith("TokenResource", StringComparison.Ordinal)
+                                            && local.Length > "TokenResource".Length)
+                                        {
+                                            // {arc:FooTokenResource Bar} -> references FooToken
+                                            Add(extNs, local.Substring(0, local.Length - "Resource".Length));
+                                        }
+                                        else if (local.EndsWith("TokenResourceExtension", StringComparison.Ordinal)
+                                                 && local.Length > "TokenResourceExtension".Length)
+                                        {
+                                            Add(extNs, local.Substring(0, local.Length - "ResourceExtension".Length));
+                                        }
+                                        else
+                                        {
+                                            // Prefixed markup extension such as {arc:PickerLangResource Clear}
+                                            Add(extNs, local);
+                                        }
+                                    }
                                 }
                             }
-                            else if (ext.EndsWith("TokenResource", StringComparison.Ordinal)
-                                     && ext.Length > "TokenResource".Length)
-                            {
-                                // {arc:FooTokenResource Bar} -> references FooToken
-                                var stem = ext.Substring(0, ext.Length - "Resource".Length);
-                                AddPrefixed(stem, element);
-                            }
-                            pos = end + 1;
+                            pos++;
                         }
                     }
                 }
             }
 
             return list;
+        }
+
+        private static string ReadMarkupArgument(string attrValue, int afterExt, string namedPrefix)
+        {
+            var i = afterExt;
+            while (i < attrValue.Length && (char.IsWhiteSpace(attrValue[i]) || attrValue[i] == ','))
+            {
+                i++;
+            }
+            var end = i;
+            while (end < attrValue.Length && attrValue[end] != ',' && attrValue[end] != '}' && attrValue[end] != '{')
+            {
+                end++;
+            }
+            if (end <= i)
+            {
+                return string.Empty;
+            }
+            var arg = attrValue.Substring(i, end - i).Trim();
+            if (arg.StartsWith(namedPrefix, StringComparison.Ordinal))
+            {
+                arg = arg.Substring(namedPrefix.Length).Trim();
+            }
+            return arg;
         }
 
         private static ThemeKey ParseKey(string value, XElement element, int line, int column)

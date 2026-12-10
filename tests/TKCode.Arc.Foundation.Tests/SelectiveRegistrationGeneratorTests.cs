@@ -341,6 +341,236 @@ public class SelectiveRegistrationGeneratorTests
         btnBody.ShouldNotContain("UseSelect()");
     }
 
+    [Fact]
+    public void Library_registry_discovers_shared_localization_catalog_from_xaml_and_csharp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var catalogSource = """
+            using TKCode.Arc.Localization;
+            [assembly: Avalonia.Metadata.XmlnsDefinition("https://example.com/demo", "Demo.Controls")]
+            [assembly: Avalonia.Metadata.XmlnsDefinition("https://example.com/demo", "Demo.Controls.Localization")]
+            namespace Demo.Controls.Localization
+            {
+                [LanguageCatalog]
+                internal enum PickerLangResourceKind
+                {
+                    Clear,
+                    Presets
+                }
+            }
+            """;
+
+        var rootCatalogSource = """
+            using TKCode.Arc.Localization;
+            namespace Demo.Controls.Localization
+            {
+                [LanguageCatalog]
+                internal enum CommonLangResourceKind
+                {
+                    Ok
+                }
+            }
+            """;
+
+        var xamlMarkupPickerSource = """
+            using TKCode.Arc;
+            namespace Demo.Controls
+            {
+                public class XamlMarkupPicker : Avalonia.Controls.Control { }
+                [ControlDesignToken]
+                internal sealed class XamlMarkupPickerToken : AbstractControlDesignToken { public double Height { get; set; } }
+            }
+            """;
+
+        var xamlStaticPickerSource = """
+            using TKCode.Arc;
+            namespace Demo.Controls
+            {
+                public class XamlStaticPicker : Avalonia.Controls.Control { }
+                [ControlDesignToken]
+                internal sealed class XamlStaticPickerToken : AbstractControlDesignToken { public double Height { get; set; } }
+            }
+            """;
+
+        var csharpResourcesPickerSource = """
+            using TKCode.Arc;
+            using Demo.Controls.Localization;
+            namespace Demo.Controls
+            {
+                public class CSharpResourcesPicker : Avalonia.Controls.Control
+                {
+                    public object GetCatalog() => PickerLangResources.Catalog;
+                }
+                [ControlDesignToken]
+                internal sealed class CSharpResourcesPickerToken : AbstractControlDesignToken { public double Height { get; set; } }
+            }
+            """;
+
+        var csharpKindPickerSource = """
+            using TKCode.Arc;
+            using Demo.Controls.Localization;
+            namespace Demo.Controls
+            {
+                public class CSharpKindPicker : Avalonia.Controls.Control
+                {
+                    internal PickerLangResourceKind LabelKey => PickerLangResourceKind.Clear;
+                }
+                [ControlDesignToken]
+                internal sealed class CSharpKindPickerToken : AbstractControlDesignToken { public double Height { get; set; } }
+            }
+            """;
+
+        var rootCatalogUserSource = """
+            using TKCode.Arc;
+            using Demo.Controls.Localization;
+            namespace Demo.Controls
+            {
+                public class RootCatalogUser : Avalonia.Controls.Control
+                {
+                    public string OkText() => CommonLangResources.Get(CommonLangResourceKind.Ok);
+                }
+                [ControlDesignToken]
+                internal sealed class RootCatalogUserToken : AbstractControlDesignToken { public double Height { get; set; } }
+            }
+            """;
+
+        var unrelatedPickerSource = """
+            using TKCode.Arc;
+            namespace Demo.Controls
+            {
+                public class UnrelatedPicker : Avalonia.Controls.Control { }
+                [ControlDesignToken]
+                internal sealed class UnrelatedPickerToken : AbstractControlDesignToken { public double Height { get; set; } }
+            }
+            """;
+
+        var builderSource = """
+            using System;
+            using System.Collections.Generic;
+            using TKCode.Arc;
+            namespace Demo.Controls
+            {
+                [ArcComponentRegistry("UseDemoControls")]
+                public sealed partial class DemoControlsBuilder
+                {
+                    private readonly ArcPackageBuilder _package;
+                    private readonly HashSet<string> _registered = new(StringComparer.Ordinal);
+                    private bool _all;
+                    internal DemoControlsBuilder(ArcPackageBuilder package) { _package = package; }
+                }
+            }
+            """;
+
+        var xamlMarkupTheme = """
+            <ResourceDictionary xmlns="https://github.com/avaloniaui"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:demo="https://example.com/demo"
+                                x:Class="Demo.Controls.XamlMarkupPickerTheme"
+                                x:ClassModifier="internal">
+                <ControlTheme x:Key="{x:Type demo:XamlMarkupPicker}" TargetType="demo:XamlMarkupPicker">
+                    <Setter Property="Tag" Value="{demo:PickerLangResource Clear}" />
+                </ControlTheme>
+            </ResourceDictionary>
+            """;
+
+        var xamlStaticTheme = """
+            <ResourceDictionary xmlns="https://github.com/avaloniaui"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:demo="https://example.com/demo"
+                                x:Class="Demo.Controls.XamlStaticPickerTheme"
+                                x:ClassModifier="internal">
+                <ControlTheme x:Key="{x:Type demo:XamlStaticPicker}" TargetType="demo:XamlStaticPicker">
+                    <Setter Property="Tag" Value="{DynamicResource {x:Static demo:PickerLangResourceKind.Presets}}" />
+                </ControlTheme>
+            </ResourceDictionary>
+            """;
+
+        static string SimpleTheme(string name) => $$"""
+            <ResourceDictionary xmlns="https://github.com/avaloniaui"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:demo="https://example.com/demo"
+                                x:Class="Demo.Controls.{{name}}Theme"
+                                x:ClassModifier="internal">
+                <ControlTheme x:Key="{x:Type demo:{{name}}}" TargetType="demo:{{name}}" />
+            </ResourceDictionary>
+            """;
+
+        var pickerXlf = """
+            <xliff version="2.0" srcLang="en-US" xmlns="urn:oasis:names:tc:xliff:document:2.0">
+              <file id="Demo.Controls.Localization.PickerLangResourceKind">
+                <unit id="Clear"><segment><source>Clear</source></segment></unit>
+                <unit id="Presets"><segment><source>Presets</source></segment></unit>
+              </file>
+            </xliff>
+            """;
+
+        var commonXlf = """
+            <xliff version="2.0" srcLang="en-US" xmlns="urn:oasis:names:tc:xliff:document:2.0">
+              <file id="Demo.Controls.Localization.CommonLangResourceKind">
+                <unit id="Ok"><segment><source>OK</source></segment></unit>
+              </file>
+            </xliff>
+            """;
+
+        var trees = new[]
+        {
+            CSharpSyntaxTree.ParseText(catalogSource, path: "/proj/Pickers/_Shared/Localization/PickerLangResourceKind.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(rootCatalogSource, path: "/proj/Localization/CommonLangResourceKind.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(xamlMarkupPickerSource, path: "/proj/Pickers/XamlMarkupPicker/XamlMarkupPicker.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(xamlStaticPickerSource, path: "/proj/Pickers/XamlStaticPicker/XamlStaticPicker.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(csharpResourcesPickerSource, path: "/proj/Pickers/CSharpResourcesPicker/CSharpResourcesPicker.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(csharpKindPickerSource, path: "/proj/Pickers/CSharpKindPicker/CSharpKindPicker.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(rootCatalogUserSource, path: "/proj/Pickers/RootCatalogUser/RootCatalogUser.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(unrelatedPickerSource, path: "/proj/Pickers/UnrelatedPicker/UnrelatedPicker.cs", cancellationToken: ct),
+            CSharpSyntaxTree.ParseText(builderSource, path: "/proj/DemoControlsBuilder.cs", cancellationToken: ct)
+        };
+
+        var additional = new AdditionalText[]
+        {
+            new InMemoryText("/proj/Pickers/_Shared/Localization/en-US.xlf", pickerXlf),
+            new InMemoryText("/proj/Localization/en-US.xlf", commonXlf),
+            new InMemoryText("/proj/Pickers/XamlMarkupPicker/Themes/XamlMarkupPickerTheme.axaml", xamlMarkupTheme),
+            new InMemoryText("/proj/Pickers/XamlStaticPicker/Themes/XamlStaticPickerTheme.axaml", xamlStaticTheme),
+            new InMemoryText("/proj/Pickers/CSharpResourcesPicker/Themes/CSharpResourcesPickerTheme.axaml", SimpleTheme("CSharpResourcesPicker")),
+            new InMemoryText("/proj/Pickers/CSharpKindPicker/Themes/CSharpKindPickerTheme.axaml", SimpleTheme("CSharpKindPicker")),
+            new InMemoryText("/proj/Pickers/RootCatalogUser/Themes/RootCatalogUserTheme.axaml", SimpleTheme("RootCatalogUser")),
+            new InMemoryText("/proj/Pickers/UnrelatedPicker/Themes/UnrelatedPickerTheme.axaml", SimpleTheme("UnrelatedPicker"))
+        };
+
+        var compilation = CSharpCompilation.Create("Demo.Controls", trees, References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            new[] { new ArcFoundationGenerator().AsSourceGenerator() },
+            additional,
+            (CSharpParseOptions)trees[0].Options,
+            new ProjectOptions("/proj/", "Demo.Controls", autoRegister: false));
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out _, ct);
+
+        var result = driver.GetRunResult().Results.Single();
+        result.Diagnostics.ShouldBeEmpty();
+        output.GetDiagnostics(ct).Where(d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+
+        var reg = result.GeneratedSources.Single(s => s.HintName == "DemoControlsBuilder.Registry.g.cs").SourceText.ToString();
+        reg.ShouldContain("private void RegisterShared_Pickers_Shared()");
+        reg.ShouldContain("private void RegisterShared__Localization()");
+
+        string MethodBody(string methodName)
+        {
+            var start = reg.IndexOf($"public DemoControlsBuilder {methodName}()", StringComparison.Ordinal);
+            start.ShouldBeGreaterThanOrEqualTo(0);
+            var end = reg.IndexOf("return this;", start, StringComparison.Ordinal);
+            return reg.Substring(start, end - start);
+        }
+
+        MethodBody("UseXamlMarkupPicker").ShouldContain("RegisterShared_Pickers_Shared();");
+        MethodBody("UseXamlStaticPicker").ShouldContain("RegisterShared_Pickers_Shared();");
+        MethodBody("UseCSharpResourcesPicker").ShouldContain("RegisterShared_Pickers_Shared();");
+        MethodBody("UseCSharpKindPicker").ShouldContain("RegisterShared_Pickers_Shared();");
+        MethodBody("UseRootCatalogUser").ShouldContain("RegisterShared__Localization();");
+        MethodBody("UseUnrelatedPicker").ShouldNotContain("RegisterShared_Pickers_Shared();");
+        MethodBody("UseUnrelatedPicker").ShouldNotContain("RegisterShared__Localization();");
+    }
+
     private static List<MetadataReference> References()
     {
         var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
