@@ -288,26 +288,27 @@ namespace TKCode.Arc.Foundation.Generators
             }
         }
 
-        public INamedTypeSymbol? Resolve(Compilation compilation, string xmlNamespace, string typeName)
+        public IEnumerable<string> GetClrNamespaces(string xmlNamespace)
         {
-            IEnumerable<string> namespaces;
             if (xmlNamespace.StartsWith("clr-namespace:", StringComparison.Ordinal) || xmlNamespace.StartsWith("using:", StringComparison.Ordinal))
             {
                 var value = xmlNamespace.Substring(xmlNamespace.IndexOf(':') + 1);
                 var semicolon = value.IndexOf(';');
-                namespaces = new[] { semicolon >= 0 ? value.Substring(0, semicolon) : value };
+                return new[] { semicolon >= 0 ? value.Substring(0, semicolon) : value };
             }
-            else if (_map.TryGetValue(xmlNamespace, out var list))
+            if (_map.TryGetValue(xmlNamespace, out var list))
             {
-                namespaces = list;
+                return list;
             }
-            else
+            return Array.Empty<string>();
+        }
+
+        public INamedTypeSymbol? Resolve(Compilation compilation, string xmlNamespace, string typeName)
+        {
+            foreach (var ns in GetClrNamespaces(xmlNamespace))
             {
-                return null;
-            }
-            foreach (var ns in namespaces)
-            {
-                var type = compilation.GetTypeByMetadataName(ns + "." + typeName);
+                var metadataName = string.IsNullOrEmpty(ns) ? typeName : ns + "." + typeName;
+                var type = compilation.GetTypeByMetadataName(metadataName);
                 if (type is not null && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly))
                 {
                     return type;

@@ -6,6 +6,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -195,6 +196,8 @@ namespace TKCode.Arc.Foundation.Generators
             // 1. Place themes into units and resolve their key types.
             var typeToUnit = new Dictionary<string, string>(StringComparer.Ordinal);
             var shortNameToUnits = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            var generatedTypeToUnit = new Dictionary<string, string>(StringComparer.Ordinal);
+            var generatedShortNameToCandidates = new Dictionary<string, List<(string Namespace, string FolderKey)>>(StringComparer.Ordinal);
 
             void IndexType(string fullTypeName, string shortName, string folderKey)
             {
@@ -208,6 +211,26 @@ namespace TKCode.Arc.Foundation.Generators
                     shortNameToUnits.Add(shortName, set);
                 }
                 set.Add(folderKey);
+            }
+
+            void IndexGeneratedType(string ns, string shortName, string folderKey)
+            {
+                var fullTypeName = string.IsNullOrEmpty(ns) ? shortName : ns + "." + shortName;
+                IndexType(fullTypeName, shortName, folderKey);
+                if (!generatedTypeToUnit.ContainsKey(fullTypeName))
+                {
+                    generatedTypeToUnit.Add(fullTypeName, folderKey);
+                }
+                if (!generatedShortNameToCandidates.TryGetValue(shortName, out var list))
+                {
+                    list = new List<(string, string)>();
+                    generatedShortNameToCandidates.Add(shortName, list);
+                }
+                var entry = (ns, folderKey);
+                if (!list.Contains(entry))
+                {
+                    list.Add(entry);
+                }
             }
 
             foreach (var (file, _, _) in assets)
@@ -244,14 +267,15 @@ namespace TKCode.Arc.Foundation.Generators
                 unit.Tokens.Add(token);
                 var plainFull = token.Namespace.Length > 0 ? token.Namespace + "." + token.ClassName : token.ClassName;
                 IndexType(plainFull, token.ClassName, unit.FolderKey);
-                IndexType(token.TokensNamespace + "." + token.Stem + "Tokens", token.Stem + "Tokens", unit.FolderKey);
+                IndexGeneratedType(token.TokensNamespace, token.Stem + "Tokens", unit.FolderKey);
+                IndexGeneratedType(token.TokensNamespace, token.Stem + "TokenKind", unit.FolderKey);
             }
 
             // 3. Place generated language catalogs into units.
             var catalogMap = new Dictionary<string, CatalogModel>(StringComparer.Ordinal);
             foreach (var cm in catalogModels)
             {
-                var resClass = "global::" + (string.IsNullOrEmpty(cm.Namespace) ? cm.BaseName + "s" : cm.Namespace + "." + cm.BaseName + "s");
+                var resClass = "global::" + (string.IsNullOrEmpty(cm.Namespace) ? cm.ResourcesName : cm.Namespace + "." + cm.ResourcesName);
                 if (!catalogMap.ContainsKey(resClass))
                 {
                     catalogMap.Add(resClass, cm);
@@ -260,7 +284,8 @@ namespace TKCode.Arc.Foundation.Generators
             foreach (var catalogGlobal in generatedCatalogs)
             {
                 string? folderKey = null;
-                if (catalogMap.TryGetValue(catalogGlobal, out var cm) && !string.IsNullOrEmpty(cm.FilePath))
+                catalogMap.TryGetValue(catalogGlobal, out var cm);
+                if (cm is not null && !string.IsNullOrEmpty(cm.FilePath))
                 {
                     var rel = ThemeFile.MakeRelative(cm.FilePath!, projectDirectory);
                     folderKey = FolderForCatalog(rel);
@@ -275,6 +300,14 @@ namespace TKCode.Arc.Foundation.Generators
                 }
                 var unit = GetOrCreateUnit(folderKey ?? "_Localization");
                 unit.Catalogs.Add(catalogGlobal);
+                if (cm is not null)
+                {
+                    var ns = cm.Namespace ?? string.Empty;
+                    IndexType(cm.FullName, cm.Name, unit.FolderKey);
+                    IndexGeneratedType(ns, cm.ResourcesName, unit.FolderKey);
+                    IndexGeneratedType(ns, cm.ExtensionName, unit.FolderKey);
+                    IndexGeneratedType(ns, cm.BaseName, unit.FolderKey);
+                }
             }
 
             // 4. Discover same-assembly and cross-package transitive dependencies from XAML and C#.
@@ -310,28 +343,41 @@ namespace TKCode.Arc.Foundation.Generators
                     foreach (var tref in file.ReferencedTypes)
                     {
                         var resolved = xmlns.Resolve(compilation, tref.XmlNamespace, tref.TypeName);
-                        if (resolved is null)
+                        if (resolved is not null)
                         {
+                            var fullName = resolved.OriginalDefinition.ToDisplayString();
+                            if (SymbolEqualityComparer.Default.Equals(resolved.ContainingAssembly, compilation.Assembly))
+                            {
+                                if (typeToUnit.TryGetValue(fullName, out var depKey)
+                                    && !string.Equals(depKey, unit.FolderKey, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    unit.Dependencies.Add(depKey);
+                                }
+                            }
+                            else if (externalByFullName.TryGetValue(fullName, out var ext))
+                            {
+                                unit.AddExternalDependency(ext.PackageMethod, ext.BuilderMethod);
+                            }
                             continue;
                         }
-                        var fullName = resolved.OriginalDefinition.ToDisplayString();
-                        if (SymbolEqualityComparer.Default.Equals(resolved.ContainingAssembly, compilation.Assembly))
+
+                        // Types emitted in the same generator run (such as *LangResourceExtension / *LangResource)
+                        // do not exist in the input compilation yet; match them through the XML namespace mapping.
+                        foreach (var clrNs in xmlns.GetClrNamespaces(tref.XmlNamespace))
                         {
-                            if (typeToUnit.TryGetValue(fullName, out var depKey)
+                            var candidate = string.IsNullOrEmpty(clrNs) ? tref.TypeName : clrNs + "." + tref.TypeName;
+                            if (generatedTypeToUnit.TryGetValue(candidate, out var depKey)
                                 && !string.Equals(depKey, unit.FolderKey, StringComparison.OrdinalIgnoreCase))
                             {
                                 unit.Dependencies.Add(depKey);
+                                break;
                             }
-                        }
-                        else if (externalByFullName.TryGetValue(fullName, out var ext))
-                        {
-                            unit.AddExternalDependency(ext.PackageMethod, ext.BuilderMethod);
                         }
                     }
                 }
             }
 
-            // Scan C# syntax trees for semantic references to known same-assembly and referenced-package controls/tokens.
+            // Scan C# syntax trees for semantic references to known same-assembly and referenced-package controls/tokens/catalogs.
             foreach (var tree in compilation.SyntaxTrees)
             {
                 if (string.IsNullOrEmpty(tree.FilePath))
@@ -356,22 +402,28 @@ namespace TKCode.Arc.Foundation.Generators
                     }
                     model ??= compilation.GetSemanticModel(tree);
                     var symbol = model.GetSymbolInfo(id).Symbol;
-                    if (symbol is not INamedTypeSymbol named)
+                    if (symbol is INamedTypeSymbol named)
                     {
-                        continue;
-                    }
-                    var fullName = named.OriginalDefinition.ToDisplayString();
-                    if (SymbolEqualityComparer.Default.Equals(named.ContainingAssembly, compilation.Assembly))
-                    {
-                        if (typeToUnit.TryGetValue(fullName, out var depKey)
-                            && !string.Equals(depKey, ownerUnit.FolderKey, StringComparison.OrdinalIgnoreCase))
+                        var fullName = named.OriginalDefinition.ToDisplayString();
+                        if (SymbolEqualityComparer.Default.Equals(named.ContainingAssembly, compilation.Assembly))
                         {
-                            ownerUnit.Dependencies.Add(depKey);
+                            if (typeToUnit.TryGetValue(fullName, out var depKey)
+                                && !string.Equals(depKey, ownerUnit.FolderKey, StringComparison.OrdinalIgnoreCase))
+                            {
+                                ownerUnit.Dependencies.Add(depKey);
+                            }
+                        }
+                        else if (externalByFullName.TryGetValue(fullName, out var ext))
+                        {
+                            ownerUnit.AddExternalDependency(ext.PackageMethod, ext.BuilderMethod);
                         }
                     }
-                    else if (externalByFullName.TryGetValue(fullName, out var ext))
+                    else if (symbol is null
+                             && generatedShortNameToCandidates.TryGetValue(name, out var candidates)
+                             && TryResolveGeneratedTypeReference(id, model, candidates, out var genDepKey)
+                             && !string.Equals(genDepKey, ownerUnit.FolderKey, StringComparison.OrdinalIgnoreCase))
                     {
-                        ownerUnit.AddExternalDependency(ext.PackageMethod, ext.BuilderMethod);
+                        ownerUnit.Dependencies.Add(genDepKey);
                     }
                 }
             }
@@ -905,5 +957,219 @@ namespace TKCode.Arc.Foundation.Generators
 
         private static string Escape(string s)
             => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+        private static bool TryResolveGeneratedTypeReference(
+            SimpleNameSyntax id,
+            SemanticModel model,
+            List<(string Namespace, string FolderKey)> candidates,
+            out string folderKey)
+        {
+            folderKey = string.Empty;
+
+            if (id.Parent is NameColonSyntax
+                || (id.Parent is NameEqualsSyntax nameEquals && nameEquals.Name == id))
+            {
+                return false;
+            }
+            for (var anc = id.Parent; anc is not null; anc = anc.Parent)
+            {
+                if (anc is BaseNamespaceDeclarationSyntax nsDecl && nsDecl.Name.Contains(id))
+                {
+                    return false;
+                }
+                if (anc is UsingDirectiveSyntax usingDir)
+                {
+                    if (usingDir.StaticKeyword.IsKind(SyntaxKind.None) && usingDir.Alias is null)
+                    {
+                        return false;
+                    }
+                    break;
+                }
+                if (anc is MemberDeclarationSyntax or StatementSyntax or ExpressionSyntax)
+                {
+                    break;
+                }
+            }
+
+            if (id.Parent is MemberAccessExpressionSyntax memberAccess && memberAccess.Name == id)
+            {
+                return TryMatchQualifier(memberAccess.Expression, model, candidates, out folderKey);
+            }
+            if (id.Parent is QualifiedNameSyntax qualified && qualified.Right == id)
+            {
+                return TryMatchQualifier(qualified.Left, model, candidates, out folderKey);
+            }
+            if (id.Parent is AliasQualifiedNameSyntax aliasQualified && aliasQualified.Name == id)
+            {
+                if (!string.Equals(aliasQualified.Alias.Identifier.ValueText, "global", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+                return TryMatchNamespace(string.Empty, candidates, out folderKey);
+            }
+
+            return TryMatchNamespaceInScope(id, model, candidates, out folderKey);
+        }
+
+        private static bool TryMatchQualifier(
+            SyntaxNode qualifier,
+            SemanticModel model,
+            List<(string Namespace, string FolderKey)> candidates,
+            out string folderKey)
+        {
+            folderKey = string.Empty;
+            var qualifierSymbol = model.GetSymbolInfo(qualifier).Symbol;
+            if (qualifierSymbol is INamespaceSymbol nsSym)
+            {
+                var nsName = nsSym.IsGlobalNamespace ? string.Empty : nsSym.ToDisplayString();
+                return TryMatchNamespace(nsName, candidates, out folderKey);
+            }
+            if (qualifierSymbol is not null)
+            {
+                return false;
+            }
+            if (!TryReadNamespaceChain(qualifier, out var rawNs, out var isGlobal))
+            {
+                return false;
+            }
+            if (TryMatchNamespace(rawNs, candidates, out folderKey))
+            {
+                return true;
+            }
+            if (!isGlobal)
+            {
+                foreach (var enclosing in GetEnclosingNamespaces(qualifier, model))
+                {
+                    var combined = enclosing.Length == 0 ? rawNs : enclosing + "." + rawNs;
+                    if (TryMatchNamespace(combined, candidates, out folderKey))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static bool TryMatchNamespaceInScope(
+            SimpleNameSyntax id,
+            SemanticModel model,
+            List<(string Namespace, string FolderKey)> candidates,
+            out string folderKey)
+        {
+            if (TryMatchNamespace(string.Empty, candidates, out folderKey))
+            {
+                return true;
+            }
+            foreach (var enclosing in GetEnclosingNamespaces(id, model))
+            {
+                if (TryMatchNamespace(enclosing, candidates, out folderKey))
+                {
+                    return true;
+                }
+            }
+            foreach (var scope in model.GetImportScopes(id.SpanStart))
+            {
+                foreach (var import in scope.Imports)
+                {
+                    if (import.NamespaceOrType is INamespaceSymbol nsSym)
+                    {
+                        var nsName = nsSym.IsGlobalNamespace ? string.Empty : nsSym.ToDisplayString();
+                        if (TryMatchNamespace(nsName, candidates, out folderKey))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            for (var anc = id.Parent; anc is not null; anc = anc.Parent)
+            {
+                SyntaxList<UsingDirectiveSyntax> usings;
+                if (anc is BaseNamespaceDeclarationSyntax nsDecl)
+                {
+                    usings = nsDecl.Usings;
+                }
+                else if (anc is CompilationUnitSyntax compUnit)
+                {
+                    usings = compUnit.Usings;
+                }
+                else
+                {
+                    continue;
+                }
+                foreach (var u in usings)
+                {
+                    if (!u.StaticKeyword.IsKind(SyntaxKind.None) || u.Alias is not null || u.Name is null)
+                    {
+                        continue;
+                    }
+                    if (TryReadNamespaceChain(u.Name, out var importedNs, out _)
+                        && TryMatchNamespace(importedNs, candidates, out folderKey))
+                    {
+                        return true;
+                    }
+                }
+            }
+            folderKey = string.Empty;
+            return false;
+        }
+
+        private static bool TryMatchNamespace(
+            string ns,
+            List<(string Namespace, string FolderKey)> candidates,
+            out string folderKey)
+        {
+            foreach (var candidate in candidates)
+            {
+                if (string.Equals(candidate.Namespace, ns, StringComparison.Ordinal))
+                {
+                    folderKey = candidate.FolderKey;
+                    return true;
+                }
+            }
+            folderKey = string.Empty;
+            return false;
+        }
+
+        private static IEnumerable<string> GetEnclosingNamespaces(SyntaxNode node, SemanticModel model)
+        {
+            var enclosing = model.GetEnclosingSymbol(node.SpanStart);
+            var ns = enclosing as INamespaceSymbol ?? enclosing?.ContainingNamespace;
+            while (ns is not null && !ns.IsGlobalNamespace)
+            {
+                yield return ns.ToDisplayString();
+                ns = ns.ContainingNamespace;
+            }
+        }
+
+        private static bool TryReadNamespaceChain(SyntaxNode node, out string result, out bool isGlobal)
+        {
+            isGlobal = false;
+            switch (node)
+            {
+                case IdentifierNameSyntax ident:
+                    result = ident.Identifier.ValueText;
+                    return true;
+                case AliasQualifiedNameSyntax alias when string.Equals(alias.Alias.Identifier.ValueText, "global", StringComparison.Ordinal):
+                    isGlobal = true;
+                    result = alias.Name.Identifier.ValueText;
+                    return true;
+                case QualifiedNameSyntax qualified:
+                    if (TryReadNamespaceChain(qualified.Left, out var leftNs, out isGlobal))
+                    {
+                        result = leftNs + "." + qualified.Right.Identifier.ValueText;
+                        return true;
+                    }
+                    break;
+                case MemberAccessExpressionSyntax member when member.IsKind(SyntaxKind.SimpleMemberAccessExpression):
+                    if (TryReadNamespaceChain(member.Expression, out var exprNs, out isGlobal))
+                    {
+                        result = exprNs + "." + member.Name.Identifier.ValueText;
+                        return true;
+                    }
+                    break;
+            }
+            result = string.Empty;
+            return false;
+        }
     }
 }
