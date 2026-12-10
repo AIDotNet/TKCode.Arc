@@ -1,1 +1,7 @@
 #nullable enable
+TKCode.Arc.FluidTabControl.SelectedItemBackground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.FluidTabControl.SelectedItemBackground.set -> void
+TKCode.Arc.FluidTabControl.SelectedItemForeground.get -> Avalonia.Media.IBrush?
+TKCode.Arc.FluidTabControl.SelectedItemForeground.set -> void
+static readonly TKCode.Arc.FluidTabControl.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly TKCode.Arc.FluidTabControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!

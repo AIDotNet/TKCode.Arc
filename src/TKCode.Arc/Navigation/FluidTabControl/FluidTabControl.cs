@@ -12,6 +12,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 namespace TKCode.Arc;
@@ -125,6 +126,21 @@ public class FluidTabControl : SelectingItemsControl
     public static readonly StyledProperty<Thickness> ContentPaddingProperty =
         AvaloniaProperty.Register<FluidTabControl, Thickness>(nameof(ContentPadding));
 
+    /// <summary>
+    /// The fill of the selection highlight that glides behind the selected tab. The theme sets it to the subtle accent
+    /// color; set it (or clear it to return to the theme's) when the control sits on a background where the selection
+    /// highlight needs a different fill. The accent bar keeps its accent color.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemBackgroundProperty =
+        AvaloniaProperty.Register<FluidTabControl, IBrush?>(nameof(SelectedItemBackground));
+
+    /// <summary>
+    /// The header and icon color of the selected tab, or null for the theme's. It holds over hover, focus and press.
+    /// Inherited, so each <see cref="FluidTabItem"/> reads it from its <see cref="FluidTabControl"/>.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        AvaloniaProperty.Register<FluidTabControl, IBrush?>(nameof(SelectedItemForeground), inherits: true);
+
     /// <inheritdoc cref="TabPlacementProperty"/>
     public FluidTabPlacement TabPlacement
     {
@@ -193,6 +209,26 @@ public class FluidTabControl : SelectingItemsControl
     {
         get => GetValue(ContentPaddingProperty);
         set => SetValue(ContentPaddingProperty, value);
+    }
+
+    /// <summary>
+    /// The fill of the selection highlight that glides behind the selected tab. The theme sets it to the subtle accent
+    /// color; set it (or clear it to return to the theme's) when the control sits on a background where the selection
+    /// highlight needs a different fill.
+    /// </summary>
+    public IBrush? SelectedItemBackground
+    {
+        get => GetValue(SelectedItemBackgroundProperty);
+        set => SetValue(SelectedItemBackgroundProperty, value);
+    }
+
+    /// <summary>
+    /// The header and icon color of the selected tab, or null for the theme's. It holds over hover, focus and press.
+    /// </summary>
+    public IBrush? SelectedItemForeground
+    {
+        get => GetValue(SelectedItemForegroundProperty);
+        set => SetValue(SelectedItemForegroundProperty, value);
     }
 
     #endregion

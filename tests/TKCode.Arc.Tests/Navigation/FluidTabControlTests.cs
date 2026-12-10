@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using TKCode.Arc.DesignTokens;
 using TKCode.Arc.Motion;
 using TKCode.Arc.Primitives;
 using Avalonia;
@@ -8,6 +9,8 @@ using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -666,6 +669,181 @@ public class FluidTabControlTests
             tab.MinHeight.ShouldBe(36);
             tab.Padding.ShouldBe(new Thickness(14, 8));
             TestHelpers.Descendant<Border>(control, FluidTabControl.TabListPart).BorderThickness.ShouldBe(new Thickness(0, 0, 1, 0));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemBackground_Fills_The_Highlight_And_Clearing_Or_Theme_Switch_Returns_To_Theme()
+    {
+        var previousAppearance = ArcTheme.State.Appearance;
+        var control = Inline("General", "Appearance", "Account");
+        var window = Show(control);
+        try
+        {
+            ArcTheme.Apply(t => t.Appearance(ArcAppearance.Light));
+            Dispatcher.UIThread.RunJobs();
+
+            var highlight = TestHelpers.Descendant<GlidingIndicator>(control, FluidTabControl.SelectionHighlightPart);
+            var indicator = TestHelpers.Descendant<GlidingIndicator>(control, FluidTabControl.SelectionIndicatorPart);
+            var lightAccentSubtle = ArcTokens.GetColor(control, ArcDesignTokenKind.AccentSubtle);
+            var lightAccent = ArcTokens.GetColor(control, ArcDesignTokenKind.Accent);
+            var lightThemed = control.SelectedItemBackground;
+            lightThemed.ShouldBeAssignableTo<ISolidColorBrush>();
+            highlight.Fill.ShouldBe(lightThemed);
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(lightAccentSubtle);
+            TestHelpers.ColorOf(indicator.Fill).ShouldBe(lightAccent);
+
+            var custom = new SolidColorBrush(Color.Parse("#5B6B8C"));
+            control.SelectedItemBackground = custom;
+            Dispatcher.UIThread.RunJobs();
+            highlight.Fill.ShouldBeSameAs(custom);
+            TestHelpers.ColorOf(indicator.Fill).ShouldBe(lightAccent);
+
+            control.ClearValue(FluidTabControl.SelectedItemBackgroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(lightAccentSubtle);
+
+            ArcTheme.Apply(t => t.Appearance(ArcAppearance.Dark));
+            Dispatcher.UIThread.RunJobs();
+            var darkAccentSubtle = ArcTokens.GetColor(control, ArcDesignTokenKind.AccentSubtle);
+            darkAccentSubtle.ShouldNotBe(lightAccentSubtle);
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(darkAccentSubtle);
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(TestHelpers.ColorOf(control.SelectedItemBackground));
+        }
+        finally
+        {
+            ArcTheme.Apply(t => t.Appearance(previousAppearance));
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SelectedItemForeground_Colors_Only_Selected_Tab_And_Holds_Over_Hover_Press_And_Selection_Change()
+    {
+        var control = Inline("General", "Appearance", "Account");
+        var window = Show(control);
+        try
+        {
+            var first = (FluidTabItem)control.ContainerFromIndex(0)!;
+            var second = (FluidTabItem)control.ContainerFromIndex(1)!;
+            var themedSelected = ArcTokens.GetColor(control, ArcDesignTokenKind.AccentStrong);
+            var themedOther = second.Foreground;
+            TestHelpers.ColorOf(first.Foreground).ShouldBe(themedSelected);
+            TestHelpers.ColorOf(themedOther).ShouldNotBe(themedSelected);
+
+            var custom = new SolidColorBrush(Color.Parse("#FFD166"));
+            control.SelectedItemForeground = custom;
+            Dispatcher.UIThread.RunJobs();
+            first.Foreground.ShouldBeSameAs(custom);
+            second.Foreground.ShouldBeSameAs(themedOther);
+
+            // Hover and press on the selected tab must not override SelectedItemForeground.
+            var firstCenter = first.TranslatePoint(new Point(first.Bounds.Width / 2, first.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(firstCenter);
+            Dispatcher.UIThread.RunJobs();
+            first.IsPointerOver.ShouldBeTrue();
+            first.Foreground.ShouldBeSameAs(custom);
+            window.MouseDown(firstCenter, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            first.Foreground.ShouldBeSameAs(custom);
+            window.MouseUp(firstCenter, MouseButton.Left);
+            window.MouseMove(new Point(0, 0));
+            Dispatcher.UIThread.RunJobs();
+
+            // Moving selection moves the custom foreground with it.
+            control.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            second.Foreground.ShouldBeSameAs(custom);
+            first.Foreground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(first.Foreground).ShouldBe(TestHelpers.ColorOf(themedOther));
+
+            // Clearing returns to the theme's selected foreground.
+            control.ClearValue(FluidTabControl.SelectedItemForegroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            second.Foreground.ShouldNotBeSameAs(custom);
+            TestHelpers.ColorOf(second.Foreground).ShouldBe(themedSelected);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Selected_Brushes_Work_With_ItemsSource_Generated_Items()
+    {
+        var sections = new ObservableCollection<Section>
+        {
+            new("General", "Startup"), new("Appearance", "Theme"), new("Account", "Email")
+        };
+        var customBackground = new SolidColorBrush(Color.Parse("#5B6B8C"));
+        var customForeground = new SolidColorBrush(Color.Parse("#FFD166"));
+        var control = new FluidTabControl
+        {
+            Width = 640,
+            Height = 300,
+            ItemsSource = sections,
+            ItemTemplate = new FuncDataTemplate<Section>((s, _) => new TextBlock { Text = s.Title }),
+            ContentTemplate = new FuncDataTemplate<Section>((s, _) => new Border { Height = SectionHeight, Child = new TextBlock { Text = s.Body } }),
+            IconTemplate = new FuncDataTemplate<Section>((s, _) => new TextBlock { Text = s.Title[..1] }),
+            SelectedItemBackground = customBackground,
+            SelectedItemForeground = customForeground
+        };
+        var window = Show(control);
+        try
+        {
+            var highlight = TestHelpers.Descendant<GlidingIndicator>(control, FluidTabControl.SelectionHighlightPart);
+            var first = (FluidTabItem)control.ContainerFromIndex(0)!;
+            var second = (FluidTabItem)control.ContainerFromIndex(1)!;
+            var third = (FluidTabItem)control.ContainerFromIndex(2)!;
+
+            highlight.Fill.ShouldBeSameAs(customBackground);
+            first.Foreground.ShouldBeSameAs(customForeground);
+            second.Foreground.ShouldNotBeSameAs(customForeground);
+
+            control.SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            third.Foreground.ShouldBeSameAs(customForeground);
+            first.Foreground.ShouldNotBeSameAs(customForeground);
+
+            control.ClearValue(FluidTabControl.SelectedItemBackgroundProperty);
+            control.ClearValue(FluidTabControl.SelectedItemForegroundProperty);
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(ArcTokens.GetColor(control, ArcDesignTokenKind.AccentSubtle));
+            TestHelpers.ColorOf(third.Foreground).ShouldBe(ArcTokens.GetColor(control, ArcDesignTokenKind.AccentStrong));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_Selected_Brushes_Can_Be_Set_In_Xaml()
+    {
+        var control = AvaloniaRuntimeXamlLoader.Parse<FluidTabControl>("""
+            <arc:FluidTabControl xmlns="https://github.com/avaloniaui" xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                                 Width="640" Height="300"
+                                 SelectedItemBackground="#5B6B8C" SelectedItemForeground="#FFD166">
+                <arc:FluidTabItem Header="One">
+                    <Border Height="200" />
+                </arc:FluidTabItem>
+                <arc:FluidTabItem Header="Two">
+                    <Border Height="200" />
+                </arc:FluidTabItem>
+            </arc:FluidTabControl>
+            """);
+        var window = Show(control);
+        try
+        {
+            var highlight = TestHelpers.Descendant<GlidingIndicator>(control, FluidTabControl.SelectionHighlightPart);
+            TestHelpers.ColorOf(highlight.Fill).ShouldBe(Color.Parse("#5B6B8C"));
+            TestHelpers.ColorOf(((FluidTabItem)control.ContainerFromIndex(0)!).Foreground).ShouldBe(Color.Parse("#FFD166"));
+            TestHelpers.ColorOf(((FluidTabItem)control.ContainerFromIndex(1)!).Foreground).ShouldNotBe(Color.Parse("#FFD166"));
         }
         finally
         {
