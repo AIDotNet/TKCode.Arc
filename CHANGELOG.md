@@ -10,6 +10,22 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.4-preview.4 - 2026-12-10
+
+A patch preview adding `SelectedItemBackground` and `SelectedItemForeground` to `FluidTabControl`, fixing shared localization catalog discovery during selective registration and `UseArcAuto()`, and updating StreamMark and template package dependencies. No breaking API changes. Install it with `--version 1.3.4-preview.4` (or `--prerelease`).
+
+### Added
+
+- `FluidTabControl` (`TKCode.Arc`): added `SelectedItemBackground` and inherited `SelectedItemForeground` properties matching `Tabs`, binding the gliding selection highlight (`PART_SelectionHighlight`) to `SelectedItemBackground` (theme default `AccentSubtle`, keeping the `Accent` indicator bar) and coercing selected `FluidTabItem.Foreground` across hover, press, and selection changes (#257, PR #258).
+
+### Fixed
+
+- Selective registration & `UseArcAuto()` (`TKCode.Arc.Foundation.Generators`): indexed `[LanguageCatalog]` enums and same-run generated localization/token types and extended XAML markup-extension scanning for nested `{...}`, `{x:Static ...}`, and prefixed markup extensions such as `{arc:PickerLangResource ...}`, so `UseCalendar()`, `UseDatePicker()`, `UseDateRangePicker()`, `UseTimePicker()`, `UsePickers()`, and `UseArcAuto()` now invoke `RegisterShared_Pickers_Shared()` and register `PickerLangResources.Catalog` (#255, PR #259).
+
+### Changed
+
+- Dependencies (`TKCode.Arc.StreamMark.TextMate`, `TKCode.Arc.StreamMark.Mermaid`, `TKCode.Arc.Templates`, tests): upgraded `TextMateSharp` and `TextMateSharp.Grammars` from `2.0.5` to `3.0.1` (switching to the managed `GregsEx` engine and updating `THIRD-PARTY-NOTICES.md` and StreamMark docs/tests), `Svg.Model` / `Svg.Custom` / `ShimSkiaSharp` / `Svg.SceneGraph` from `5.2.4` to `5.2.5`, `Microsoft.NET.Test.Sdk` to `18.13.0`, `xunit.runner.visualstudio` to `4.0.2`, and template `Microsoft.Extensions.DependencyInjection` defaults to `11.0.1` (`net10.0`+) / `10.0.16` (`net8.0`).
+
 ## 1.3.4-preview.3 - 2026-12-09
 
 A patch preview delivering a library-wide rendering, virtualization, theme-switching, and memory-leak optimization pass across 137 source files in `Foundation`, `Core`, `TKCode.Arc`, `AdvancedCharts`, `Editor.Controls`, `Markdown`, `Highlighting`, `DataGrid`, `GradientMesh`, `Special`, `Special.Ai`, `Blocks.*`, and `Mobile`. No existing public API changes. Install it with `--version 1.3.4-preview.3` (or `--prerelease`).
