@@ -9,7 +9,7 @@
 - [强调扩展只启用删除线](strikethrough-only-emphasis.md) — 上标/下标/插入/高亮的误触发证据
 - [remend 只在尾部补全，冻结片段与整篇只做转义修正](remend-tail-only.md) — 「完整文本不该被补全」的取舍
 - [revert 掉 TCode 特有形状，那不算「StreamMark 不支持的 GFM」](tcode-shaped-revert.md) — 排查渲染异常前先看它
-- [Svg.Skia 5.1.1 + 托管依赖 5.2.3，Svg.Animation 必须保持 5.1.1](svgia-version-pin.md) — 升级 Avalonia 之前别动
+- [Svg.Skia 5.1.1 + 托管依赖 5.2.x，Svg.Animation 必须保持 5.1.1](svgia-version-pin.md) — 升级 Avalonia 之前别动
 - [TextRunCache 的失效范围：从段落起点，不是差异点](textruncache-invalidation.md) — alpha.8/9 每次都变硬换行的原因
 - [代码块分段的横向滚动各段独立是已知限制](chunk-horizontal-scroll-limit.md) — 别当成待修的 bug
 - [主题要用资源别名而不是画刷](host-resource-alias.md) — 否则宿主 token 下文字透明

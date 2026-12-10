@@ -24,7 +24,7 @@ StreamMark 的四个包是 Arc 仓库 `src/` 下的普通库项目，沿用 Arc 
 ## 规则与陷阱
 
 - **裁剪 / AOT 警告即错误**：`build/ProjectDefaults.props` 只对名字以 `TKCode.Arc.StreamMark` 开头的库加 IL 警告列表（沿用独立仓库的门禁）；CI 另外要求 Gallery 的 NativeAOT 发布日志里 0 个 `warning IL`。
-- **Svg.Skia 版本组合**：`Directory.Packages.props` 把 Svg.Skia / Svg.Animation 固定在 5.1.1（SkiaSharp 3，与 Avalonia 12 同一套原生库），Svg.Model / Svg.Custom / ShimSkiaSharp / Svg.SceneGraph 固定在 5.2.3。Arc 开启了传递依赖固定，所以这组版本也约束引用 Mermaid 包的应用；不要改成 `VersionOverride`。见 [[svgia-version-pin]]。
+- **Svg.Skia 版本组合**：`Directory.Packages.props` 把 Svg.Skia / Svg.Animation 固定在 5.1.1（SkiaSharp 3，与 Avalonia 12 同一套原生库），Svg.Model / Svg.Custom / ShimSkiaSharp / Svg.SceneGraph 固定在 5.2.x。Arc 开启了传递依赖固定，所以这组版本也约束引用 Mermaid 包的应用；不要改成 `VersionOverride`。见 [[svgia-version-pin]]。
 - **原生库两条路径**：包内 `runtimes/<rid>/native/`（`tools/streammark/sync-native.sh` 从 `artifacts/native/<rid>/` 复制，目录不提交）；仓库内可执行项目设 `ArcStreamMarkNative=true`，由 `build/Arc.Repository.targets` 按自己的 RID 从 `artifacts/native/<rid>/` 复制（SDK 不把 `RuntimeIdentifier` 传给被引用项目）。见 [[native-library-two-paths]]。
 - **XAML 里引用程序集名**：类型的命名空间仍是 `StreamMark.Avalonia`，程序集名是 `TKCode.Arc.StreamMark`，XAML 写 `clr-namespace:StreamMark.Avalonia;assembly=TKCode.Arc.StreamMark`。
 - **`Core/` 与 `Avalonia/` 在同一程序集**：编译器不再拦 Core 引用 Avalonia，靠 `tests/TKCode.Arc.StreamMark.Tests/Core/CoreLayerTests.cs` 扫源码。

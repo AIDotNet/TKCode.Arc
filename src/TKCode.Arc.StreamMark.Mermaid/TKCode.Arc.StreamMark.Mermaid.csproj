@@ -12,7 +12,7 @@
         <!-- ISkiaSharpApiLeaseFeature: draws the SKPicture straight into Avalonia's Skia canvas as vectors. -->
         <PackageReference Include="Avalonia.Skia" />
         <PackageReference Include="Mermaider" />
-        <!-- Svg.Skia stays on 5.1.1 (SkiaSharp 3, the native libraries Avalonia 12 ships); its managed parts move to 5.2.3
+        <!-- Svg.Skia stays on 5.1.1 (SkiaSharp 3, the native libraries Avalonia 12 ships); its managed parts move to 5.2.x
              for the Svg.Model TypeDescriptor fix (IL2026 otherwise). Versions: Directory.Packages.props. -->
         <PackageReference Include="Svg.Skia" />
         <PackageReference Include="Svg.Model" />

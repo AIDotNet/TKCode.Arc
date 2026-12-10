@@ -11,7 +11,7 @@ namespace StreamMark.Highlighting.TextMate;
 /// 一个主题对应的 TextMate <see cref="Registry"/> 与已加载语法缓存。
 /// </summary>
 /// <remarks>
-/// TextMateSharp 2.0.4 的 Registry/SyncRegistry 用普通 Dictionary 存语法，Grammar 在分词时惰性编译规则、
+/// TextMateSharp 的 Registry/SyncRegistry 用普通 Dictionary 存语法，Grammar 在分词时惰性编译规则、
 /// 修改 _ruleId2desc/_includedGrammars 等内部状态，且主题匹配缓存会在分词中被写入 —— 都不是线程安全的。
 /// 因此本类所有对 Registry、Grammar、Theme 的访问都必须持有 <see cref="Gate"/>。
 /// 明暗主题各自一个 Registry/锁，彼此可以并行。

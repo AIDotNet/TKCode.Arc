@@ -5,7 +5,7 @@
 | 主题 | 决定 | 被否决的方案及理由 |
 |---|---|---|
 | 仓库与命名 | 独立仓库 StreamMark，中立命名；TCode 通过 NuGet 引用。2026-11-19 并入 TKCode.Arc 仓库：包名 `TKCode.Arc.StreamMark`（Core + Avalonia）与 `.TextMate` / `.RaTeX` / `.Mermaid` 插件包，命名空间保持 `StreamMark.*` | 以 AtomUI 命名（会限制通用性）；Streamdown.Avalonia（易被误认为 Vercel 官方移植） |
-| 平台 | 只做桌面：win / linux / osx × x64 / arm64 | 移动端：TextMateSharp 的 Oniguruma 没有 iOS / Android 构建，暂不投入 |
+| 平台 | 只做桌面：win / linux / osx × x64 / arm64 | 移动端：RaTeX 原生库只有桌面 RID，暂不投入（TextMateSharp 3 已不再受 Oniguruma 原生构建限制） |
 | 解析器 | Markdig 1.4（AOT 0 警告实测） | 自研完整增量解析器（CommonMark 兼容成本数周）；CommonMark.NET（2017 年后停更） |
 | 流式策略 | 已稳定前缀冻结 + 只重解析尾部；流结束整篇重解析对齐 | 每个 token 整篇重解析（20KB 回答流完 1.17s / 2.3GB 分配，且无法复用控件） |
 | 未闭合语法 | 全部自动补全：移植 vercel remend，只作用于尾部 | 暂缓显示（Codex 式，最稳但样式出现晚）；混合策略 |
@@ -28,7 +28,7 @@
 - **字体默认继承宿主**：不设置 `Md.FontFamily` / `Md.FontSize` 时沿用控件继承的字体，宿主（如设在窗口上的字体）无需额外配置。
 - **删除线自绘**：部分字体（含无头环境的回退字体）缺少删除线度量，`TextDecorations.Strikethrough` 不显示。
 - **Mermaid 配色默认复刻 mermaid.js 官方主题（2026-10-18）**：暗色 = dark、亮色 = default（可选 neutral），`MermaidTheme.Native` 保留 Mermaider 原生风格。起因是宿主（当时的 AtomUI）的半透明 token 被丢掉 alpha 后图表成了白底白字；修复后与浏览器里的 mermaid.js 对照，原生风格（子图按色板着色、描边偏淡）和 Web 观感差距明显，所以改为默认复刻。颜色取自 mermaid 12.2 在流程图上实际输出的样式表（`MermaidPalette`）；只用 Mermaider 自带的 `Surface` / `Border` / `Line` 等选项，加上对子图与连线标签的 SVG 重涂，不换渲染引擎（merman 能做到像素级一致，但需要自建 Rust 原生库，已评估过、不采用）。图表高度不再封顶 900px（高流程图文字只有约 3px，浏览器里是约 12px），改为只按宽度适配，6000px 为安全上限。
-- **Svg.Skia 固定 5.1.1，托管依赖（Svg.Model / Svg.Custom / ShimSkiaSharp / Svg.SceneGraph）覆盖到 5.2.3（Svg.Animation 例外：5.2.x 依赖 SkiaSharp 4，保持 5.1.1；CI 的 Linux 任务发现了这一点）**：5.1.1 与 Avalonia 12.1 使用相同的 SkiaSharp 3 原生库；5.2.x 的 Svg.Skia 需要 SkiaSharp 4。Svg.Model 5.1.1 内的 `TypeDescriptor.GetConverter` 会产生 2 个 IL2026，5.2.3 已修复。Mermaid 测试（真实渲染）与 Gallery AOT 冒烟均通过。Avalonia 升级到 SkiaSharp 4 后统一升到 5.2+。
+- **Svg.Skia 固定 5.1.1，托管依赖（Svg.Model / Svg.Custom / ShimSkiaSharp / Svg.SceneGraph）覆盖到 5.2.x（Svg.Animation 例外：5.2.x 依赖 SkiaSharp 4，保持 5.1.1；CI 的 Linux 任务发现了这一点）**：5.1.1 与 Avalonia 12 使用相同的 SkiaSharp 3 原生库；5.2.x 的 Svg.Skia 需要 SkiaSharp 4。Svg.Model 5.1.1 内的 `TypeDescriptor.GetConverter` 会产生 2 个 IL2026，5.2.3 已修复。Mermaid 测试（真实渲染）与 Gallery AOT 冒烟均通过。Avalonia 升级到 SkiaSharp 4 后统一升到 5.2+。
 - **RaTeX 本地补丁（已上游合入，2026-11-23 移除）**：`\fbox` / `\boxed` 边框原本固定黑色，曾通过 `native/ratex/patches/0001-enclose-border-uses-current-color.patch` 改为当前颜色；升级到上游 `d49c6fad` 后上游已自带该修复，补丁及托管侧回退判断已一并清理。
 - **TextMateSharp 不支持 Kotlin**（Grammars 包无该语法）；TOML 映射到 INI 语法。
 - **原生库的两条分发路径**：NuGet 包把各 RID 的 RaTeX 库放在 `runtimes/<rid>/native/`，使用方按自己的 RID 自动选用；仓库内通过项目引用使用的可执行项目（示例、测试、基准），由根目录 `Directory.Build.targets` 按其目标 RID 从 `artifacts/native/<rid>/` 复制（SDK 不会把 `RuntimeIdentifier` 传给被引用项目，原先的做法在交叉发布 osx-x64 时复制了 arm64 的库）。

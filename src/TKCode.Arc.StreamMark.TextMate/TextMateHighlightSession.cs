@@ -169,9 +169,8 @@ internal sealed class TextMateHighlightSession : IHighlightSession
             return (ImmutableArray<HighlightToken>.Empty, state);
         }
 
-        // 仅传单行字符串，避免 Onigwrap.OnigRegExp._lastSearchString 长期钉住整段大代码串；
-        // 行尾正好是 '\n'（且无 '\r'）时把 '\n' 一并截出，TextMateSharp 就不必再复制一份加换行的缓冲区，
-        // 同时保持字符串底层让 MemoryMarshal.TryGetString 命中，保留单行内多规则的正则匹配缓存性能。
+        // 复制单行再分词：TextMateSharp 的分词状态可能保留输入内存，直接切整段代码会把它一起钉住；
+        // 行尾正好是 '\n'（且无 '\r'）时把 '\n' 一并截出，TextMateSharp 就不必再复制一份加换行的缓冲区。
         int sliceLength = contentEnd == end && end < code.Length ? length + 1 : length;
         ReadOnlyMemory<char> text = sliceLength == code.Length
             ? code.AsMemory()
@@ -184,7 +183,7 @@ internal sealed class TextMateHighlightSession : IHighlightSession
             result = TokenizeTimed(text, state, LineTimeLimit, out stoppedEarly);
             if (stoppedEarly)
             {
-                // 首次用到某些规则时 TextMateSharp 才编译正则（以及首次加载 libonigwrap），冷启动可能远超单行上限；
+                // 首次用到某些规则时 TextMateSharp 才编译正则，冷启动可能远超单行上限；
                 // 规则编译完之后重试通常很快。仍超时则说明这一行确实病态。
                 result = TokenizeTimed(text, state, RetryTimeLimit, out stoppedEarly);
             }
@@ -241,7 +240,7 @@ internal sealed class TextMateHighlightSession : IHighlightSession
 
     private ITokenizeLineResult2 TokenizeTimed(ReadOnlyMemory<char> text, IStateStack? state, TimeSpan limit, out bool stoppedEarly)
     {
-        // TokenizeLineResult2.StoppedEarly 在 TextMateSharp 2.0.4 中是 internal，只能用耗时判断（误判只会多重试一次）
+        // TokenizeLineResult2.StoppedEarly 在 TextMateSharp 3.0.1 中仍是 internal，只能用耗时判断（误判只会多重试一次）
         long started = Stopwatch.GetTimestamp();
         ITokenizeLineResult2 result = _grammar!.TokenizeLine2(text, state, limit);
         stoppedEarly = Stopwatch.GetElapsedTime(started) >= limit;

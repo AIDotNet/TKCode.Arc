@@ -99,7 +99,7 @@ StreamMark is part of this repository (`src/TKCode.Arc.StreamMark*`, moved in fr
 license below). `TKCode.Arc.Markdown` references `TKCode.Arc.StreamMark` (which uses a native incremental Markdown
 parser with no Markdig dependency since `1.3.0-preview.4`) to render the `Markdown` control; `TKCode.Arc` itself does
 not reference it. The standalone `TKCode.Arc.StreamMark.TextMate` plugin references TextMateSharp, its grammars and
-Oniguruma; no other Arc package uses it (`TKCode.Arc.Highlighting` tokenizes with the code editor's Monarch tokenizers
+GregsEx; no other Arc package uses it (`TKCode.Arc.Highlighting` tokenizes with the code editor's Monarch tokenizers
 since 1.3.3). The optional
 `TKCode.Arc.StreamMark.RaTeX` and `TKCode.Arc.StreamMark.Mermaid` packages are covered below.
 
@@ -170,13 +170,92 @@ bundles (MIT, TextMate bundle license, Apache-2.0, BSD and GitHub licenses). The
 in the package record the source and license of each grammar. TKCode.Arc tokenizes with VS Code's Light+ theme
 and paints the result in its own palette.
 
-### Onigwrap and Oniguruma
+### GregsEx and Oniguruma
 
-TextMateSharp runs its regular expressions on the native Oniguruma library through Onigwrap (native libraries per
-runtime identifier). Onigwrap: MIT License, Copyright (c) 2024 Aikawa Yataro, derived from fluentCODE/onigwrap
-(MIT License, Copyright (c) 2015 Fluent Solutions). The Gallery's WebAssembly host (the [ArcGallery](https://github.com/AIDotNet/ArcGallery) repository) links
-`gallery/TKCode.Arc.Gallery.Browser/native/onigwrap/<version>/st/libonigwrap.a`, compiled from Onigwrap 1.0.11 and
-Oniguruma 6.9.10 by `tools/onigwrap/build-wasm.sh` (the package has no build for the Emscripten of .NET 11). Oniguruma:
+TextMateSharp 3 runs its regular expressions on GregsEx, a fully managed implementation of the Oniguruma 6.9.10
+syntax; no native Onigwrap library is used. GregsEx also compiles FastExpressionCompiler source into its assembly,
+compiles allowlisted Meziantou.Polyfill compatibility APIs into its source generator, and contains tables generated
+from Oniguruma 6.9.10 (no Oniguruma code or binary is shipped).
+
+GregsEx:
+
+```
+MIT License
+
+Copyright (c) 2026 Sébastien Ros
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+FastExpressionCompiler.Internal.src 6.0.0:
+
+```
+MIT License
+
+Copyright (c) 2016-2026 Maksim Volkau
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Meziantou.Polyfill 1.0.166:
+
+```
+MIT License
+
+Copyright (c) Gérald Barré
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Oniguruma:
 
 ```
 Copyright (c) 2002-2021  K.Kosako  <kkosako0@gmail.com>

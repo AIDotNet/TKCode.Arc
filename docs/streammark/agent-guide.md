@@ -62,7 +62,7 @@ StreamMark：面向 AI 对话场景的流式 Markdown 渲染库，Avalonia 12，
 - 文本片段按行排版（`SegmentLayout`）、按行录制（每行一个 `SegmentLineVisual`）：内容变化必须经 `TextSegmentView.Set` 算出差异点再 `InvalidateLayout(from)`，只从差异点所在行的前一行重排；直接整段失效会让流式长段落退回 O(段落长度) 每帧。增量结果必须与整段排版逐行一致（`IncrementalLayoutTests`）。
 - 末尾渐显在渲染线程（`TailFade` 的 `CompositionCustomVisualHandler`）：渐显层只能画字形与矩形，含装饰线或内嵌对象的文字不参与渐显；不要再加每帧 `RequestAnimationFrame` → `InvalidateVisual` 的循环。
 - NativeAOT：正则一律 `[GeneratedRegex]`、JSON 一律源生成、主题用 `x:Class` 编译加载、不用反射绑定。裁剪 / AOT 警告按 `build/ProjectDefaults.props` 里 StreamMark 包的列表视为错误，CI 另外要求发布日志里 0 个 IL 警告。
-- 包版本只写在根目录的 `Directory.Packages.props`（开启了传递依赖固定）。Svg.Skia / Svg.Animation 必须保持 5.1.1、其托管依赖 5.2.3（见那里的注释与 [[svgia-version-pin]]）。新包的引用要同步 `tests/TKCode.Arc.Tests/Architecture/PackageReferenceTests.cs`；公开 API 进 `PublicAPI.Unshipped.txt`。
+- 包版本只写在根目录的 `Directory.Packages.props`（开启了传递依赖固定）。Svg.Skia / Svg.Animation 必须保持 5.1.1、其托管依赖走 5.2.x（见那里的注释与 [[svgia-version-pin]]）。新包的引用要同步 `tests/TKCode.Arc.Tests/Architecture/PackageReferenceTests.cs`；公开 API 进 `PublicAPI.Unshipped.txt`。
 - 原生库有两条分发路径：NuGet 包的 `runtimes/<rid>/native/`（`tools/streammark/sync-native.sh`）与仓库内的 `artifacts/native/<rid>/`（`build/Arc.Repository.targets` 按目标 RID 复制给设了 `ArcStreamMarkNative=true` 的项目）。改任一条都要顾及另一条。
 - 改动本文档提到的命令、边界或联动步骤时，在同一次改动里更新它；改动模块的入口、契约或扩展步骤时，同一次改动里更新对应的 `docs/streammark/codemap/` 页面。
 

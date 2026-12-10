@@ -21,12 +21,12 @@
         <!-- NU5128: a template package has no lib/ folder by design. -->
         <NoWarn>$(NoWarn);NU5128</NoWarn>
         <!-- The versions of the other packages created projects reference: CommunityToolkit.Mvvm (-mvvm toolkit),
-             Microsoft.Extensions.DependencyInjection (-di; 11.0.0 supports net10.0+, net8.0 stays on 10.0.15) and the
+             Microsoft.Extensions.DependencyInjection (-di; 11.0.1 supports net10.0+, net8.0 stays on 10.0.16) and the
              test packages (-tests; xunit.v3 stays on 3.2.2 because Avalonia.Headless.XUnit 12.2.1 targets xunit.v3 3.2.2). -->
         <ArcTemplateMvvmVersion>8.4.2</ArcTemplateMvvmVersion>
-        <ArcTemplateDiVersion>11.0.0</ArcTemplateDiVersion>
-        <ArcTemplateDiNet8Version>10.0.15</ArcTemplateDiNet8Version>
-        <ArcTemplateTestSdkVersion>18.12.0</ArcTemplateTestSdkVersion>
+        <ArcTemplateDiVersion>11.0.1</ArcTemplateDiVersion>
+        <ArcTemplateDiNet8Version>10.0.16</ArcTemplateDiNet8Version>
+        <ArcTemplateTestSdkVersion>18.13.0</ArcTemplateTestSdkVersion>
         <ArcTemplateXunitVersion>3.2.2</ArcTemplateXunitVersion>
         <ArcTemplateXunitRunnerVersion>4.0.2</ArcTemplateXunitRunnerVersion>
         <!-- The first version of a library made with tkcode-arc-lib (__LIBRARY_VERSION__): a prerelease while TKCode.Arc is

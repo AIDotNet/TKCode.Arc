@@ -436,7 +436,7 @@ public sealed class TextMateHighlighterTests
     }
 
     [Fact]
-    public void TokenizeLine_DoesNotPinFullMultilineCodeStringInOnigRegExp()
+    public void TokenizeLine_DoesNotPinFullMultilineCodeString()
     {
         var highlighter = new TextMateSyntaxHighlighter();
         WeakReference weak = HighlightLargeMultilineStringAndDispose(highlighter);

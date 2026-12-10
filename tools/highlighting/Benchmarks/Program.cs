@@ -97,7 +97,7 @@ internal static class Cold
         var exe = Environment.ProcessPath!;
         Console.WriteLine($"First highlight of a {Sample.BlockLines}-line block in a fresh process (median of {repetitions}).");
         Console.WriteLine("first = grammar/lexer load + tokenize; second = a new session after that; alloc = bytes allocated by the first;");
-        Console.WriteLine("heap = managed heap after a full GC; ws = working set growth (native code, Oniguruma, mapped files).");
+        Console.WriteLine("heap = managed heap after a full GC; ws = working set growth (runtime/native memory, mapped files).");
         Console.WriteLine();
         Console.WriteLine($"{"language",-8} | {"engine",-8} | {"first ms",9} | {"second ms",9} | {"alloc MB",8} | {"heap MB",7} | {"ws MB",6}");
         Console.WriteLine(new string('-', 74));
