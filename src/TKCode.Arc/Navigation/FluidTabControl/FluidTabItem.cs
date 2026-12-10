@@ -7,6 +7,7 @@ using Avalonia.Controls.Mixins;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Media;
 using TKCode.Arc.DesignTokens;
 using TKCode.Arc.Primitives;
 using AvaloniaSelectingItemsControl = Avalonia.Controls.Primitives.SelectingItemsControl;
@@ -31,6 +32,9 @@ public class FluidTabItem : HeaderedContentControl, ISelectable
     /// <summary>Whether this tab is the selected one.</summary>
     public static readonly StyledProperty<bool> IsSelectedProperty =
         AvaloniaSelectingItemsControl.IsSelectedProperty.AddOwner<FluidTabItem>();
+
+    internal static readonly StyledProperty<IBrush?> SelectedItemForegroundProperty =
+        FluidTabControl.SelectedItemForegroundProperty.AddOwner<FluidTabItem>();
 
     /// <summary>Optional icon shown before the header in the tab list: a glyph, a control or a value for <see cref="IconTemplate"/>.</summary>
     public static readonly StyledProperty<object?> IconProperty =
@@ -66,6 +70,10 @@ public class FluidTabItem : HeaderedContentControl, ISelectable
         SelectableMixin.Attach<FluidTabItem>(IsSelectedProperty);
         PressedMixin.Attach<FluidTabItem>();
         FocusableProperty.OverrideDefaultValue<FluidTabItem>(true);
+        ForegroundProperty.OverrideMetadata<FluidTabItem>(new StyledPropertyMetadata<IBrush?>(
+            coerce: static (item, value) => item is FluidTabItem { IsSelected: true } selected
+                ? selected.GetValue(SelectedItemForegroundProperty) ?? value
+                : value));
     }
 
     private LazyFocusRing? _focusRing;
@@ -89,6 +97,10 @@ public class FluidTabItem : HeaderedContentControl, ISelectable
         else if (change.Property == IconProperty)
         {
             PseudoClasses.Set(HasIconPseudoClass, change.NewValue is not null);
+        }
+        else if (change.Property == IsSelectedProperty || change.Property == SelectedItemForegroundProperty)
+        {
+            CoerceValue(ForegroundProperty);
         }
     }
 

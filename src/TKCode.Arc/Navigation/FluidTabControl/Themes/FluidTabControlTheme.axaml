@@ -23,7 +23,7 @@
                                       BringIntoViewOnFocusChange="False">
                             <arc:FluidTabListPanel Name="PART_TabListPanel" Margin="{arc:FluidTabControlTokenResource TabListPadding}">
                                 <arc:GlidingIndicator Name="PART_SelectionHighlight"
-                                                      Fill="{arc:ArcDesignTokenResource AccentSubtle}"
+                                                      Fill="{TemplateBinding SelectedItemBackground}"
                                                       CornerRadius="{arc:FluidTabControlTokenResource HighlightRadius}"
                                                       Spring="Morph" />
                                 <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -51,6 +51,7 @@
         <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
         <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="SelectedItemBackground" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
 
         <!-- Placement-dependent values are style setters, not template attributes, so :right/:top/:bottom can replace them. -->
         <Style Selector="^ /template/ Border#PART_TabList">
