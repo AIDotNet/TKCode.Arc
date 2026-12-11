@@ -10,16 +10,24 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.4-preview.5 - 2026-12-11
+
+A patch preview adding `DateTimePicker` and `Calendar` year/month quick-pick, capping and scrolling long `ToastStack` notification bodies, switching `Tabs` to a `Grid` layout for scrollable tab pages, and trimming per-instance `FieldMessage` and `Input`/`Field` template overhead. No breaking API changes. Install it with `--version 1.3.4-preview.5` (or `--prerelease`).
 
 ### Added
 
-- `DateTimePicker` (`TKCode.Arc`): added the standalone `DateTimePicker` control (`UseDateTimePicker()`, `DateTimePickerToken`, `DateTimePickerPanel`, `DateTimePickerSelectedDateTimeChangedEventArgs`) combining a `Calendar` and 12/24-hour `TimePicker`-style rolling columns, supporting `Minute`/`Second` precision, `MinuteStep`/`SecondStep`, `MinDateTime`/`MaxDateTime` boundary time clamping, `DisabledDates`, `DayDecorationProvider`, `Now`/`Clear`/`Confirm` draft workflow, responsive side-by-side and `:stacked` (`<= 540px`) layouts, rolling text display/parsing, and `en-US`/`zh-CN`/`zh-TW` localization (#254).
-- `Calendar` (`TKCode.Arc`): added fast year/month quick-pick (`CalendarViewMode` `Day`/`Month`/`Year`, `Calendar.ViewMode`, `PART_MonthButton`/`PART_YearButton`/`PART_DecadeTitle`/`PART_QuickPick` with `:year-first` culture-aware header ordering, view-scoped prev/next stepping and `MinDate`/`MaxDate` disabling, 3×4 quick-pick grid, full keyboard navigation and `Escape` step-back, `MotionValue<double>` view transitions, and label properties) (#254).
+- `DateTimePicker` (`TKCode.Arc`): added the standalone `DateTimePicker` control (`UseDateTimePicker()`, `DateTimePickerTokens`, `DateTimePickerSelectedDateTimeChangedEventArgs`) combining a `Calendar` and 12/24-hour `TimePicker`-style rolling columns, supporting `Minute`/`Second` precision, `MinuteStep`/`SecondStep`, `MinDateTime`/`MaxDateTime` boundary time clamping, `DisabledDates`, `DayDecorationProvider`, `Now`/`Clear`/`Confirm` draft workflow, responsive side-by-side and `:stacked` layouts, rolling text display/parsing, and `en-US`/`zh-CN`/`zh-TW` localization (#254, PR #261).
+- `Calendar` (`TKCode.Arc`): added fast year/month quick-pick (`CalendarViewMode` `Day`/`Month`/`Year`, `Calendar.ViewMode`, `PART_MonthButton`/`PART_YearButton`/`PART_DecadeTitle`/`PART_QuickPick` with `:year-first` culture-aware header ordering, view-scoped prev/next stepping and `MinDate`/`MaxDate` disabling, 3×4 quick-pick grid, full keyboard navigation and `Escape` step-back, `MotionValue<double>` view transitions, and label properties) (#254, PR #261).
 
 ### Changed
 
-- `DatePicker` (`TKCode.Arc`): opening the popup now resets `Calendar.ViewMode` to `CalendarViewMode.Day`, and `Escape` steps back from `Month`/`Year` quick-pick views before dismissing the popup (#254).
+- `DatePicker` (`TKCode.Arc`): opening the popup now resets `Calendar.ViewMode` to `CalendarViewMode.Day`, and `Escape` steps back from `Month`/`Year` quick-pick views before dismissing the popup (#254, PR #261).
+- `ToastStack` (`TKCode.Arc`): added `ToastStackTokenKind.MaxContentHeight` (default `240` px) and wrapped toast copy in a vertically scrollable `ScrollViewer` (`PART_Scroll`) so long notification bodies cap and scroll inside the card instead of stretching past the window edge (PR #260).
+- `Tabs` (`TKCode.Arc`): switched the root layout panel in `TabsTheme` from a vertical `StackPanel` to a `Grid` (`RowDefinitions="Auto,*"`) so scrollable tab pages inside bounded parents receive a finite viewport height and scroll out of the box (#256).
+
+### Performance
+
+- `Input` / `Field` / `FieldMessage` (`TKCode.Arc`): lazily allocate internal segment/glyph collections and fast-path empty measure in `FieldMessage`, replaced `PART_Label` `MultiBinding` with `HasVisibleLabel` direct-property `TemplateBinding`, and removed redundant inherited `DynamicResourceExpression` setters on `PART_Label` and `FieldMessage` across `Input`, `PasswordField`, `Textarea`, `SearchField`, `SearchBox`, `PasswordStrength`, and `Field` (#256).
 
 ## 1.3.4-preview.4 - 2026-12-10
 
