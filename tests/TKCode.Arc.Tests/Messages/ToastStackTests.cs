@@ -69,6 +69,47 @@ public class ToastStackTests
     }
 
     [AvaloniaFact]
+    public void Long_copy_is_capped_and_scrolls_inside_the_card()
+    {
+        var (window, stack) = ShowStack();
+        try
+        {
+            var body = string.Join('\n', Enumerable.Range(1, 60).Select(i => $"line {i} of a long notification body"));
+            stack.Show(new ToastOptions { Title = "Deploy finished", Description = body });
+            Settle(window);
+
+            var item = stack.Panel!.Present[0];
+            // The card stops growing at the token's MaxContentHeight (240) plus padding; it never reaches the window edge.
+            item.NaturalHeight.ShouldBeLessThan(360);
+            var scroll = item.GetVisualDescendants().OfType<ScrollViewer>().Single(sv => sv.Name == "PART_Scroll");
+            scroll.Extent.Height.ShouldBeGreaterThan(scroll.Viewport.Height);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Short_copy_does_not_scroll()
+    {
+        var (window, stack) = ShowStack();
+        try
+        {
+            stack.Show(new ToastOptions { Title = "Saved", Description = "Two services restarted." });
+            Settle(window);
+
+            var item = stack.Panel!.Present[0];
+            var scroll = item.GetVisualDescendants().OfType<ScrollViewer>().Single(sv => sv.Name == "PART_Scroll");
+            scroll.Extent.Height.ShouldBe(scroll.Viewport.Height, 0.5);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Resuming_Toasts_Whose_Time_Ran_Out_While_Paused_Dismisses_Them()
     {
         var (window, stack) = ShowStack();

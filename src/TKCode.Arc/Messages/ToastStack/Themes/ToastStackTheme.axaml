@@ -46,21 +46,29 @@
                                                GlyphSize="18"
                                                StrokeThickness="1.75"
                                                SpinnerSize="15" />
-                        <StackPanel Name="PART_Copy" Grid.Column="1">
-                            <arc:MessagesTextSwap Name="PART_Title"
-                                                  Text="{TemplateBinding Title}"
-                                                  TextWrapping="Wrap"
-                                                  LineHeight="{arc:ToastStackTokenResource CopyLineHeight}"
-                                                  TextElement.FontSize="{arc:ArcDesignTokenResource TypeSM}"
-                                                  TextElement.FontWeight="{arc:ArcDesignTokenResource WeightMedium}" />
-                            <arc:MessagesTextSwap Name="PART_Description"
-                                                  Text="{TemplateBinding Description}"
-                                                  Margin="{TemplateBinding DescriptionMargin}"
-                                                  TextWrapping="Wrap"
-                                                  LineHeight="{arc:ToastStackTokenResource CopyLineHeight}"
-                                                  TextElement.FontSize="{arc:ArcDesignTokenResource TypeSM}"
-                                                  TextElement.Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-                        </StackPanel>
+                        <!-- Long copy scrolls inside the card instead of stretching it past the window (#toast-overflow). -->
+                        <ScrollViewer Name="PART_Scroll"
+                                      Grid.Column="1"
+                                      MaxHeight="{arc:ToastStackTokenResource MaxContentHeight}"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto"
+                                      IsTabStop="False">
+                            <StackPanel Name="PART_Copy">
+                                <arc:MessagesTextSwap Name="PART_Title"
+                                                      Text="{TemplateBinding Title}"
+                                                      TextWrapping="Wrap"
+                                                      LineHeight="{arc:ToastStackTokenResource CopyLineHeight}"
+                                                      TextElement.FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                      TextElement.FontWeight="{arc:ArcDesignTokenResource WeightMedium}" />
+                                <arc:MessagesTextSwap Name="PART_Description"
+                                                      Text="{TemplateBinding Description}"
+                                                      Margin="{TemplateBinding DescriptionMargin}"
+                                                      TextWrapping="Wrap"
+                                                      LineHeight="{arc:ToastStackTokenResource CopyLineHeight}"
+                                                      TextElement.FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                      TextElement.Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                            </StackPanel>
+                        </ScrollViewer>
                         <!-- The action folds its width away when an update removes it, so the copy widens instead of snapping. -->
                         <arc:MessagesPresenceFrame Name="PART_ActionFrame"
                                                    Grid.Column="2"
