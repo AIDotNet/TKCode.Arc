@@ -10,6 +10,17 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## Unreleased
+
+### Added
+
+- `DateTimePicker` (`TKCode.Arc`): added the standalone `DateTimePicker` control (`UseDateTimePicker()`, `DateTimePickerToken`, `DateTimePickerPanel`, `DateTimePickerSelectedDateTimeChangedEventArgs`) combining a `Calendar` and 12/24-hour `TimePicker`-style rolling columns, supporting `Minute`/`Second` precision, `MinuteStep`/`SecondStep`, `MinDateTime`/`MaxDateTime` boundary time clamping, `DisabledDates`, `DayDecorationProvider`, `Now`/`Clear`/`Confirm` draft workflow, responsive side-by-side and `:stacked` (`<= 540px`) layouts, rolling text display/parsing, and `en-US`/`zh-CN`/`zh-TW` localization (#254).
+- `Calendar` (`TKCode.Arc`): added fast year/month quick-pick (`CalendarViewMode` `Day`/`Month`/`Year`, `Calendar.ViewMode`, `PART_MonthButton`/`PART_YearButton`/`PART_DecadeTitle`/`PART_QuickPick` with `:year-first` culture-aware header ordering, view-scoped prev/next stepping and `MinDate`/`MaxDate` disabling, 3×4 quick-pick grid, full keyboard navigation and `Escape` step-back, `MotionValue<double>` view transitions, and label properties) (#254).
+
+### Changed
+
+- `DatePicker` (`TKCode.Arc`): opening the popup now resets `Calendar.ViewMode` to `CalendarViewMode.Day`, and `Escape` steps back from `Month`/`Year` quick-pick views before dismissing the popup (#254).
+
 ## 1.3.4-preview.4 - 2026-12-10
 
 A patch preview adding `SelectedItemBackground` and `SelectedItemForeground` to `FluidTabControl`, fixing shared localization catalog discovery during selective registration and `UseArcAuto()`, and updating StreamMark and template package dependencies. No breaking API changes. Install it with `--version 1.3.4-preview.4` (or `--prerelease`).

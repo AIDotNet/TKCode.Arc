@@ -6,6 +6,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -318,6 +319,127 @@ public class DatePickerTests
             (withIcon - without).ShouldBeGreaterThan(16);
 
             TestHelpers.Descendant<FieldFrame>(custom, FieldTextBox.FramePart).Prefix.ShouldBe("Due");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // ---------------------------------------------------------------- #254: calendar quick-pick
+
+    [AvaloniaFact]
+    public void Popup_Calendar_Supports_Fast_Year_And_Month_Switching()
+    {
+        var picker = new DatePicker { Culture = EnUs, SelectedDate = new DateOnly(2026, 10, 20) };
+        var window = Show(picker);
+        try
+        {
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var calendar = picker.PopupCalendar!;
+            var yearButton = TestHelpers.Descendant<Avalonia.Controls.Button>(calendar, "PART_YearButton");
+            var quickPick = TestHelpers.Descendant<CalendarQuickPickView>(calendar, "PART_QuickPick");
+
+            yearButton.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Year);
+
+            // In 2020..2029, focus starts on 2026; ArrowLeft moves to 2025.
+            quickPick.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Month);
+            calendar.DisplayMonth!.Value.Year.ShouldBe(2025);
+            picker.IsDropDownOpen.ShouldBeTrue();
+
+            // Home moves to January, Enter returns to Day view without closing popup.
+            quickPick.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPressQwerty(PhysicalKey.Home, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Day);
+            calendar.DisplayMonth.ShouldBe(new DateOnly(2025, 1, 1));
+            picker.IsDropDownOpen.ShouldBeTrue();
+
+            calendar.FocusTabbableDay().ShouldBeTrue();
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            picker.SelectedDate.ShouldBe(new DateOnly(2025, 1, 1));
+            picker.IsDropDownOpen.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Escape_Steps_Back_QuickPick_Views_Before_Closing_Popup()
+    {
+        var picker = new DatePicker { Culture = EnUs, SelectedDate = new DateOnly(2026, 10, 20) };
+        var window = Show(picker);
+        try
+        {
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var calendar = picker.PopupCalendar!;
+            var yearButton = TestHelpers.Descendant<Avalonia.Controls.Button>(calendar, "PART_YearButton");
+            var quickPick = TestHelpers.Descendant<CalendarQuickPickView>(calendar, "PART_QuickPick");
+
+            yearButton.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Year);
+
+            quickPick.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            picker.IsDropDownOpen.ShouldBeTrue();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Month);
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            picker.IsDropDownOpen.ShouldBeTrue();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Day);
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            picker.IsDropDownOpen.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Reopening_Popup_Resets_Calendar_ViewMode_To_Day()
+    {
+        var picker = new DatePicker { Culture = EnUs, SelectedDate = new DateOnly(2026, 10, 20) };
+        var window = Show(picker);
+        try
+        {
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var calendar = picker.PopupCalendar!;
+            var yearButton = TestHelpers.Descendant<Avalonia.Controls.Button>(calendar, "PART_YearButton");
+            yearButton.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Year);
+
+            picker.IsDropDownOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Day);
         }
         finally
         {

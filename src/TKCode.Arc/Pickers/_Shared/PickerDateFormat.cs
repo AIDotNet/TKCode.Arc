@@ -4,6 +4,9 @@ using System.Text;
 
 namespace TKCode.Arc;
 
+/// <summary>Separated year and month texts for the calendar header, in display order.</summary>
+internal readonly record struct YearMonthHeaderParts(bool YearFirst, string YearText, string MonthText);
+
 /// <summary>
 /// Date formatting for the pickers. .NET has no <c>Intl.DateTimeFormat.formatToParts</c> or <c>formatRange</c>, so
 /// patterns are tokenized here: a field token (day, month, year...) is a part that can roll, everything else is a
@@ -179,11 +182,13 @@ internal static class PickerDateFormat
         return builder.ToString();
     }
 
-    private static string FormatField(DateOnly date, Token token, CultureInfo culture, bool hasDay)
+    private static string FormatField(DateOnly date, Token token, CultureInfo culture, bool hasDay) =>
+        FormatDateField(date.ToDateTime(TimeOnly.MinValue), token, culture, hasDay);
+
+    internal static string FormatDateField(DateTime time, Token token, CultureInfo culture, bool hasDay)
     {
         var info = culture.DateTimeFormat;
         var calendar = info.Calendar;
-        var time = date.ToDateTime(TimeOnly.MinValue);
         switch (token.Field)
         {
             case 'd' when token.Length <= 2:
@@ -290,6 +295,42 @@ internal static class PickerDateFormat
         return Format(start, pattern, culture) + dash + Join(end, tokens, culture, 0, yearIndex - 1) + Join(end, tokens, culture, to + 1, tokens.Length - 1);
     }
 
+    /// <summary>Splits a culture's year-month pattern into year and month header strings, preserving attached unit suffixes.</summary>
+    public static YearMonthHeaderParts GetYearMonthHeaderParts(DateOnly month, CultureInfo culture)
+    {
+        var tokens = Tokenize(culture.DateTimeFormat.YearMonthPattern);
+        var hasDay = tokens.Any(static t => t is { Field: 'd', Length: <= 2 });
+        var yearIndex = Array.FindIndex(tokens, static t => t.Field == 'y');
+        var monthIndex = Array.FindIndex(tokens, static t => t.Field == 'M');
+
+        var yearText = FormatHeaderPart(month, tokens, yearIndex, new Token('y', 4, string.Empty), culture, hasDay);
+        var monthText = FormatHeaderPart(month, tokens, monthIndex, new Token('M', 4, string.Empty), culture, hasDay);
+        var yearFirst = yearIndex >= 0 && monthIndex >= 0 && yearIndex < monthIndex;
+        return new YearMonthHeaderParts(yearFirst, yearText, monthText);
+    }
+
+    private static string FormatHeaderPart(DateOnly date, Token[] tokens, int index, Token fallback, CultureInfo culture, bool hasDay)
+    {
+        if (index < 0)
+        {
+            return FormatField(date, fallback, culture, hasDay);
+        }
+        var text = FormatField(date, tokens[index], culture, hasDay);
+        if (index + 1 < tokens.Length && !tokens[index + 1].IsField)
+        {
+            var after = tokens[index + 1].Literal;
+            if (after.Length > 0 && !char.IsWhiteSpace(after[0]))
+            {
+                var suffix = after.TrimEnd().TrimEnd(',', '.', '-', '/', '،');
+                if (suffix.Length > 0 && !IsSeparator(suffix))
+                {
+                    text += suffix;
+                }
+            }
+        }
+        return text;
+    }
+
     private static string Join(DateOnly date, Token[] tokens, CultureInfo culture, int from, int to)
     {
         var builder = new StringBuilder();
@@ -300,5 +341,188 @@ internal static class PickerDateFormat
             builder.Append(token.IsField ? FormatField(date, token, culture, hasDay) : token.Literal);
         }
         return builder.ToString();
+    }
+}
+
+/// <summary>
+/// Date and time formatting and parsing for <see cref="DateTimePicker"/>, combining
+/// <see cref="PickerDateFormat"/> date tokens with <see cref="TimePicker"/> 12/24-hour conventions.
+/// </summary>
+internal static class PickerDateTimeFormat
+{
+    private static readonly string[] s_isoFormats =
+    [
+        "yyyy-MM-dd HH:mm:ss",
+        "yyyy-MM-dd HH:mm",
+        "yyyy-MM-ddTHH:mm:ss",
+        "yyyy-MM-ddTHH:mm",
+        "yyyy/MM/dd HH:mm:ss",
+        "yyyy/MM/dd HH:mm"
+    ];
+
+    /// <summary>Whether the clock uses 24-hour time for <paramref name="clockFormat"/> and <paramref name="culture"/>.</summary>
+    public static bool Uses24Hour(TimePickerClockFormat clockFormat, CultureInfo culture) => clockFormat switch
+    {
+        TimePickerClockFormat.TwentyFourHour => true,
+        TimePickerClockFormat.TwelveHour => false,
+        _ => Array.Exists(PickerDateFormat.Tokenize(culture.DateTimeFormat.ShortTimePattern), static t => t.Field == 'H')
+    };
+
+    /// <summary>Default display pattern: the culture's medium date followed by the 12- or 24-hour time pattern.</summary>
+    public static string DefaultPattern(TimePickerClockFormat clockFormat, TimePickerPrecision precision, CultureInfo culture)
+    {
+        var datePattern = PickerDateFormat.MediumPattern(culture);
+        var timePattern = (Uses24Hour(clockFormat, culture), precision) switch
+        {
+            (true, TimePickerPrecision.Second) => "HH:mm:ss",
+            (true, _) => "HH:mm",
+            (false, TimePickerPrecision.Second) => "h:mm:ss tt",
+            (false, _) => "h:mm tt"
+        };
+        return datePattern + " " + timePattern;
+    }
+
+    /// <summary>The pattern to use: <paramref name="custom"/> when set, else <see cref="DefaultPattern"/>.</summary>
+    public static string Effective(string? custom, TimePickerClockFormat clockFormat, TimePickerPrecision precision, CultureInfo culture) =>
+        string.IsNullOrWhiteSpace(custom) ? DefaultPattern(clockFormat, precision, culture) : custom;
+
+    /// <summary>Zeros sub-second ticks and, for <see cref="TimePickerPrecision.Minute"/>, seconds while keeping <see cref="DateTime.Kind"/>.</summary>
+    public static DateTime Normalize(DateTime value, TimePickerPrecision precision)
+    {
+        var second = precision == TimePickerPrecision.Minute ? 0 : value.Second;
+        return new DateTime(value.Year, value.Month, value.Day, value.Hour, value.Minute, second, value.Kind);
+    }
+
+    /// <summary>Formats <paramref name="value"/> using <paramref name="pattern"/> and <paramref name="culture"/>.</summary>
+    public static string Format(DateTime value, string pattern, CultureInfo culture)
+    {
+        var tokens = PickerDateFormat.Tokenize(pattern);
+        var hasDay = Array.Exists(tokens, static t => t is { Field: 'd', Length: <= 2 });
+        var builder = new StringBuilder();
+        foreach (var token in tokens)
+        {
+            builder.Append(token.IsField ? FormatField(value, token, culture, hasDay) : token.Literal);
+        }
+        return builder.ToString();
+    }
+
+    /// <summary>Formats <paramref name="value"/> as rolling parts: date/time fields roll, literals stay.</summary>
+    public static void FormatParts(DateTime value, string pattern, CultureInfo culture, List<PickerRollSegment> parts)
+    {
+        parts.Clear();
+        var tokens = PickerDateFormat.Tokenize(pattern);
+        var hasDay = Array.Exists(tokens, static t => t is { Field: 'd', Length: <= 2 });
+        foreach (var token in tokens)
+        {
+            if (!token.IsField)
+            {
+                if (token.Literal.Length > 0)
+                {
+                    parts.Add(new PickerRollSegment(token.Literal, Rolls: false));
+                }
+                continue;
+            }
+            var rolls = token.Field is 'y' or 'M' or 'd' or 'H' or 'h' or 'm' or 's' or 't';
+            parts.Add(new PickerRollSegment(FormatField(value, token, culture, hasDay), Rolls: rolls));
+        }
+    }
+
+    /// <summary>
+    /// Reads typed text: the display pattern, ISO formats, default patterns, culture date+time patterns, then a lenient parse.
+    /// </summary>
+    public static bool TryParse(
+        string? text,
+        string pattern,
+        TimePickerClockFormat clockFormat,
+        TimePickerPrecision precision,
+        CultureInfo culture,
+        out DateTime dateTime)
+    {
+        dateTime = default;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+        var trimmed = text.Trim();
+        var info = culture.DateTimeFormat;
+        string[] exact =
+        [
+            pattern,
+            .. s_isoFormats,
+            DefaultPattern(clockFormat, TimePickerPrecision.Second, culture),
+            DefaultPattern(clockFormat, TimePickerPrecision.Minute, culture),
+            info.ShortDatePattern + " " + info.ShortTimePattern,
+            info.ShortDatePattern + " " + info.LongTimePattern,
+            info.LongDatePattern + " " + info.ShortTimePattern,
+            info.LongDatePattern + " " + info.LongTimePattern
+        ];
+        const DateTimeStyles styles = DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.NoCurrentDateDefault;
+        if (DateTime.TryParseExact(trimmed, exact, culture, styles, out var parsed) ||
+            TryParseWithFallbackDesignators(trimmed, exact, info, styles, out parsed) ||
+            DateTime.TryParseExact(trimmed, s_isoFormats, CultureInfo.InvariantCulture, styles, out parsed) ||
+            DateTime.TryParse(trimmed, culture, DateTimeStyles.AllowWhiteSpaces, out parsed))
+        {
+            dateTime = Normalize(parsed, precision);
+            return true;
+        }
+        return false;
+    }
+
+    private static bool TryParseWithFallbackDesignators(
+        string text,
+        string[] exact,
+        DateTimeFormatInfo info,
+        DateTimeStyles styles,
+        out DateTime parsed)
+    {
+        if (!string.IsNullOrEmpty(info.AMDesignator) && !string.IsNullOrEmpty(info.PMDesignator))
+        {
+            parsed = default;
+            return false;
+        }
+        var fallbackInfo = (DateTimeFormatInfo)info.Clone();
+        if (string.IsNullOrEmpty(fallbackInfo.AMDesignator))
+        {
+            fallbackInfo.AMDesignator = "AM";
+        }
+        if (string.IsNullOrEmpty(fallbackInfo.PMDesignator))
+        {
+            fallbackInfo.PMDesignator = "PM";
+        }
+        return DateTime.TryParseExact(text, exact, fallbackInfo, styles, out parsed);
+    }
+
+    private static string FormatField(DateTime value, PickerDateFormat.Token token, CultureInfo culture, bool hasDay)
+    {
+        var info = culture.DateTimeFormat;
+        switch (token.Field)
+        {
+            case 'H':
+            {
+                return token.Length == 1 ? value.Hour.ToString(culture) : value.Hour.ToString("00", culture);
+            }
+            case 'h':
+            {
+                var hour = value.Hour % 12 == 0 ? 12 : value.Hour % 12;
+                return token.Length == 1 ? hour.ToString(culture) : hour.ToString("00", culture);
+            }
+            case 'm':
+            {
+                return token.Length == 1 ? value.Minute.ToString(culture) : value.Minute.ToString("00", culture);
+            }
+            case 's':
+            {
+                return token.Length == 1 ? value.Second.ToString(culture) : value.Second.ToString("00", culture);
+            }
+            case 't':
+            {
+                var designator = value.Hour >= 12
+                    ? (string.IsNullOrEmpty(info.PMDesignator) ? "PM" : info.PMDesignator)
+                    : (string.IsNullOrEmpty(info.AMDesignator) ? "AM" : info.AMDesignator);
+                return token.Length == 1 && designator.Length > 0 ? designator.Substring(0, 1) : designator;
+            }
+            default:
+                return PickerDateFormat.FormatDateField(value, token, culture, hasDay);
+        }
     }
 }

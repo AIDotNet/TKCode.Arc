@@ -1,0 +1,285 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.DateTimePickerTheme">
+    <ControlTheme x:Key="{x:Type arc:DateTimePicker}" TargetType="arc:DateTimePicker">
+        <Setter Property="ClearText" Value="{arc:PickerLangResource Clear}" />
+        <Setter Property="NowText" Value="{arc:PickerLangResource Now}" />
+        <Setter Property="ConfirmText" Value="{arc:PickerLangResource Confirm}" />
+        <Setter Property="Placeholder" Value="{arc:PickerLangResource DateTimePlaceholder}" />
+        <Setter Property="PlaceholderText" Value="{CompiledBinding Placeholder, RelativeSource={RelativeSource Self}, x:DataType=arc:DateTimePicker}" />
+        <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+        <Setter Property="Prefix">
+            <Template>
+                <arc:ArcGlyph Data="{x:Static arc:ArcIcons.CalendarDays}"
+                              Size="16"
+                              IsHitTestVisible="False"
+                              Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            </Template>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:DateTimePicker">
+                <arc:Field Name="PART_Field"
+                           Label="{TemplateBinding Label}"
+                           Description="{TemplateBinding Description}"
+                           ErrorMessage="{TemplateBinding EffectiveErrorMessage}"
+                           IsLabelVisible="{TemplateBinding IsLabelVisible}"
+                           Size="{TemplateBinding Size}">
+                    <Panel>
+                        <arc:FieldFrame Name="PART_Frame"
+                                        Cursor="IBeam"
+                                        Spacing="{arc:DateTimePickerTokenResource AffixGap}"
+                                        Size="{TemplateBinding Size}"
+                                        IsInvalid="{TemplateBinding IsInvalid}"
+                                        IsReadOnly="{TemplateBinding IsReadOnly}"
+                                        VerticalContentAlignment="Stretch"
+                                        Prefix="{TemplateBinding Prefix}">
+                            <arc:FieldFrame.Suffix>
+                                <arc:FieldIconButton Name="PART_DropDownButton"
+                                                     Focusable="False"
+                                                     IsTabStop="False"
+                                                     Cursor="Hand"
+                                                     Width="{arc:DateTimePickerTokenResource DropDownButtonSize}"
+                                                     Height="{arc:DateTimePickerTokenResource DropDownButtonSize}"
+                                                     Margin="{arc:DateTimePickerTokenResource DropDownButtonMargin}">
+                                    <arc:ArcGlyph Name="PART_Chevron"
+                                                  Data="{x:Static arc:ArcIcons.ChevronDown}"
+                                                  Size="16"
+                                                  RenderTransformOrigin="50%,50%"
+                                                  RenderTransform="rotate(0deg)" />
+                                </arc:FieldIconButton>
+                            </arc:FieldFrame.Suffix>
+                            <ScrollViewer Name="PART_ScrollViewer"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Disabled"
+                                          BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
+                                <Panel VerticalAlignment="Center">
+                                    <TextBlock Name="PART_Placeholder"
+                                               Foreground="{TemplateBinding PlaceholderForeground}"
+                                               Text="{TemplateBinding PlaceholderText}"
+                                               LineHeight="{TemplateBinding LineHeight}"
+                                               IsVisible="False"
+                                               VerticalAlignment="Center" />
+                                    <TextPresenter Name="PART_TextPresenter"
+                                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                                   CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                                   TextAlignment="Left"
+                                                   TextWrapping="NoWrap"
+                                                   LineHeight="{TemplateBinding LineHeight}"
+                                                   LetterSpacing="{TemplateBinding LetterSpacing}"
+                                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                                   SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                                   CaretBrush="{TemplateBinding CaretBrush}"
+                                                   VerticalAlignment="Center" />
+                                    <arc:PickerRollText Name="PART_Value"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        AnimatePositions="True"
+                                                        LineHeight="{TemplateBinding LineHeight}"
+                                                        Foreground="{TemplateBinding Foreground}"
+                                                        PlaceholderForeground="{TemplateBinding PlaceholderForeground}" />
+                                </Panel>
+                            </ScrollViewer>
+                        </arc:FieldFrame>
+                        <arc:ArcPopup Name="PART_Popup"
+                                      Placement="BottomEdgeAlignedLeft"
+                                      MarginToAnchor="{arc:DateTimePickerTokenResource PopupGap}"
+                                      EnterOffset="8"
+                                      EnterScale="0.95"
+                                      IsLightDismissEnabled="True"
+                                      TakesFocusFromNativeControl="False"
+                                      WindowManagerAddShadowHint="False" />
+                    </Panel>
+                </arc:Field>
+            </ControlTemplate>
+        </Setter>
+
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="LineHeight" Value="{arc:DateTimePickerTokenResource ValueLineHeight}" />
+        <Setter Property="CaretBrush" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="SelectionBrush" Value="{arc:FieldTextBoxTokenResource SelectionFill}" />
+        <Setter Property="SelectionForegroundBrush" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="PlaceholderForeground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="MinWidth" Value="240" />
+
+        <Style Selector="^ /template/ arc|FieldFrame#PART_Frame">
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        </Style>
+        <Style Selector="^ /template/ arc|FieldFrame#PART_Frame:pointerover:not(:invalid):not(:disabled):not(:readonly):not(:focus-active)">
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <Style Selector="^:open /template/ arc|FieldFrame#PART_Frame:not(:invalid)">
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        </Style>
+        <Style Selector="^ /template/ arc|FieldIconButton#PART_DropDownButton">
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+        </Style>
+        <Style Selector="^:open /template/ arc|ArcGlyph#PART_Chevron">
+            <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        </Style>
+        <Style Selector="^[Size=Large]">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+            <Setter Property="LineHeight" Value="{arc:FieldTextBoxTokenResource TextLineHeightLG}" />
+        </Style>
+
+        <Style Selector="^:motion-full /template/ arc|ArcGlyph#PART_Chevron">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <arc:ArcTransformOperationsTransition Property="RenderTransform" Tween="Spring" />
+                </Transitions>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type arc:DateTimePickerPanel}" TargetType="arc:DateTimePickerPanel">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="arc:DateTimePickerPanel">
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <StackPanel>
+                        <arc:DateTimePickerBodyPanel Name="PART_Body"
+                                                     IsStacked="{TemplateBinding IsStacked}"
+                                                     Spacing="{arc:DateTimePickerTokenResource DividerSpacing}">
+                            <arc:Calendar Name="PART_Calendar" />
+                            <Border Name="PART_BodyDivider"
+                                    Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+                            <DockPanel Name="PART_TimePane">
+                                <Border Name="PART_TimeHeader"
+                                        DockPanel.Dock="Top"
+                                        Margin="{arc:DateTimePickerTokenResource TimeHeaderMargin}"
+                                        Padding="{arc:DateTimePickerTokenResource TimeHeaderPadding}"
+                                        BorderThickness="0,0,0,1"
+                                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="{arc:DateTimePickerTokenResource TimeHeaderSpacing}"
+                                                VerticalAlignment="Center">
+                                        <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Clock3}"
+                                                      Size="14"
+                                                      IsHitTestVisible="False"
+                                                      VerticalAlignment="Center"
+                                                      Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                                        <arc:PickerRollText Name="PART_TimeReadout"
+                                                            VerticalAlignment="Center"
+                                                            AnimatePositions="True"
+                                                            ClipToBounds="False"
+                                                            FontFamily="{arc:ArcDesignTokenResource BodyFontFamily}"
+                                                            FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                            PlaceholderForeground="{arc:ArcDesignTokenResource TextMuted}" />
+                                    </StackPanel>
+                                </Border>
+                                <arc:TimePickerColumnsPanel Name="PART_Columns"
+                                                            Focusable="True"
+                                                            Spacing="{arc:DateTimePickerTokenResource ColumnGap}"
+                                                            ColumnMinWidth="{arc:DateTimePickerTokenResource ColumnMinWidth}">
+                                    <ScrollViewer Name="PART_HourScroll" Classes="column">
+                                        <arc:TimePickerList Name="PART_HourList" Classes="column" />
+                                    </ScrollViewer>
+                                    <ScrollViewer Name="PART_MinuteScroll" Classes="column">
+                                        <arc:TimePickerList Name="PART_MinuteList" Classes="column" />
+                                    </ScrollViewer>
+                                    <ScrollViewer Name="PART_SecondScroll" Classes="column">
+                                        <arc:TimePickerList Name="PART_SecondList" Classes="column" />
+                                    </ScrollViewer>
+                                    <ScrollViewer Name="PART_MeridiemScroll" Classes="column">
+                                        <arc:TimePickerList Name="PART_MeridiemList" Classes="column" />
+                                    </ScrollViewer>
+                                </arc:TimePickerColumnsPanel>
+                            </DockPanel>
+                        </arc:DateTimePickerBodyPanel>
+                        <Border Name="PART_Footer"
+                                Margin="{arc:DateTimePickerTokenResource FooterMargin}"
+                                Padding="{arc:DateTimePickerTokenResource FooterInset}"
+                                BorderThickness="{arc:ArcDesignTokenResource EdgeThicknessTop}"
+                                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left"
+                                            Orientation="Horizontal"
+                                            Spacing="{arc:DateTimePickerTokenResource FooterButtonSpacing}"
+                                            VerticalAlignment="Center">
+                                    <arc:Button Name="PART_Clear"
+                                                Classes="datetime-picker-footer-action"
+                                                Variant="Ghost"
+                                                VerticalAlignment="Center" />
+                                    <arc:Button Name="PART_Now"
+                                                Classes="datetime-picker-footer-action"
+                                                Variant="Ghost"
+                                                VerticalAlignment="Center" />
+                                </StackPanel>
+                                <arc:Button Name="PART_Confirm"
+                                            DockPanel.Dock="Right"
+                                            Classes="datetime-picker-confirm"
+                                            Variant="Primary"
+                                            Size="Small"
+                                            VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+        <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
+        <Setter Property="Padding" Value="{arc:DateTimePickerTokenResource PopupInset}" />
+        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+
+        <Style Selector="^:compact">
+            <Setter Property="Padding" Value="{arc:DateTimePickerTokenResource PopupCompactInset}" />
+        </Style>
+        <Style Selector="^:stacked /template/ arc|DateTimePickerBodyPanel#PART_Body">
+            <Setter Property="Spacing" Value="{arc:DateTimePickerTokenResource StackedSpacing}" />
+        </Style>
+        <Style Selector="^:stacked /template/ arc|TimePickerColumnsPanel#PART_Columns">
+            <Setter Property="MaxHeight" Value="{arc:DateTimePickerTokenResource StackedColumnsMaxHeight}" />
+        </Style>
+        <Style Selector="^ /template/ arc|TimePickerList">
+            <Setter Property="RowHeight" Value="{arc:DateTimePickerTokenResource OptionHeight}" />
+            <Setter Property="RowRadius" Value="{arc:DateTimePickerTokenResource OptionRadius}" />
+            <Setter Property="DotDiameter" Value="{arc:DateTimePickerTokenResource DotDiameter}" />
+            <Setter Property="HighlightBrush" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+            <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        </Style>
+        <Style Selector="^ /template/ arc|TimePickerList.column">
+            <Setter Property="RowInset" Value="{arc:DateTimePickerTokenResource ColumnOptionInset}" />
+            <Setter Property="CentersText" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ ScrollViewer.column">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button.datetime-picker-footer-action">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="{arc:DateTimePickerTokenResource FooterButtonInset}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button.datetime-picker-footer-action:disabled">
+            <Setter Property="Opacity" Value="{arc:DateTimePickerTokenResource FooterButtonDisabledOpacity}" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button.datetime-picker-confirm:disabled">
+            <Setter Property="Opacity" Value="{arc:DateTimePickerTokenResource FooterButtonDisabledOpacity}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

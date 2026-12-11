@@ -31,10 +31,28 @@
         <target state="translated">选择日期</target>
       </segment>
     </unit>
+    <unit id="ChooseMonth">
+      <segment>
+        <source>Choose month</source>
+        <target state="translated">选择月份</target>
+      </segment>
+    </unit>
+    <unit id="ChooseYear">
+      <segment>
+        <source>Choose year</source>
+        <target state="translated">选择年份</target>
+      </segment>
+    </unit>
     <unit id="Clear">
       <segment>
         <source>Clear</source>
         <target state="translated">清除</target>
+      </segment>
+    </unit>
+    <unit id="Confirm">
+      <segment>
+        <source>Confirm</source>
+        <target state="translated">确定</target>
       </segment>
     </unit>
     <unit id="DatePlaceholder">
@@ -53,6 +71,24 @@
       <segment>
         <source>Select dates</source>
         <target state="translated">请选择日期范围</target>
+      </segment>
+    </unit>
+    <unit id="DateTimePicker">
+      <segment>
+        <source>date and time picker</source>
+        <target state="translated">日期时间选择器</target>
+      </segment>
+    </unit>
+    <unit id="DateTimePickerFor">
+      <segment>
+        <source>{0} date and time picker</source>
+        <target state="translated">{0}日期时间选择器</target>
+      </segment>
+    </unit>
+    <unit id="DateTimePlaceholder">
+      <segment>
+        <source>Select date and time</source>
+        <target state="translated">请选择日期时间</target>
       </segment>
     </unit>
     <unit id="DayCount">
@@ -85,16 +121,34 @@
         <target state="translated">最近 30 天</target>
       </segment>
     </unit>
+    <unit id="NextDecade">
+      <segment>
+        <source>Next decade</source>
+        <target state="translated">后十年</target>
+      </segment>
+    </unit>
     <unit id="NextMonth">
       <segment>
         <source>Next month</source>
         <target state="translated">下个月</target>
       </segment>
     </unit>
+    <unit id="NextYear">
+      <segment>
+        <source>Next year</source>
+        <target state="translated">下一年</target>
+      </segment>
+    </unit>
     <unit id="NoDates">
       <segment>
         <source>No dates</source>
         <target state="translated">未选择日期</target>
+      </segment>
+    </unit>
+    <unit id="Now">
+      <segment>
+        <source>Now</source>
+        <target state="translated">此刻</target>
       </segment>
     </unit>
     <unit id="PickEnd">
@@ -109,10 +163,22 @@
         <target state="translated">预设</target>
       </segment>
     </unit>
+    <unit id="PreviousDecade">
+      <segment>
+        <source>Previous decade</source>
+        <target state="translated">前十年</target>
+      </segment>
+    </unit>
     <unit id="PreviousMonth">
       <segment>
         <source>Previous month</source>
         <target state="translated">上个月</target>
+      </segment>
+    </unit>
+    <unit id="PreviousYear">
+      <segment>
+        <source>Previous year</source>
+        <target state="translated">上一年</target>
       </segment>
     </unit>
     <unit id="RangeAnnouncement">

@@ -7,6 +7,12 @@
         <Setter Property="TodayLabel" Value="{arc:PickerLangResource Today}" />
         <Setter Property="PreviousMonthLabel" Value="{arc:PickerLangResource PreviousMonth}" />
         <Setter Property="NextMonthLabel" Value="{arc:PickerLangResource NextMonth}" />
+        <Setter Property="PreviousYearLabel" Value="{arc:PickerLangResource PreviousYear}" />
+        <Setter Property="NextYearLabel" Value="{arc:PickerLangResource NextYear}" />
+        <Setter Property="PreviousDecadeLabel" Value="{arc:PickerLangResource PreviousDecade}" />
+        <Setter Property="NextDecadeLabel" Value="{arc:PickerLangResource NextDecade}" />
+        <Setter Property="ChooseMonthLabel" Value="{arc:PickerLangResource ChooseMonth}" />
+        <Setter Property="ChooseYearLabel" Value="{arc:PickerLangResource ChooseYear}" />
         <Setter Property="AutomationProperties.Name" Value="{CompiledBinding MonthTitle, RelativeSource={RelativeSource Self}, x:DataType=arc:Calendar}" />
         <!-- Arc draws its own focus ring; suppress the window's default focus adorner. -->
         <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -20,14 +26,34 @@
                              clip (the nav buttons hang 6px past the edge and their focus rings sit outside them). -->
                         <Panel ClipToBounds="True">
                             <arc:ArcContentSwap Name="PART_Title"
+                                                IsVisible="False"
                                                 Mode="Slide"
                                                 Direction="{TemplateBinding TitleDirection}"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
-                                                HorizontalContentAlignment="Left"
-                                                Content="{TemplateBinding MonthTitle}"
-                                                TextElement.FontSize="{arc:ArcDesignTokenResource TypeBase}"
-                                                TextElement.FontWeight="{arc:ArcDesignTokenResource WeightMedium}" />
+                                                Content="{TemplateBinding MonthTitle}" />
+                            <Grid ColumnDefinitions="Auto,Auto"
+                                  VerticalAlignment="Center"
+                                  HorizontalAlignment="Left"
+                                  IsVisible="{TemplateBinding IsYearButtonVisible}">
+                                <arc:Button Name="PART_MonthButton"
+                                            Classes="calendar-title"
+                                            Variant="Ghost"
+                                            IsVisible="{TemplateBinding IsDayView}"
+                                            Content="{TemplateBinding MonthLabel}"
+                                            Padding="{arc:CalendarTokenResource TitleButtonPadding}" />
+                                <arc:Button Name="PART_YearButton"
+                                            Classes="calendar-title"
+                                            Variant="Ghost"
+                                            IsVisible="{TemplateBinding IsYearButtonVisible}"
+                                            Content="{TemplateBinding YearLabel}"
+                                            Padding="{arc:CalendarTokenResource TitleButtonPadding}" />
+                            </Grid>
+                            <TextBlock Name="PART_DecadeTitle"
+                                       IsVisible="{TemplateBinding IsYearView}"
+                                       Text="{TemplateBinding DecadeLabel}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       FontSize="{arc:ArcDesignTokenResource TypeBase}"
+                                       FontWeight="{arc:ArcDesignTokenResource WeightMedium}" />
                         </Panel>
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
@@ -56,13 +82,21 @@
                             </arc:Button>
                         </StackPanel>
                     </Grid>
-                    <arc:CalendarWeekdayRow Name="PART_Weekdays"
-                                            Margin="{arc:CalendarTokenResource WeekdaysMargin}"
-                                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
-                                            FontFamily="{TemplateBinding FontFamily}"
-                                            FontSize="{arc:ArcDesignTokenResource TypeXS}"
-                                            FontWeight="{arc:ArcDesignTokenResource WeightMedium}" />
-                    <arc:CalendarMonthStrip Name="PART_Strip" />
+                    <Panel>
+                        <StackPanel Name="PART_DayBody"
+                                    Orientation="Vertical"
+                                    IsHitTestVisible="{TemplateBinding IsDayView}">
+                            <arc:CalendarWeekdayRow Name="PART_Weekdays"
+                                                    Margin="{arc:CalendarTokenResource WeekdaysMargin}"
+                                                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                    FontFamily="{TemplateBinding FontFamily}"
+                                                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                    FontWeight="{arc:ArcDesignTokenResource WeightMedium}" />
+                            <arc:CalendarMonthStrip Name="PART_Strip" />
+                        </StackPanel>
+                        <arc:CalendarQuickPickView Name="PART_QuickPick"
+                                                   IsVisible="{TemplateBinding IsQuickPickView}" />
+                    </Panel>
                 </StackPanel>
             </ControlTemplate>
         </Setter>
@@ -89,6 +123,27 @@
         <Setter Property="BadgeFontSize" Value="{arc:CalendarTokenResource BadgeFontSize}" />
         <Setter Property="DecoratedCellHeight" Value="{arc:CalendarTokenResource DecoratedCellHeight}" />
         <Setter Property="DecoratedCornerRadius" Value="{arc:CalendarTokenResource DecoratedCornerRadius}" />
+        <Setter Property="QuickPickGap" Value="{arc:CalendarTokenResource QuickPickGap}" />
+        <Setter Property="QuickPickCornerRadius" Value="{arc:CalendarTokenResource QuickPickCornerRadius}" />
+
+        <Style Selector="^ /template/ arc|Button.calendar-title">
+            <Setter Property="MinHeight" Value="{arc:CalendarTokenResource NavButtonSize}" />
+            <Setter Property="Height" Value="{arc:CalendarTokenResource NavButtonSize}" />
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />
+            <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button#PART_MonthButton">
+            <Setter Property="Grid.Column" Value="0" />
+        </Style>
+        <Style Selector="^ /template/ arc|Button#PART_YearButton">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="^:year-first /template/ arc|Button#PART_MonthButton">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="^:year-first /template/ arc|Button#PART_YearButton">
+            <Setter Property="Grid.Column" Value="0" />
+        </Style>
 
         <Style Selector="^ /template/ arc|Button.calendar-nav">
             <Setter Property="MinHeight" Value="{arc:CalendarTokenResource NavButtonSize}" />
