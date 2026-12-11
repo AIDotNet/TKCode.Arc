@@ -26,9 +26,24 @@
         <source>Choose a day</source>
       </segment>
     </unit>
+    <unit id="ChooseMonth">
+      <segment>
+        <source>Choose month</source>
+      </segment>
+    </unit>
+    <unit id="ChooseYear">
+      <segment>
+        <source>Choose year</source>
+      </segment>
+    </unit>
     <unit id="Clear">
       <segment>
         <source>Clear</source>
+      </segment>
+    </unit>
+    <unit id="Confirm">
+      <segment>
+        <source>Confirm</source>
       </segment>
     </unit>
     <unit id="DatePlaceholder">
@@ -44,6 +59,21 @@
     <unit id="DateRangePlaceholder">
       <segment>
         <source>Select dates</source>
+      </segment>
+    </unit>
+    <unit id="DateTimePicker">
+      <segment>
+        <source>date and time picker</source>
+      </segment>
+    </unit>
+    <unit id="DateTimePickerFor">
+      <segment>
+        <source>{0} date and time picker</source>
+      </segment>
+    </unit>
+    <unit id="DateTimePlaceholder">
+      <segment>
+        <source>Select date and time</source>
       </segment>
     </unit>
     <unit id="DayCount">
@@ -71,14 +101,29 @@
         <source>Last 30 days</source>
       </segment>
     </unit>
+    <unit id="NextDecade">
+      <segment>
+        <source>Next decade</source>
+      </segment>
+    </unit>
     <unit id="NextMonth">
       <segment>
         <source>Next month</source>
       </segment>
     </unit>
+    <unit id="NextYear">
+      <segment>
+        <source>Next year</source>
+      </segment>
+    </unit>
     <unit id="NoDates">
       <segment>
         <source>No dates</source>
+      </segment>
+    </unit>
+    <unit id="Now">
+      <segment>
+        <source>Now</source>
       </segment>
     </unit>
     <unit id="PickEnd">
@@ -91,9 +136,19 @@
         <source>Presets</source>
       </segment>
     </unit>
+    <unit id="PreviousDecade">
+      <segment>
+        <source>Previous decade</source>
+      </segment>
+    </unit>
     <unit id="PreviousMonth">
       <segment>
         <source>Previous month</source>
+      </segment>
+    </unit>
+    <unit id="PreviousYear">
+      <segment>
+        <source>Previous year</source>
       </segment>
     </unit>
     <unit id="RangeAnnouncement">

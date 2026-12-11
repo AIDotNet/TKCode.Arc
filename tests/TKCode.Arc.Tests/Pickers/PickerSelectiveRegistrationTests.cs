@@ -11,6 +11,7 @@ public sealed class PickerSelectiveRegistrationTests
     [InlineData("DatePicker")]
     [InlineData("DateRangePicker")]
     [InlineData("TimePicker")]
+    [InlineData("DateTimePicker")]
     [InlineData("Pickers")]
     public void Selective_Picker_Registration_Includes_Picker_Localization_Catalog(string selection)
     {
@@ -31,6 +32,9 @@ public sealed class PickerSelectiveRegistrationTests
                     case "TimePicker":
                         controls.UseTimePicker();
                         break;
+                    case "DateTimePicker":
+                        controls.UseDateTimePicker();
+                        break;
                     case "Pickers":
                         controls.UsePickers();
                         break;
@@ -49,6 +53,8 @@ public sealed class PickerSelectiveRegistrationTests
         today.ShouldBe("今天");
         runtime.Languages.Resources.TryGetResource(PickerLangResources.Key(PickerLangResourceKind.TimePlaceholder), null, out var timePlaceholder).ShouldBeTrue();
         timePlaceholder.ShouldBe("请选择时间");
+        runtime.Languages.Resources.TryGetResource(PickerLangResources.Key(PickerLangResourceKind.DateTimePlaceholder), null, out var dateTimePlaceholder).ShouldBeTrue();
+        dateTimePlaceholder.ShouldBe("请选择日期时间");
     }
 
     [AvaloniaFact]

@@ -573,6 +573,10 @@ public class DatePicker : FieldTextBox
         }
         EnsurePanel();
         SyncPanel();
+        if (_panel?.Calendar is { } cal)
+        {
+            cal.ViewMode = CalendarViewMode.Day;
+        }
         // The calendar always opens on the month of the value, or today's.
         PopupCalendar?.GoToMonth(SelectedDate ?? ArcToday.Today, raise: true);
         SizePanel();
@@ -686,7 +690,8 @@ public class DatePicker : FieldTextBox
         {
             return;
         }
-        if (e.Key == Key.Escape || (e.Key == Key.Up && e.KeyModifiers.HasFlag(KeyModifiers.Alt)))
+        if ((e.Key == Key.Escape && (_panel?.Calendar?.ViewMode ?? CalendarViewMode.Day) == CalendarViewMode.Day) ||
+            (e.Key == Key.Up && e.KeyModifiers.HasFlag(KeyModifiers.Alt)))
         {
             e.Handled = true;
             Close();

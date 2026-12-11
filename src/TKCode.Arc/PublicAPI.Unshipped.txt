@@ -5,3 +5,155 @@ TKCode.Arc.FluidTabControl.SelectedItemForeground.get -> Avalonia.Media.IBrush?
 TKCode.Arc.FluidTabControl.SelectedItemForeground.set -> void
 static readonly TKCode.Arc.FluidTabControl.SelectedItemBackgroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
 static readonly TKCode.Arc.FluidTabControl.SelectedItemForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+const TKCode.Arc.Calendar.DecadeTitlePart = "PART_DecadeTitle" -> string!
+const TKCode.Arc.Calendar.MonthButtonPart = "PART_MonthButton" -> string!
+const TKCode.Arc.Calendar.QuickPickPart = "PART_QuickPick" -> string!
+const TKCode.Arc.Calendar.YearButtonPart = "PART_YearButton" -> string!
+const TKCode.Arc.DateTimePicker.DropDownButtonPart = "PART_DropDownButton" -> string!
+const TKCode.Arc.DateTimePicker.OpenPseudoClass = ":open" -> string!
+const TKCode.Arc.DateTimePicker.PlaceholderPart = "PART_Placeholder" -> string!
+const TKCode.Arc.DateTimePicker.PopupPart = "PART_Popup" -> string!
+const TKCode.Arc.DateTimePicker.TextPresenterPart = "PART_TextPresenter" -> string!
+const TKCode.Arc.DateTimePicker.ValuePart = "PART_Value" -> string!
+const TKCode.Arc.DesignTokens.DateTimePickerTokens.Identity = "DateTimePicker" -> string!
+override TKCode.Arc.DateTimePicker.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.DateTimePicker.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnKeyUp(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnPointerMoved(Avalonia.Input.PointerEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnPointerReleased(Avalonia.Input.PointerReleasedEventArgs! e) -> void
+override TKCode.Arc.DateTimePicker.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.DateTimePicker.OnTextInput(Avalonia.Input.TextInputEventArgs! e) -> void
+static readonly TKCode.Arc.Calendar.ChooseMonthLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Calendar.ChooseYearLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Calendar.NextDecadeLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Calendar.NextYearLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Calendar.PreviousDecadeLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Calendar.PreviousYearLabelProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Calendar.ViewModeProperty -> Avalonia.StyledProperty<TKCode.Arc.CalendarViewMode>!
+static readonly TKCode.Arc.DateTimePicker.ClearTextProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DateTimePicker.ClockFormatProperty -> Avalonia.StyledProperty<TKCode.Arc.TimePickerClockFormat>!
+static readonly TKCode.Arc.DateTimePicker.ConfirmTextProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DateTimePicker.CultureProperty -> Avalonia.StyledProperty<System.Globalization.CultureInfo?>!
+static readonly TKCode.Arc.DateTimePicker.DayDecorationProviderProperty -> Avalonia.StyledProperty<System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>?>!
+static readonly TKCode.Arc.DateTimePicker.DisabledDatesProperty -> Avalonia.StyledProperty<System.Func<System.DateOnly, bool>?>!
+static readonly TKCode.Arc.DateTimePicker.DisplayFormatProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.DateTimePicker.FirstDayOfWeekProperty -> Avalonia.StyledProperty<System.DayOfWeek>!
+static readonly TKCode.Arc.DateTimePicker.IsDropDownOpenProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.DateTimePicker.MaxDateTimeProperty -> Avalonia.StyledProperty<System.DateTime?>!
+static readonly TKCode.Arc.DateTimePicker.MinDateTimeProperty -> Avalonia.StyledProperty<System.DateTime?>!
+static readonly TKCode.Arc.DateTimePicker.MinuteStepProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.DateTimePicker.NowTextProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.DateTimePicker.PrecisionProperty -> Avalonia.StyledProperty<TKCode.Arc.TimePickerPrecision>!
+static readonly TKCode.Arc.DateTimePicker.SecondStepProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.DateTimePicker.SelectedDateTimeChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.DateTimePickerSelectedDateTimeChangedEventArgs!>!
+static readonly TKCode.Arc.DateTimePicker.SelectedDateTimeProperty -> Avalonia.StyledProperty<System.DateTime?>!
+static readonly TKCode.Arc.DateTimePicker.ShowNowProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.DateTimePicker.ShowTodayProperty -> Avalonia.StyledProperty<bool>!
+static TKCode.Arc.DesignTokens.DateTimePickerTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.DateTimePickerTokens.Key(TKCode.Arc.DesignTokens.DateTimePickerTokenKind kind) -> object!
+TKCode.Arc.ArcControlsBuilder.UseDateTimePicker() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.Calendar.ChooseMonthLabel.get -> string!
+TKCode.Arc.Calendar.ChooseMonthLabel.set -> void
+TKCode.Arc.Calendar.ChooseYearLabel.get -> string!
+TKCode.Arc.Calendar.ChooseYearLabel.set -> void
+TKCode.Arc.Calendar.NextDecadeLabel.get -> string!
+TKCode.Arc.Calendar.NextDecadeLabel.set -> void
+TKCode.Arc.Calendar.NextYearLabel.get -> string!
+TKCode.Arc.Calendar.NextYearLabel.set -> void
+TKCode.Arc.Calendar.PreviousDecadeLabel.get -> string!
+TKCode.Arc.Calendar.PreviousDecadeLabel.set -> void
+TKCode.Arc.Calendar.PreviousYearLabel.get -> string!
+TKCode.Arc.Calendar.PreviousYearLabel.set -> void
+TKCode.Arc.Calendar.ViewMode.get -> TKCode.Arc.CalendarViewMode
+TKCode.Arc.Calendar.ViewMode.set -> void
+TKCode.Arc.CalendarViewMode
+TKCode.Arc.CalendarViewMode.Day = 0 -> TKCode.Arc.CalendarViewMode
+TKCode.Arc.CalendarViewMode.Month = 1 -> TKCode.Arc.CalendarViewMode
+TKCode.Arc.CalendarViewMode.Year = 2 -> TKCode.Arc.CalendarViewMode
+TKCode.Arc.DateTimePicker
+TKCode.Arc.DateTimePicker.ClearText.get -> string!
+TKCode.Arc.DateTimePicker.ClearText.set -> void
+TKCode.Arc.DateTimePicker.ClockFormat.get -> TKCode.Arc.TimePickerClockFormat
+TKCode.Arc.DateTimePicker.ClockFormat.set -> void
+TKCode.Arc.DateTimePicker.ConfirmText.get -> string!
+TKCode.Arc.DateTimePicker.ConfirmText.set -> void
+TKCode.Arc.DateTimePicker.Culture.get -> System.Globalization.CultureInfo?
+TKCode.Arc.DateTimePicker.Culture.set -> void
+TKCode.Arc.DateTimePicker.DateTimePicker() -> void
+TKCode.Arc.DateTimePicker.DayDecorationProvider.get -> System.Func<System.DateOnly, TKCode.Arc.CalendarDayDecoration?>?
+TKCode.Arc.DateTimePicker.DayDecorationProvider.set -> void
+TKCode.Arc.DateTimePicker.DisabledDates.get -> System.Func<System.DateOnly, bool>?
+TKCode.Arc.DateTimePicker.DisabledDates.set -> void
+TKCode.Arc.DateTimePicker.DisplayFormat.get -> string?
+TKCode.Arc.DateTimePicker.DisplayFormat.set -> void
+TKCode.Arc.DateTimePicker.FirstDayOfWeek.get -> System.DayOfWeek
+TKCode.Arc.DateTimePicker.FirstDayOfWeek.set -> void
+TKCode.Arc.DateTimePicker.FormattedValue.get -> string!
+TKCode.Arc.DateTimePicker.IsDateTimeAllowed(System.DateTime dateTime) -> bool
+TKCode.Arc.DateTimePicker.IsDropDownOpen.get -> bool
+TKCode.Arc.DateTimePicker.IsDropDownOpen.set -> void
+TKCode.Arc.DateTimePicker.MaxDateTime.get -> System.DateTime?
+TKCode.Arc.DateTimePicker.MaxDateTime.set -> void
+TKCode.Arc.DateTimePicker.MinDateTime.get -> System.DateTime?
+TKCode.Arc.DateTimePicker.MinDateTime.set -> void
+TKCode.Arc.DateTimePicker.MinuteStep.get -> int
+TKCode.Arc.DateTimePicker.MinuteStep.set -> void
+TKCode.Arc.DateTimePicker.NowText.get -> string!
+TKCode.Arc.DateTimePicker.NowText.set -> void
+TKCode.Arc.DateTimePicker.Precision.get -> TKCode.Arc.TimePickerPrecision
+TKCode.Arc.DateTimePicker.Precision.set -> void
+TKCode.Arc.DateTimePicker.RefreshDays() -> void
+TKCode.Arc.DateTimePicker.SecondStep.get -> int
+TKCode.Arc.DateTimePicker.SecondStep.set -> void
+TKCode.Arc.DateTimePicker.SelectedDateTime.get -> System.DateTime?
+TKCode.Arc.DateTimePicker.SelectedDateTime.set -> void
+TKCode.Arc.DateTimePicker.SelectedDateTimeChanged -> System.EventHandler<TKCode.Arc.DateTimePickerSelectedDateTimeChangedEventArgs!>?
+TKCode.Arc.DateTimePicker.ShowNow.get -> bool
+TKCode.Arc.DateTimePicker.ShowNow.set -> void
+TKCode.Arc.DateTimePicker.ShowToday.get -> bool
+TKCode.Arc.DateTimePicker.ShowToday.set -> void
+TKCode.Arc.DateTimePickerSelectedDateTimeChangedEventArgs
+TKCode.Arc.DateTimePickerSelectedDateTimeChangedEventArgs.DateTimePickerSelectedDateTimeChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, System.DateTime? oldDateTime, System.DateTime? newDateTime) -> void
+TKCode.Arc.DateTimePickerSelectedDateTimeChangedEventArgs.NewDateTime.get -> System.DateTime?
+TKCode.Arc.DateTimePickerSelectedDateTimeChangedEventArgs.OldDateTime.get -> System.DateTime?
+TKCode.Arc.DesignTokens.CalendarTokenKind.QuickPickCornerRadius = 13 -> TKCode.Arc.DesignTokens.CalendarTokenKind
+TKCode.Arc.DesignTokens.CalendarTokenKind.QuickPickGap = 12 -> TKCode.Arc.DesignTokens.CalendarTokenKind
+TKCode.Arc.DesignTokens.CalendarTokenKind.TitleButtonPadding = 11 -> TKCode.Arc.DesignTokens.CalendarTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.AffixGap = 0 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.ColumnGap = 13 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.ColumnMinWidth = 12 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.ColumnOptionInset = 14 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.DividerSpacing = 6 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.DotDiameter = 17 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.DropDownButtonMargin = 2 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.DropDownButtonSize = 1 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.FooterButtonDisabledOpacity = 22 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.FooterButtonInset = 20 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.FooterButtonSpacing = 21 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.FooterInset = 19 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.FooterMargin = 18 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.OptionHeight = 15 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.OptionRadius = 16 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.PopupCompactInset = 5 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.PopupGap = 3 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.PopupInset = 4 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.StackedColumnsMaxHeight = 8 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.StackedSpacing = 7 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.TimeHeaderMargin = 10 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.TimeHeaderPadding = 11 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.TimeHeaderSpacing = 9 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenKind.ValueLineHeight = 23 -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension
+TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.DateTimePickerTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.DateTimePickerTokenResourceExtension(TKCode.Arc.DesignTokens.DateTimePickerTokenKind kind) -> void
+TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.DateTimePickerTokenKind
+TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.DateTimePickerTokens
+virtual TKCode.Arc.DateTimePicker.TryParseDateTime(string! text, out System.DateTime dateTime) -> bool
