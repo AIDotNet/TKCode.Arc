@@ -102,7 +102,7 @@ public class FieldMessage : Control
     public bool IsOpen => _present;
 
     /// <summary>The words currently laid out (leaving words excluded), for tests and diagnostics.</summary>
-    internal IReadOnlyList<string> LiveWords => _segments.Select(s => s.Word).ToList();
+    internal IReadOnlyList<string> LiveWords => _segments is { Count: > 0 } s ? s.Select(seg => seg.Word).ToList() : Array.Empty<string>();
 
     private const double BlurSoft = 4;
     private const double BlurSubtle = 2;
@@ -140,11 +140,11 @@ public class FieldMessage : Control
         public bool Leaving { get; set; }
     }
 
-    private readonly List<Segment> _segments = new();
-    private readonly List<Segment> _leaving = new();
+    private List<Segment>? _segments;
+    private List<Segment>? _leaving;
     // TextLayout, not FormattedText: FormattedText.Draw re-shapes on every Draw and the words redraw every frame while
     // they rise in, roll or leave; a layout keeps its shaped lines (FieldSwapText does the same).
-    private readonly Dictionary<char, TextLayout> _glyphs = new();
+    private Dictionary<char, TextLayout>? _glyphs;
     private TextLayout? _space;
     private Typeface? _typeface;
     private double _digitWidth;
@@ -190,7 +190,7 @@ public class FieldMessage : Control
             _shapeDirty = true;
             InvalidateMeasure();
         }
-        else if (change.Property == SwapProperty && _segments.Count > 0)
+        else if (change.Property == SwapProperty && _segments is { Count: > 0 })
         {
             ClearSegments();
             Build(Text ?? string.Empty, null);
@@ -245,7 +245,7 @@ public class FieldMessage : Control
         if (!_present)
         {
             _present = true;
-            var closed = _segments.Count == 0 || (_height?.Value ?? 0) < 0.5;
+            var closed = (_segments is null || _segments.Count == 0) || (_height?.Value ?? 0) < 0.5;
             if (closed)
             {
                 // A fresh row: the words arrive together with the row (initial={false} for the words).
@@ -302,16 +302,22 @@ public class FieldMessage : Control
 
     private void ClearSegments()
     {
-        foreach (var segment in _segments)
+        if (_segments is not null)
         {
-            DisposeSegment(segment);
+            foreach (var segment in _segments)
+            {
+                DisposeSegment(segment);
+            }
+            _segments.Clear();
         }
-        foreach (var segment in _leaving)
+        if (_leaving is not null)
         {
-            DisposeSegment(segment);
+            foreach (var segment in _leaving)
+            {
+                DisposeSegment(segment);
+            }
+            _leaving.Clear();
         }
-        _segments.Clear();
-        _leaving.Clear();
     }
 
     private static void DisposeSegment(Segment segment)
@@ -336,11 +342,12 @@ public class FieldMessage : Control
         {
             return;
         }
+        var segments = _segments ??= new List<Segment>();
         if (Swap == FieldMessageSwap.Whole)
         {
             var whole = new Segment { Key = text, Word = text, Direction = Direction >= 0 ? 1 : -1 };
             StartEnter(whole, level);
-            _segments.Add(whole);
+            segments.Add(whole);
             return;
         }
         var words = text.Split(' ');
@@ -348,7 +355,7 @@ public class FieldMessage : Control
         {
             var segment = CreateWord(i, words[i], i < words.Length - 1);
             StartEnter(segment, level);
-            _segments.Add(segment);
+            segments.Add(segment);
         }
     }
 
@@ -378,9 +385,10 @@ public class FieldMessage : Control
 
     private void Diff(string next, ArcMotionLevel level)
     {
+        var segments = _segments ??= new List<Segment>();
         if (Swap == FieldMessageSwap.Whole)
         {
-            var current = _segments.Count > 0 ? _segments[0] : null;
+            var current = segments.Count > 0 ? segments[0] : null;
             if (current is not null && current.Word == next)
             {
                 return;
@@ -391,16 +399,16 @@ public class FieldMessage : Control
                 current.Direction = direction;
                 Leave(current, level);
             }
-            _segments.Clear();
+            segments.Clear();
             var whole = new Segment { Key = next, Word = next, Direction = direction };
             StartEnter(whole, level);
-            _segments.Add(whole);
+            segments.Add(whole);
             return;
         }
 
         var words = next.Split(' ');
-        var live = new Dictionary<string, Segment>(_segments.Count, StringComparer.Ordinal);
-        foreach (var segment in _segments)
+        var live = new Dictionary<string, Segment>(segments.Count, StringComparer.Ordinal);
+        foreach (var segment in segments)
         {
             live[segment.Key] = segment;
         }
@@ -431,8 +439,8 @@ public class FieldMessage : Control
         {
             Leave(gone, level);
         }
-        _segments.Clear();
-        _segments.AddRange(ordered);
+        segments.Clear();
+        segments.AddRange(ordered);
     }
 
     private void StartEnter(Segment segment, ArcMotionLevel? level)
@@ -462,7 +470,7 @@ public class FieldMessage : Control
         segment.Enter = null;
         segment.Exit = new MotionValue<double>(this, 0, MotionVectors.Double);
         segment.Exit.Changed += _ => InvalidateVisual();
-        _leaving.Add(segment);
+        (_leaving ??= new List<Segment>()).Add(segment);
         var duration = Swap == FieldMessageSwap.Whole ? ArcMotionPresets.Fast : ArcMotionPresets.Exit;
         _ = RemoveWhenDone(segment, segment.Exit.AnimateTo(1, MotionSpec.Tween(duration, ArcEasings.Standard)));
     }
@@ -470,7 +478,7 @@ public class FieldMessage : Control
     private async Task RemoveWhenDone(Segment segment, Task<bool> exit)
     {
         await exit;
-        if (_leaving.Remove(segment))
+        if (_leaving is not null && _leaving.Remove(segment))
         {
             DisposeSegment(segment);
             InvalidateVisual();
@@ -604,16 +612,21 @@ public class FieldMessage : Control
 
     private TextLayout Glyph(char ch)
     {
-        if (!_glyphs.TryGetValue(ch, out var glyph))
+        var glyphs = _glyphs ??= new Dictionary<char, TextLayout>();
+        if (!glyphs.TryGetValue(ch, out var glyph))
         {
             glyph = Shape(ch.ToString());
-            _glyphs[ch] = glyph;
+            glyphs[ch] = glyph;
         }
         return glyph;
     }
 
-    private static bool AnyTrailingSpace(List<Segment> segments)
+    private static bool AnyTrailingSpace(List<Segment>? segments)
     {
+        if (segments is null)
+        {
+            return false;
+        }
         foreach (var segment in segments)
         {
             if (segment.TrailingSpace)
@@ -624,8 +637,12 @@ public class FieldMessage : Control
         return false;
     }
 
-    private static bool AnyNumber(List<Segment> segments)
+    private static bool AnyNumber(List<Segment>? segments)
     {
+        if (segments is null)
+        {
+            return false;
+        }
         foreach (var segment in segments)
         {
             if (segment.IsNumber && segment.Columns is not null)
@@ -636,8 +653,12 @@ public class FieldMessage : Control
         return false;
     }
 
-    private void ResetAllShaped(List<Segment> segments)
+    private void ResetAllShaped(List<Segment>? segments)
     {
+        if (segments is null)
+        {
+            return;
+        }
         foreach (var segment in segments)
         {
             ResetShaped(segment);
@@ -656,11 +677,14 @@ public class FieldMessage : Control
         if (_shapeDirty)
         {
             _shapeDirty = false;
-            foreach (var glyph in _glyphs.Values)
+            if (_glyphs is not null)
             {
-                glyph.Dispose();
+                foreach (var glyph in _glyphs.Values)
+                {
+                    glyph.Dispose();
+                }
+                _glyphs.Clear();
             }
-            _glyphs.Clear();
             _space?.Dispose();
             _space = null;
             _digitWidth = 0;
@@ -678,6 +702,10 @@ public class FieldMessage : Control
             {
                 _digitWidth = Math.Max(_digitWidth, Glyph(d).WidthIncludingTrailingWhitespace);
             }
+        }
+        if (_segments is null)
+        {
+            return;
         }
         foreach (var segment in _segments)
         {
@@ -746,6 +774,11 @@ public class FieldMessage : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        if (!_present && _height is null && (_segments is null || _segments.Count == 0))
+        {
+            // A closed row that has never opened needs no shaping, padding lookup, or motion allocation.
+            return new Size(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, 0);
+        }
         _measuring = true;
         try
         {
@@ -757,12 +790,12 @@ public class FieldMessage : Control
                 : Math.Max(0, availableSize.Width - padding.Left - padding.Right);
             double content = 0;
             double natural = 0;
-            if (_segments.Count > 0)
+            if (_segments is { Count: > 0 } segments)
             {
                 if (Swap == FieldMessageSwap.Whole)
                 {
                     // An unconstrained measure keeps the last wrap width, as FormattedText.MaxTextWidth did.
-                    var whole = _segments[0];
+                    var whole = segments[0];
                     var wrapWidth = !double.IsInfinity(maxWidth) && maxWidth > 0 ? maxWidth : whole.ShapedWidth;
                     var shaped = EnsureWhole(whole, wrapWidth, lineHeight);
                     content = Math.Max(lineHeight, shaped.Height);
@@ -772,7 +805,7 @@ public class FieldMessage : Control
                 {
                     var line = 0;
                     var x = 0.0;
-                    foreach (var segment in _segments)
+                    foreach (var segment in segments)
                     {
                         var width = TargetWidth(segment);
                         if (x > 0 && x + width > maxWidth + 0.01)
@@ -851,7 +884,7 @@ public class FieldMessage : Control
 
     public override void Render(DrawingContext context)
     {
-        if (_segments.Count == 0 && _leaving.Count == 0)
+        if ((_segments is null || _segments.Count == 0) && (_leaving is null || _leaving.Count == 0))
         {
             return;
         }
@@ -869,26 +902,32 @@ public class FieldMessage : Control
         using (context.PushTransform(Matrix.CreateTranslation(0, 0.35 * em * (1 - rise))))
         using (PushBlur(context, BlurSoft * (1 - rise), bounds))
         {
-            var line = -1;
-            var x = 0.0;
-            foreach (var segment in _segments)
+            if (_segments is not null)
             {
-                if (segment.Line != line)
+                var line = -1;
+                var x = 0.0;
+                foreach (var segment in _segments)
                 {
-                    line = segment.Line;
-                    x = padding.Left;
+                    if (segment.Line != line)
+                    {
+                        line = segment.Line;
+                        x = padding.Left;
+                    }
+                    var y = padding.Top + line * lineHeight;
+                    segment.LastX = x;
+                    segment.LastY = y;
+                    var width = CurrentWidth(segment);
+                    DrawSegment(context, segment, x, y, lineHeight, em, new Rect(x, y, width, lineHeight));
+                    x += width;
                 }
-                var y = padding.Top + line * lineHeight;
-                segment.LastX = x;
-                segment.LastY = y;
-                var width = CurrentWidth(segment);
-                DrawSegment(context, segment, x, y, lineHeight, em, new Rect(x, y, width, lineHeight));
-                x += width;
             }
-            foreach (var segment in _leaving)
+            if (_leaving is not null)
             {
-                DrawSegment(context, segment, segment.LastX, segment.LastY, lineHeight, em,
-                    new Rect(segment.LastX, segment.LastY, CurrentWidth(segment), lineHeight));
+                foreach (var segment in _leaving)
+                {
+                    DrawSegment(context, segment, segment.LastX, segment.LastY, lineHeight, em,
+                        new Rect(segment.LastX, segment.LastY, CurrentWidth(segment), lineHeight));
+                }
             }
         }
     }

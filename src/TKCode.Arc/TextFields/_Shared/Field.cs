@@ -67,6 +67,9 @@ public class Field : ContentControl, IFormErrorSource
     public static readonly StyledProperty<FieldMessageSwap> MessageSwapProperty =
         AvaloniaProperty.Register<Field, FieldMessageSwap>(nameof(MessageSwap));
 
+    internal static readonly DirectProperty<Field, bool> HasVisibleLabelProperty =
+        AvaloniaProperty.RegisterDirect<Field, bool>(nameof(HasVisibleLabel), o => o.HasVisibleLabel);
+
     /// <summary>
     /// Where the label sits: Top (default, above the editor) or Left (in a column to the left of the editor, centred on a
     /// field of the same <see cref="Size"/>, with the description and error under the editor). Inherited: set it on a
@@ -144,6 +147,13 @@ public class Field : ContentControl, IFormErrorSource
     public ControlSize Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
 
     private TextBlock? _label;
+    private bool _hasVisibleLabel;
+
+    internal bool HasVisibleLabel
+    {
+        get => _hasVisibleLabel;
+        private set => SetAndRaise(HasVisibleLabelProperty, ref _hasVisibleLabel, value);
+    }
 
     private static bool CoerceIsInvalid(AvaloniaObject target, bool value)
         => value || !string.IsNullOrEmpty(((Field)target).ErrorMessage);
@@ -183,7 +193,15 @@ public class Field : ContentControl, IFormErrorSource
         }
         else if (change.Property == LabelProperty || change.Property == DescriptionProperty || change.Property == ContentProperty)
         {
+            if (change.Property == LabelProperty)
+            {
+                HasVisibleLabel = IsLabelVisible && !string.IsNullOrEmpty(Label);
+            }
             UpdateContentAutomation();
+        }
+        else if (change.Property == IsLabelVisibleProperty)
+        {
+            HasVisibleLabel = IsLabelVisible && !string.IsNullOrEmpty(Label);
         }
         else if (change.Property == SizeProperty)
         {

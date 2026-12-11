@@ -117,6 +117,9 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
     public static readonly DirectProperty<FieldTextBox, string?> EffectiveErrorMessageProperty =
         AvaloniaProperty.RegisterDirect<FieldTextBox, string?>(nameof(EffectiveErrorMessage), o => o.EffectiveErrorMessage);
 
+    internal static readonly DirectProperty<FieldTextBox, bool> HasVisibleLabelProperty =
+        AvaloniaProperty.RegisterDirect<FieldTextBox, bool>(nameof(HasVisibleLabel), o => o.HasVisibleLabel);
+
     /// <summary>The visible label above the frame.</summary>
     public string? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
 
@@ -145,12 +148,19 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
     public string? Placeholder { get => GetValue(PlaceholderProperty); set => SetValue(PlaceholderProperty, value); }
 
     private string? _effectiveError;
+    private bool _hasVisibleLabel;
 
     /// <summary>The error actually shown.</summary>
     public string? EffectiveErrorMessage
     {
         get => _effectiveError;
         private set => SetAndRaise(EffectiveErrorMessageProperty, ref _effectiveError, value);
+    }
+
+    internal bool HasVisibleLabel
+    {
+        get => _hasVisibleLabel;
+        private set => SetAndRaise(HasVisibleLabelProperty, ref _hasVisibleLabel, value);
     }
 
     /// <summary>The frame part of the applied template.</summary>
@@ -217,7 +227,15 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
         }
         else if (change.Property == LabelProperty || change.Property == DescriptionProperty)
         {
+            if (change.Property == LabelProperty)
+            {
+                UpdateHasVisibleLabel();
+            }
             UpdateAutomation();
+        }
+        else if (change.Property == IsLabelVisibleProperty)
+        {
+            UpdateHasVisibleLabel();
         }
         else if (change.Property == PlaceholderProperty)
         {
@@ -230,6 +248,7 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
         else if (change.Property == FormFieldHost.StateProperty)
         {
             CoerceValue(IsLabelVisibleProperty);
+            UpdateHasVisibleLabel();
             UpdateEffectiveError();
             UpdateAutomation();
         }
@@ -257,6 +276,9 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
         DataValidationException validation when validation.ErrorData is not null => validation.ErrorData.ToString(),
         _ => error.Message
     };
+
+    private void UpdateHasVisibleLabel() =>
+        HasVisibleLabel = IsLabelVisible && !string.IsNullOrEmpty(Label);
 
     private void UpdateEffectiveError()
     {

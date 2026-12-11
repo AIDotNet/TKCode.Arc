@@ -10,15 +10,9 @@
                 <arc:FieldLayout Size="{TemplateBinding Size}">
                     <arc:FieldLabel Name="PART_Label"
                                     Text="{TemplateBinding Label}"
+                                    IsVisible="{TemplateBinding HasVisibleLabel}"
                                     Margin="{arc:FieldTokenResource LabelMargin}"
-                                    TextWrapping="Wrap">
-                        <arc:FieldLabel.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="IsLabelVisible" />
-                                <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Label" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
-                            </MultiBinding>
-                        </arc:FieldLabel.IsVisible>
-                    </arc:FieldLabel>
+                                    TextWrapping="Wrap" />
                     <arc:FieldFrame Name="PART_Frame"
                                     Cursor="IBeam"
                                     Padding="{arc:TextareaTokenResource FramePadding}"
@@ -103,15 +97,15 @@
         <Setter Property="VerticalAlignment" Value="Top" />
 
         <Style Selector="^ /template/ TextBlock#PART_Label">
-            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
-            <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
-            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
             <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
             <Setter Property="LineHeight" Value="{arc:FieldTokenResource LabelLineHeight}" />
         </Style>
         <Style Selector="^:small /template/ TextBlock#PART_Label">
             <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
             <Setter Property="LineHeight" Value="{arc:FieldTokenResource LabelLineHeightSM}" />
+        </Style>
+        <Style Selector="^:large /template/ TextBlock#PART_Label">
+            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
         </Style>
         <Style Selector="^:large">
             <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeBase}" />

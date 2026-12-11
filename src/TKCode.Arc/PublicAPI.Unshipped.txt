@@ -156,4 +156,5 @@ TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.Kind.get -> TKCode.
 TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.Kind.set -> void
 TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
 TKCode.Arc.DesignTokens.DateTimePickerTokens
+TKCode.Arc.DesignTokens.ToastStackTokenKind.MaxContentHeight = 13 -> TKCode.Arc.DesignTokens.ToastStackTokenKind
 virtual TKCode.Arc.DateTimePicker.TryParseDateTime(string! text, out System.DateTime dateTime) -> bool

@@ -95,6 +95,7 @@ public partial class DateTimePicker
                 column.List.SetOptions(ColumnCount(kind), i => ColumnLabel(kind, i));
             }
         }
+        _panel.RefreshVisibleColumns();
         if (_panel.ColumnOf(_activeColumn) is null)
         {
             _activeColumn = TimePickerColumnKind.Hour;
@@ -205,16 +206,17 @@ public partial class DateTimePicker
             scroll.Offset = new Vector(scroll.Offset.X, target);
             return motion;
         }
+        // Code-driven motion: ScrollViewer.Offset cannot be animated by ControlTheme transitions and must retarget smoothly.
         if (motion is null)
         {
             motion = new MotionValue<double>(scroll, scroll.Offset.Y, MotionVectors.Double);
             motion.Changed += v => scroll.Offset = new Vector(scroll.Offset.X, v);
         }
-        else
+        else if (!motion.IsAnimating)
         {
             motion.Jump(scroll.Offset.Y);
         }
-        _ = motion.AnimateTo(target, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
+        motion.Start(target, MotionSpec.Spring(ArcSpring.Smooth));
         return motion;
     }
 
@@ -225,7 +227,7 @@ public partial class DateTimePicker
             return motion;
         }
         var row = list.RowRect(list.ActiveIndex);
-        var top = scroll.Offset.Y;
+        var top = motion is { IsAnimating: true } ? motion.Target : scroll.Offset.Y;
         var viewH = scroll.Viewport.Height;
         double target;
         if (row.Top < top)
@@ -242,6 +244,12 @@ public partial class DateTimePicker
         }
         var maxOffset = Math.Max(0, scroll.Extent.Height - viewH);
         target = Math.Clamp(target, 0, maxOffset);
+        if (Math.Abs(target - scroll.Offset.Y) > viewH * 2)
+        {
+            motion?.Stop();
+            scroll.Offset = new Vector(scroll.Offset.X, target);
+            return motion;
+        }
         return ScrollTo(scroll, target, motion);
     }
 
@@ -311,16 +319,39 @@ public partial class DateTimePicker
             var activeRow = clamped ? AnchorOf(kind) : index;
             ActivateColumn(kind, activeRow, animate: true);
             column.List.SetActive(activeRow, animate: true);
+            _panel.ColumnsPanel?.Focus(NavigationMethod.Pointer);
         }
 
         UpdateColumnSelection();
         UpdatePanelControls(animate: true);
     }
 
+    /// <summary>Rounds <see cref="MinDateTime"/> up to the active <see cref="Precision"/> so boundary clamping always yields an allowed value.</summary>
+    private DateTime? EffectiveMinDateTime()
+    {
+        if (MinDateTime is not { } min)
+        {
+            return null;
+        }
+        var unit = Precision == TimePickerPrecision.Second ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
+        var rem = min.Ticks % unit;
+        if (rem == 0)
+        {
+            return min;
+        }
+        var add = unit - rem;
+        return min.Ticks <= DateTime.MaxValue.Ticks - add
+            ? new DateTime(min.Ticks + add, min.Kind)
+            : DateTime.MaxValue;
+    }
+
+    private DateOnly? EffectiveCalendarMinDate() =>
+        EffectiveMinDateTime() is { } min ? DateOnly.FromDateTime(min) : null;
+
     private DateOnly ResolveDefaultDraftDate()
     {
         var today = ArcToday.Today;
-        var minDate = MinDateTime is { } min ? DateOnly.FromDateTime(min) : (DateOnly?)null;
+        var minDate = EffectiveCalendarMinDate();
         var maxDate = MaxDateTime is { } max ? DateOnly.FromDateTime(max) : (DateOnly?)null;
 
         var candidate = today;
@@ -338,21 +369,30 @@ public partial class DateTimePicker
             return candidate;
         }
 
+        var baseDay = candidate.DayNumber;
+        var minDay = DateOnly.MinValue.DayNumber;
+        var maxDay = DateOnly.MaxValue.DayNumber;
         for (var offset = 1; offset <= 366; offset++)
         {
-            var forward = candidate.AddDays(offset);
-            if ((maxDate is null || forward <= maxDate.Value) &&
-                (minDate is null || forward >= minDate.Value) &&
-                DisabledDates?.Invoke(forward) != true)
+            if (baseDay + offset <= maxDay)
             {
-                return forward;
+                var forward = candidate.AddDays(offset);
+                if ((maxDate is null || forward <= maxDate.Value) &&
+                    (minDate is null || forward >= minDate.Value) &&
+                    DisabledDates?.Invoke(forward) != true)
+                {
+                    return forward;
+                }
             }
-            var backward = candidate.AddDays(-offset);
-            if ((minDate is null || backward >= minDate.Value) &&
-                (maxDate is null || backward <= maxDate.Value) &&
-                DisabledDates?.Invoke(backward) != true)
+            if (baseDay - offset >= minDay)
             {
-                return backward;
+                var backward = candidate.AddDays(-offset);
+                if ((minDate is null || backward >= minDate.Value) &&
+                    (maxDate is null || backward <= maxDate.Value) &&
+                    DisabledDates?.Invoke(backward) != true)
+                {
+                    return backward;
+                }
             }
         }
         return candidate;
@@ -360,13 +400,13 @@ public partial class DateTimePicker
 
     private TimeOnly ResolveDefaultDraftTime()
     {
-        var now = PickerDateTimeFormat.Normalize(DateTime.Now, Precision);
+        var now = PickerDateTimeFormat.Normalize(CurrentNow(), Precision);
         var minute = (now.Minute / MinuteStep) * MinuteStep;
         var second = Precision == TimePickerPrecision.Second ? (now.Second / SecondStep) * SecondStep : 0;
         var time = new TimeOnly(now.Hour, minute, second);
 
         var today = ArcToday.Today;
-        var minDate = MinDateTime is { } min ? DateOnly.FromDateTime(min) : (DateOnly?)null;
+        var minDate = EffectiveCalendarMinDate();
         var maxDate = MaxDateTime is { } max ? DateOnly.FromDateTime(max) : (DateOnly?)null;
         var todayInRange = (minDate is null || today >= minDate.Value) &&
                            (maxDate is null || today <= maxDate.Value);
@@ -453,19 +493,10 @@ public partial class DateTimePicker
         minBound = null;
         maxBound = null;
 
-        if (MinDateTime is { } min && DateOnly.FromDateTime(min) == date)
+        if (EffectiveMinDateTime() is { } min && DateOnly.FromDateTime(min) == date)
         {
             var t = TimeOnly.FromDateTime(min);
-            if (Precision == TimePickerPrecision.Minute && (t.Second > 0 || t.Millisecond > 0 || t.Microsecond > 0))
-            {
-                minBound = t.Hour == 23 && t.Minute == 59
-                    ? new TimeOnly(23, 59, 0)
-                    : new TimeOnly(t.Hour, t.Minute, 0).AddMinutes(1);
-            }
-            else
-            {
-                minBound = new TimeOnly(t.Hour, t.Minute, Precision == TimePickerPrecision.Second ? t.Second : 0);
-            }
+            minBound = new TimeOnly(t.Hour, t.Minute, Precision == TimePickerPrecision.Second ? t.Second : 0);
         }
 
         if (MaxDateTime is { } max && DateOnly.FromDateTime(max) == date)

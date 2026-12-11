@@ -164,7 +164,7 @@
                                         DockPanel.Dock="Top"
                                         Margin="{arc:DateTimePickerTokenResource TimeHeaderMargin}"
                                         Padding="{arc:DateTimePickerTokenResource TimeHeaderPadding}"
-                                        BorderThickness="0,0,0,1"
+                                        BorderThickness="{arc:ArcDesignTokenResource EdgeThicknessBottom}"
                                         BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
                                     <StackPanel Orientation="Horizontal"
                                                 Spacing="{arc:DateTimePickerTokenResource TimeHeaderSpacing}"

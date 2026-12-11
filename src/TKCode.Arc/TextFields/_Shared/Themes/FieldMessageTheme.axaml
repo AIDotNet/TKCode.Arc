@@ -6,9 +6,8 @@
     <ControlTheme x:Key="{x:Type arc:FieldMessage}" TargetType="arc:FieldMessage">
         <Setter Property="Padding" Value="{arc:FieldMessageTokenResource RowPadding}" />
         <Setter Property="LineHeight" Value="{arc:FieldMessageTokenResource TextLineHeight}" />
-        <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
         <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
-        <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightRegular}" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
         <Style Selector="^:error">
             <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />

@@ -9,15 +9,9 @@
                 <arc:FieldLayout Size="{TemplateBinding Size}">
                     <arc:FieldLabel Name="PART_Label"
                                     Text="{TemplateBinding Label}"
+                                    IsVisible="{TemplateBinding HasVisibleLabel}"
                                     Margin="{arc:FieldTokenResource LabelMargin}"
-                                    TextWrapping="Wrap">
-                        <arc:FieldLabel.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="IsLabelVisible" />
-                                <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Label" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
-                            </MultiBinding>
-                        </arc:FieldLabel.IsVisible>
-                    </arc:FieldLabel>
+                                    TextWrapping="Wrap" />
                     <ContentPresenter Name="PART_ContentPresenter"
                                       Content="{TemplateBinding Content}"
                                       ContentTemplate="{TemplateBinding ContentTemplate}"

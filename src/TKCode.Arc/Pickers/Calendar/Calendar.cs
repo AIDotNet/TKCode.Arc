@@ -40,6 +40,7 @@ public sealed class CalendarDateSelectedEventArgs : RoutedEventArgs
 [TemplatePart(NextPart, typeof(AvaloniaButton))]
 [TemplatePart(TodayPart, typeof(AvaloniaButton))]
 [TemplatePart(WeekdaysPart, typeof(CalendarWeekdayRow))]
+[PseudoClasses(":year-first")]
 public class Calendar : TemplatedControl
 {
     public const string StripPart = "PART_Strip";
@@ -435,6 +436,7 @@ public class Calendar : TemplatedControl
     {
         ArcToday.Changed -= OnTodayChanged;
         ArcLanguage.Changed -= OnLanguageChanged;
+        _viewTransition?.Stop();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -618,17 +620,23 @@ public class Calendar : TemplatedControl
         YearLabel = parts.YearText;
         IsYearFirst = parts.YearFirst;
         PseudoClasses.Set(":year-first", parts.YearFirst);
-        DecadeLabel = $"{_decadeStart} \u2013 {_decadeStart + 9}";
+        DecadeLabel = $"{Math.Max(1, _decadeStart)} \u2013 {_decadeStart + 9}";
 
         _weekdays?.Update(culture, FirstDayOfWeek);
 
+        if (_dayBody is not null)
+        {
+            KeyboardNavigation.SetTabNavigation(_dayBody, mode == CalendarViewMode.Day
+                ? KeyboardNavigationMode.Continue
+                : KeyboardNavigationMode.None);
+        }
         if (_monthButton is not null)
         {
-            AutomationProperties.SetName(_monthButton, ChooseMonthLabel);
+            AutomationProperties.SetName(_monthButton, $"{MonthLabel}, {ChooseMonthLabel}");
         }
         if (_yearButton is not null)
         {
-            AutomationProperties.SetName(_yearButton, ChooseYearLabel);
+            AutomationProperties.SetName(_yearButton, $"{YearLabel}, {ChooseYearLabel}");
         }
 
         bool previousDisabled;
@@ -852,7 +860,8 @@ public class Calendar : TemplatedControl
             _viewTransition.Jump(0);
         }
         ApplyViewTransition(0);
-        _ = _viewTransition.AnimateTo(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
+        // Code-driven motion: coordinates opacity and scale across day-body and quick-pick overlays on one progress curve.
+        _viewTransition.Start(1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
     }
 
     private void ApplyViewTransition(double progress)
@@ -975,7 +984,7 @@ public class Calendar : TemplatedControl
             StepBackViewMode();
             return;
         }
-        if (e.Source is not CalendarDayCell cell)
+        if (ViewMode != CalendarViewMode.Day || e.Source is not CalendarDayCell cell)
         {
             return;
         }

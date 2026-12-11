@@ -9,8 +9,9 @@ internal static class CalendarMath
 
     public static DateOnly FromIndex(int index)
     {
-        var year = (int)Math.Floor(index / 12.0);
-        var month = index - year * 12;
+        var clamped = Math.Clamp(index, 12, 9999 * 12 + 11);
+        var year = clamped / 12;
+        var month = clamped - year * 12;
         return new DateOnly(year, month + 1, 1);
     }
 
@@ -29,7 +30,7 @@ internal static class CalendarMath
     {
         var first = MonthStart(month);
         var offset = ((int)first.DayOfWeek - (int)firstDay + 7) % 7;
-        return first.AddDays(-offset);
+        return first.DayNumber >= offset ? first.AddDays(-offset) : DateOnly.MinValue;
     }
 
     public static int Column(DateOnly date, DayOfWeek firstDay) => ((int)date.DayOfWeek - (int)firstDay + 7) % 7;

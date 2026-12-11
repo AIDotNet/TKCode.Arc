@@ -453,4 +453,72 @@ public class CalendarTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Year_View_Keyboard_Wrap_Moves_Forward_And_Year1_Decade_Starts_At_One()
+    {
+        var calendar = new Calendar
+        {
+            Culture = EnUs,
+            DisplayMonth = new DateOnly(2026, 6, 1)
+        };
+        var window = TestHelpers.Show(calendar);
+        try
+        {
+            calendar.ViewMode = CalendarViewMode.Year;
+            Dispatcher.UIThread.RunJobs();
+
+            var quickPick = TestHelpers.Descendant<CalendarQuickPickView>(calendar);
+            quickPick.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+
+            // End focuses cell 11 (2030 in 2020-2029); ArrowRight must advance to 2031 in 2030-2039, not jump backward to 2029.
+            window.KeyPressQwerty(PhysicalKey.End, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Month);
+            calendar.DisplayMonth!.Value.Year.ShouldBe(2031);
+
+            // Year 1 decade label starts at 1, not 0.
+            calendar.DisplayMonth = new DateOnly(1, 1, 1);
+            calendar.ViewMode = CalendarViewMode.Year;
+            Dispatcher.UIThread.RunJobs();
+
+            calendar.DecadeLabel.ShouldBe("1 \u2013 9");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Non_Day_View_Removes_DayBody_From_Tab_Navigation()
+    {
+        var calendar = new Calendar
+        {
+            Culture = EnUs,
+            DisplayMonth = new DateOnly(2026, 6, 1)
+        };
+        var window = TestHelpers.Show(calendar);
+        try
+        {
+            var dayBody = TestHelpers.Descendant<Control>(calendar, "PART_DayBody");
+            KeyboardNavigation.GetTabNavigation(dayBody).ShouldBe(KeyboardNavigationMode.Continue);
+
+            calendar.ViewMode = CalendarViewMode.Month;
+            Dispatcher.UIThread.RunJobs();
+            KeyboardNavigation.GetTabNavigation(dayBody).ShouldBe(KeyboardNavigationMode.None);
+
+            calendar.ViewMode = CalendarViewMode.Day;
+            Dispatcher.UIThread.RunJobs();
+            KeyboardNavigation.GetTabNavigation(dayBody).ShouldBe(KeyboardNavigationMode.Continue);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

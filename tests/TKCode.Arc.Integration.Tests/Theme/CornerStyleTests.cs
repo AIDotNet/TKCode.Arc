@@ -453,7 +453,7 @@ public class CornerStyleTests
         string[] mustReach =
         [
             "Combobox", "Select", "MultiSelect", "MorphSelect", "DropdownMenu", "ContextMenu", "SplitButton", "Popover", "HoverCard",
-            "Dialog", "Drawer", "BottomSheet", "DatePicker", "DateRangePicker", "TimePicker", "ColorPicker", "PhoneInput"
+            "Dialog", "Drawer", "BottomSheet", "DatePicker", "DateRangePicker", "DateTimePicker", "TimePicker", "ColorPicker", "PhoneInput"
         ];
         mustReach.Except(reached).ShouldBeEmpty("controls whose popup or overlay the walk no longer reaches");
     }

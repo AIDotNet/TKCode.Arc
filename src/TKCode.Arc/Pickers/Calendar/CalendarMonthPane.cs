@@ -72,9 +72,11 @@ internal sealed class CalendarMonthPane : Avalonia.Controls.Control
         var tabbable = present ? _owner.TabbableDate(Month) : (DateOnly?)null;
         var selected = _owner.SelectedDate;
         var today = _owner.Today;
+        var maxDayNumber = DateOnly.MaxValue.DayNumber;
         for (var i = 0; i < Cells; i++)
         {
-            var date = start.AddDays(i);
+            var dayNumber = Math.Min(start.DayNumber + i, maxDayNumber);
+            var date = DateOnly.FromDayNumber(dayNumber);
             var isSelected = selected == date;
             TimeSpan? delay = null;
             if (handoff is { } h && !monthChanged)

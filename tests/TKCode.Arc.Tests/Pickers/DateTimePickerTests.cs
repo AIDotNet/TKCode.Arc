@@ -575,4 +575,128 @@ public class DateTimePickerTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void SubSecond_MinDateTime_Clamping_Keeps_Confirm_Enabled_And_EndOfDay_Advances_Calendar_MinDate()
+    {
+        var picker = new DateTimePicker
+        {
+            Culture = EnUs,
+            ClockFormat = TimePickerClockFormat.TwentyFourHour,
+            Precision = TimePickerPrecision.Second,
+            MinDateTime = new DateTime(2026, 10, 10, 14, 30, 15, 427),
+            SelectedDateTime = new DateTime(2026, 10, 11, 9, 0, 0),
+            Width = 320
+        };
+        var window = TestHelpers.Show(picker);
+        try
+        {
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var panel = picker.Panel!;
+            // Pick the MinDateTime boundary day; earlier time 09:00:00 must clamp up to 14:30:16 (not 14:30:15) so Confirm stays enabled.
+            panel.Calendar!.OnDayActivated(new DateOnly(2026, 10, 10));
+            Dispatcher.UIThread.RunJobs();
+
+            panel.ConfirmButton!.IsEnabled.ShouldBeTrue();
+            panel.ConfirmButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            picker.SelectedDateTime.ShouldBe(new DateTime(2026, 10, 10, 14, 30, 16));
+
+            // Minute precision with 23:59:30 has no valid minute left on 2026-10-10, so Calendar.MinDate advances to 2026-10-11.
+            picker.Precision = TimePickerPrecision.Minute;
+            picker.MinDateTime = new DateTime(2026, 10, 10, 23, 59, 30);
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            panel.Calendar.MinDate.ShouldBe(new DateOnly(2026, 10, 11));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Escape_From_Footer_Or_Columns_Steps_Back_ViewMode_And_AltUp_Closes()
+    {
+        var picker = new DateTimePicker
+        {
+            Culture = EnUs,
+            SelectedDateTime = new DateTime(2026, 10, 10, 14, 30, 0),
+            Width = 320
+        };
+        var window = TestHelpers.Show(picker);
+        try
+        {
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var panel = picker.Panel!;
+            var calendar = panel.Calendar!;
+            calendar.ViewMode = CalendarViewMode.Year;
+            Dispatcher.UIThread.RunJobs();
+
+            // Focus the footer Confirm button; Escape must still step back Year -> Month -> Day -> Close.
+            panel.ConfirmButton!.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Month);
+            picker.IsDropDownOpen.ShouldBeTrue();
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            calendar.ViewMode.ShouldBe(CalendarViewMode.Day);
+            picker.IsDropDownOpen.ShouldBeTrue();
+
+            // Alt+Up closes even while Calendar is in Year view.
+            calendar.ViewMode = CalendarViewMode.Year;
+            panel.ConfirmButton.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            window.KeyPressQwerty(PhysicalKey.ArrowUp, RawInputModifiers.Alt);
+            Dispatcher.UIThread.RunJobs();
+            picker.IsDropDownOpen.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Confirm_Preserves_SelectedDateTime_Kind()
+    {
+        var initial = new DateTime(2026, 10, 10, 14, 30, 0, DateTimeKind.Local);
+        var picker = new DateTimePicker
+        {
+            Culture = EnUs,
+            SelectedDateTime = initial,
+            Width = 320
+        };
+        var window = TestHelpers.Show(picker);
+        try
+        {
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var panel = picker.Panel!;
+            panel.Calendar!.OnDayActivated(new DateOnly(2026, 10, 12));
+            Dispatcher.UIThread.RunJobs();
+            panel.ConfirmButton!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            picker.SelectedDateTime.ShouldNotBeNull();
+            picker.SelectedDateTime!.Value.Kind.ShouldBe(DateTimeKind.Local);
+            picker.SelectedDateTime!.Value.ShouldBe(new DateTime(2026, 10, 12, 14, 30, 0, DateTimeKind.Local));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

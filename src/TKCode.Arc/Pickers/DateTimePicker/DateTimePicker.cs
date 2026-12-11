@@ -359,7 +359,7 @@ public partial class DateTimePicker : FieldTextBox
             var direction = oldDateTime is { } o && newDateTime is { } n && n < o ? -1 : 1;
             SyncText();
             UpdateValue(animate: true, direction);
-            if (IsDropDownOpen && _panel is not null)
+            if (IsDropDownOpen && _panel is not null && !_committingNow)
             {
                 InitializeDraftFromSelection();
                 SyncPanel();
@@ -527,7 +527,9 @@ public partial class DateTimePicker : FieldTextBox
         }
         if (TryParseDateTime(text, out var dateTime))
         {
-            var normalized = PickerDateTimeFormat.Normalize(dateTime, Precision);
+            var normalized = DateTime.SpecifyKind(
+                PickerDateTimeFormat.Normalize(dateTime, Precision),
+                SelectedDateTime?.Kind ?? dateTime.Kind);
             if (IsDateTimeAllowed(normalized))
             {
                 if (SelectedDateTime == normalized)
@@ -651,7 +653,7 @@ public partial class DateTimePicker : FieldTextBox
         }
         if (_panel.Calendar is { } calendar)
         {
-            calendar.MinDate = MinDateTime is { } min ? DateOnly.FromDateTime(min) : null;
+            calendar.MinDate = EffectiveCalendarMinDate();
             calendar.MaxDate = MaxDateTime is { } max ? DateOnly.FromDateTime(max) : null;
             calendar.DisabledDates = DisabledDates;
             calendar.DayDecorationProvider = DayDecorationProvider;
@@ -687,14 +689,14 @@ public partial class DateTimePicker : FieldTextBox
         {
             now.Content = NowText;
             now.IsVisible = ShowNow;
-            var currentNow = PickerDateTimeFormat.Normalize(DateTime.Now, Precision);
+            var currentNow = PickerDateTimeFormat.Normalize(CurrentNow(), Precision);
             now.IsEnabled = IsDateTimeAllowed(currentNow);
         }
         if (_panel.ConfirmButton is { } confirm)
         {
             confirm.Content = ConfirmText;
             confirm.IsEnabled = _draftDate is { } d &&
-                IsDateTimeAllowed(PickerDateTimeFormat.Normalize(d.ToDateTime(_draftTime), Precision));
+                IsDateTimeAllowed(PickerDateTimeFormat.Normalize(d.ToDateTime(_draftTime, SelectedDateTime?.Kind ?? DateTimeKind.Unspecified), Precision));
         }
     }
 
@@ -752,7 +754,7 @@ public partial class DateTimePicker : FieldTextBox
             return;
         }
         var viewport = ArcViewport.GetSize(this)?.Width ?? double.PositiveInfinity;
-        var stacked = viewport <= 540;
+        var stacked = viewport <= 620;
         var compact = viewport <= 360;
         _panel.IsStacked = stacked;
         _panel.IsCompact = compact;
@@ -838,9 +840,14 @@ public partial class DateTimePicker : FieldTextBox
         Close();
     }
 
+    private bool _committingNow;
+
+    private DateTime CurrentNow() =>
+        SelectedDateTime?.Kind == DateTimeKind.Utc ? DateTime.UtcNow : DateTime.Now;
+
     private void OnNowClick(object? sender, RoutedEventArgs e)
     {
-        var now = PickerDateTimeFormat.Normalize(DateTime.Now, Precision);
+        var now = PickerDateTimeFormat.Normalize(CurrentNow(), Precision);
         if (!IsDateTimeAllowed(now))
         {
             UpdatePanelControls(animate: true);
@@ -857,7 +864,15 @@ public partial class DateTimePicker : FieldTextBox
         UpdateColumnSelection();
         CenterColumns();
         UpdatePanelControls(animate: true);
-        SetCurrentValue(SelectedDateTimeProperty, now);
+        _committingNow = true;
+        try
+        {
+            SetCurrentValue(SelectedDateTimeProperty, now);
+        }
+        finally
+        {
+            _committingNow = false;
+        }
         ScheduleClose();
     }
 
@@ -868,7 +883,8 @@ public partial class DateTimePicker : FieldTextBox
             return;
         }
         ClampDraftTimeToBounds(animateColumns: false);
-        var candidate = PickerDateTimeFormat.Normalize(d.ToDateTime(_draftTime), Precision);
+        var kind = SelectedDateTime?.Kind ?? DateTimeKind.Unspecified;
+        var candidate = PickerDateTimeFormat.Normalize(d.ToDateTime(_draftTime, kind), Precision);
         if (!IsDateTimeAllowed(candidate))
         {
             UpdatePanelControls(animate: true);
@@ -908,11 +924,23 @@ public partial class DateTimePicker : FieldTextBox
         {
             return;
         }
-        if ((e.Key == Key.Escape || (e.Key == Key.Up && e.KeyModifiers.HasFlag(KeyModifiers.Alt))) &&
-            (_panel?.Calendar?.ViewMode ?? CalendarViewMode.Day) == CalendarViewMode.Day)
+        if (e.Key == Key.Up && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             e.Handled = true;
             Close();
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            if (_panel?.Calendar is { } cal && cal.ViewMode != CalendarViewMode.Day)
+            {
+                cal.StepBackViewMode();
+            }
+            else
+            {
+                Close();
+            }
             return;
         }
         if (FromColumns(e.Source) && HandleColumnKey(e))
@@ -949,7 +977,8 @@ public partial class DateTimePicker : FieldTextBox
             _hintFade = new MotionValue<double>(hint, 1, MotionVectors.Double);
             _hintFade.Changed += v => hint.Opacity = v;
         }
-        _ = _hintFade.AnimateTo(hidden ? 0 : 1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
+        // Code-driven motion: targets the sibling FieldMessage inside the nested Field template when the popup opens.
+        _hintFade.Start(hidden ? 0 : 1, MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard));
     }
 
     private void UpdateFrame()
@@ -1003,7 +1032,7 @@ public partial class DateTimePicker : FieldTextBox
                 e.Handled = true;
                 if (_panel?.Calendar is { } cal && cal.ViewMode != CalendarViewMode.Day)
                 {
-                    cal.ViewMode = cal.ViewMode == CalendarViewMode.Year ? CalendarViewMode.Month : CalendarViewMode.Day;
+                    cal.StepBackViewMode();
                 }
                 else
                 {

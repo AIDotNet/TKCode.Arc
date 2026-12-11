@@ -14,7 +14,7 @@
         </Setter>
         <Setter Property="Template">
             <ControlTemplate TargetType="arc:Tabs">
-                <StackPanel Orientation="Vertical">
+                <Grid RowDefinitions="Auto,*">
                     <!-- Shell, list padding and selection pill take their look from the styles below, so the card variant
                          can restyle them. -->
                     <Border Name="PART_ListShell" ClipToBounds="True">
@@ -44,13 +44,14 @@
                         </Panel>
                     </Border>
                     <arc:TabsPanelHost Name="PART_ContentHost"
+                                       Grid.Row="1"
                                        Margin="{TemplateBinding ContentMargin}"
                                        TextElement.Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                        TextElement.FontSize="{arc:ArcDesignTokenResource TypeSM}"
                                        TextBlock.LineHeight="{arc:TabsTokenResource ContentLineHeight}"
                                        FocusRingBrush="{arc:ArcDesignTokenResource FocusRing}"
                                        FocusRingRadius="{arc:TabsTokenResource ContentFocusRingRadius}" />
-                </StackPanel>
+                </Grid>
             </ControlTemplate>
         </Setter>
 

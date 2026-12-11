@@ -9832,6 +9832,7 @@
       "IconMargin": "0,0,12,0",
       "IconSlotHeight": "20",
       "IconSlotWidth": "18",
+      "MaxContentHeight": "240",
       "MaxListWidth": "360",
       "NarrowActionSlotMargin": "0,8,0,0"
     },

@@ -431,4 +431,34 @@ public class TabsTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Bounded_Tabs_Allows_Inner_ScrollViewer_To_Scroll()
+    {
+        var scroll = new ScrollViewer
+        {
+            Content = new Border { Height = 800 }
+        };
+        var tabs = new Tabs
+        {
+            Height = 240,
+            Width = 360,
+            Items =
+            {
+                new TabItem { Header = "Long", Content = scroll },
+                new TabItem { Header = "Short", Content = new TextBlock { Text = "Short" } }
+            }
+        };
+        var window = TestHelpers.Show(tabs);
+        try
+        {
+            scroll.Viewport.Height.ShouldBeGreaterThan(0);
+            scroll.Viewport.Height.ShouldBeLessThan(240);
+            scroll.Extent.Height.ShouldBeGreaterThan(scroll.Viewport.Height);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

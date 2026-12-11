@@ -55,5 +55,8 @@
   "TrainingRun.HeadDotRadius": "dot",
   "TrainingRun.SampleDotRadius": "dot",
   "CardToArticle.BackdropBlurRadius": "ignore",
-  "NowPlayingLevels.BarRadius": "corner"
+  "NowPlayingLevels.BarRadius": "corner",
+  "Calendar.DecoratedCornerRadius": "corner",
+  "Calendar.QuickPickCornerRadius": "corner",
+  "DateTimePicker.OptionRadius": "corner"
 }

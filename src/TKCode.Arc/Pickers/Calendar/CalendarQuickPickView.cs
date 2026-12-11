@@ -1,6 +1,8 @@
 using System.Globalization;
 using TKCode.Arc.Motion;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -62,6 +64,7 @@ internal sealed class CalendarQuickPickView : Control
                 _focusedIndex = preferred;
             }
         }
+        UpdateAccessibleFocus();
         InvalidateVisual();
     }
 
@@ -197,8 +200,20 @@ internal sealed class CalendarQuickPickView : Control
         }
         _pressedIndex = hit;
         _focusedIndex = hit;
+        UpdateAccessibleFocus();
         e.Handled = true;
         AnimatePress(hit, true);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_pressedIndex >= 0)
+        {
+            var index = _pressedIndex;
+            _pressedIndex = -1;
+            AnimatePress(index, false);
+        }
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -229,6 +244,7 @@ internal sealed class CalendarQuickPickView : Control
                 _focusedIndex = preferred;
             }
         }
+        UpdateAccessibleFocus();
         InvalidateVisual();
     }
 
@@ -293,9 +309,32 @@ internal sealed class CalendarQuickPickView : Control
         base.OnDetachedFromVisualTree(e);
         for (var i = 0; i < CellCount; i++)
         {
+            _hovers[i]?.Stop();
+            _presses[i]?.Stop();
             _layouts[i]?.Dispose();
             _layouts[i] = null;
         }
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new CalendarQuickPickAutomationPeer(this);
+
+    private void UpdateAccessibleFocus()
+    {
+        if (Owner is null || Owner.ViewMode == CalendarViewMode.Day)
+        {
+            return;
+        }
+        var info = GetCellInfo(_focusedIndex, Owner.ViewMode);
+        AutomationProperties.SetName(this, info.Label);
+    }
+
+    private sealed class CalendarQuickPickAutomationPeer : ControlAutomationPeer
+    {
+        public CalendarQuickPickAutomationPeer(CalendarQuickPickView owner) : base(owner)
+        {
+        }
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.List;
     }
 
     private bool MoveFocus(int delta)
@@ -311,18 +350,28 @@ internal sealed class CalendarQuickPickView : Control
             if (!IsCellDisabled(next))
             {
                 _focusedIndex = next;
+                UpdateAccessibleFocus();
                 return true;
             }
             next += step;
         }
+        var isYear = Owner.ViewMode == CalendarViewMode.Year;
+        var targetYear = isYear ? Owner.DecadeStart - 1 + _focusedIndex + delta : 0;
         if (Owner.StepQuickPickScope(step))
         {
-            var wrapped = next < 0 ? next + CellCount : next - CellCount;
+            var wrapped = isYear
+                ? targetYear - (Owner.DecadeStart - 1)
+                : (next < 0 ? next + CellCount : next - CellCount);
             wrapped = Math.Clamp(wrapped, 0, CellCount - 1);
             var candidate = FindNearestEnabled(wrapped, step);
+            if (candidate < 0)
+            {
+                candidate = FindNearestEnabled(wrapped, -step);
+            }
             if (candidate >= 0)
             {
                 _focusedIndex = candidate;
+                UpdateAccessibleFocus();
             }
             return true;
         }
@@ -337,6 +386,7 @@ internal sealed class CalendarQuickPickView : Control
         if (candidate >= 0)
         {
             _focusedIndex = candidate;
+            UpdateAccessibleFocus();
         }
         return true;
     }
@@ -345,6 +395,7 @@ internal sealed class CalendarQuickPickView : Control
     {
         if (!IsCellDisabled(_focusedIndex))
         {
+            UpdateAccessibleFocus();
             return;
         }
         var candidate = FindNearestEnabled(_focusedIndex, 1);
@@ -356,6 +407,7 @@ internal sealed class CalendarQuickPickView : Control
         {
             _focusedIndex = candidate;
         }
+        UpdateAccessibleFocus();
     }
 
     private int FindNearestEnabled(int start, int step)
@@ -500,11 +552,12 @@ internal sealed class CalendarQuickPickView : Control
 
     private void AnimateHover(int index, double target)
     {
+        // Code-driven motion: cells are pure-drawn inside Render, so ControlTheme transitions cannot target individual cells.
         var value = _hovers[index] ??= CreateValue(0);
         var spec = ArcMotion.GetEffectiveLevel(this) == ArcMotionLevel.Off
             ? MotionSpec.Instant
             : MotionSpec.Tween(ArcMotionPresets.Fast, ArcEasings.Standard);
-        _ = value.AnimateTo(target, spec);
+        value.Start(target, spec);
     }
 
     private void AnimatePress(int index, bool pressed)
@@ -513,8 +566,9 @@ internal sealed class CalendarQuickPickView : Control
         {
             return;
         }
+        // Code-driven motion: per-cell press scale is drawn directly in Render.
         var value = _presses[index] ??= CreateValue(1);
-        _ = value.AnimateTo(pressed ? 0.94 : 1, pressed
+        value.Start(pressed ? 0.94 : 1, pressed
             ? MotionSpec.Tween(TimeSpan.FromMilliseconds(100), ArcEasings.Standard)
             : MotionSpec.Tween(TimeSpan.FromMilliseconds(580), ArcEasings.CssSpring));
     }

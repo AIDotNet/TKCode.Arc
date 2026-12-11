@@ -42,6 +42,7 @@ internal sealed class DateTimePickerPanel : TemplatedControl
 
     private bool _compact;
     private TimePickerColumn[] _columns = [];
+    private readonly List<TimePickerColumn> _visible = new(4);
 
     /// <summary>Phone widths: tighter panel inset.</summary>
     public bool IsCompact
@@ -70,19 +71,17 @@ internal sealed class DateTimePickerPanel : TemplatedControl
 
     public IReadOnlyList<TimePickerColumn> Columns => _columns;
 
-    public IReadOnlyList<TimePickerColumn> VisibleColumns
+    public IReadOnlyList<TimePickerColumn> VisibleColumns => _visible;
+
+    public void RefreshVisibleColumns()
     {
-        get
+        _visible.Clear();
+        foreach (var column in _columns)
         {
-            var visible = new List<TimePickerColumn>(_columns.Length);
-            foreach (var column in _columns)
+            if (column.Scroll.IsVisible)
             {
-                if (column.Scroll.IsVisible)
-                {
-                    visible.Add(column);
-                }
+                _visible.Add(column);
             }
-            return visible;
         }
     }
 
@@ -123,6 +122,7 @@ internal sealed class DateTimePickerPanel : TemplatedControl
         AddColumn(columns, e.NameScope, TimePickerColumnKind.Second, SecondScrollPart, SecondListPart);
         AddColumn(columns, e.NameScope, TimePickerColumnKind.Meridiem, MeridiemScrollPart, MeridiemListPart);
         _columns = columns.ToArray();
+        RefreshVisibleColumns();
     }
 
     private static void AddColumn(List<TimePickerColumn> target, INameScope scope, TimePickerColumnKind kind,

@@ -21,9 +21,6 @@ internal sealed class ToastStackToken : AbstractControlDesignToken
     /// <summary>Copy line height (20px).</summary>
     public double CopyLineHeight { get; set; }
 
-    /// <summary>Tallest the copy may grow before it scrolls instead of stretching the card (240px, about 12 lines).</summary>
-    public double MaxContentHeight { get; set; }
-
     /// <summary>Action button: 28px pill, its slot lifted 4px.</summary>
     public double ActionHeight { get; set; }
 
@@ -40,6 +37,9 @@ internal sealed class ToastStackToken : AbstractControlDesignToken
     public double CloseDiameter { get; set; }
 
     public Thickness CloseMargin { get; set; }
+
+    /// <summary>Tallest the copy may grow before it scrolls instead of stretching the card (240px, about 12 lines).</summary>
+    public double MaxContentHeight { get; set; }
 
     public override void CalculateTokenValues(bool isDarkMode)
     {

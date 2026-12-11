@@ -690,11 +690,23 @@ public class DatePicker : FieldTextBox
         {
             return;
         }
-        if ((e.Key == Key.Escape && (_panel?.Calendar?.ViewMode ?? CalendarViewMode.Day) == CalendarViewMode.Day) ||
-            (e.Key == Key.Up && e.KeyModifiers.HasFlag(KeyModifiers.Alt)))
+        if (e.Key == Key.Up && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             e.Handled = true;
             Close();
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            if (_panel?.Calendar is { } cal && cal.ViewMode != CalendarViewMode.Day)
+            {
+                cal.StepBackViewMode();
+            }
+            else
+            {
+                Close();
+            }
         }
     }
 
@@ -776,7 +788,14 @@ public class DatePicker : FieldTextBox
                 return;
             case Key.Escape when IsDropDownOpen:
                 e.Handled = true;
-                Close();
+                if (_panel?.Calendar is { } cal && cal.ViewMode != CalendarViewMode.Day)
+                {
+                    cal.StepBackViewMode();
+                }
+                else
+                {
+                    Close();
+                }
                 return;
             case Key.Escape when _dirty:
                 e.Handled = true;
