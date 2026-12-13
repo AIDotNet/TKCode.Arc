@@ -226,7 +226,14 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             // 所以必须从差异点所在段落的起点失效，否则旧段落（连同它的段落结束）被复用，追加的文字另起一段，变成硬换行
             if (_runCache is not null)
             {
-                var paragraphStart = content.Text.AsSpan(0, Math.Min(from, content.Text.Length)).LastIndexOfAny('\n', '\r', '\u2029') + 1;
+                var searchEnd = Math.Min(from, content.Text.Length);
+                // 差异点紧跟在 '\r' 之后（流式拆分或收缩 "\r\n"）：Avalonia 把 "\r\n" 视为同一段落的单一换行，
+                // 必须退回 '\r' 之前一并使该段落失效，否则缓存会保留旧长度的段落
+                if (searchEnd > 0 && content.Text[searchEnd - 1] == '\r')
+                {
+                    searchEnd--;
+                }
+                var paragraphStart = content.Text.AsSpan(0, searchEnd).LastIndexOfAny('\n', '\r', '\u2029') + 1;
                 _runCache.InvalidateFrom(paragraphStart);
             }
             TrimUncoveredRuns(from);
@@ -380,6 +387,11 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     private static int FirstDifference(InlineContent old, InlineContent next)
     {
         var limit = old.Text.AsSpan().CommonPrefixLength(next.Text);
+        // 避免公共前缀停在 UTF-16 代理对中间（高代理相同而低代理变化，或半个高代理被补全）
+        if (limit > 0 && char.IsHighSurrogate(old.Text[limit - 1]))
+        {
+            limit--;
+        }
         if (limit == 0)
         {
             return 0;
@@ -1632,18 +1644,18 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         private TextRun CreateCharacters(string text, int begin, int start, int end, int scriptBoundary, TextRunProperties properties, InlineStyle style, int component, int textStyle)
         {
             var map = GlyphMap(properties);
-            var first = Rune.GetRuneAt(text, start);
+            var first = DecodeRune(text, start, end, out var firstLength);
             if (!Covered(map, first))
             {
-                var length = 0;
+                var length = firstLength;
                 while (start + length < end)
                 {
-                    var rune = Rune.GetRuneAt(text, start + length);
+                    var rune = DecodeRune(text, start + length, end, out var runeLength);
                     if (Covered(map, rune))
                     {
                         break;
                     }
-                    length += rune.Utf16SequenceLength;
+                    length += runeLength;
                 }
                 int headCodepoint;
                 if (_owner.TryGetUncoveredHead(begin, start, out headCodepoint, out var cachedIndex))
@@ -1675,17 +1687,27 @@ public sealed class TextSegmentView : Control, ISelectableSegment
                 return new TextCharacters(Slice(text, start, length, scriptBoundary), properties);
             }
             // 主字体能覆盖的前缀：截到第一个缺字处，缺字部分由下一次调用按上面的规则处理
-            var covered = first.Utf16SequenceLength;
+            var covered = firstLength;
             while (start + covered < end)
             {
-                var rune = Rune.GetRuneAt(text, start + covered);
+                var rune = DecodeRune(text, start + covered, end, out var runeLength);
                 if (!Covered(map, rune))
                 {
                     break;
                 }
-                covered += rune.Utf16SequenceLength;
+                covered += runeLength;
             }
             return new TextCharacters(Slice(text, start, covered, scriptBoundary), properties);
+        }
+
+        private static Rune DecodeRune(string text, int index, int end, out int consumed)
+        {
+            if (Rune.DecodeFromUtf16(text.AsSpan(index, end - index), out var rune, out consumed) != OperationStatus.Done)
+            {
+                consumed = 1;
+                return Rune.ReplacementChar;
+            }
+            return rune;
         }
 
         // Avalonia 匹配回退字体时优先复用之前匹配到的字体：同一个"。"在匹配过韩文之后会落到 Apple SD Gothic Neo 而不是苹方。
