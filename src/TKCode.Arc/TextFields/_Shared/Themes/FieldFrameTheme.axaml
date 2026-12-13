@@ -16,17 +16,8 @@
                         BorderThickness="{TemplateBinding BorderThickness}"
                         CornerRadius="{TemplateBinding CornerRadius}"
                         Padding="{TemplateBinding Padding}">
-                    <DockPanel>
-                        <ContentPresenter Name="PART_Prefix"
-                                          DockPanel.Dock="Left"
-                                          VerticalAlignment="Center"
-                                          IsVisible="{TemplateBinding Prefix, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                          Content="{TemplateBinding Prefix}" />
-                        <ContentPresenter Name="PART_Suffix"
-                                          DockPanel.Dock="Right"
-                                          VerticalAlignment="Center"
-                                          IsVisible="{TemplateBinding Suffix, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                          Content="{TemplateBinding Suffix}" />
+                    <!-- PART_Prefix and PART_Suffix are created lazily by FieldFrame only when Prefix or Suffix is non-null. -->
+                    <DockPanel Name="PART_Panel">
                         <ContentPresenter Name="PART_ContentPresenter"
                                           Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -38,13 +29,11 @@
         </Setter>
 
         <Setter Property="MinHeight" Value="{arc:ArcDesignTokenResource ControlSizeMD}" />
-        <Setter Property="Spacing" Value="{arc:FieldFrameTokenResource AffixSpacing}" />
         <Setter Property="Padding" Value="{arc:FieldFrameTokenResource InlinePaddingMD}" />
         <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
         <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" />
         <Setter Property="BorderThickness" Value="{arc:ArcDesignTokenResource EdgeThickness}" />
         <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />
-        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="ClipToBounds" Value="False" />

@@ -673,7 +673,7 @@ public class FormTests
         model.SetErrors(nameof(FormTestModel.Text), "Required.");
 
         input.EffectiveErrorMessage.ShouldBeNull();
-        TestHelpers.Descendant<FieldMessage>(input, "PART_Error").Text.ShouldBeNull();
+        input.GetVisualDescendants().OfType<FieldMessage>().FirstOrDefault(m => m.Name == Field.ErrorPart)?.Text.ShouldBeNull();
         input.IsInvalid.ShouldBeFalse();
         DataValidationErrors.GetHasErrors(input).ShouldBeTrue();
 

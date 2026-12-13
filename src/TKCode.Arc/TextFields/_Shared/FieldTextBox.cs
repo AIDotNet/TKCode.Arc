@@ -2,9 +2,12 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Layout;
 using Avalonia.Media;
+using TKCode.Arc.DesignTokens;
 using AvaloniaTextBox = Avalonia.Controls.TextBox;
 
 namespace TKCode.Arc;
@@ -166,6 +169,18 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
     /// <summary>The frame part of the applied template.</summary>
     protected FieldFrame? Frame { get; private set; }
 
+    internal virtual FieldMessageSwap DefaultMessageSwap => FieldMessageSwap.Words;
+
+    internal virtual VerticalAlignment PlaceholderVerticalAlignment => VerticalAlignment.Center;
+
+    internal virtual TextWrapping PlaceholderTextWrapping => TextWrapping.NoWrap;
+
+    private FieldLayout? _layout;
+    private TextPresenter? _textPresenter;
+    private Panel? _placeholderHost;
+    private TextBlock? _placeholder;
+    private IDisposable? _selectionBrushBinding;
+    private bool _manageTextBrushes;
     private string? _validationMessage;
     private string? _appliedName;
 
@@ -205,8 +220,31 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
+        if (_textPresenter is not null)
+        {
+            _textPresenter.PropertyChanged -= OnTextPresenterPropertyChanged;
+        }
+        _selectionBrushBinding?.Dispose();
+        _selectionBrushBinding = null;
+        _placeholder = null;
+
         base.OnApplyTemplate(e);
-        Frame = e.NameScope.Find<FieldFrame>(FramePart);
+        Frame = e.NameScope.Find(FramePart) as FieldFrame;
+        _layout = e.NameScope.Find("PART_Layout") as FieldLayout;
+        if (_layout is { ManageChrome: true })
+        {
+            _layout.Size = Size;
+            _layout.SyncChrome(Label, HasVisibleLabel, Description, EffectiveErrorMessage, DefaultMessageSwap, inheritLabelFont: true);
+        }
+        _textPresenter = e.NameScope.Find("PART_TextPresenter") as TextPresenter;
+        _placeholderHost = e.NameScope.Find("PART_EditorHost") as Panel;
+        _manageTextBrushes = _placeholderHost is not null && e.NameScope.Find("PART_Placeholder") is null;
+        if (_manageTextBrushes)
+        {
+            SyncPlaceholder();
+            SyncTextPresenterBrushes();
+            SyncSelectionBrush();
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -219,6 +257,7 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
         else if (change.Property == EffectiveErrorMessageProperty)
         {
             CoerceValue(IsInvalidProperty);
+            _layout?.UpdateError(EffectiveErrorMessage);
             UpdateAutomation();
         }
         else if (change.Property == IsInvalidProperty)
@@ -230,31 +269,203 @@ public abstract class FieldTextBox : AvaloniaTextBox, IFormErrorSource
             if (change.Property == LabelProperty)
             {
                 UpdateHasVisibleLabel();
+                _layout?.UpdateLabel(Label, HasVisibleLabel);
+            }
+            else
+            {
+                _layout?.UpdateDescription(Description);
             }
             UpdateAutomation();
         }
         else if (change.Property == IsLabelVisibleProperty)
         {
             UpdateHasVisibleLabel();
+            _layout?.UpdateLabel(Label, HasVisibleLabel);
         }
         else if (change.Property == PlaceholderProperty)
         {
             SetCurrentValue(PlaceholderTextProperty, Placeholder);
         }
+        else if (change.Property == PlaceholderTextProperty)
+        {
+            if (_manageTextBrushes)
+            {
+                SyncPlaceholder();
+            }
+        }
+        else if (change.Property == TextProperty)
+        {
+            if (_placeholder is not null)
+            {
+                UpdatePlaceholderVisibility();
+            }
+        }
+        else if (change.Property == PlaceholderForegroundProperty)
+        {
+            if (_placeholder is not null)
+            {
+                SyncPlaceholderForeground();
+            }
+        }
+        else if (change.Property == TextAlignmentProperty)
+        {
+            if (_placeholder is not null)
+            {
+                _placeholder.TextAlignment = TextAlignment;
+            }
+        }
+        else if (change.Property == LineHeightProperty)
+        {
+            if (_placeholder is not null)
+            {
+                _placeholder.LineHeight = LineHeight;
+            }
+        }
+        else if (change.Property == ForegroundProperty || change.Property == CaretBrushProperty || change.Property == SelectionForegroundBrushProperty)
+        {
+            if (_manageTextBrushes)
+            {
+                SyncTextPresenterBrushes();
+            }
+        }
+        else if (change.Property == SelectionBrushProperty || change.Property == IsFocusedProperty
+                 || change.Property == SelectionStartProperty || change.Property == SelectionEndProperty)
+        {
+            if (_manageTextBrushes)
+            {
+                SyncSelectionBrush();
+            }
+        }
         else if (change.Property == SizeProperty)
         {
             UpdateSizePseudoClasses();
+            if (_layout is { ManageChrome: true })
+            {
+                _layout.Size = Size;
+            }
         }
         else if (change.Property == FormFieldHost.StateProperty)
         {
             CoerceValue(IsLabelVisibleProperty);
             UpdateHasVisibleLabel();
+            _layout?.UpdateLabel(Label, HasVisibleLabel);
             UpdateEffectiveError();
             UpdateAutomation();
         }
         else if (change.Property == Form.IsReadOnlyProperty)
         {
             CoerceValue(IsReadOnlyProperty);
+        }
+    }
+
+    private void OnTextPresenterPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextPresenter.PreeditTextProperty)
+        {
+            UpdatePlaceholderVisibility();
+        }
+    }
+
+    private void SyncPlaceholder()
+    {
+        if (_placeholderHost is null)
+        {
+            return;
+        }
+        var text = PlaceholderText;
+        if (_placeholder is null)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+            _placeholder = new TextBlock
+            {
+                Name = "PART_Placeholder",
+                IsHitTestVisible = false,
+                VerticalAlignment = PlaceholderVerticalAlignment,
+                TextWrapping = PlaceholderTextWrapping,
+                TextAlignment = TextAlignment,
+                LineHeight = LineHeight,
+                Text = text
+            };
+            ArcTokens.Bind(_placeholder, TextBlock.ForegroundProperty, ArcDesignTokenKind.TextMuted, BindingPriority.Style);
+            SyncPlaceholderForeground();
+            if (_textPresenter is not null)
+            {
+                _textPresenter.PropertyChanged += OnTextPresenterPropertyChanged;
+            }
+            _placeholder.IsVisible = ShouldShowPlaceholder();
+            _placeholderHost.Children.Insert(0, _placeholder);
+            return;
+        }
+        _placeholder.Text = text;
+        UpdatePlaceholderVisibility();
+    }
+
+    private void SyncPlaceholderForeground()
+    {
+        if (_placeholder is null)
+        {
+            return;
+        }
+        if (PlaceholderForeground is { } brush)
+        {
+            _placeholder.Foreground = brush;
+        }
+        else
+        {
+            _placeholder.ClearValue(TextBlock.ForegroundProperty);
+        }
+    }
+
+    private bool ShouldShowPlaceholder() =>
+        !string.IsNullOrEmpty(PlaceholderText)
+        && string.IsNullOrEmpty(Text)
+        && string.IsNullOrEmpty(_textPresenter?.PreeditText);
+
+    private void UpdatePlaceholderVisibility()
+    {
+        if (_placeholder is not null)
+        {
+            _placeholder.IsVisible = ShouldShowPlaceholder();
+        }
+    }
+
+    private void SyncTextPresenterBrushes()
+    {
+        if (_textPresenter is null)
+        {
+            return;
+        }
+        var foreground = Foreground;
+        _textPresenter.CaretBrush = CaretBrush ?? foreground;
+        _textPresenter.SelectionForegroundBrush = SelectionForegroundBrush ?? foreground;
+    }
+
+    private void SyncSelectionBrush()
+    {
+        if (_textPresenter is null)
+        {
+            return;
+        }
+        if (SelectionBrush is { } explicitBrush)
+        {
+            _selectionBrushBinding?.Dispose();
+            _selectionBrushBinding = null;
+            _textPresenter.SelectionBrush = explicitBrush;
+            return;
+        }
+        if (_selectionBrushBinding is null)
+        {
+            _textPresenter.ClearValue(TextPresenter.SelectionBrushProperty);
+            if (IsFocused || SelectionStart != SelectionEnd)
+            {
+                _selectionBrushBinding = _textPresenter.Bind(
+                    TextPresenter.SelectionBrushProperty,
+                    _textPresenter.GetResourceObservable(FieldTextBoxTokens.Key(FieldTextBoxTokenKind.SelectionFill)),
+                    BindingPriority.Style);
+            }
         }
     }
 

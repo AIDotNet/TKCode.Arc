@@ -318,7 +318,8 @@ public class TimePickerTests
 
             var frame = TestHelpers.Descendant<FieldFrame>(hidden, TimePicker.FramePart);
             frame.Prefix.ShouldBeNull();
-            TestHelpers.Descendant<ContentPresenter>(frame, FieldFrame.PrefixPart).IsVisible.ShouldBeFalse();
+            frame.GetVisualDescendants().OfType<ContentPresenter>()
+                .FirstOrDefault(p => p.Name == FieldFrame.PrefixPart)?.IsVisible.ShouldNotBe(true);
             // The value starts where the frame's padding ends: no icon and no gap.
             var withIcon = TestHelpers.Descendant<PickerRollText>(first).TranslatePoint(default, first)!.Value.X;
             var without = TestHelpers.Descendant<PickerRollText>(hidden).TranslatePoint(default, hidden)!.Value.X;

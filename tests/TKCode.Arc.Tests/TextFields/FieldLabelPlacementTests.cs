@@ -346,7 +346,8 @@ public class FieldLabelPlacementTests
             new TreeSelect { Label = "TreeSelect" }, new Cascader { Label = "Cascader" }, new MorphSelect { Label = "MorphSelect" },
             new Textarea { Label = "Textarea" }, new PasswordField { Label = "PasswordField" },
             new PasswordStrength { Label = "PasswordStrength" }, new SearchField { Label = "SearchField" },
-            new PhoneInput { Label = "PhoneInput" }, new TagInput { Label = "TagInput" }, new DateRangePicker { Label = "Range" },
+            new PhoneInput { Label = "PhoneInput" }, new TagInput { Label = "TagInput" },
+            new DateRangePicker { Label = "Range", IsLabelVisible = true },
             new Field { Label = "Field", Content = new TextBlock { Text = "editor" } }
         };
         var panel = new StackPanel { Width = 520 };

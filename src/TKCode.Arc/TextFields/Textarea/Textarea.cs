@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 
@@ -51,6 +52,10 @@ public class Textarea : FieldTextBox
     private Control? _grip;
     private Point? _dragStart;
     private double _dragFrom;
+
+    internal override VerticalAlignment PlaceholderVerticalAlignment => VerticalAlignment.Top;
+
+    internal override TextWrapping PlaceholderTextWrapping => TextWrapping.Wrap;
 
     static Textarea()
     {

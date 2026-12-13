@@ -149,6 +149,8 @@ public class PasswordStrength : PasswordField
 
     protected override string ToggleName => Messages.ShowPassword;
 
+    internal override FieldMessageSwap DefaultMessageSwap => FieldMessageSwap.Whole;
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);

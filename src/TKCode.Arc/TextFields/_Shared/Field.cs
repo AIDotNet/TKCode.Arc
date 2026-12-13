@@ -147,6 +147,7 @@ public class Field : ContentControl, IFormErrorSource
     public ControlSize Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
 
     private TextBlock? _label;
+    private FieldLayout? _layout;
     private bool _hasVisibleLabel;
 
     internal bool HasVisibleLabel
@@ -170,12 +171,36 @@ public class Field : ContentControl, IFormErrorSource
         PseudoClasses.Set(LargePseudoClass, size == ControlSize.Large);
     }
 
+    internal TextBlock? CurrentLabel => _label;
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
+        if (_layout is not null)
+        {
+            _layout.ManagedLabelCreated -= OnManagedLabelCreated;
+        }
         _label?.PointerPressed -= OnLabelPressed;
-        _label = e.NameScope.Find<TextBlock>(LabelPart);
-        _label?.PointerPressed += OnLabelPressed;
+        _label = e.NameScope.Find(LabelPart) as TextBlock;
+        _layout = e.NameScope.Find("PART_Layout") as FieldLayout;
+        if (_layout is { ManageChrome: true } && _label is null)
+        {
+            _layout.Size = Size;
+            _layout.ManagedLabelCreated += OnManagedLabelCreated;
+            _layout.SyncChrome(Label, HasVisibleLabel, Description, ErrorMessage, MessageSwap, inheritLabelFont: false);
+        }
+        else if (_label is not null)
+        {
+            _label.PointerPressed += OnLabelPressed;
+        }
+        UpdateContentAutomation();
+    }
+
+    private void OnManagedLabelCreated(FieldLabel label)
+    {
+        _label?.PointerPressed -= OnLabelPressed;
+        _label = label;
+        _label.PointerPressed += OnLabelPressed;
         UpdateContentAutomation();
     }
 
@@ -185,6 +210,7 @@ public class Field : ContentControl, IFormErrorSource
         if (change.Property == ErrorMessageProperty)
         {
             CoerceValue(IsInvalidProperty);
+            _layout?.UpdateError(ErrorMessage);
             UpdateContentAutomation();
         }
         else if (change.Property == IsInvalidProperty)
@@ -196,16 +222,30 @@ public class Field : ContentControl, IFormErrorSource
             if (change.Property == LabelProperty)
             {
                 HasVisibleLabel = IsLabelVisible && !string.IsNullOrEmpty(Label);
+                _layout?.UpdateLabel(Label, HasVisibleLabel);
+            }
+            else if (change.Property == DescriptionProperty)
+            {
+                _layout?.UpdateDescription(Description);
             }
             UpdateContentAutomation();
         }
         else if (change.Property == IsLabelVisibleProperty)
         {
             HasVisibleLabel = IsLabelVisible && !string.IsNullOrEmpty(Label);
+            _layout?.UpdateLabel(Label, HasVisibleLabel);
+        }
+        else if (change.Property == MessageSwapProperty)
+        {
+            _layout?.UpdateMessageSwap(MessageSwap);
         }
         else if (change.Property == SizeProperty)
         {
             UpdateSizePseudoClasses();
+            if (_layout is { ManageChrome: true })
+            {
+                _layout.Size = Size;
+            }
         }
     }
 
