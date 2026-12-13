@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using static TKCode.Arc.Tests.Buttons.ButtonsTestSupport;
 
 namespace TKCode.Arc.Tests.Buttons;
@@ -241,6 +242,108 @@ public class ThemeSwitcherTests
             sourceRect.Y.ShouldBe(0);
             sourceRect.Width.ShouldBe(window.Bounds.Width * scaling, 0.01);
             sourceRect.Height.ShouldBe(window.Bounds.Height * scaling, 0.01);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ThemeSwitcher_Refreshes_Open_Dialog_Backdrop_Before_Reveal_And_Sits_Above_Modal()
+    {
+        // Issue #266: when switching theme via ThemeSwitcherTransition while a Dialog is open, the blurred backdrop
+        // must be recaptured in the new theme before the reveal starts, and the transition snapshot must sit above
+        // any open modal host on the overlay layer.
+        var trigger = new Border { Width = 40, Height = 20 };
+        var dialog = new Dialog { Title = "Confirm", Content = new TextBlock { Text = "Body" } };
+        var window = new Window { Content = new StackPanel { Children = { trigger, dialog } }, Width = 400, Height = 300 };
+        Motion.ArcMotion.SetLevel(window, Motion.ArcMotionLevel.Full);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            dialog.IsOpen = true;
+            TestHelpers.PumpUntil(() => dialog.Presence?.State == TKCode.Arc.Primitives.ModalState.Open).ShouldBeTrue();
+            var layer = (Panel)dialog.Presence!.Host.GetVisualParent()!;
+            var before = layer.Children.OfType<TKCode.Arc.Primitives.ModalBackdrop>().Single();
+
+            var snapshotAboveModal = false;
+            var replacedBeforeSnapshotRemoved = false;
+            var run = ThemeSwitcherTransition.RunAsync(trigger, ThemeSwitcherVariant.Reveal, async () =>
+            {
+                var snapshot = layer.Children.OfType<ThemeSwitcherSnapshot>().Single();
+                snapshotAboveModal = snapshot.ZIndex > dialog.Presence.Host.ZIndex;
+                await ThemeSwitcherThemeApplier.ApplyAsync(trigger, dark: true);
+            });
+            TestHelpers.PumpUntil(() =>
+            {
+                if (layer.Children.OfType<ThemeSwitcherSnapshot>().Any()
+                    && layer.Children.OfType<TKCode.Arc.Primitives.ModalBackdrop>().FirstOrDefault() is { } current
+                    && !ReferenceEquals(current, before))
+                {
+                    replacedBeforeSnapshotRemoved = true;
+                }
+                return run.IsCompleted;
+            }).ShouldBeTrue();
+            await run;
+
+            snapshotAboveModal.ShouldBeTrue();
+            replacedBeforeSnapshotRemoved.ShouldBeTrue();
+            var after = layer.Children.OfType<TKCode.Arc.Primitives.ModalBackdrop>().Single();
+            after.ShouldNotBeSameAs(before);
+            after.Opacity.ShouldBe(1, 0.01);
+
+            dialog.IsOpen = false;
+            TestHelpers.PumpUntil(() => dialog.Presence.State == TKCode.Arc.Primitives.ModalState.Closed).ShouldBeTrue();
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ThemeSwitcher_In_ArcWindow_TitleBar_Updates_Open_Dialog_Backdrop_With_Custom_Apply()
+    {
+        // Issue #266: ThemeSwitcher in ArcWindow.TitleBar remains interactive while a Dialog is open in
+        // PART_ContentOverlayHost. Even with a custom apply callback that mutates window background directly,
+        // the backdrop must be refreshed before the reveal starts.
+        var switcher = new ThemeSwitcher { IsIconOnly = true };
+        var dialog = new Dialog { Title = "Details", Content = new TextBlock { Text = "Body" } };
+        var window = new ArcWindow
+        {
+            Width = 520,
+            Height = 360,
+            TitleBar = new TitleBar { RightContent = switcher },
+            Content = new StackPanel { Children = { new TextBlock { Text = "Page" }, dialog } }
+        };
+        Motion.ArcMotion.SetLevel(window, Motion.ArcMotionLevel.Full);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            dialog.IsOpen = true;
+            TestHelpers.PumpUntil(() => dialog.Presence?.State == TKCode.Arc.Primitives.ModalState.Open).ShouldBeTrue();
+            var layer = (Panel)dialog.Presence!.Host.GetVisualParent()!;
+            var before = layer.Children.OfType<TKCode.Arc.Primitives.ModalBackdrop>().Single();
+
+            var customBrush = Avalonia.Media.Brushes.MidnightBlue;
+            var run = ThemeSwitcherTransition.RunAsync(switcher, ThemeSwitcherVariant.Reveal, () =>
+            {
+                window.Background = customBrush;
+                return Task.CompletedTask;
+            });
+            TestHelpers.PumpUntil(() => run.IsCompleted).ShouldBeTrue();
+            await run;
+
+            var after = layer.Children.OfType<TKCode.Arc.Primitives.ModalBackdrop>().Single();
+            after.ShouldNotBeSameAs(before);
+            after.BackdropFills.ShouldContain(customBrush);
+
+            dialog.IsOpen = false;
+            TestHelpers.PumpUntil(() => dialog.Presence.State == TKCode.Arc.Primitives.ModalState.Closed).ShouldBeTrue();
         }
         finally
         {

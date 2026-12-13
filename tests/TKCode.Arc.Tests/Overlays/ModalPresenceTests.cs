@@ -258,4 +258,244 @@ public class ModalPresenceTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task Backdrop_Is_Recaptured_When_Theme_Changes_While_Modal_Is_Open()
+    {
+        // Issue #266: switching Light <-> Dark while a modal with backdrop blur is open must recapture the backdrop.
+        var anchor = new Border();
+        var window = new Window { Content = anchor, Width = 400, Height = 300 };
+        ArcMotion.SetLevel(window, ArcMotionLevel.Off);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var modal = new ModalPresence(new Border { Width = 100, Height = 100 }, anchor) { BackdropBlur = 7 };
+            modal.Open().ShouldBeTrue();
+            Dispatcher.UIThread.RunJobs();
+            var layer = (Panel)modal.Host.GetVisualParent()!;
+            var lightBackdrop = layer.Children.OfType<ModalBackdrop>().Single();
+
+            await TestHelpers.ApplyAsync(t => t.Appearance(ArcAppearance.Dark));
+            Dispatcher.UIThread.RunJobs();
+            var darkBackdrop = layer.Children.OfType<ModalBackdrop>().Single();
+            darkBackdrop.ShouldNotBeSameAs(lightBackdrop);
+            darkBackdrop.Opacity.ShouldBe(1, 0.01);
+
+            await TestHelpers.ApplyAsync(t => t.Appearance(ArcAppearance.Light));
+            Dispatcher.UIThread.RunJobs();
+            var backToLight = layer.Children.OfType<ModalBackdrop>().Single();
+            backToLight.ShouldNotBeSameAs(darkBackdrop);
+
+            modal.Close();
+            Dispatcher.UIThread.RunJobs();
+            layer.Children.OfType<ModalBackdrop>().ShouldBeEmpty();
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Backdrop_Is_Recaptured_In_ArcWindow_When_Theme_Changes_While_Dialog_Is_Open()
+    {
+        // Issue #266: in ArcWindow, dialogs mount inside PART_ContentOverlayHost so the TitleBar stays interactive;
+        // switching theme must recapture the backdrop over PART_ContentPresenter.
+        var sidebar = new Border { Width = 120 };
+        ArcTokens.Bind(sidebar, Border.BackgroundProperty, TKCode.Arc.DesignTokens.ArcDesignTokenKind.SurfaceMuted);
+        var dialog = new Dialog { Title = "Settings", Content = new TextBlock { Text = "Body" } };
+        var content = new DockPanel { Children = { sidebar, dialog } };
+        var window = new ArcWindow { Width = 600, Height = 400, Content = content };
+        ArcMotion.SetLevel(window, ArcMotionLevel.Off);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            dialog.IsOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            var layer = (Panel)dialog.Presence!.Host.GetVisualParent()!;
+            var first = layer.Children.OfType<ModalBackdrop>().Single();
+
+            await TestHelpers.ApplyAsync(t => t.Appearance(ArcAppearance.Dark));
+            Dispatcher.UIThread.RunJobs();
+            var second = layer.Children.OfType<ModalBackdrop>().Single();
+            second.ShouldNotBeSameAs(first);
+            second.Opacity.ShouldBe(1, 0.01);
+
+            dialog.IsOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            layer.Children.OfType<ModalBackdrop>().ShouldBeEmpty();
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Backdrop_Respects_Reduce_Transparency_Changes_While_Modal_Is_Open()
+    {
+        // Issue #266: ModalPresence caches ReduceTransparency; theme changes must refresh it.
+        var anchor = new Border();
+        var window = new Window { Content = anchor, Width = 400, Height = 300 };
+        ArcMotion.SetLevel(window, ArcMotionLevel.Off);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var modal = new ModalPresence(new Border { Width = 100, Height = 100 }, anchor) { BackdropBlur = 7 };
+            modal.Open().ShouldBeTrue();
+            Dispatcher.UIThread.RunJobs();
+            var layer = (Panel)modal.Host.GetVisualParent()!;
+            layer.Children.OfType<ModalBackdrop>().Count().ShouldBe(1);
+
+            await TestHelpers.ApplyAsync(t => t.Token("ReduceTransparency", "true"));
+            Dispatcher.UIThread.RunJobs();
+            layer.Children.OfType<ModalBackdrop>().ShouldBeEmpty();
+
+            await TestHelpers.ApplyAsync(t => t.Token("ReduceTransparency", "false"));
+            Dispatcher.UIThread.RunJobs();
+            layer.Children.OfType<ModalBackdrop>().Count().ShouldBe(1);
+
+            modal.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Backdrop_Is_Recaptured_When_Window_ThemeVariant_Changes_Directly()
+    {
+        // Issue #266: changing RequestedThemeVariant directly (without ArcThemeManager) must also recapture.
+        var anchor = new Border();
+        var window = new Window { Content = anchor, Width = 400, Height = 300 };
+        ArcMotion.SetLevel(window, ArcMotionLevel.Off);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var modal = new ModalPresence(new Border { Width = 100, Height = 100 }, anchor) { BackdropBlur = 7 };
+            modal.Open().ShouldBeTrue();
+            Dispatcher.UIThread.RunJobs();
+            var layer = (Panel)modal.Host.GetVisualParent()!;
+            var first = layer.Children.OfType<ModalBackdrop>().Single();
+
+            window.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            Dispatcher.UIThread.RunJobs();
+            var second = layer.Children.OfType<ModalBackdrop>().Single();
+            second.ShouldNotBeSameAs(first);
+
+            modal.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(400, 300)]
+    [InlineData(401, 301)]
+    public void Backdrop_Snapshot_Uses_96_Dpi_And_Exact_Scaled_SourceRect(int width, int height)
+    {
+        // Issue #265: non-96 DPI RenderTargetBitmap triggers Avalonia.Skia's _postTransform double-scaling after
+        // RestoreCanvas() (clips / BoxShadows), doubling and shifting background text and icons.
+        var card = new Border
+        {
+            Width = 120,
+            Height = 60,
+            ClipToBounds = true,
+            CornerRadius = new CornerRadius(8),
+            BoxShadow = Avalonia.Media.BoxShadows.Parse("0 2 8 0 #33000000"),
+            Child = new TextBlock { Text = "Hello" }
+        };
+        var window = new Window { Content = card, Width = width, Height = height };
+        ArcMotion.SetLevel(window, ArcMotionLevel.Off);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var layers = window.GetVisualDescendants().OfType<VisualLayerManager>().Single(m => m.Name == "PART_VisualLayerManager");
+            var content = layers.Child!;
+            var size = content.Bounds.Size;
+            var pixelWidth = (int)Math.Ceiling(size.Width * ModalBackdrop.SnapshotScale);
+            var pixelHeight = (int)Math.Ceiling(size.Height * ModalBackdrop.SnapshotScale);
+            var fills = ModalBackdrop.ResolveBackdropFills(content);
+
+            using var snapshot = ModalBackdrop.CaptureSnapshot(content, size, pixelWidth, pixelHeight, fills);
+            snapshot.Dpi.ShouldBe(new Vector(96, 96));
+            snapshot.PixelSize.ShouldBe(new PixelSize(pixelWidth, pixelHeight));
+
+            var backdrop = ModalBackdrop.Capture(content, 7);
+            backdrop.ShouldNotBeNull();
+            try
+            {
+                backdrop!.BlurredBitmap.Dpi.ShouldBe(new Vector(96, 96));
+                backdrop.SourceRect.Width.ShouldBe(size.Width * ModalBackdrop.SnapshotScale, 0.01);
+                backdrop.SourceRect.Height.ShouldBe(size.Height * ModalBackdrop.SnapshotScale, 0.01);
+                backdrop.BackdropFills.Count.ShouldBeGreaterThan(0);
+            }
+            finally
+            {
+                backdrop?.Release();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Backdrop_Resolves_Opaque_Window_Fill_Skipping_Transparent_Containers_And_Updates_On_Theme_Switch()
+    {
+        // Issue #265 & #266: PART_ContentPresenter sits inside Window/ArcWindow's background Border and has no
+        // background of its own. ModalBackdrop must fill transparent pixels with the opaque ancestor background so
+        // sharp underlying text cannot bleed through the blur, and recapture with the new theme's fill on switch.
+        var transparentWrap = new Panel { Background = Avalonia.Media.Brushes.Transparent };
+        var dialog = new Dialog { Title = "Info", Content = new TextBlock { Text = "Hello" } };
+        transparentWrap.Children.Add(new TextBlock { Text = "Background text" });
+        transparentWrap.Children.Add(dialog);
+        var window = new ArcWindow { Width = 500, Height = 360, Content = transparentWrap };
+        ArcMotion.SetLevel(window, ArcMotionLevel.Off);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            dialog.IsOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            var layer = (Panel)dialog.Presence!.Host.GetVisualParent()!;
+            var lightBackdrop = layer.Children.OfType<ModalBackdrop>().Single();
+            lightBackdrop.BackdropFills.Count.ShouldBe(1);
+            var lightFill = lightBackdrop.BackdropFills[0].ShouldBeAssignableTo<Avalonia.Media.ISolidColorBrush>()!;
+            lightFill.Color.A.ShouldBe((byte)255);
+            lightFill.Color.ShouldBe(ArcTokens.GetColor(window, TKCode.Arc.DesignTokens.ArcDesignTokenKind.Background));
+
+            await TestHelpers.ApplyAsync(t => t.Appearance(ArcAppearance.Dark));
+            Dispatcher.UIThread.RunJobs();
+            var darkBackdrop = layer.Children.OfType<ModalBackdrop>().Single();
+            darkBackdrop.ShouldNotBeSameAs(lightBackdrop);
+            darkBackdrop.BackdropFills.Count.ShouldBe(1);
+            var darkFill = darkBackdrop.BackdropFills[0].ShouldBeAssignableTo<Avalonia.Media.ISolidColorBrush>()!;
+            darkFill.Color.A.ShouldBe((byte)255);
+            darkFill.Color.ShouldBe(ArcTokens.GetColor(window, TKCode.Arc.DesignTokens.ArcDesignTokenKind.Background));
+            darkFill.Color.ShouldNotBe(lightFill.Color);
+
+            dialog.IsOpen = false;
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+            await TestHelpers.ApplyAsync(null);
+        }
+    }
 }
