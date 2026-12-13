@@ -158,3 +158,188 @@ TKCode.Arc.DesignTokens.DateTimePickerTokenResourceExtension.ProvideValue(System
 TKCode.Arc.DesignTokens.DateTimePickerTokens
 TKCode.Arc.DesignTokens.ToastStackTokenKind.MaxContentHeight = 13 -> TKCode.Arc.DesignTokens.ToastStackTokenKind
 virtual TKCode.Arc.DateTimePicker.TryParseDateTime(string! text, out System.DateTime dateTime) -> bool
+TKCode.Arc.ArcControlsBuilder.UseLazyValueField() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.ArcControlsBuilder.UseVirtualizingUniformWrapPanel() -> TKCode.Arc.ArcControlsBuilder!
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.DisabledOpacity = 5 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.FocusRingMargin = 4 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.ItemSpacing = 3 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.PaddingLG = 2 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.PaddingMD = 1 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.PaddingSM = 0 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenKind.ReadOnlyBackground = 6 -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenResourceExtension
+TKCode.Arc.DesignTokens.LazyValueFieldTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.LazyValueFieldTokenKind
+TKCode.Arc.DesignTokens.LazyValueFieldTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.LazyValueFieldTokenResourceExtension.LazyValueFieldTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.LazyValueFieldTokenResourceExtension.LazyValueFieldTokenResourceExtension(TKCode.Arc.DesignTokens.LazyValueFieldTokenKind kind) -> void
+TKCode.Arc.DesignTokens.LazyValueFieldTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.LazyValueFieldTokens
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind.ColumnSpacing = 1 -> TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind.MinItemWidth = 0 -> TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind.OverscanRows = 3 -> TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind.RowSpacing = 2 -> TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenResourceExtension
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenResourceExtension.Kind.get -> TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenResourceExtension.Kind.set -> void
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenResourceExtension.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenResourceExtension.VirtualizingUniformWrapPanelTokenResourceExtension() -> void
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenResourceExtension.VirtualizingUniformWrapPanelTokenResourceExtension(TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind kind) -> void
+TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokens
+TKCode.Arc.LazyValueChangedEventArgs
+TKCode.Arc.LazyValueChangedEventArgs.LazyValueChangedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, string? oldValue, string? newValue) -> void
+TKCode.Arc.LazyValueChangedEventArgs.NewValue.get -> string?
+TKCode.Arc.LazyValueChangedEventArgs.OldValue.get -> string?
+TKCode.Arc.LazyValueCommitMode
+TKCode.Arc.LazyValueCommitMode.Deferred = 1 -> TKCode.Arc.LazyValueCommitMode
+TKCode.Arc.LazyValueCommitMode.Immediate = 0 -> TKCode.Arc.LazyValueCommitMode
+TKCode.Arc.LazyValueCommittedEventArgs
+TKCode.Arc.LazyValueCommittedEventArgs.LazyValueCommittedEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, string? oldValue, string? newValue) -> void
+TKCode.Arc.LazyValueCommittedEventArgs.NewValue.get -> string?
+TKCode.Arc.LazyValueCommittedEventArgs.OldValue.get -> string?
+TKCode.Arc.LazyValueField
+TKCode.Arc.LazyValueField.AnimateExternalUpdates.get -> bool
+TKCode.Arc.LazyValueField.AnimateExternalUpdates.set -> void
+TKCode.Arc.LazyValueField.BeginEdit() -> bool
+TKCode.Arc.LazyValueField.CancelEdit() -> void
+TKCode.Arc.LazyValueField.Commit() -> bool
+TKCode.Arc.LazyValueField.CommitEdit() -> bool
+TKCode.Arc.LazyValueField.CommitMode.get -> TKCode.Arc.LazyValueCommitMode
+TKCode.Arc.LazyValueField.CommitMode.set -> void
+TKCode.Arc.LazyValueField.CommitOnLostFocus.get -> bool
+TKCode.Arc.LazyValueField.CommitOnLostFocus.set -> void
+TKCode.Arc.LazyValueField.DisplayText.get -> string!
+TKCode.Arc.LazyValueField.DraftValue.get -> string?
+TKCode.Arc.LazyValueField.EditCanceled -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.LazyValueField.EditStarted -> System.EventHandler<Avalonia.Interactivity.RoutedEventArgs!>?
+TKCode.Arc.LazyValueField.EditorTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.LazyValueField.EditorTemplate.set -> void
+TKCode.Arc.LazyValueField.IsDirty.get -> bool
+TKCode.Arc.LazyValueField.IsEditing.get -> bool
+TKCode.Arc.LazyValueField.IsInvalid.get -> bool
+TKCode.Arc.LazyValueField.IsInvalid.set -> void
+TKCode.Arc.LazyValueField.IsReadOnly.get -> bool
+TKCode.Arc.LazyValueField.IsReadOnly.set -> void
+TKCode.Arc.LazyValueField.Label.get -> string?
+TKCode.Arc.LazyValueField.Label.set -> void
+TKCode.Arc.LazyValueField.LazyValueField() -> void
+TKCode.Arc.LazyValueField.OriginalValue.get -> string?
+TKCode.Arc.LazyValueField.OriginalValue.set -> void
+TKCode.Arc.LazyValueField.PlaceholderText.get -> string?
+TKCode.Arc.LazyValueField.PlaceholderText.set -> void
+TKCode.Arc.LazyValueField.PreserveDirtyOnExternalUpdate.get -> bool
+TKCode.Arc.LazyValueField.PreserveDirtyOnExternalUpdate.set -> void
+TKCode.Arc.LazyValueField.ResetDirty() -> void
+TKCode.Arc.LazyValueField.Revert() -> void
+TKCode.Arc.LazyValueField.SelectAllOnEdit.get -> bool
+TKCode.Arc.LazyValueField.SelectAllOnEdit.set -> void
+TKCode.Arc.LazyValueField.Size.get -> TKCode.Arc.ControlSize
+TKCode.Arc.LazyValueField.Size.set -> void
+TKCode.Arc.LazyValueField.Unit.get -> string?
+TKCode.Arc.LazyValueField.Unit.set -> void
+TKCode.Arc.LazyValueField.Validator.get -> System.Func<string?, bool>?
+TKCode.Arc.LazyValueField.Validator.set -> void
+TKCode.Arc.LazyValueField.Value.get -> string?
+TKCode.Arc.LazyValueField.Value.set -> void
+TKCode.Arc.LazyValueField.ValueChanged -> System.EventHandler<TKCode.Arc.LazyValueChangedEventArgs!>?
+TKCode.Arc.LazyValueField.ValueCommitted -> System.EventHandler<TKCode.Arc.LazyValueCommittedEventArgs!>?
+TKCode.Arc.LazyValueField.ValueFormatter.get -> System.Func<string?, string!>?
+TKCode.Arc.LazyValueField.ValueFormatter.set -> void
+TKCode.Arc.LazyValueField.ValueTextAlignment.get -> Avalonia.Media.TextAlignment
+TKCode.Arc.LazyValueField.ValueTextAlignment.set -> void
+TKCode.Arc.LazyValueFieldEditContext
+TKCode.Arc.LazyValueFieldEditContext.Cancel() -> void
+TKCode.Arc.LazyValueFieldEditContext.Commit() -> bool
+TKCode.Arc.LazyValueFieldEditContext.Field.get -> TKCode.Arc.LazyValueField!
+TKCode.Arc.LazyValueFieldEditContext.Item.get -> object?
+TKCode.Arc.LazyValueFieldEditContext.PropertyChanged -> System.ComponentModel.PropertyChangedEventHandler?
+TKCode.Arc.LazyValueFieldEditContext.Value.get -> string?
+TKCode.Arc.LazyValueFieldEditContext.Value.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel
+TKCode.Arc.VirtualizingUniformWrapPanel.ColumnCount.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.ColumnSpacing.get -> double
+TKCode.Arc.VirtualizingUniformWrapPanel.ColumnSpacing.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.Columns.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.Columns.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.ItemHeight.get -> double
+TKCode.Arc.VirtualizingUniformWrapPanel.ItemHeight.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.MaxColumns.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.MaxColumns.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.MinColumns.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.MinColumns.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.MinItemWidth.get -> double
+TKCode.Arc.VirtualizingUniformWrapPanel.MinItemWidth.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.OverscanRows.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.OverscanRows.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.RealizedCount.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.RowCount.get -> int
+TKCode.Arc.VirtualizingUniformWrapPanel.RowSpacing.get -> double
+TKCode.Arc.VirtualizingUniformWrapPanel.RowSpacing.set -> void
+TKCode.Arc.VirtualizingUniformWrapPanel.VirtualizingUniformWrapPanel() -> void
+const TKCode.Arc.DesignTokens.LazyValueFieldTokens.Identity = "LazyValueField" -> string!
+const TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokens.Identity = "VirtualizingUniformWrapPanel" -> string!
+const TKCode.Arc.LazyValueField.ContentHostPart = "PART_ContentHost" -> string!
+const TKCode.Arc.LazyValueField.DirtyPseudoClass = ":dirty" -> string!
+const TKCode.Arc.LazyValueField.EditingPseudoClass = ":editing" -> string!
+const TKCode.Arc.LazyValueField.EmptyPseudoClass = ":empty" -> string!
+const TKCode.Arc.LazyValueField.FramePart = "PART_Frame" -> string!
+const TKCode.Arc.LazyValueField.HostPart = "PART_Host" -> string!
+const TKCode.Arc.LazyValueField.InvalidPseudoClass = ":invalid" -> string!
+const TKCode.Arc.LazyValueField.LargePseudoClass = ":large" -> string!
+const TKCode.Arc.LazyValueField.ReadOnlyPseudoClass = ":readonly" -> string!
+const TKCode.Arc.LazyValueField.SmallPseudoClass = ":small" -> string!
+const TKCode.Arc.LazyValueField.ValueTextPart = "PART_ValueText" -> string!
+override TKCode.Arc.LazyValueField.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.LazyValueField.OnCreateAutomationPeer() -> Avalonia.Automation.Peers.AutomationPeer!
+override TKCode.Arc.LazyValueField.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override TKCode.Arc.LazyValueField.OnGotFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.LazyValueField.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+override TKCode.Arc.LazyValueField.OnLostFocus(Avalonia.Input.FocusChangedEventArgs! e) -> void
+override TKCode.Arc.LazyValueField.OnPointerPressed(Avalonia.Input.PointerPressedEventArgs! e) -> void
+override TKCode.Arc.LazyValueField.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override TKCode.Arc.VirtualizingUniformWrapPanel.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override TKCode.Arc.VirtualizingUniformWrapPanel.ContainerFromIndex(int index) -> Avalonia.Controls.Control?
+override TKCode.Arc.VirtualizingUniformWrapPanel.GetControl(Avalonia.Input.NavigationDirection direction, Avalonia.Input.IInputElement? from, bool wrap) -> Avalonia.Input.IInputElement?
+override TKCode.Arc.VirtualizingUniformWrapPanel.GetRealizedContainers() -> System.Collections.Generic.IEnumerable<Avalonia.Controls.Control!>?
+override TKCode.Arc.VirtualizingUniformWrapPanel.IndexFromContainer(Avalonia.Controls.Control! container) -> int
+override TKCode.Arc.VirtualizingUniformWrapPanel.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override TKCode.Arc.VirtualizingUniformWrapPanel.OnItemsChanged(System.Collections.Generic.IReadOnlyList<object?>! items, System.Collections.Specialized.NotifyCollectionChangedEventArgs! e) -> void
+override TKCode.Arc.VirtualizingUniformWrapPanel.ScrollIntoView(int index) -> Avalonia.Controls.Control?
+static TKCode.Arc.DesignTokens.LazyValueFieldTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.LazyValueFieldTokens.Key(TKCode.Arc.DesignTokens.LazyValueFieldTokenKind kind) -> object!
+static TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokens.Descriptor.get -> TKCode.Arc.ArcTokenDescriptor!
+static TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokens.Key(TKCode.Arc.DesignTokens.VirtualizingUniformWrapPanelTokenKind kind) -> object!
+static readonly TKCode.Arc.LazyValueField.AnimateExternalUpdatesProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LazyValueField.CommitModeProperty -> Avalonia.StyledProperty<TKCode.Arc.LazyValueCommitMode>!
+static readonly TKCode.Arc.LazyValueField.CommitOnLostFocusProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LazyValueField.DisplayTextProperty -> Avalonia.DirectProperty<TKCode.Arc.LazyValueField!, string!>!
+static readonly TKCode.Arc.LazyValueField.DraftValueProperty -> Avalonia.DirectProperty<TKCode.Arc.LazyValueField!, string?>!
+static readonly TKCode.Arc.LazyValueField.EditCanceledEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.LazyValueField.EditStartedEvent -> Avalonia.Interactivity.RoutedEvent<Avalonia.Interactivity.RoutedEventArgs!>!
+static readonly TKCode.Arc.LazyValueField.EditorTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.LazyValueField.IsDirtyProperty -> Avalonia.DirectProperty<TKCode.Arc.LazyValueField!, bool>!
+static readonly TKCode.Arc.LazyValueField.IsEditingProperty -> Avalonia.DirectProperty<TKCode.Arc.LazyValueField!, bool>!
+static readonly TKCode.Arc.LazyValueField.IsInvalidProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LazyValueField.IsReadOnlyProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LazyValueField.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LazyValueField.OriginalValueProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LazyValueField.PlaceholderTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LazyValueField.PreserveDirtyOnExternalUpdateProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LazyValueField.SelectAllOnEditProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.LazyValueField.SizeProperty -> Avalonia.StyledProperty<TKCode.Arc.ControlSize>!
+static readonly TKCode.Arc.LazyValueField.UnitProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LazyValueField.ValidatorProperty -> Avalonia.StyledProperty<System.Func<string?, bool>?>!
+static readonly TKCode.Arc.LazyValueField.ValueChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LazyValueChangedEventArgs!>!
+static readonly TKCode.Arc.LazyValueField.ValueCommittedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.LazyValueCommittedEventArgs!>!
+static readonly TKCode.Arc.LazyValueField.ValueFormatterProperty -> Avalonia.StyledProperty<System.Func<string?, string!>?>!
+static readonly TKCode.Arc.LazyValueField.ValueProperty -> Avalonia.StyledProperty<string?>!
+static readonly TKCode.Arc.LazyValueField.ValueTextAlignmentProperty -> Avalonia.StyledProperty<Avalonia.Media.TextAlignment>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.ColumnSpacingProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.ColumnsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.ItemHeightProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.MaxColumnsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.MinColumnsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.MinItemWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.OverscanRowsProperty -> Avalonia.StyledProperty<int>!
+static readonly TKCode.Arc.VirtualizingUniformWrapPanel.RowSpacingProperty -> Avalonia.StyledProperty<double>!
