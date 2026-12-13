@@ -10,6 +10,25 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.4-preview.6 - 2026-12-13
+
+A patch preview adding `VirtualizingUniformWrapPanel` and `LazyValueField` for high-density live parameter screens, fixing `Dialog` backdrop blur artifacts and stale backgrounds during theme switches, hardening `StreamMark` narrow-table streaming boundaries, and completing the deeper lazy template-part optimization pass across `Input` and the `Field` family. No breaking API changes. Install it with `--version 1.3.4-preview.6` (or `--prerelease`).
+
+### Added
+
+- `VirtualizingUniformWrapPanel` (`TKCode.Arc`): added a responsive multi-column `VirtualizingPanel` (`UseVirtualizingUniformWrapPanel()`, `VirtualizingUniformWrapPanelTokens`) driven by `EffectiveViewportChanged` with container recycling, adaptive (`MinItemWidth`, `MinColumns`, `MaxColumns`) or fixed (`Columns`) column layouts, uniform `ItemHeight`, `OverscanRows`, 2D keyboard navigation, and shared outer `ScrollViewer` support for grouped parameter/card grids (#264, PR #270).
+- `LazyValueField` (`TKCode.Arc`): added a zero-editor-at-rest value field (`UseLazyValueField()`, `LazyValueFieldTokens`, `LazyValueCommitMode`, `LazyValueChangedEventArgs`, `LazyValueCommittedEventArgs`, `LazyValueFieldEditContext`) that renders lightweight display text while idle, lazily mounts a default editor or custom `EditorTemplate` only while editing, supports `Immediate`/`Deferred` batch commit (`IsDirty` / `:dirty`, `Commit()`, `Revert()`), defaults `AnimateExternalUpdates` to `false` for 1 Hz polling while protecting active edits and dirty drafts, and provides an `IsReadOnly` fast path (#264, PR #270).
+
+### Fixed
+
+- `ModalBackdrop` / `Dialog` (`TKCode.Arc.Core`): switched backdrop capture from 48-DPI `RenderTargetBitmap.Render` to a 96-DPI `VisualBrush` scaled capture over resolved ancestor window opaque background fills, eliminating Avalonia.Skia non-96-DPI `_postTransform` ghosting/doubled edges and sharp-text bleed-through behind blurred dialogs (#265, PR #267).
+- `ModalStack` / `ModalPresence` / `ThemeSwitcher` (`TKCode.Arc.Core`, `TKCode.Arc`): subscribed `ModalStack` to `ArcThemeManager.StateChanged`, `ActualThemeVariantChanged`, and `ResourcesChanged` to recapture `ModalBackdrop` on theme switches (including a settle recapture after `ArcBrushTransition` completes), invalidated cached `ReduceTransparency`, raised `ThemeSwitcherSnapshot` `ZIndex` above open modal hosts, and synchronized backdrop refresh before playing the reveal transition (#266, PR #267).
+- `StreamMark` (`TKCode.Arc.StreamMark`): replaced `Rune.GetRuneAt` with bounded `Rune.DecodeFromUtf16` (and backed `FirstDifference` off trailing high surrogates) so streamed chunks split mid-surrogate pair no longer throw `ArgumentException`, and backed `TextRunCache.InvalidateFrom` across `\r\n` boundaries on shrink/split (#263, PR #268).
+
+### Performance
+
+- `Input` / `Field` / `FieldFrame` / `FieldTextBox` (`TKCode.Arc`): added opt-in `FieldLayout` chrome management so `PART_Label`, `PART_Description`, and `PART_Error` instantiate only on first non-empty text across `Field`, `Input`, `PasswordField`, `Textarea`, `SearchField`, `SearchBox`, and `PasswordStrength`; deferred `PART_Prefix` / `PART_Suffix` presenters and `AffixSpacing` binding in `FieldFrame` until non-null; lazily created `PART_Placeholder` (removing the per-instance `MultiBinding` and converters); and trimmed redundant per-instance `DynamicResource` setters—cutting a plain `Input` from 15 to 9 visual-tree descendants (−40%) and from 28–29 to 11 active `DynamicResource` subscriptions (−61%) (#256, PR #269).
+
 ## 1.3.4-preview.5 - 2026-12-11
 
 A patch preview adding `DateTimePicker` and `Calendar` year/month quick-pick, capping and scrolling long `ToastStack` notification bodies, switching `Tabs` to a `Grid` layout for scrollable tab pages, and trimming per-instance `FieldMessage` and `Input`/`Field` template overhead. No breaking API changes. Install it with `--version 1.3.4-preview.5` (or `--prerelease`).
