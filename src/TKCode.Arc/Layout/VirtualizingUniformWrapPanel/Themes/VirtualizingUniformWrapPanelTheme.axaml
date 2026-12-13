@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+                    x:ClassModifier="internal"
+                    x:Class="TKCode.Arc.VirtualizingUniformWrapPanelTheme">
+    <ControlTheme x:Key="{x:Type arc:VirtualizingUniformWrapPanel}" TargetType="arc:VirtualizingUniformWrapPanel">
+        <Setter Property="MinItemWidth" Value="{arc:VirtualizingUniformWrapPanelTokenResource MinItemWidth}" />
+        <Setter Property="ColumnSpacing" Value="{arc:VirtualizingUniformWrapPanelTokenResource ColumnSpacing}" />
+        <Setter Property="RowSpacing" Value="{arc:VirtualizingUniformWrapPanelTokenResource RowSpacing}" />
+        <Setter Property="OverscanRows" Value="{arc:VirtualizingUniformWrapPanelTokenResource OverscanRows}" />
+    </ControlTheme>
+</ResourceDictionary>

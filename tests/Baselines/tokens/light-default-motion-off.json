@@ -4893,6 +4893,15 @@
       "ToolbarMargin": "0,0,0,12",
       "ToolbarMinHeight": "44"
     },
+    "LazyValueField": {
+      "DisabledOpacity": "0.5",
+      "FocusRingMargin": "-4,-4,-4,-4",
+      "ItemSpacing": "8",
+      "PaddingLG": "14,0,14,0",
+      "PaddingMD": "12,0,12,0",
+      "PaddingSM": "10,0,10,0",
+      "ReadOnlyBackground": "#FFFBFBFB"
+    },
     "LeadScoring": {
       "CellBarHeight": "4",
       "CellBarWidth": "56",
@@ -10425,6 +10434,12 @@
     },
     "VideoSurface": {
       "LetterboxColor": "#FF000000"
+    },
+    "VirtualizingUniformWrapPanel": {
+      "ColumnSpacing": "12",
+      "MinItemWidth": "220",
+      "OverscanRows": "2",
+      "RowSpacing": "12"
     },
     "VoiceControls": {
       "ClockPadding": "8,0,8,0",
