@@ -84,13 +84,50 @@ internal static class CoreCommandsRegistration
         return result;
     }
 
+    private static readonly Lazy<PrebuiltCoreTable> s_prebuilt = new(BuildPrebuilt, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>
+    /// Registers every command of <see cref="CoreCommandsTable"/> with its handler, and its keybindings, permanently
+    /// into the given registries using pre-parsed immutable commands, rules and decoded keybindings.
+    /// </summary>
+    public static void RegisterPermanent(CommandsRegistry commands, KeybindingsRegistry keybindings)
+    {
+        var prebuilt = s_prebuilt.Value;
+        var cmds = prebuilt.Commands;
+        for (var i = 0; i < cmds.Length; i++)
+        {
+            commands.RegisterCommandPermanent(cmds[i]);
+        }
+
+        keybindings.RegisterPermanentPrebuilt(prebuilt.Rules, prebuilt.GetItemsForOS(keybindings.OS));
+    }
+
     /// <summary>
     /// Registers every command of <see cref="CoreCommandsTable"/> with its handler, and its keybindings, into the given
     /// registries. Disposing the result removes them again.
     /// </summary>
     public static IDisposable Register(CommandsRegistry commands, KeybindingsRegistry keybindings)
     {
-        var registrations = new List<IDisposable>();
+        var prebuilt = s_prebuilt.Value;
+        var registrations = new List<IDisposable>(prebuilt.Commands.Length + prebuilt.Rules.Length);
+        for (var i = 0; i < prebuilt.Commands.Length; i++)
+        {
+            registrations.Add(commands.RegisterCommand(prebuilt.Commands[i]));
+        }
+
+        for (var i = 0; i < prebuilt.Rules.Length; i++)
+        {
+            registrations.Add(keybindings.RegisterKeybindingRule(prebuilt.Rules[i]));
+        }
+
+        return new Registrations(registrations);
+    }
+
+    private static PrebuiltCoreTable BuildPrebuilt()
+    {
+        var cmds = new List<PlatformCommand>(CoreCommandsTable.Commands.Length);
+        var rules = new List<KeybindingRule>(CoreCommandsTable.Commands.Length * 2);
+
         foreach (var descriptor in CoreCommandsTable.Commands)
         {
             if (!All.TryGetValue(descriptor.Id, out var command))
@@ -99,13 +136,14 @@ internal static class CoreCommandsRegistration
             }
 
             var precondition = ContextKeyExpr.Deserialize(descriptor.Precondition);
-            registrations.Add(commands.RegisterCommand(new PlatformCommand(
+            var capturedCommand = command;
+            cmds.Add(new PlatformCommand(
                 descriptor.Id,
-                (accessor, args) => RunCommand(accessor, command, precondition, args.Length > 0 ? args[0] : null))));
+                (accessor, args) => RunCommand(accessor, capturedCommand, precondition, args.Length > 0 ? args[0] : null)));
 
             foreach (var kb in descriptor.Keybindings)
             {
-                registrations.Add(keybindings.RegisterKeybindingRule(new KeybindingRule
+                rules.Add(new KeybindingRule
                 {
                     Id = descriptor.Id,
                     Weight = kb.Weight,
@@ -116,11 +154,97 @@ internal static class CoreCommandsRegistration
                     Win = ToPlatform(kb.Win),
                     Linux = ToPlatform(kb.Linux),
                     Args = kb.Args is null ? null : ParseArgs(kb.Args),
-                }));
+                });
             }
         }
 
-        return new Registrations(registrations);
+        return new PrebuiltCoreTable(cmds.ToArray(), rules.ToArray());
+    }
+
+    private sealed class PrebuiltCoreTable(PlatformCommand[] commands, KeybindingRule[] rules)
+    {
+        private readonly SyncLock _gate = new();
+        private readonly KeybindingItem[]?[] _itemsByOs = new KeybindingItem[]?[3];
+
+        public PlatformCommand[] Commands { get; } = commands;
+
+        public KeybindingRule[] Rules { get; } = rules;
+
+        public KeybindingItem[] GetItemsForOS(OperatingSystemKind os)
+        {
+            var idx = os switch
+            {
+                OperatingSystemKind.Windows => 0,
+                OperatingSystemKind.Macintosh => 1,
+                _ => 2,
+            };
+
+            if (Volatile.Read(ref _itemsByOs[idx]) is { } cached)
+            {
+                return cached;
+            }
+
+            lock (_gate)
+            {
+                if (_itemsByOs[idx] is { } already)
+                {
+                    return already;
+                }
+
+                var items = new List<KeybindingItem>(Rules.Length);
+                for (var i = 0; i < Rules.Length; i++)
+                {
+                    var rule = Rules[i];
+                    var actualKb = KeybindingsRegistry.BindToPlatform(rule, os);
+                    if (actualKb.Primary != 0)
+                    {
+                        var kk = Keybindings.DecodeKeybinding(actualKb.Primary, os);
+                        if (kk is not null)
+                        {
+                            items.Add(new KeybindingItem
+                            {
+                                Keybinding = kk,
+                                Command = rule.Id,
+                                CommandArgs = rule.Args,
+                                When = rule.When,
+                                Weight1 = rule.Weight,
+                                Weight2 = 0,
+                                ExtensionId = null,
+                                IsBuiltinExtension = false,
+                                SystemWide = rule.SystemWide,
+                            });
+                        }
+                    }
+
+                    if (actualKb.Secondary is { } secondary)
+                    {
+                        for (var s = 0; s < secondary.Count; s++)
+                        {
+                            var kk = Keybindings.DecodeKeybinding(secondary[s], os);
+                            if (kk is not null)
+                            {
+                                items.Add(new KeybindingItem
+                                {
+                                    Keybinding = kk,
+                                    Command = rule.Id,
+                                    CommandArgs = rule.Args,
+                                    When = rule.When,
+                                    Weight1 = rule.Weight,
+                                    Weight2 = -s - 1,
+                                    ExtensionId = null,
+                                    IsBuiltinExtension = false,
+                                    SystemWide = rule.SystemWide,
+                                });
+                            }
+                        }
+                    }
+                }
+
+                var built = items.ToArray();
+                Volatile.Write(ref _itemsByOs[idx], built);
+                return built;
+            }
+        }
     }
 
     // EditorCommand.runCommand: the focused editor, else the active one; nothing when there is none.

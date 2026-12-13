@@ -23,6 +23,8 @@ public sealed partial class CodeEditor
     private readonly Dictionary<string, ICodeEditorContentWidget> _contentWidgets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ICodeEditorOverlayWidget> _overlayWidgets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ViewZoneEntry> _viewZones = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ViewZoneEntry> _viewZonesByWhitespaceId = new(StringComparer.Ordinal);
+    private readonly HashSet<ViewZoneEntry> _attachedZoneEntries = [];
     private readonly Dictionary<string, ContentWidgetPlacement?> _contentWidgetPlacements = new(StringComparer.Ordinal);
     private CodeEditorWidgetHost? _widgetHost;
     private int _nextZoneId;
@@ -102,7 +104,12 @@ public sealed partial class CodeEditor
         callback(accessor);
         if (accessor.Changed)
         {
-            ApplyViewZones();
+            if (_widgetHost is { } host && accessor.RemovedControls is { Count: > 0 } removed)
+            {
+                host.Children.RemoveAll(removed);
+            }
+
+            ApplyViewZones(accessor.RemovedWhitespaceIds);
             LayoutWidgets();
         }
     }
@@ -132,12 +139,9 @@ public sealed partial class CodeEditor
     /// <summary>The id of the zone that has a view layout whitespace, or null.</summary>
     internal string? GetZoneIdOfWhitespace(string whitespaceId)
     {
-        foreach (var (id, entry) in _viewZones)
+        if (_viewZonesByWhitespaceId.TryGetValue(whitespaceId, out var entry) && entry.ViewModel == ViewModel)
         {
-            if (entry.WhitespaceId == whitespaceId && entry.ViewModel == ViewModel)
-            {
-                return id;
-            }
+            return entry.Id;
         }
 
         return null;
@@ -159,6 +163,7 @@ public sealed partial class CodeEditor
             old.Children.Clear();
         }
 
+        _attachedZoneEntries.Clear();
         _widgetHost = host;
         if (host is null)
         {
@@ -166,11 +171,6 @@ public sealed partial class CodeEditor
         }
 
         host.ArrangeCallback = ArrangeWidgets;
-        foreach (var entry in _viewZones.Values)
-        {
-            AddZoneControls(entry);
-        }
-
         foreach (var widget in _contentWidgets.Values)
         {
             AddWidgetControl(widget.Control);
@@ -180,24 +180,119 @@ public sealed partial class CodeEditor
         {
             AddWidgetControl(widget.Control);
         }
+
+        SyncVisibleZoneControls();
     }
 
-    private void AddZoneControls(ViewZoneEntry entry)
+    /// <summary>
+    /// Keeps only the currently visible view zones' controls attached to <see cref="_widgetHost"/> so large diffs with
+    /// dozens of off-screen zones do not pay Avalonia style/measure/arrange/render costs for off-screen controls.
+    /// </summary>
+    private void SyncVisibleZoneControls()
     {
         if (_widgetHost is not { } host)
         {
             return;
         }
 
-        // zones go below the widgets
-        if (entry.Zone.Control is { } control && !host.Children.Contains(control))
+        if (_viewZones.Count == 0 || ViewModel is not { } viewModel)
         {
-            host.Children.Insert(0, control);
+            if (_attachedZoneEntries.Count > 0)
+            {
+                var toRemove = new List<Control>(_attachedZoneEntries.Count * 2);
+                foreach (var entry in _attachedZoneEntries)
+                {
+                    if (entry.Zone.Control is { } control)
+                    {
+                        toRemove.Add(control);
+                    }
+
+                    if (entry.Zone.MarginControl is { } margin)
+                    {
+                        toRemove.Add(margin);
+                    }
+                }
+
+                _attachedZoneEntries.Clear();
+                if (toRemove.Count > 0)
+                {
+                    host.Children.RemoveAll(toRemove);
+                }
+            }
+
+            return;
         }
 
-        if (entry.Zone.MarginControl is { } margin && !host.Children.Contains(margin))
+        var visibleZones = new HashSet<ViewZoneEntry>();
+        List<Control>? toInsert = null;
+        foreach (var whitespace in viewModel.ViewLayout.GetWhitespaceViewportData())
         {
-            host.Children.Insert(0, margin);
+            if (whitespace.Height <= 0
+                || !_viewZonesByWhitespaceId.TryGetValue(whitespace.Id, out var entry)
+                || entry.ViewModel != viewModel)
+            {
+                continue;
+            }
+
+            visibleZones.Add(entry);
+            if (_attachedZoneEntries.Add(entry))
+            {
+                if (entry.Zone.Control is { } control)
+                {
+                    (toInsert ??= []).Add(control);
+                }
+
+                if (entry.Zone.MarginControl is { } margin)
+                {
+                    (toInsert ??= []).Add(margin);
+                }
+            }
+        }
+
+        List<ViewZoneEntry>? toDetach = null;
+        foreach (var attached in _attachedZoneEntries)
+        {
+            if (!visibleZones.Contains(attached))
+            {
+                (toDetach ??= []).Add(attached);
+            }
+        }
+
+        if (toDetach is not null)
+        {
+            var toRemove = new List<Control>(toDetach.Count * 2);
+            for (var i = 0; i < toDetach.Count; i++)
+            {
+                var entry = toDetach[i];
+                _attachedZoneEntries.Remove(entry);
+                if (entry.Zone.Control is { } control)
+                {
+                    toRemove.Add(control);
+                }
+
+                if (entry.Zone.MarginControl is { } margin)
+                {
+                    toRemove.Add(margin);
+                }
+            }
+
+            if (toRemove.Count > 0)
+            {
+                host.Children.RemoveAll(toRemove);
+            }
+        }
+
+        if (toInsert is { Count: > 0 })
+        {
+            // zones go below the widgets
+            if (host.Children.Count == 0)
+            {
+                host.Children.AddRange(toInsert);
+            }
+            else
+            {
+                host.Children.InsertRange(0, toInsert);
+            }
         }
     }
 
@@ -208,6 +303,13 @@ public sealed partial class CodeEditor
         {
             return;
         }
+
+        if (_viewZones.Count == 0 && _attachedZoneEntries.Count == 0 && _contentWidgets.Count == 0 && _overlayWidgets.Count == 0)
+        {
+            return;
+        }
+
+        SyncVisibleZoneControls();
 
         foreach (var widget in _contentWidgets.Values)
         {
@@ -234,52 +336,29 @@ public sealed partial class CodeEditor
         var textRight = Math.Min(Math.Min(size.Width, view.TextAreaRight), size.Width - view.OverlayRightInset);
         var textWidth = Math.Max(0, textRight - gutterWidth);
 
-        // zones: the visible whitespaces
-        var byWhitespace = new Dictionary<string, ViewZoneEntry>(StringComparer.Ordinal);
-        foreach (var entry in _viewZones.Values)
+        // zones: only the visible whitespaces (their controls are virtualized by SyncVisibleZoneControls)
+        if (_viewZonesByWhitespaceId.Count > 0)
         {
-            if (entry.WhitespaceId is { } id)
+            var scrollTop = viewModel.ViewLayout.GetCurrentScrollTop();
+            foreach (var whitespace in viewModel.ViewLayout.GetWhitespaceViewportData())
             {
-                byWhitespace[id] = entry;
-            }
-        }
+                if (whitespace.Height <= 0
+                    || !_viewZonesByWhitespaceId.TryGetValue(whitespace.Id, out var entry)
+                    || entry.ViewModel != viewModel)
+                {
+                    continue;
+                }
 
-        var scrollTop = viewModel.ViewLayout.GetCurrentScrollTop();
-        var visible = new HashSet<ViewZoneEntry>();
-        foreach (var whitespace in viewModel.ViewLayout.GetWhitespaceViewportData())
-        {
-            if (!byWhitespace.TryGetValue(whitespace.Id, out var entry) || whitespace.Height <= 0)
-            {
-                continue;
-            }
-
-            var top = whitespace.VerticalOffset - scrollTop;
-            visible.Add(entry);
-            entry.Zone.OnDomNodeTop?.Invoke(top);
-            if (entry.Zone.Control is { } control)
-            {
-                result.Add((control, new Rect(gutterWidth, top, textWidth, whitespace.Height)));
-            }
-
-            if (entry.Zone.MarginControl is { } margin)
-            {
-                result.Add((margin, new Rect(0, top, gutterWidth, whitespace.Height)));
-            }
-        }
-
-        foreach (var entry in _viewZones.Values)
-        {
-            if (!visible.Contains(entry))
-            {
-                // off screen: out of the host's clip
+                var top = whitespace.VerticalOffset - scrollTop;
+                entry.Zone.OnDomNodeTop?.Invoke(top);
                 if (entry.Zone.Control is { } control)
                 {
-                    result.Add((control, OffScreen(control)));
+                    result.Add((control, new Rect(gutterWidth, top, textWidth, whitespace.Height)));
                 }
 
                 if (entry.Zone.MarginControl is { } margin)
                 {
-                    result.Add((margin, OffScreen(margin)));
+                    result.Add((margin, new Rect(0, top, gutterWidth, whitespace.Height)));
                 }
             }
         }
@@ -316,7 +395,7 @@ public sealed partial class CodeEditor
 
     // Puts every zone into the current view model: computes its view line and height and inserts, changes or removes
     // its whitespace. Called after a zone change, a new view model and a change of the line mapping (wrapping, folding).
-    private void ApplyViewZones()
+    private void ApplyViewZones(List<string>? removedWhitespaceIds = null)
     {
         if (ViewModel is not { } viewModel)
         {
@@ -327,13 +406,27 @@ public sealed partial class CodeEditor
         var computed = new List<(ViewZoneEntry Entry, double Height)>();
         viewModel.ChangeWhitespace(accessor =>
         {
+            if (removedWhitespaceIds is not null)
+            {
+                for (var i = 0; i < removedWhitespaceIds.Count; i++)
+                {
+                    accessor.RemoveWhitespace(removedWhitespaceIds[i]);
+                }
+            }
+
             foreach (var entry in _viewZones.Values)
             {
                 var (afterViewLineNumber, height, minWidth) = ComputeWhitespaceProps(viewModel, entry.Zone, lineHeight);
                 if (entry.WhitespaceId is null || entry.ViewModel != viewModel)
                 {
+                    if (entry.WhitespaceId is { } oldWhitespaceId)
+                    {
+                        _viewZonesByWhitespaceId.Remove(oldWhitespaceId);
+                    }
+
                     entry.WhitespaceId = accessor.InsertWhitespace(afterViewLineNumber, GetZoneOrdinal(entry.Zone), height, minWidth);
                     entry.ViewModel = viewModel;
+                    _viewZonesByWhitespaceId[entry.WhitespaceId] = entry;
                 }
                 else if (entry.AfterViewLineNumber != afterViewLineNumber || entry.Height != height)
                 {
@@ -365,6 +458,7 @@ public sealed partial class CodeEditor
 
     private void OnViewModelCreatedForWidgets(EditorViewModel viewModel)
     {
+        _viewZonesByWhitespaceId.Clear();
         foreach (var entry in _viewZones.Values)
         {
             entry.WhitespaceId = null;
@@ -408,8 +502,10 @@ public sealed partial class CodeEditor
 
     private static int GetZoneOrdinal(CodeEditorViewZone zone) => zone.Ordinal ?? zone.AfterColumn ?? 10000;
 
-    private sealed class ViewZoneEntry(CodeEditorViewZone zone)
+    private sealed class ViewZoneEntry(string id, CodeEditorViewZone zone)
     {
+        public string Id { get; } = id;
+
         public CodeEditorViewZone Zone { get; } = zone;
 
         public string? WhitespaceId { get; set; }
@@ -425,13 +521,16 @@ public sealed partial class CodeEditor
     {
         public bool Changed { get; private set; }
 
+        public List<string>? RemovedWhitespaceIds { get; private set; }
+
+        public List<Control>? RemovedControls { get; private set; }
+
         public string AddZone(CodeEditorViewZone zone)
         {
             Changed = true;
             var id = "zone" + (++editor._nextZoneId).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var entry = new ViewZoneEntry(zone);
+            var entry = new ViewZoneEntry(id, zone);
             editor._viewZones[id] = entry;
-            editor.AddZoneControls(entry);
             return id;
         }
 
@@ -443,21 +542,25 @@ public sealed partial class CodeEditor
             }
 
             Changed = true;
-            if (entry.WhitespaceId is { } whitespaceId && entry.ViewModel is { } viewModel && viewModel == editor.ViewModel)
+            if (entry.WhitespaceId is { } whitespaceId)
             {
-                viewModel.ChangeWhitespace(accessor => accessor.RemoveWhitespace(whitespaceId));
+                editor._viewZonesByWhitespaceId.Remove(whitespaceId);
+                if (entry.ViewModel is { } viewModel && viewModel == editor.ViewModel)
+                {
+                    (RemovedWhitespaceIds ??= []).Add(whitespaceId);
+                }
             }
 
-            if (editor._widgetHost is { } host)
+            if (editor._attachedZoneEntries.Remove(entry) && editor._widgetHost is not null)
             {
                 if (entry.Zone.Control is { } control)
                 {
-                    host.Children.Remove(control);
+                    (RemovedControls ??= []).Add(control);
                 }
 
                 if (entry.Zone.MarginControl is { } margin)
                 {
-                    host.Children.Remove(margin);
+                    (RemovedControls ??= []).Add(margin);
                 }
             }
         }

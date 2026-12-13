@@ -20,13 +20,20 @@ namespace TKCode.Arc;
 public sealed partial class CodeEditor
 {
     private readonly IReadOnlyList<EditorContributionDescription> _contributionDescriptions;
-    private readonly Dictionary<string, CodeEditorAction> _actions = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, EditorCommand> _editorCommands = new(StringComparer.Ordinal);
+    private Dictionary<string, CodeEditorAction>? _actions;
+    private IReadOnlyDictionary<string, EditorCommand> _editorCommands = s_emptyEditorCommands;
+    private IReadOnlyList<EditorAction> _actionDefinitions = [];
     private readonly Dictionary<string, EditorContributionDescription> _pendingContributions = new(StringComparer.Ordinal);
     private readonly List<(string Id, ICodeEditorContribution Instance)> _contributionInstances = new();
     private readonly bool[] _finishedInstantiation = new bool[4];
     private readonly List<IDisposable> _idleCallbacks = new();
     private bool _contributionsInitialized;
+    private bool _allActionsMaterialized;
+
+    private static readonly Dictionary<string, EditorCommand> s_emptyEditorCommands = new(StringComparer.Ordinal);
+    private static readonly Lazy<PrebuiltEditorCommands> s_prebuiltDefaultCommands = new(
+        static () => BuildPrebuiltEditorCommands(CodeEditorContributions.EditorCommands),
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>Whether the editor's contributions exist (between the first view model and leaving the visual tree).</summary>
     internal bool HasContributions => _contributionsInitialized;
@@ -54,13 +61,61 @@ public sealed partial class CodeEditor
     internal IReadOnlyList<string> GetContributionIds() => [.. _contributionInstances.Select(static c => c.Id)];
 
     /// <summary>The action <paramref name="id"/>, or null (upstream's getAction).</summary>
-    internal CodeEditorAction? GetAction(string id) => _actions.GetValueOrDefault(id);
+    internal CodeEditorAction? GetAction(string id)
+    {
+        if (_actions is not null && _actions.TryGetValue(id, out var existing))
+        {
+            return existing;
+        }
+
+        if (_editorCommands.TryGetValue(id, out var command) && command is EditorAction action)
+        {
+            _actions ??= new Dictionary<string, CodeEditorAction>(StringComparer.Ordinal);
+            var created = new CodeEditorAction(this, action);
+            _actions[id] = created;
+            return created;
+        }
+
+        return null;
+    }
 
     /// <summary>Every action of the editor (upstream's getActions).</summary>
-    internal IReadOnlyList<CodeEditorAction> GetActions() => [.. _actions.Values];
+    internal IReadOnlyList<CodeEditorAction> GetActions()
+    {
+        EnsureAllActionsMaterialized();
+        return _actions is null ? [] : [.. _actions.Values];
+    }
 
     /// <summary>The actions whose precondition holds now (upstream's getSupportedActions).</summary>
-    internal IReadOnlyList<CodeEditorAction> GetSupportedActions() => [.. _actions.Values.Where(static a => a.IsSupported())];
+    internal IReadOnlyList<CodeEditorAction> GetSupportedActions()
+    {
+        EnsureAllActionsMaterialized();
+        return _actions is null ? [] : [.. _actions.Values.Where(static a => a.IsSupported())];
+    }
+
+    private void EnsureAllActionsMaterialized()
+    {
+        if (_allActionsMaterialized)
+        {
+            return;
+        }
+
+        _allActionsMaterialized = true;
+        if (_actionDefinitions.Count == 0)
+        {
+            return;
+        }
+
+        _actions ??= new Dictionary<string, CodeEditorAction>(_actionDefinitions.Count, StringComparer.Ordinal);
+        for (var i = 0; i < _actionDefinitions.Count; i++)
+        {
+            var action = _actionDefinitions[i];
+            if (!_actions.ContainsKey(action.Id))
+            {
+                _actions[action.Id] = new CodeEditorAction(this, action);
+            }
+        }
+    }
 
     /// <summary>
     /// Runs a handler as the user would (upstream's trigger): <see cref="EditorHandler"/>'s type, paste, cut and
@@ -165,27 +220,46 @@ public sealed partial class CodeEditor
     }
 
     // Command.register for each editor command: the command (precondition checked when it runs) and its keybindings
-    // (their when clause and the precondition). Actions are also kept by id for GetAction.
+    // (their when clause and the precondition). Actions are materialized lazily on GetAction/GetActions.
     private void RegisterEditorCommands(IReadOnlyList<EditorCommand> commands)
     {
+        if (ReferenceEquals(commands, CodeEditorContributions.EditorCommands))
+        {
+            var prebuilt = s_prebuiltDefaultCommands.Value;
+            _editorCommands = prebuilt.CommandsById;
+            _actionDefinitions = prebuilt.ActionDefinitions;
+
+            var platformCommands = prebuilt.PlatformCommands;
+            for (var i = 0; i < platformCommands.Length; i++)
+            {
+                CommandsRegistry.RegisterCommandPermanent(platformCommands[i]);
+            }
+
+            KeybindingsRegistry.RegisterPermanentPrebuilt(prebuilt.Rules, prebuilt.GetItemsForOS(KeybindingsRegistry.OS));
+            InvalidateKeybindings();
+            return;
+        }
+
+        var commandsById = new Dictionary<string, EditorCommand>(commands.Count, StringComparer.Ordinal);
+        var actionDefs = new List<EditorAction>();
         foreach (var command in commands)
         {
-            if (_editorCommands.ContainsKey(command.Id) || CommandsRegistry.GetCommand(command.Id) is not null)
+            if (commandsById.ContainsKey(command.Id) || CommandsRegistry.GetCommand(command.Id) is not null)
             {
                 UnexpectedErrors.Report(new InvalidOperationException($"Cannot have two actions with the same id {command.Id}"));
                 continue;
             }
 
-            _editorCommands[command.Id] = command;
+            commandsById[command.Id] = command;
             var captured = command;
-            CommandsRegistry.RegisterCommand(new PlatformCommand(
+            CommandsRegistry.RegisterCommandPermanent(new PlatformCommand(
                 command.Id,
-                (_, args) => RunEditorCommand(captured, args.Length > 0 ? args[0] : null)));
+                (accessor, args) => accessor.Get<CodeEditor>().RunEditorCommand(captured, args.Length > 0 ? args[0] : null)));
 
             foreach (var kb in command.Keybindings)
             {
                 var when = command.Precondition is null ? kb.When : kb.When is null ? command.Precondition : ContextKeyExpr.And(kb.When, command.Precondition);
-                KeybindingsRegistry.RegisterKeybindingRule(new KeybindingRule
+                KeybindingsRegistry.RegisterKeybindingRulePermanent(new KeybindingRule
                 {
                     Id = command.Id,
                     Weight = kb.Weight,
@@ -201,11 +275,153 @@ public sealed partial class CodeEditor
 
             if (command is EditorAction action)
             {
-                _actions[action.Id] = new CodeEditorAction(this, action);
+                actionDefs.Add(action);
             }
         }
 
+        _editorCommands = commandsById;
+        _actionDefinitions = actionDefs;
         InvalidateKeybindings();
+    }
+
+    private static PrebuiltEditorCommands BuildPrebuiltEditorCommands(IReadOnlyList<EditorCommand> commands)
+    {
+        var commandsById = new Dictionary<string, EditorCommand>(commands.Count, StringComparer.Ordinal);
+        var platformCommands = new List<PlatformCommand>(commands.Count);
+        var rules = new List<KeybindingRule>(commands.Count * 2);
+        var actionDefs = new List<EditorAction>(commands.Count);
+
+        foreach (var command in commands)
+        {
+            if (commandsById.ContainsKey(command.Id) || TKCode.Arc.Editor.Commands.CoreCommandsRegistration.All.ContainsKey(command.Id))
+            {
+                continue;
+            }
+
+            commandsById[command.Id] = command;
+            var captured = command;
+            platformCommands.Add(new PlatformCommand(
+                command.Id,
+                (accessor, args) => accessor.Get<CodeEditor>().RunEditorCommand(captured, args.Length > 0 ? args[0] : null)));
+
+            foreach (var kb in command.Keybindings)
+            {
+                var when = command.Precondition is null ? kb.When : kb.When is null ? command.Precondition : ContextKeyExpr.And(kb.When, command.Precondition);
+                rules.Add(new KeybindingRule
+                {
+                    Id = command.Id,
+                    Weight = kb.Weight,
+                    Args = kb.Args,
+                    When = when,
+                    Primary = kb.Primary,
+                    Secondary = kb.Secondary,
+                    Win = kb.Win,
+                    Linux = kb.Linux,
+                    Mac = kb.Mac,
+                });
+            }
+
+            if (command is EditorAction action)
+            {
+                actionDefs.Add(action);
+            }
+        }
+
+        return new PrebuiltEditorCommands(commandsById, platformCommands.ToArray(), rules.ToArray(), actionDefs.ToArray());
+    }
+
+    private sealed class PrebuiltEditorCommands(
+        Dictionary<string, EditorCommand> commandsById,
+        PlatformCommand[] platformCommands,
+        KeybindingRule[] rules,
+        EditorAction[] actionDefinitions)
+    {
+        private readonly object _gate = new();
+        private readonly KeybindingItem[]?[] _itemsByOs = new KeybindingItem[]?[3];
+
+        public Dictionary<string, EditorCommand> CommandsById { get; } = commandsById;
+
+        public PlatformCommand[] PlatformCommands { get; } = platformCommands;
+
+        public KeybindingRule[] Rules { get; } = rules;
+
+        public EditorAction[] ActionDefinitions { get; } = actionDefinitions;
+
+        public KeybindingItem[] GetItemsForOS(OperatingSystemKind os)
+        {
+            var idx = os switch
+            {
+                OperatingSystemKind.Windows => 0,
+                OperatingSystemKind.Macintosh => 1,
+                _ => 2,
+            };
+
+            if (Volatile.Read(ref _itemsByOs[idx]) is { } cached)
+            {
+                return cached;
+            }
+
+            lock (_gate)
+            {
+                if (_itemsByOs[idx] is { } already)
+                {
+                    return already;
+                }
+
+                var items = new List<KeybindingItem>(Rules.Length);
+                for (var i = 0; i < Rules.Length; i++)
+                {
+                    var rule = Rules[i];
+                    var actualKb = KeybindingsRegistry.BindToPlatform(rule, os);
+                    if (actualKb.Primary != 0)
+                    {
+                        var kk = Keybindings.DecodeKeybinding(actualKb.Primary, os);
+                        if (kk is not null)
+                        {
+                            items.Add(new KeybindingItem
+                            {
+                                Keybinding = kk,
+                                Command = rule.Id,
+                                CommandArgs = rule.Args,
+                                When = rule.When,
+                                Weight1 = rule.Weight,
+                                Weight2 = 0,
+                                ExtensionId = null,
+                                IsBuiltinExtension = false,
+                                SystemWide = rule.SystemWide,
+                            });
+                        }
+                    }
+
+                    if (actualKb.Secondary is { } secondary)
+                    {
+                        for (var s = 0; s < secondary.Count; s++)
+                        {
+                            var kk = Keybindings.DecodeKeybinding(secondary[s], os);
+                            if (kk is not null)
+                            {
+                                items.Add(new KeybindingItem
+                                {
+                                    Keybinding = kk,
+                                    Command = rule.Id,
+                                    CommandArgs = rule.Args,
+                                    When = rule.When,
+                                    Weight1 = rule.Weight,
+                                    Weight2 = -s - 1,
+                                    ExtensionId = null,
+                                    IsBuiltinExtension = false,
+                                    SystemWide = rule.SystemWide,
+                                });
+                            }
+                        }
+                    }
+                }
+
+                var built = items.ToArray();
+                Volatile.Write(ref _itemsByOs[idx], built);
+                return built;
+            }
+        }
     }
 
     // EditorCommand.runEditorCommand: nothing when the precondition does not hold.

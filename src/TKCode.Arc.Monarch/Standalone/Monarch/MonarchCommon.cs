@@ -55,6 +55,9 @@ internal sealed class CompiledLexer
     /// <summary>The compiled rules of each state, includes expanded.</summary>
     public Dictionary<string, IReadOnlyList<CompiledRule>> Tokenizer { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>First-character ASCII dispatch table per state, built alongside <see cref="Tokenizer"/>.</summary>
+    internal Dictionary<string, CompiledStateDispatch> StateDispatch { get; } = new(StringComparer.Ordinal);
+
     public IReadOnlyList<CompiledBracket> Brackets { get; set; } = [];
 
     /// <summary>The definition's other keys, which <c>@attr</c> refers to.</summary>
@@ -174,6 +177,15 @@ internal sealed class CompiledRule
     public bool MatchOnlyAtLineStart { get; set; }
 
     public string Name { get; set; }
+
+    /// <summary>Conservative ASCII first-char mask for state dispatch (defaults to all ASCII).</summary>
+    internal AsciiCharMask FirstAsciiMask { get; set; } = AsciiCharMask.All;
+
+    /// <summary>Whether the rule can match an empty string (always tested regardless of first char).</summary>
+    internal bool CanMatchEmpty { get; set; } = true;
+
+    /// <summary>Optional zero-allocation span fast-path matcher for rules that need no capture groups.</summary>
+    internal MonarchFastMatcher? FastMatcher { get; set; }
 
     private Func<(Regex? Regex, Func<string, Regex>? Dynamic)>? _searchFactory;
     private (Regex? Regex, Func<string, Regex>? Dynamic)? _search;
@@ -361,6 +373,24 @@ internal static class MonarchCommon
             if (lexer.Tokenizer.TryGetValue(state, out var rules))
             {
                 return rules;
+            }
+
+            var idx = state.LastIndexOf('.');
+            state = idx < 0 ? null : state[..idx];
+        }
+
+        return null;
+    }
+
+    /// <summary>Find the dispatch table for a specific state, falling back through parent state names.</summary>
+    public static CompiledStateDispatch? FindStateDispatch(CompiledLexer lexer, string inState)
+    {
+        string? state = inState;
+        while (!string.IsNullOrEmpty(state))
+        {
+            if (lexer.StateDispatch.TryGetValue(state, out var dispatch))
+            {
+                return dispatch;
             }
 
             var idx = state.LastIndexOf('.');

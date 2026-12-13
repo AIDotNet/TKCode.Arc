@@ -6,6 +6,8 @@
 //  - ConstantTimePrefixSumComputer keeps its values, sums and index in lists; an index past the end of the list reads
 //    as upstream's `undefined` does.
 
+using System.Runtime.InteropServices;
+
 namespace TKCode.Arc.Editor.Model;
 
 /// <summary>The prefix sums of a list of values, recomputed lazily from the first changed value.</summary>
@@ -285,8 +287,14 @@ internal sealed class ConstantTimePrefixSumComputer
 
     public void InsertValues(int insertIndex, IReadOnlyList<int> insertArr)
     {
-        _values = Arrays.ArrayInsert(_values, insertIndex, insertArr);
-        Invalidate(insertIndex);
+        if (insertArr.Count == 0)
+        {
+            return;
+        }
+
+        var idx = Math.Clamp(insertIndex, 0, _values.Count);
+        _values.InsertRange(idx, insertArr);
+        Invalidate(idx);
     }
 
     public void SetValue(int index, int value)
@@ -314,57 +322,43 @@ internal sealed class ConstantTimePrefixSumComputer
             return;
         }
 
-        for (int i = _validEndIndex + 1, len = _values.Count; i < len; i++)
-        {
-            var value = _values[i];
-            var sumAbove = i > 0 ? _prefixSum[i - 1] : 0;
+        var count = _values.Count;
+        CollectionsMarshal.SetCount(_prefixSum, count);
 
-            SetAt(_prefixSum, i, sumAbove + value);
-            for (var j = 0; j < value; j++)
-            {
-                SetAt(_indexBySum, sumAbove + j, i);
-            }
+        var valuesSpan = CollectionsMarshal.AsSpan(_values);
+        var prefixSpan = CollectionsMarshal.AsSpan(_prefixSum);
+        var startIdx = _validEndIndex + 1;
+
+        var runningSum = startIdx > 0 ? prefixSpan[startIdx - 1] : 0;
+        for (var i = startIdx; i < count; i++)
+        {
+            runningSum += valuesSpan[i];
+            prefixSpan[i] = runningSum;
         }
 
-        // trim things
-        SetLength(_prefixSum, _values.Count);
-        SetLength(_indexBySum, _values.Count > 0 ? _prefixSum[_values.Count - 1] : 0);
+        var totalSum = count > 0 ? prefixSpan[count - 1] : 0;
+        CollectionsMarshal.SetCount(_indexBySum, totalSum);
+        var indexSpan = CollectionsMarshal.AsSpan(_indexBySum);
+
+        var sumAbove = startIdx > 0 ? prefixSpan[startIdx - 1] : 0;
+        for (var i = startIdx; i < count; i++)
+        {
+            var value = valuesSpan[i];
+            if (value == 1)
+            {
+                indexSpan[sumAbove] = i;
+            }
+            else if (value > 1)
+            {
+                indexSpan.Slice(sumAbove, value).Fill(i);
+            }
+
+            sumAbove += value;
+        }
 
         // mark as valid
         _isValid = true;
-        _validEndIndex = _values.Count - 1;
-    }
-
-    /// <summary>A JavaScript array write: past the end it grows the array.</summary>
-    private static void SetAt(List<int> list, int index, int value)
-    {
-        while (list.Count < index)
-        {
-            list.Add(0);
-        }
-
-        if (index == list.Count)
-        {
-            list.Add(value);
-        }
-        else
-        {
-            list[index] = value;
-        }
-    }
-
-    /// <summary>A JavaScript <c>array.length = length</c>.</summary>
-    private static void SetLength(List<int> list, int length)
-    {
-        if (list.Count > length)
-        {
-            list.RemoveRange(length, list.Count - length);
-        }
-
-        while (list.Count < length)
-        {
-            list.Add(0);
-        }
+        _validEndIndex = count - 1;
     }
 }
 

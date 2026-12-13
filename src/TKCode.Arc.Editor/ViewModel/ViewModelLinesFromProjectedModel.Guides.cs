@@ -27,6 +27,15 @@ internal sealed partial class ViewModelLinesFromProjectedModel
 
     public IReadOnlyList<IReadOnlyList<IndentGuide>> GetViewLinesBracketGuides(int viewStartLineNumber, int viewEndLineNumber, TextPosition? activeViewPosition, BracketGuideOptions options)
     {
+        if (_isIdentity)
+        {
+            viewStartLineNumber = ToValidViewLineNumber(viewStartLineNumber);
+            viewEndLineNumber = ToValidViewLineNumber(viewEndLineNumber);
+            TextPosition? activeModelPos = activeViewPosition is { } act
+                ? _model.ValidatePosition(act)
+                : null;
+            return _guides.GetLinesBracketGuides(viewStartLineNumber, viewEndLineNumber, activeModelPos, options);
+        }
         TextPosition? modelActivePosition = activeViewPosition is { } active
             ? ConvertViewPositionToModelPosition(active.LineNumber, active.Column)
             : null;
@@ -66,7 +75,7 @@ internal sealed partial class ViewModelLinesFromProjectedModel
 
     private IndentGuide? MapBracketGuide(IndentGuide g, ViewLineInfo viewLineInfo)
     {
-        var projection = _modelLineProjections[viewLineInfo.ModelLineNumber - 1];
+        var projection = GetProjection(viewLineInfo.ModelLineNumber - 1);
         if (g.ForWrappedLinesAfterColumn != -1)
         {
             var p = projection.GetViewPositionOfModelPosition(0, g.ForWrappedLinesAfterColumn);
@@ -149,6 +158,11 @@ internal sealed partial class ViewModelLinesFromProjectedModel
         // However, this requires more refactoring of indent guides.
         viewStartLineNumber = ToValidViewLineNumber(viewStartLineNumber);
         viewEndLineNumber = ToValidViewLineNumber(viewEndLineNumber);
+
+        if (_isIdentity)
+        {
+            return _guides.GetLinesIndentGuides(viewStartLineNumber, viewEndLineNumber);
+        }
 
         var modelStart = ConvertViewPositionToModelPosition(viewStartLineNumber, GetViewLineMinColumn(viewStartLineNumber));
         var modelEnd = ConvertViewPositionToModelPosition(viewEndLineNumber, GetViewLineMaxColumn(viewEndLineNumber));

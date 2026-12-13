@@ -116,19 +116,10 @@ internal sealed class Parser
             var maxCacheableLength = _positionMapper.GetDistanceToNextChange(_tokenizer.Offset);
             if (maxCacheableLength is null || !LengthIsZero(maxCacheableLength.Value))
             {
-                var cachedNode = _oldNodeReader.ReadLongestNodeAt(_positionMapper.GetOffsetBeforeChange(_tokenizer.Offset), curNode =>
-                {
-                    // The edit could extend the ending token, thus we cannot re-use nodes that touch the edit.
-                    // If there is no edit anymore, we can re-use the node in any case.
-                    if (maxCacheableLength is { } max && !LengthLessThan(curNode.Length, max))
-                    {
-                        // Either the node contains edited text or touches edited text.
-                        // In the latter case, brackets might have been extended (`end` -> `ending`), so even touching nodes cannot be reused.
-                        return false;
-                    }
-
-                    return curNode.CanBeReused(openedBracketIds);
-                });
+                var cachedNode = _oldNodeReader.ReadLongestReusableNodeAt(
+                    _positionMapper.GetOffsetBeforeChange(_tokenizer.Offset),
+                    maxCacheableLength,
+                    openedBracketIds);
 
                 if (cachedNode is not null)
                 {

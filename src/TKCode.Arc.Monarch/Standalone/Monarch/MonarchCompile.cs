@@ -15,6 +15,7 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 namespace TKCode.Arc.Editor.Standalone.Monarch;
@@ -46,12 +47,8 @@ internal static class MonarchCompile
 
     // Lexer helpers
 
-    /// <summary>
-    /// Compiles a regular expression string, adding the 'i' flag if 'ignoreCase' is set, and the 'u' flag if 'unicode' is
-    /// set. Also replaces <c>@\w+</c> sequences with the content of the specified attribute; <c>@@</c> stands for a
-    /// literal <c>@</c>. With <paramref name="handleSn"/>, a pattern with <c>$Sn</c> becomes a function of the state.
-    /// </summary>
-    internal static (Regex? Regex, Func<string, Regex>? Dynamic) CompileRegExp(CompiledLexer lexer, string str, bool handleSn)
+    /// <summary>Expands <c>@\w+</c> attribute references and unescapes <c>@@</c>.</summary>
+    internal static string ExpandAttributes(CompiledLexer lexer, string str)
     {
         // @@ must be interpreted as a literal @, so we replace all occurences of @@ with a placeholder character
         str = str.Replace("@@", "\x01", StringComparison.Ordinal);
@@ -92,7 +89,12 @@ internal static class MonarchCompile
         while (hadExpansion && n < 5);
 
         // handle escaped @@
-        str = str.Replace('\x01', '@');
+        return str.Replace('\x01', '@');
+    }
+
+    internal static (Regex? Regex, Func<string, Regex>? Dynamic) CompileRegExp(CompiledLexer lexer, string str, bool handleSn, bool compile = true)
+    {
+        str = ExpandAttributes(lexer, str);
 
         // handle $Sn (thread-safe bounded cache so compiled lexers can be shared across editors without unbounded growth)
         if (handleSn && s_stateReference.IsMatch(str))
@@ -107,7 +109,7 @@ internal static class MonarchCompile
                 {
                     return existing;
                 }
-                var compiled = CreateRegex(lexer, MonarchCommon.SubstituteMatchesRe(lexer, pattern, state), cache: false);
+                var compiled = CreateRegex(lexer, MonarchCommon.SubstituteMatchesRe(lexer, pattern, state), cache: false, compile: compile);
                 if (Volatile.Read(ref cacheCount) < MaxDynamicRegexCache)
                 {
                     if (cache.TryAdd(state, compiled))
@@ -124,10 +126,10 @@ internal static class MonarchCompile
             });
         }
 
-        return (CreateRegex(lexer, str, cache: true), null);
+        return (CreateRegex(lexer, str, cache: true, compile: compile), null);
     }
 
-    private static Regex CreateRegex(CompiledLexer lexer, string source, bool cache)
+    private static Regex CreateRegex(CompiledLexer lexer, string source, bool cache, bool compile = true)
     {
         if (cache && lexer.RegexCache.TryGetValue(source, out var cached))
         {
@@ -135,6 +137,11 @@ internal static class MonarchCompile
         }
 
         var options = RegexOptions.ECMAScript | RegexOptions.CultureInvariant;
+        if (compile && RuntimeFeature.IsDynamicCodeCompiled)
+        {
+            options |= RegexOptions.Compiled;
+        }
+
         if (lexer.IgnoreCase)
         {
             options |= RegexOptions.IgnoreCase;
@@ -390,37 +397,59 @@ internal static class MonarchCompile
         var suffix = tokenTemplate[afterMarker..] + lexer.TokenPostfix;
         var ignoreCase = lexer.IgnoreCase;
         var comparer = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        var cache = new Dictionary<string, string>(comparer);
+        var emptyResolved = MonarchCommon.Sanitize(prefix + suffix);
+        var snapshot = new Dictionary<string, string>(comparer);
         var gate = new SyncLock();
 
         return matched =>
         {
             if (matched.IsEmpty)
             {
-                return MonarchCommon.Sanitize(prefix + suffix);
+                return emptyResolved;
             }
+
+            // Lock-free read against immutable published snapshot (copy-on-write on cache miss, bounded to 1024 entries).
+            var current = Volatile.Read(ref snapshot);
+#if NET9_0_OR_GREATER
+            if (current.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(matched, out var cached))
+            {
+                return cached;
+            }
+#else
+            var keyLookup = matched.ToString();
+            if (current.TryGetValue(keyLookup, out var cached))
+            {
+                return cached;
+            }
+#endif
 
             lock (gate)
             {
 #if NET9_0_OR_GREATER
-                if (cache.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(matched, out var cached))
+                if (snapshot.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(matched, out cached))
                 {
                     return cached;
                 }
-#else
-                var keyLookup = matched.ToString();
-                if (cache.TryGetValue(keyLookup, out var cached))
-                {
-                    return cached;
-                }
-#endif
+
                 var key = matched.ToString();
+#else
+                if (snapshot.TryGetValue(keyLookup, out cached))
+                {
+                    return cached;
+                }
+
+                var key = keyLookup;
+#endif
                 var middle = ignoreCase ? key.ToLowerInvariant() : key;
                 var resolved = MonarchCommon.Sanitize(prefix + middle + suffix);
                 // Keep bounded for arbitrary identifiers if ever used outside keyword guards.
-                if (cache.Count < 1024)
+                if (snapshot.Count < 1024)
                 {
-                    cache[key] = resolved;
+                    var next = new Dictionary<string, string>(snapshot, comparer)
+                    {
+                        [key] = resolved,
+                    };
+                    Volatile.Write(ref snapshot, next);
                 }
 
                 return resolved;
@@ -612,8 +641,26 @@ internal static class MonarchCompile
         rule.MatchOnlyAtLineStart = sregex.Length > 0 && sregex[0] == '^';
         rule.Name = rule.Name + ": " + sregex;
         var body = rule.MatchOnlyAtLineStart ? sregex[1..] : sregex;
-        var (regex, dynamic) = CompileRegExp(lexer, "^(?:" + body + ")", true);
-        rule.SetSearchRegexFactory(() => CompileRegExp(lexer, body, true));
+        var expandedBody = ExpandAttributes(lexer, body);
+        var isDynamic = s_stateReference.IsMatch(expandedBody);
+        MonarchFastMatcher? fastMatcher = null;
+        if (!isDynamic)
+        {
+            var (mask, canMatchEmpty) = MonarchFastMatch.ComputeFirstAsciiMask(expandedBody, lexer.IgnoreCase);
+            rule.FirstAsciiMask = mask;
+            rule.CanMatchEmpty = canMatchEmpty;
+            fastMatcher = MonarchFastMatch.TryCreateFastMatcher(expandedBody, lexer.IgnoreCase, lexer.Unicode);
+            rule.FastMatcher = fastMatcher;
+        }
+        else
+        {
+            rule.FirstAsciiMask = AsciiCharMask.All;
+            rule.CanMatchEmpty = true;
+        }
+
+        // Skip expensive Regex IL compilation when a span fast-path matcher already handles the rule.
+        var (regex, dynamic) = CompileRegExp(lexer, "^(?:" + body + ")", true, compile: fastMatcher is null);
+        rule.SetSearchRegexFactory(() => CompileRegExp(lexer, body, true, compile: false));
         if (regex is not null)
         {
             rule.SetRegex(regex);
@@ -733,6 +780,7 @@ internal static class MonarchCompile
             var newrules = new List<CompiledRule>();
             AddRules("tokenizer." + key, newrules, rules);
             lexer.Tokenizer[key] = newrules;
+            lexer.StateDispatch[key] = new CompiledStateDispatch(newrules);
         }
 
         // Set simple brackets

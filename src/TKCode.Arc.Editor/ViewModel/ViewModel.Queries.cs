@@ -385,6 +385,37 @@ internal partial class ViewModel
         return GetTextDirection(lineNumber, decorationsCollection.Decorations);
     }
 
+    internal readonly record struct ViewportLineRenderInfo(
+        string Content,
+        IViewLineTokens Tokens,
+        int MaxColumn,
+        IReadOnlyList<InlineDecoration> InlineDecorations);
+
+    /// <summary>
+    /// Lightweight per-line viewport rendering query that avoids allocating <see cref="ViewLineData"/>,
+    /// <see cref="ViewLineRenderingData"/>, and computing unused text direction when the view is in identity mode.
+    /// </summary>
+    internal ViewportLineRenderInfo GetViewportLineRenderInfo(TextRange visibleRange, int lineNumber)
+    {
+        var viewportDecorationsCollection = _decorations.GetDecorationsViewportData(visibleRange);
+        var relativeLineNumber = lineNumber - visibleRange.StartLineNumber;
+        var inlineDecorations = viewportDecorationsCollection.InlineDecorations[relativeLineNumber];
+
+        if (_lines is ViewModelLinesFromProjectedModel projected
+            && projected.TryGetIdentityLineRenderInfo(lineNumber, out var content, out var tokens, out var maxColumn))
+        {
+            return new ViewportLineRenderInfo(content, tokens, maxColumn, inlineDecorations);
+        }
+
+        var lineData = _lines.GetViewLineData(lineNumber);
+        if (lineData.InlineDecorations is { } lineInlineDecorations)
+        {
+            inlineDecorations = [.. inlineDecorations, .. lineInlineDecorations];
+        }
+
+        return new ViewportLineRenderInfo(lineData.Content, lineData.Tokens, lineData.MaxColumn, inlineDecorations);
+    }
+
     public ViewLineRenderingData GetViewportViewLineRenderingData(TextRange visibleRange, int lineNumber)
     {
         var viewportDecorationsCollection = _decorations.GetDecorationsViewportData(visibleRange);

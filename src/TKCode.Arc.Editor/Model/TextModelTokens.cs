@@ -10,7 +10,9 @@
 //    the null tokenizer, as upstream; a tokenizer that returns null tokens gets the null tokenizer's as well (upstream
 //    would fail in convertToEndOffset).
 
+using System.Runtime.InteropServices;
 using TKCode.Arc.Editor.Languages;
+using TKCode.Arc.Editor.Standalone.Monarch;
 using TKCode.Arc.Editor.Tokens;
 
 namespace TKCode.Arc.Editor.Model;
@@ -55,6 +57,206 @@ internal sealed class TokenizerWithStateStoreAndTextModel : TokenizerWithStateSt
     public TextModel TextModel { get; }
 
     public ILanguageIdCodec LanguageIdCodec { get; }
+
+    /// <summary>
+    /// Direct zero-array-allocation fast path for <see cref="MonarchTokenizer"/>: tokenizes invalid lines up to
+    /// <paramref name="lineNumber"/> straight into <paramref name="tokenStore"/> and returns the changed line ranges.
+    /// </summary>
+    internal List<ModelTokensChangedRange> UpdateTokensUntilLineDirect(ContiguousTokensStore tokenStore, int lineNumber)
+    {
+        var changedRanges = new List<ModelTokensChangedRange>();
+        if (TokenizationSupport is not MonarchTokenizer monarch)
+        {
+            var builder = new ContiguousMultilineTokensBuilder();
+            UpdateTokensUntilLine(builder, lineNumber);
+            return tokenStore.SetMultilineTokens(builder.FinalizeTokens(), TextModel);
+        }
+
+        var encodedLanguageId = LanguageIdCodec.EncodeLanguageId(TextModel.GetLanguageId());
+        var lineCount = TextModel.GetLineCount();
+        var limit = Math.Min(lineNumber, lineCount);
+        tokenStore.EnsureCapacity(limit);
+        Store.EnsureCapacity(limit + 1);
+        var scratch = new List<uint>(64);
+
+        while (true)
+        {
+            var first = GetFirstInvalidLine();
+            if (first is not { } line || line.LineNumber > limit)
+            {
+                break;
+            }
+
+            var curLine = line.LineNumber;
+            var startState = line.StartState;
+            var minChanged = 0;
+            var maxChanged = 0;
+            var hasChange = false;
+
+            while (curLine <= limit)
+            {
+                var text = TextModel.GetLineContent(curLine);
+                IState endState;
+                try
+                {
+                    endState = monarch.TokenizeEncodedInto(text, true, startState, scratch);
+                }
+                catch (Exception e)
+                {
+                    UnexpectedErrors.Report(e);
+                    scratch.Clear();
+                    var fallback = NullTokenize.TokenizeEncoded(encodedLanguageId, startState);
+                    scratch.AddRange(fallback.Tokens);
+                    endState = fallback.EndState;
+                }
+
+                var span = CollectionsMarshal.AsSpan(scratch);
+                ConvertToEndOffsetInPlace(span, text.Length);
+
+                if (hasChange)
+                {
+                    tokenStore.SetTokensSpan(encodedLanguageId, curLine - 1, text.Length, span, checkEquality: false);
+                    maxChanged = curLine;
+                }
+                else if (tokenStore.SetTokensSpan(encodedLanguageId, curLine - 1, text.Length, span, checkEquality: true))
+                {
+                    hasChange = true;
+                    minChanged = curLine;
+                    maxChanged = curLine;
+                }
+
+                Store.SetEndState(curLine, endState);
+
+                if (curLine >= limit)
+                {
+                    break;
+                }
+
+                var nextInvalid = Store.GetFirstInvalidEndStateLineNumber();
+                if (nextInvalid != curLine + 1)
+                {
+                    break;
+                }
+
+                curLine++;
+                startState = endState;
+            }
+
+            if (hasChange)
+            {
+                changedRanges.Add(new ModelTokensChangedRange(minChanged, maxChanged));
+            }
+        }
+
+        return changedRanges;
+    }
+
+    /// <summary>
+    /// Direct zero-array-allocation budget tokenization for <see cref="MonarchTokenizer"/> straight into
+    /// <paramref name="tokenStore"/>.
+    /// </summary>
+    internal List<ModelTokensChangedRange> UpdateTokensForBudgetDirect(ContiguousTokensStore tokenStore, IdleStopWatch sw, double budgetMs)
+    {
+        var changedRanges = new List<ModelTokensChangedRange>();
+        if (TokenizationSupport is not MonarchTokenizer monarch)
+        {
+            var builder = new ContiguousMultilineTokensBuilder();
+            UpdateTokensForBudget(builder, sw, budgetMs);
+            return tokenStore.SetMultilineTokens(builder.FinalizeTokens(), TextModel);
+        }
+
+        var encodedLanguageId = LanguageIdCodec.EncodeLanguageId(TextModel.GetLanguageId());
+        var lineCount = TextModel.GetLineCount();
+        var scratch = new List<uint>(64);
+
+        while (!Store.AllStatesValid() && sw.Elapsed() <= budgetMs)
+        {
+            var first = GetFirstInvalidLine();
+            if (first is not { } line)
+            {
+                break;
+            }
+
+            var curLine = line.LineNumber;
+            var startState = line.StartState;
+            var minChanged = 0;
+            var maxChanged = 0;
+            var hasChange = false;
+
+            while (curLine <= lineCount)
+            {
+                var text = TextModel.GetLineContent(curLine);
+                IState endState;
+                try
+                {
+                    endState = monarch.TokenizeEncodedInto(text, true, startState, scratch);
+                }
+                catch (Exception e)
+                {
+                    UnexpectedErrors.Report(e);
+                    scratch.Clear();
+                    var fallback = NullTokenize.TokenizeEncoded(encodedLanguageId, startState);
+                    scratch.AddRange(fallback.Tokens);
+                    endState = fallback.EndState;
+                }
+
+                var span = CollectionsMarshal.AsSpan(scratch);
+                ConvertToEndOffsetInPlace(span, text.Length);
+
+                if (hasChange)
+                {
+                    tokenStore.SetTokensSpan(encodedLanguageId, curLine - 1, text.Length, span, checkEquality: false);
+                    maxChanged = curLine;
+                }
+                else if (tokenStore.SetTokensSpan(encodedLanguageId, curLine - 1, text.Length, span, checkEquality: true))
+                {
+                    hasChange = true;
+                    minChanged = curLine;
+                    maxChanged = curLine;
+                }
+
+                Store.SetEndState(curLine, endState);
+
+                if (curLine >= lineCount || sw.Elapsed() > budgetMs)
+                {
+                    break;
+                }
+
+                var nextInvalid = Store.GetFirstInvalidEndStateLineNumber();
+                if (nextInvalid != curLine + 1)
+                {
+                    break;
+                }
+
+                curLine++;
+                startState = endState;
+            }
+
+            if (hasChange)
+            {
+                changedRanges.Add(new ModelTokensChangedRange(minChanged, maxChanged));
+            }
+        }
+
+        return changedRanges;
+    }
+
+    private static void ConvertToEndOffsetInPlace(Span<uint> tokens, int lineTextLength)
+    {
+        var tokenCount = tokens.Length >> 1;
+        if (tokenCount == 0)
+        {
+            return;
+        }
+
+        var lastTokenIndex = tokenCount - 1;
+        for (var tokenIndex = 0; tokenIndex < lastTokenIndex; tokenIndex++)
+        {
+            tokens[tokenIndex << 1] = tokens[(tokenIndex + 1) << 1];
+        }
+
+        tokens[lastTokenIndex << 1] = (uint)lineTextLength;
+    }
 
     /// <summary>Tokenizes the invalid lines up to <paramref name="lineNumber"/>, adding their tokens to the builder.</summary>
     public void UpdateTokensUntilLine(ContiguousMultilineTokensBuilder builder, int lineNumber)
@@ -326,6 +528,8 @@ internal sealed class TrackingTokenizationStateStore
         _invalidEndStatesLineNumbers.AddRange(new OffsetRange(1, lineCount + 1));
     }
 
+    public void EnsureCapacity(int lineCount) => _tokenizationStateStore.EnsureCapacity(lineCount);
+
     public IState? GetEndState(int lineNumber) => _tokenizationStateStore.GetEndState(lineNumber);
 
     /// <returns>If the end state has changed.</returns>
@@ -399,22 +603,87 @@ internal sealed class TrackingTokenizationStateStore
     }
 }
 
-/// <summary>The end state of each line.</summary>
+/// <summary>
+/// The end state of each line. Interns distinct states in a small palette and stores 2-byte palette indices per line
+/// (zero GC references per line, 4x smaller than a reference array); falls back to <see cref="FixedArray{T}"/> only if
+/// a document produces more than 65,534 distinct end states.
+/// </summary>
 internal sealed class TokenizationStateStore
 {
-    private readonly FixedArray<IState?> _lineEndStates = new(null);
+    private const int MaxPaletteSize = ushort.MaxValue;
 
-    public IState? GetEndState(int lineNumber) => _lineEndStates.Get(lineNumber);
+    private readonly List<IState> _palette = new(8);
+    private readonly List<ushort> _lineIndices = new();
+    private FixedArray<IState?>? _fallback;
+
+    public void EnsureCapacity(int capacity)
+    {
+        if (_fallback is null && _lineIndices.Capacity < capacity)
+        {
+            _lineIndices.Capacity = capacity;
+        }
+    }
+
+    public IState? GetEndState(int lineNumber)
+    {
+        if (_fallback is not null)
+        {
+            return _fallback.Get(lineNumber);
+        }
+
+        if ((uint)lineNumber >= (uint)_lineIndices.Count)
+        {
+            return null;
+        }
+
+        var idx = _lineIndices[lineNumber];
+        return idx == 0 ? null : _palette[idx - 1];
+    }
 
     public bool SetEndState(int lineNumber, IState state)
     {
-        var oldState = _lineEndStates.Get(lineNumber);
-        if (oldState is not null && oldState.Equals(state))
+        if (_fallback is not null)
         {
-            return false;
+            var oldFallback = _fallback.Get(lineNumber);
+            if (oldFallback is not null && oldFallback.Equals(state))
+            {
+                return false;
+            }
+
+            _fallback.Set(lineNumber, state);
+            return true;
         }
 
-        _lineEndStates.Set(lineNumber, state);
+        var stateIdx = InternState(state);
+        if (stateIdx == 0)
+        {
+            // Palette full: migrate to FixedArray fallback.
+            MigrateToFallback();
+            return SetEndState(lineNumber, state);
+        }
+
+        if (lineNumber < _lineIndices.Count)
+        {
+            var oldIdx = _lineIndices[lineNumber];
+            if (oldIdx == stateIdx)
+            {
+                return false;
+            }
+
+            if (oldIdx != 0 && _palette[oldIdx - 1].Equals(state))
+            {
+                return false;
+            }
+
+            _lineIndices[lineNumber] = stateIdx;
+            return true;
+        }
+
+        var oldCount = _lineIndices.Count;
+        var newCount = lineNumber + 1;
+        CollectionsMarshal.SetCount(_lineIndices, newCount);
+        CollectionsMarshal.AsSpan(_lineIndices).Slice(oldCount, newCount - oldCount).Clear();
+        _lineIndices[lineNumber] = stateIdx;
         return true;
     }
 
@@ -429,7 +698,50 @@ internal sealed class TokenizationStateStore
             newLineCount--;
         }
 
-        _lineEndStates.Replace(range.StartLineNumber, length, newLineCount);
+        if (_fallback is not null)
+        {
+            _fallback.Replace(range.StartLineNumber, length, newLineCount);
+            return;
+        }
+
+        var index = range.StartLineNumber;
+        if (index >= _lineIndices.Count)
+        {
+            return;
+        }
+
+        var clampedDelete = Math.Min(length, _lineIndices.Count - index);
+        if (clampedDelete == newLineCount)
+        {
+            CollectionsMarshal.AsSpan(_lineIndices).Slice(index, newLineCount).Clear();
+            return;
+        }
+
+        if (newLineCount == 0)
+        {
+            _lineIndices.RemoveRange(index, clampedDelete);
+            return;
+        }
+
+        var delta = newLineCount - clampedDelete;
+        if (delta > 0)
+        {
+            var oldCount = _lineIndices.Count;
+            CollectionsMarshal.SetCount(_lineIndices, oldCount + delta);
+            var span = CollectionsMarshal.AsSpan(_lineIndices);
+            var tailStart = index + clampedDelete;
+            if (tailStart < oldCount)
+            {
+                span.Slice(tailStart, oldCount - tailStart).CopyTo(span.Slice(index + newLineCount));
+            }
+
+            span.Slice(index, newLineCount).Clear();
+        }
+        else
+        {
+            _lineIndices.RemoveRange(index + newLineCount, clampedDelete - newLineCount);
+            CollectionsMarshal.AsSpan(_lineIndices).Slice(index, newLineCount).Clear();
+        }
     }
 
     public void AcceptChanges(IReadOnlyList<ModelContentChange> changes)
@@ -439,6 +751,53 @@ internal sealed class TokenizationStateStore
             var eolCount = EolCounter.CountEOL(c.Text).Count;
             AcceptChange(new LineRange(c.Range.StartLineNumber, c.Range.EndLineNumber + 1), eolCount + 1);
         }
+    }
+
+    private ushort InternState(IState state)
+    {
+        var count = _palette.Count;
+        // Pass 1: reference equality (hits index 0 on ~99% of lines with interned MonarchLineState).
+        for (var i = 0; i < count; i++)
+        {
+            if (ReferenceEquals(_palette[i], state))
+            {
+                return (ushort)(i + 1);
+            }
+        }
+
+        // Pass 2: structural equality for non-interned states (e.g. embedded languages or custom tokenizers).
+        for (var i = 0; i < count; i++)
+        {
+            if (_palette[i].Equals(state))
+            {
+                return (ushort)(i + 1);
+            }
+        }
+
+        if (count >= MaxPaletteSize)
+        {
+            return 0;
+        }
+
+        _palette.Add(state);
+        return (ushort)_palette.Count;
+    }
+
+    private void MigrateToFallback()
+    {
+        var fallback = new FixedArray<IState?>(null);
+        for (var i = 0; i < _lineIndices.Count; i++)
+        {
+            var idx = _lineIndices[i];
+            if (idx != 0)
+            {
+                fallback.Set(i, _palette[idx - 1]);
+            }
+        }
+
+        _fallback = fallback;
+        _lineIndices.Clear();
+        _palette.Clear();
     }
 }
 
@@ -656,11 +1015,18 @@ internal sealed class DefaultBackgroundTokenizer : IBackgroundTokenizer
     /// <summary>Tokenize for a short idle slice without starving input or flooding token events.</summary>
     private void BackgroundTokenizeForAtLeast1ms()
     {
-        var builder = new ContiguousMultilineTokensBuilder();
         var sw = new IdleStopWatch(_scheduler);
-        _tokenizerWithStateStore.UpdateTokensForBudget(builder, sw, budgetMs: 4.0);
+        if (_backgroundTokenStore is TokenizerSyntaxTokenBackend backend)
+        {
+            backend.TokenizeForBudgetDirect(_tokenizerWithStateStore, sw, budgetMs: 4.0);
+        }
+        else
+        {
+            var builder = new ContiguousMultilineTokensBuilder();
+            _tokenizerWithStateStore.UpdateTokensForBudget(builder, sw, budgetMs: 4.0);
+            _backgroundTokenStore.SetTokens(builder.FinalizeTokens());
+        }
 
-        _backgroundTokenStore.SetTokens(builder.FinalizeTokens());
         CheckFinished();
     }
 

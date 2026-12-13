@@ -20,7 +20,24 @@ internal sealed class TokenizationRegistry<TSupport>
     private readonly Dictionary<string, TSupport> _tokenizationSupports = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FactoryData> _factories = new(StringComparer.Ordinal);
     private readonly Emitter<TokenizationSupportChangedEvent> _onDidChange = new();
+    private Func<string, bool>? _fallbackCanResolve;
+    private Func<string, ILazyTokenizationSupport<TSupport>?>? _fallbackCreateFactory;
     private RgbaColor[]? _colorMap;
+
+    /// <summary>
+    /// Registers an on-demand fallback factory resolver (for built-in languages) so per-language factories are created
+    /// only when a language is first resolved rather than eagerly for every built-in language.
+    /// </summary>
+    internal void RegisterFallbackFactoryResolver(
+        Func<string, bool> canResolve,
+        Func<string, ILazyTokenizationSupport<TSupport>?> createFactory)
+    {
+        lock (_gate)
+        {
+            _fallbackCanResolve = canResolve;
+            _fallbackCreateFactory = createFactory;
+        }
+    }
 
     /// <summary>A tokenizer is registered, unregistered or changed, or the color map changed.</summary>
     public event Action<TokenizationSupportChangedEvent> OnDidChange
@@ -107,7 +124,13 @@ internal sealed class TokenizationRegistry<TSupport>
         FactoryData? factory;
         lock (_gate)
         {
-            _factories.TryGetValue(languageId, out factory);
+            if (!_factories.TryGetValue(languageId, out factory)
+                && _fallbackCreateFactory is { } createFallback
+                && createFallback(languageId) is { } lazySupport)
+            {
+                factory = new FactoryData(this, languageId, lazySupport);
+                _factories[languageId] = factory;
+            }
         }
 
         if (factory is null || factory.IsResolved)
@@ -130,7 +153,17 @@ internal sealed class TokenizationRegistry<TSupport>
 
         lock (_gate)
         {
-            return !_factories.TryGetValue(languageId, out var factory) || factory.IsResolved;
+            if (_factories.TryGetValue(languageId, out var factory))
+            {
+                return factory.IsResolved;
+            }
+
+            if (_fallbackCanResolve is { } canResolve && canResolve(languageId))
+            {
+                return false;
+            }
+
+            return true;
         }
     }
 

@@ -41,7 +41,7 @@ internal sealed partial class PieceTreeBase
             else if (nodeStartOffset + node.Piece.Length > offset)
             {
                 // we are inserting into the middle of a node.
-                var nodesToDel = new List<TreeNode>();
+                List<TreeNode>? nodesToDel = null;
                 var newRightPiece = new Piece(
                     piece.BufferIndex,
                     insertPosInBuffer,
@@ -79,7 +79,7 @@ internal sealed partial class PieceTreeBase
 
                         if (node.Piece.Length == 0)
                         {
-                            nodesToDel.Add(node);
+                            (nodesToDel ??= new List<TreeNode>(1)).Add(node);
                         }
                     }
                     else
@@ -92,19 +92,29 @@ internal sealed partial class PieceTreeBase
                     DeleteNodeTail(node, insertPosInBuffer);
                 }
 
-                var newPieces = CreateNewPieces(value);
                 if (newRightPiece.Length > 0)
                 {
                     RbInsertRight(node, newRightPiece);
                 }
 
-                var tmpNode = node;
-                for (var k = 0; k < newPieces.Count; k++)
+                if (value.Length <= AverageBufferSize)
                 {
-                    tmpNode = RbInsertRight(tmpNode, newPieces[k]);
+                    RbInsertRight(node, CreateSingleSmallPiece(value));
+                }
+                else
+                {
+                    var newPieces = CreateNewPieces(value);
+                    var tmpNode = node;
+                    for (var k = 0; k < newPieces.Count; k++)
+                    {
+                        tmpNode = RbInsertRight(tmpNode, newPieces[k]);
+                    }
                 }
 
-                DeleteNodes(nodesToDel);
+                if (nodesToDel is not null)
+                {
+                    DeleteNodes(nodesToDel);
+                }
             }
             else
             {
@@ -214,7 +224,7 @@ internal sealed partial class PieceTreeBase
     private void InsertContentToNodeLeft(string value, TreeNode node)
     {
         // we are inserting content to the beginning of node
-        var nodesToDel = new List<TreeNode>();
+        List<TreeNode>? nodesToDel = null;
         if (ShouldCheckCrlf() && EndWithCr(value) && StartWithLf(node))
         {
             // move `\n` to new node.
@@ -234,19 +244,30 @@ internal sealed partial class PieceTreeBase
 
             if (node.Piece.Length == 0)
             {
-                nodesToDel.Add(node);
+                (nodesToDel ??= new List<TreeNode>(1)).Add(node);
             }
         }
 
-        var newPieces = CreateNewPieces(value);
-        var newNode = RbInsertLeft(node, newPieces[newPieces.Count - 1]);
-        for (var k = newPieces.Count - 2; k >= 0; k--)
+        TreeNode newNode;
+        if (value.Length <= AverageBufferSize)
         {
-            newNode = RbInsertLeft(newNode, newPieces[k]);
+            newNode = RbInsertLeft(node, CreateSingleSmallPiece(value));
+        }
+        else
+        {
+            var newPieces = CreateNewPieces(value);
+            newNode = RbInsertLeft(node, newPieces[newPieces.Count - 1]);
+            for (var k = newPieces.Count - 2; k >= 0; k--)
+            {
+                newNode = RbInsertLeft(newNode, newPieces[k]);
+            }
         }
 
         ValidateCrlfWithPrevNode(newNode);
-        DeleteNodes(nodesToDel);
+        if (nodesToDel is not null)
+        {
+            DeleteNodes(nodesToDel);
+        }
     }
 
     private void InsertContentToNodeRight(string value, TreeNode node)
@@ -258,13 +279,21 @@ internal sealed partial class PieceTreeBase
             value += "\n";
         }
 
-        var newPieces = CreateNewPieces(value);
-        var newNode = RbInsertRight(node, newPieces[0]);
-        var tmpNode = newNode;
-
-        for (var k = 1; k < newPieces.Count; k++)
+        TreeNode newNode;
+        if (value.Length <= AverageBufferSize)
         {
-            tmpNode = RbInsertRight(tmpNode, newPieces[k]);
+            newNode = RbInsertRight(node, CreateSingleSmallPiece(value));
+        }
+        else
+        {
+            var newPieces = CreateNewPieces(value);
+            newNode = RbInsertRight(node, newPieces[0]);
+            var tmpNode = newNode;
+
+            for (var k = 1; k < newPieces.Count; k++)
+            {
+                tmpNode = RbInsertRight(tmpNode, newPieces[k]);
+            }
         }
 
         ValidateCrlfWithPrevNode(newNode);
@@ -315,11 +344,25 @@ internal sealed partial class PieceTreeBase
             return newPieces;
         }
 
-        var startOffset = _buffers[0].Length;
-        var changeLineStarts = CreateLineStartsFast(text, false);
-        var changeBuffer = _buffers[0];
+        return new List<Piece> { CreateSingleSmallPiece(text) };
+    }
 
+    private Piece CreateSingleSmallPiece(string text)
+    {
+        var changeBuffer = _buffers[0];
+        var startOffset = changeBuffer.Length;
+        var hasLineBreak = text.AsSpan().IndexOfAny('\r', '\n') >= 0;
         var start = _lastChangeBufferPos;
+
+        if (!hasLineBreak)
+        {
+            changeBuffer.Append(text);
+            var endPosFast = new BufferCursor(start.Line, start.Column + text.Length);
+            _lastChangeBufferPos = endPosFast;
+            return new Piece(0, start, endPosFast, 0, text.Length);
+        }
+
+        var changeLineStarts = CreateLineStartsFast(text, false);
         if (changeBuffer.LineStarts[changeBuffer.LineStartsCount - 1] == startOffset
             && startOffset != 0
             && StartWithLf(text)
@@ -352,18 +395,18 @@ internal sealed partial class PieceTreeBase
             changeBuffer.Append(text);
         }
 
-        var endOffset = _buffers[0].Length;
-        var endIndex = _buffers[0].LineStartsCount - 1;
-        var endColumn = endOffset - _buffers[0].LineStarts[endIndex];
+        var endOffset = changeBuffer.Length;
+        var endIndex = changeBuffer.LineStartsCount - 1;
+        var endColumn = endOffset - changeBuffer.LineStarts[endIndex];
         var endPos = new BufferCursor(endIndex, endColumn);
         var newPiece = new Piece(
-            0, // todo@peng
+            0,
             start,
             endPos,
             GetLineFeedCnt(0, start, endPos),
             endOffset - startOffset);
         _lastChangeBufferPos = endPos;
-        return new List<Piece> { newPiece };
+        return newPiece;
     }
 
     private void AppendToNode(TreeNode node, string value)
@@ -373,9 +416,26 @@ internal sealed partial class PieceTreeBase
             value += "\n";
         }
 
+        var changeBuffer = _buffers[0];
+        var hasLineBreak = value.AsSpan().IndexOfAny('\r', '\n') >= 0;
+        if (!hasLineBreak)
+        {
+            changeBuffer.Append(value);
+            var newEndFast = new BufferCursor(_lastChangeBufferPos.Line, _lastChangeBufferPos.Column + value.Length);
+            node.Piece = new Piece(
+                node.Piece.BufferIndex,
+                node.Piece.Start,
+                newEndFast,
+                node.Piece.LineFeedCnt,
+                node.Piece.Length + value.Length);
+            _lastChangeBufferPos = newEndFast;
+            RbTreeBase.UpdateTreeMetadata(this, node, value.Length, 0);
+            return;
+        }
+
         var hitCrlf = ShouldCheckCrlf() && StartWithLf(value) && EndWithCr(node);
-        var startOffset = _buffers[0].Length;
-        _buffers[0].Append(value);
+        var startOffset = changeBuffer.Length;
+        changeBuffer.Append(value);
         var lineStarts = CreateLineStartsFast(value, false);
         for (var i = 0; i < lineStarts.Length; i++)
         {
@@ -384,15 +444,15 @@ internal sealed partial class PieceTreeBase
 
         if (hitCrlf)
         {
-            var previousStartOffset = _buffers[0].LineStarts[_buffers[0].LineStartsCount - 2];
-            _buffers[0].RemoveLastLineStart();
+            var previousStartOffset = changeBuffer.LineStarts[changeBuffer.LineStartsCount - 2];
+            changeBuffer.RemoveLastLineStart();
             // _lastChangeBufferPos is already wrong
             _lastChangeBufferPos = new BufferCursor(_lastChangeBufferPos.Line - 1, startOffset - previousStartOffset);
         }
 
-        _buffers[0].AppendLineStarts(lineStarts, true);
-        var endIndex = _buffers[0].LineStartsCount - 1;
-        var endColumn = _buffers[0].Length - _buffers[0].LineStarts[endIndex];
+        changeBuffer.AppendLineStarts(lineStarts, true);
+        var endIndex = changeBuffer.LineStartsCount - 1;
+        var endColumn = changeBuffer.Length - changeBuffer.LineStarts[endIndex];
         var newEnd = new BufferCursor(endIndex, endColumn);
         var newLength = node.Piece.Length + value.Length;
         var oldLineFeedCnt = node.Piece.LineFeedCnt;

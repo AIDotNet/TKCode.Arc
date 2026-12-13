@@ -253,11 +253,26 @@ internal sealed class TokenizerSyntaxTokenBackend : AbstractSyntaxTokenBackend, 
         _defaultBackgroundTokenizer?.CheckFinished();
     }
 
+    internal void TokenizeForBudgetDirect(TokenizerWithStateStoreAndTextModel tokenizer, IdleStopWatch sw, double budgetMs)
+    {
+        var changes = tokenizer.UpdateTokensForBudgetDirect(_tokens, sw, budgetMs);
+        if (changes.Count > 0)
+        {
+            OnDidChangeTokensEmitter.Fire(new ModelTokensChangedEvent(false, changes));
+        }
+    }
+
     public override void ForceTokenization(int lineNumber)
     {
-        var builder = new ContiguousMultilineTokensBuilder();
-        _tokenizer?.UpdateTokensUntilLine(builder, lineNumber);
-        SetTokens(builder.FinalizeTokens());
+        if (_tokenizer is not null)
+        {
+            var changes = _tokenizer.UpdateTokensUntilLineDirect(_tokens, lineNumber);
+            if (changes.Count > 0)
+            {
+                OnDidChangeTokensEmitter.Fire(new ModelTokensChangedEvent(false, changes));
+            }
+        }
+
         _defaultBackgroundTokenizer?.CheckFinished();
     }
 

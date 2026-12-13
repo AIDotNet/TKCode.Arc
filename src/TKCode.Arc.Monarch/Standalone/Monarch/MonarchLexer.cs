@@ -13,6 +13,7 @@
 //   (GetOrCreateAsync), whose change event retokenizes the model as upstream's does.
 
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using TKCode.Arc.Editor.Languages;
 using TKCode.Arc.Editor.Tokens;
 
@@ -337,6 +338,15 @@ internal sealed class MonarchModernTokensCollector : IMonarchTokensCollector
     private LanguageId _lastMatchedLanguageId = LanguageId.Null;
     private uint _lastMatchedMetadata;
 
+    // 32-slot direct-mapped reference cache for (_theme, _currentLanguageId, type) -> metadata; avoids
+    // ConcurrentDictionary hashing on every emitted token since compiled rule ResolvedToken strings are stable refs.
+    private const int TokenCacheSize = 32;
+    private const int TokenCacheMask = TokenCacheSize - 1;
+    private TokenTheme? _cacheTheme;
+    private readonly string?[] _cacheKeys = new string?[TokenCacheSize];
+    private readonly LanguageId[] _cacheLangs = new LanguageId[TokenCacheSize];
+    private readonly uint[] _cacheValues = new uint[TokenCacheSize];
+
     public MonarchModernTokensCollector(
         IMonarchLanguageService languageService,
         TokenizationRegistry<ITokenizationSupport> registry,
@@ -355,6 +365,12 @@ internal sealed class MonarchModernTokensCollector : IMonarchTokensCollector
         _languageService = languageService;
         _registry = registry;
         _theme = theme;
+        if (!ReferenceEquals(_cacheTheme, theme))
+        {
+            Array.Clear(_cacheKeys);
+            _cacheTheme = theme;
+        }
+
         _prependTokens = null;
         _tokens.Clear();
         _currentLanguageId = LanguageId.Null;
@@ -386,7 +402,19 @@ internal sealed class MonarchModernTokensCollector : IMonarchTokensCollector
         }
         else
         {
-            metadata = _theme.Match(_currentLanguageId, type) | MetadataConsts.BalancedBracketsMask;
+            var slot = RuntimeHelpers.GetHashCode(type) & TokenCacheMask;
+            if (ReferenceEquals(_cacheKeys[slot], type) && _cacheLangs[slot] == _currentLanguageId)
+            {
+                metadata = _cacheValues[slot];
+            }
+            else
+            {
+                metadata = _theme.Match(_currentLanguageId, type) | MetadataConsts.BalancedBracketsMask;
+                _cacheKeys[slot] = type;
+                _cacheLangs[slot] = _currentLanguageId;
+                _cacheValues[slot] = metadata;
+            }
+
             _lastMatchedType = type;
             _lastMatchedLanguageId = _currentLanguageId;
             _lastMatchedMetadata = metadata;
@@ -465,6 +493,20 @@ internal sealed class MonarchModernTokensCollector : IMonarchTokensCollector
     }
 
     public EncodedTokenizationResult Finalize(MonarchLineState endState) => new(Merge(_prependTokens, _tokens, null), endState);
+
+    public void CopyTokensTo(List<uint> destination)
+    {
+        destination.Clear();
+        if (_prependTokens is { Length: > 0 } prepend)
+        {
+            destination.AddRange(prepend);
+        }
+
+        if (_tokens.Count > 0)
+        {
+            destination.AddRange(_tokens);
+        }
+    }
 }
 
 /// <summary>A tokenizer for a compiled Monarch language (upstream's MonarchTokenizer).</summary>
@@ -569,23 +611,7 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
         }
 
         var theme = _standaloneThemeService.GetColorTheme().TokenTheme;
-        var tokensCollector = t_modernCollector;
-        if (tokensCollector is not null)
-        {
-            t_modernCollector = null;
-            tokensCollector.Reset(_languageService, _registry, theme);
-        }
-        else if (t_modernCollectorNested is not null)
-        {
-            tokensCollector = t_modernCollectorNested;
-            t_modernCollectorNested = null;
-            tokensCollector.Reset(_languageService, _registry, theme);
-        }
-        else
-        {
-            tokensCollector = new MonarchModernTokensCollector(_languageService, _registry, theme);
-        }
-
+        var tokensCollector = RentModernCollector(theme);
         try
         {
             var endLineState = TokenizeCore(line, hasEOL, (MonarchLineState)lineState, tokensCollector);
@@ -593,15 +619,69 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
         }
         finally
         {
-            tokensCollector.Release();
-            if (t_modernCollector is null)
-            {
-                t_modernCollector = tokensCollector;
-            }
-            else if (t_modernCollectorNested is null)
-            {
-                t_modernCollectorNested = tokensCollector;
-            }
+            ReturnModernCollector(tokensCollector);
+        }
+    }
+
+    /// <summary>
+    /// Zero-allocation variant of <see cref="TokenizeEncoded"/> that writes <c>[startOffset, metadata]</c> pairs into
+    /// <paramref name="outputTokens"/> instead of allocating a per-line <see cref="uint"/>[] and result wrapper.
+    /// </summary>
+    internal IState TokenizeEncodedInto(string line, bool hasEOL, IState lineState, List<uint> outputTokens)
+    {
+        if (line.Length >= _maxTokenizationLineLength)
+        {
+            outputTokens.Clear();
+            var nullResult = NullTokenize.TokenizeEncoded(_languageService.LanguageIdCodec.EncodeLanguageId(_languageId), lineState);
+            outputTokens.AddRange(nullResult.Tokens);
+            return nullResult.EndState;
+        }
+
+        var theme = _standaloneThemeService.GetColorTheme().TokenTheme;
+        var tokensCollector = RentModernCollector(theme);
+        try
+        {
+            var endLineState = TokenizeCore(line, hasEOL, (MonarchLineState)lineState, tokensCollector);
+            tokensCollector.CopyTokensTo(outputTokens);
+            return endLineState;
+        }
+        finally
+        {
+            ReturnModernCollector(tokensCollector);
+        }
+    }
+
+    private MonarchModernTokensCollector RentModernCollector(TokenTheme theme)
+    {
+        var tokensCollector = t_modernCollector;
+        if (tokensCollector is not null)
+        {
+            t_modernCollector = null;
+            tokensCollector.Reset(_languageService, _registry, theme);
+            return tokensCollector;
+        }
+
+        if (t_modernCollectorNested is not null)
+        {
+            tokensCollector = t_modernCollectorNested;
+            t_modernCollectorNested = null;
+            tokensCollector.Reset(_languageService, _registry, theme);
+            return tokensCollector;
+        }
+
+        return new MonarchModernTokensCollector(_languageService, _registry, theme);
+    }
+
+    private static void ReturnModernCollector(MonarchModernTokensCollector tokensCollector)
+    {
+        tokensCollector.Release();
+        if (t_modernCollector is null)
+        {
+            t_modernCollector = tokensCollector;
+        }
+        else if (t_modernCollectorNested is null)
+        {
+            t_modernCollectorNested = tokensCollector;
         }
     }
 
@@ -750,9 +830,10 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
         // Evaluate rules at least once for an empty line
         var forceEvaluation = true;
 
-        // Cache the resolved rule list for the current state to avoid a dictionary lookup per token.
+        // Cache the resolved rule dispatch table for the current state to avoid a dictionary lookup per token.
         string? cachedState = null;
-        IReadOnlyList<CompiledRule>? cachedRules = null;
+        CompiledStateDispatch? cachedDispatch = null;
+        var lineSpan = line.AsSpan();
 
         while (forceEvaluation || pos < lineLength)
         {
@@ -818,26 +899,31 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
                 // get the rules for this state
                 if (!ReferenceEquals(state, cachedState))
                 {
-                    if (!_lexer.Tokenizer.TryGetValue(state, out cachedRules))
+                    if (!_lexer.StateDispatch.TryGetValue(state, out cachedDispatch))
                     {
-                        cachedRules = MonarchCommon.FindRules(_lexer, state) // do parent matching
+                        cachedDispatch = MonarchCommon.FindStateDispatch(_lexer, state) // do parent matching
                             ?? throw MonarchCommon.CreateError(_lexer, "tokenizer state is not defined: " + state);
                     }
 
                     cachedState = state;
                 }
 
-                var rules = cachedRules!;
+                var dispatch = cachedDispatch!;
+                var rules = pos < lineLength && line[pos] < 128
+                    ? dispatch.AsciiRules[line[pos]]
+                    : dispatch.AllRules;
 
                 // try each rule until we match
-                for (var r = 0; r < rules.Count; r++)
+                for (var r = 0; r < rules.Length; r++)
                 {
                     var candidate = rules[r];
                     if (pos == 0 || !candidate.MatchOnlyAtLineStart)
                     {
                         if (!candidate.Action.NeedsMatches)
                         {
-                            var len = MatchLengthAt(candidate.ResolveRegex(state), line, pos);
+                            var len = candidate.FastMatcher is { } fast
+                                ? fast(lineSpan.Slice(pos))
+                                : MatchLengthAt(candidate.ResolveRegex(state), line, pos);
                             if (len >= 0)
                             {
                                 matchedLength = len;
@@ -1218,6 +1304,11 @@ internal sealed class MonarchTokenizer : ITokenizationSupport, IDisposable
             {
                 return ComputeNewStateForEmbeddedLanguage(enteringEmbeddedLanguage);
             }
+        }
+
+        if (ReferenceEquals(stack, lineState.Stack) && ReferenceEquals(embeddedLanguageData, lineState.EmbeddedLanguageData))
+        {
+            return lineState;
         }
 
         return _factories.CreateLineState(stack, embeddedLanguageData);

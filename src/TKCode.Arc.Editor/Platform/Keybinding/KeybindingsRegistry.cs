@@ -149,9 +149,9 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
 
     private readonly ICommandRegistry _commands;
     private readonly OperatingSystemKind _os;
-    private readonly LinkedList<KeybindingItem> _coreKeybindings = new();
-    private readonly LinkedList<KeybindingRule> _coreKeybindingRules = new();
-    private readonly LinkedList<KeybindingAlias> _keybindingAliases = new();
+    private readonly List<KeybindingItem> _coreKeybindings = new();
+    private readonly List<KeybindingRule> _coreKeybindingRules = new();
+    private readonly List<KeybindingAlias> _keybindingAliases = new();
     private IReadOnlyList<KeybindingItem> _extensionKeybindings = [];
     private List<KeybindingItem>? _cachedMergedKeybindings;
 
@@ -163,7 +163,9 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
         _os = os ?? OperatingSystemKinds.OS;
     }
 
-    private static (int Primary, IReadOnlyList<int>? Secondary) BindToPlatform(KeybindingRule kb, OperatingSystemKind os)
+    internal OperatingSystemKind OS => _os;
+
+    internal static (int Primary, IReadOnlyList<int>? Secondary) BindToPlatform(KeybindingRule kb, OperatingSystemKind os)
     {
         var platform = os switch
         {
@@ -177,6 +179,68 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
         }
 
         return (kb.Primary, kb.Secondary);
+    }
+
+    /// <summary>
+    /// Appends pre-decoded permanent rules and keybinding items in bulk without allocating per-rule disposables.
+    /// </summary>
+    internal void RegisterPermanentPrebuilt(IReadOnlyList<KeybindingRule> rules, IReadOnlyList<KeybindingItem> items)
+    {
+        _coreKeybindingRules.AddRange(rules);
+        _coreKeybindings.AddRange(items);
+        _cachedMergedKeybindings = null;
+    }
+
+    /// <summary>Registers a keybinding rule permanently without allocating teardown disposables.</summary>
+    internal void RegisterKeybindingRulePermanent(KeybindingRule rule)
+    {
+        var actualKb = BindToPlatform(rule, _os);
+
+        if (actualKb.Primary != 0)
+        {
+            var kk = Keybindings.DecodeKeybinding(actualKb.Primary, _os);
+            if (kk is not null)
+            {
+                _coreKeybindings.Add(new KeybindingItem
+                {
+                    Keybinding = kk,
+                    Command = rule.Id,
+                    CommandArgs = rule.Args,
+                    When = rule.When,
+                    Weight1 = rule.Weight,
+                    Weight2 = 0,
+                    ExtensionId = null,
+                    IsBuiltinExtension = false,
+                    SystemWide = rule.SystemWide,
+                });
+            }
+        }
+
+        if (actualKb.Secondary is { } secondary)
+        {
+            for (var i = 0; i < secondary.Count; i++)
+            {
+                var kk = Keybindings.DecodeKeybinding(secondary[i], _os);
+                if (kk is not null)
+                {
+                    _coreKeybindings.Add(new KeybindingItem
+                    {
+                        Keybinding = kk,
+                        Command = rule.Id,
+                        CommandArgs = rule.Args,
+                        When = rule.When,
+                        Weight1 = rule.Weight,
+                        Weight2 = -i - 1,
+                        ExtensionId = null,
+                        IsBuiltinExtension = false,
+                        SystemWide = rule.SystemWide,
+                    });
+                }
+            }
+        }
+
+        _coreKeybindingRules.Add(rule);
+        _cachedMergedKeybindings = null;
     }
 
     public IDisposable RegisterKeybindingRule(KeybindingRule rule)
@@ -205,8 +269,8 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
             }
         }
 
-        var ruleNode = _coreKeybindingRules.AddLast(rule);
-        result.Add(RegistrationDisposable.ToDisposable(() => RemoveNode(ruleNode)));
+        _coreKeybindingRules.Add(rule);
+        result.Add(RegistrationDisposable.ToDisposable(() => _coreKeybindingRules.Remove(rule)));
 
         return RegistrationDisposable.Combined([.. result]);
     }
@@ -245,8 +309,8 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
 
     public IDisposable RegisterKeybindingAlias(KeybindingAlias alias)
     {
-        var node = _keybindingAliases.AddLast(alias);
-        return RegistrationDisposable.ToDisposable(() => RemoveNode(node));
+        _keybindingAliases.Add(alias);
+        return RegistrationDisposable.ToDisposable(() => _keybindingAliases.Remove(alias));
     }
 
     public IReadOnlyList<KeybindingAlias> GetKeybindingAliases() => [.. _keybindingAliases];
@@ -260,7 +324,7 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
         ContextKeyExpression? when,
         bool systemWide)
     {
-        var node = _coreKeybindings.AddLast(new KeybindingItem
+        var item = new KeybindingItem
         {
             Keybinding = keybinding,
             Command = commandId,
@@ -271,19 +335,22 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
             ExtensionId = null,
             IsBuiltinExtension = false,
             SystemWide = systemWide,
-        });
+        };
+        _coreKeybindings.Add(item);
         _cachedMergedKeybindings = null;
 
         return RegistrationDisposable.ToDisposable(() =>
         {
-            RemoveNode(node);
+            _coreKeybindings.Remove(item);
             _cachedMergedKeybindings = null;
         });
     }
 
     public IReadOnlyList<KeybindingItem> GetDefaultKeybindings()
     {
-        _cachedMergedKeybindings ??= _coreKeybindings.Concat(_extensionKeybindings).Order(s_sorter).ToList();
+        _cachedMergedKeybindings ??= (_extensionKeybindings.Count == 0
+            ? _coreKeybindings.Order(s_sorter).ToList()
+            : _coreKeybindings.Concat(_extensionKeybindings).Order(s_sorter).ToList());
         return [.. _cachedMergedKeybindings];
     }
 
@@ -337,11 +404,6 @@ internal sealed class KeybindingsRegistry : IKeybindingsRegistry
         }
 
         return result.Order(s_sorter).ToList();
-    }
-
-    private static void RemoveNode<T>(LinkedListNode<T> node)
-    {
-        node.List?.Remove(node);
     }
 
     private static int Sorter(KeybindingItem? a, KeybindingItem? b)

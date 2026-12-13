@@ -57,8 +57,8 @@ internal sealed partial class CodeEditorView
 
         var foreground = TextElement.GetForeground(this) ?? Brushes.Black;
         var maxColumn = viewModel.GetLineMaxColumn(viewLine);
-        var data = viewModel.GetViewportViewLineRenderingData(new TextRange(viewLine, 1, viewLine, maxColumn), viewLine);
-        var colors = CodeEditorLineColors.From(viewModel.GetViewLineData(viewLine).Tokens, GetBracketColors(viewLine, data));
+        var info = viewModel.GetViewportLineRenderInfo(new TextRange(viewLine, 1, viewLine, maxColumn), viewLine);
+        var colors = CodeEditorLineColors.FillProbe(info.Tokens, GetBracketColors(viewLine, info.MaxColumn, info.InlineDecorations), _lineColorsProbe);
         var shaped = _textCache!.Get(content, model.GetOptions().TabSize, colors);
         var scrollLeft = ScrollLeft;
         var textWidth = Math.Max(0, width - gutterWidth);

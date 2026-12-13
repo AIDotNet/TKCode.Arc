@@ -1,6 +1,7 @@
 // Ported from vscode (src/vs/editor/common/core/textChange.ts, commit b57d5c9e), MIT license.
 
 using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 
 namespace TKCode.Arc.Editor;
 
@@ -55,23 +56,46 @@ internal sealed class TextChange : IEquatable<TextChange>
     {
         BinaryPrimitives.WriteUInt32BigEndian(b[offset..], (uint)str.Length);
         offset += 4;
-        for (var i = 0; i < str.Length; i++)
+        if (str.Length > 0)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(b[offset..], str[i]);
-            offset += 2;
+            if (BitConverter.IsLittleEndian)
+            {
+                MemoryMarshal.AsBytes(str.AsSpan()).CopyTo(b.Slice(offset, str.Length * 2));
+                offset += str.Length * 2;
+            }
+            else
+            {
+                for (var i = 0; i < str.Length; i++)
+                {
+                    BinaryPrimitives.WriteUInt16LittleEndian(b[offset..], str[i]);
+                    offset += 2;
+                }
+            }
         }
+
         return offset;
     }
 
     private static string ReadString(ReadOnlySpan<byte> b, int offset)
     {
         var len = (int)BinaryPrimitives.ReadUInt32BigEndian(b[offset..]);
+        if (len == 0)
+        {
+            return string.Empty;
+        }
+
         offset += 4;
+        if (BitConverter.IsLittleEndian)
+        {
+            return new string(MemoryMarshal.Cast<byte, char>(b.Slice(offset, len * 2)));
+        }
+
         var chars = new char[len];
         for (var i = 0; i < len; i++)
         {
             chars[i] = (char)BinaryPrimitives.ReadUInt16LittleEndian(b[(offset + 2 * i)..]);
         }
+
         return new string(chars);
     }
 
@@ -123,6 +147,29 @@ internal sealed class TextChange : IEquatable<TextChange>
         {
             return currEdits;
         }
+
+        if (currEdits.Count == 0)
+        {
+            return prevEdits;
+        }
+
+        // Fast path for sequential single-edit typing (append right at prev.NewEnd with no deletion).
+        if (prevEdits.Count == 1 && currEdits.Count == 1)
+        {
+            var prev = prevEdits[0];
+            var curr = currEdits[0];
+            if (curr.OldLength == 0 && curr.OldPosition == prev.NewEnd)
+            {
+                if (curr.NewLength == 0)
+                {
+                    return prevEdits;
+                }
+
+                prevEdits[0] = new TextChange(prev.OldPosition, prev.OldText, prev.NewPosition, string.Concat(prev.NewText, curr.NewText));
+                return prevEdits;
+            }
+        }
+
         return new TextChangeCompressor(prevEdits, currEdits).Compress();
     }
 }

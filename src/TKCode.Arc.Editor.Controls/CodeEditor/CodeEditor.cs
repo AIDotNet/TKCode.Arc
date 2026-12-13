@@ -124,17 +124,14 @@ public sealed partial class CodeEditor : TemplatedControl
             ScheduleBackgroundIdle,
             idleTimeBudget: 6,
             runAfter: static (delay, action) => PostAfter(delay, action));
-        LanguageServices = new LanguageServices();
-        foreach (var language in BuiltInLanguages.All)
-        {
-            language.RegisterPermanent(LanguageServices);
-        }
+        LanguageServices = new LanguageServices(initializeDefaultTheme: false);
+        BuiltInLanguageEditorExtensions.RegisterBuiltInsPermanent(LanguageServices);
 
         UpdateTokenTheme();
         ActualThemeVariantChanged += (_, _) => ScheduleTokenThemeUpdate();
         CommandsRegistry = new CommandsRegistry();
         KeybindingsRegistry = new KeybindingsRegistry(CommandsRegistry);
-        CoreCommandsRegistration.Register(CommandsRegistry, KeybindingsRegistry);
+        CoreCommandsRegistration.RegisterPermanent(CommandsRegistry, KeybindingsRegistry);
         ContextKeyService = new ContextKeyService();
         Model = CreateModel(string.Empty, LanguageIds.PlaintextLanguageId);
         AttachModel(Model);
@@ -432,13 +429,33 @@ public sealed partial class CodeEditor : TemplatedControl
             colors["editor.background"] = bgHex;
         }
 
+        var baseTheme = isDark ? StandaloneTheme.VsDarkThemeName : StandaloneTheme.VsLightThemeName;
+        var rules = isDark ? s_darkSemanticTokenRules : s_lightSemanticTokenRules;
+        var themeData = new StandaloneThemeData(baseTheme, Inherit: true, Rules: rules, Colors: colors);
+        var prebuiltTokenTheme = GetOrCreateArcTokenTheme(isDark, fgHex, bgHex, themeData);
+
         var themes = LanguageServices.ThemeService;
-        themes.DefineTheme(TokenThemeName, new StandaloneThemeData(
-            isDark ? StandaloneTheme.VsDarkThemeName : StandaloneTheme.VsLightThemeName,
-            Inherit: true,
-            Rules: isDark ? s_darkSemanticTokenRules : s_lightSemanticTokenRules,
-            Colors: colors));
+        themes.DefineTheme(TokenThemeName, themeData, prebuiltTokenTheme);
         themes.SetTheme(TokenThemeName);
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(bool IsDark, string? FgHex, string? BgHex), TokenTheme> s_arcTokenThemeCache = new();
+
+    private static TokenTheme GetOrCreateArcTokenTheme(bool isDark, string? fgHex, string? bgHex, StandaloneThemeData themeData)
+    {
+        var key = (isDark, fgHex, bgHex);
+        if (s_arcTokenThemeCache.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var built = new StandaloneTheme(TokenThemeName, themeData).TokenTheme;
+        if (s_arcTokenThemeCache.Count >= 16)
+        {
+            s_arcTokenThemeCache.Clear();
+        }
+
+        return s_arcTokenThemeCache.GetOrAdd(key, built);
     }
 
     private const string TokenThemeName = "arc";
@@ -560,7 +577,7 @@ public sealed partial class CodeEditor : TemplatedControl
     {
         if (_textSyncTimer is null)
         {
-            _textSyncTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) =>
+            _textSyncTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) =>
             {
                 _textSyncTimer?.Stop();
                 FlushPendingTextSync();

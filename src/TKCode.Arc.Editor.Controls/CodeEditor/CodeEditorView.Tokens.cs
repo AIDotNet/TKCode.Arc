@@ -30,6 +30,7 @@ internal sealed partial class CodeEditorView
     private int _bracketColorCount;
     private bool _paletteDirty;
     private readonly List<ColorOverride> _bracketColorsScratch = [];
+    private readonly CodeEditorLineColors _lineColorsProbe = CodeEditorLineColors.CreateProbe();
 
     private void AttachTokenTheme()
     {
@@ -120,22 +121,36 @@ internal sealed partial class CodeEditorView
             UpdatePalette();
         }
 
-        var overrides = GetInlineOverrides(viewLineNumber, data, GetBracketColors(viewLineNumber, data));
+        var overrides = GetInlineOverrides(viewLineNumber, data.MaxColumn, data.InlineDecorations, GetBracketColors(viewLineNumber, data.MaxColumn, data.InlineDecorations));
         return CodeEditorLineColors.From(data.Tokens, overrides);
     }
 
-    private List<ColorOverride>? GetBracketColors(int viewLineNumber, ViewLineRenderingData data)
+    internal CodeEditorLineColors? GetLineColorsProbe(
+        int viewLineNumber,
+        IViewLineTokens tokens,
+        int maxColumn,
+        IReadOnlyList<InlineDecoration> inlineDecorations)
     {
-        if (_bracketColorBase < 0 || data.InlineDecorations.Count == 0)
+        if (_paletteDirty)
+        {
+            UpdatePalette();
+        }
+
+        var overrides = GetInlineOverrides(viewLineNumber, maxColumn, inlineDecorations, GetBracketColors(viewLineNumber, maxColumn, inlineDecorations));
+        return CodeEditorLineColors.FillProbe(tokens, overrides, _lineColorsProbe);
+    }
+
+    private List<ColorOverride>? GetBracketColors(int viewLineNumber, int maxColumn, IReadOnlyList<InlineDecoration> inlineDecorations)
+    {
+        if (_bracketColorBase < 0 || inlineDecorations.Count == 0)
         {
             return null;
         }
 
         _bracketColorsScratch.Clear();
-        var maxColumn = data.MaxColumn;
-        for (var i = 0; i < data.InlineDecorations.Count; i++)
+        for (var i = 0; i < inlineDecorations.Count; i++)
         {
-            var decoration = data.InlineDecorations[i];
+            var decoration = inlineDecorations[i];
             var className = decoration.InlineClassName;
             int color;
             if (className == ColorProvider.UnexpectedClosingBracketClassName)

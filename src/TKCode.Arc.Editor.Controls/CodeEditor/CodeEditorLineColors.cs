@@ -10,33 +10,71 @@ namespace TKCode.Arc;
 internal sealed class CodeEditorLineColors : IEquatable<CodeEditorLineColors>
 {
     // per token: end offset, then foreground | (font style << 16)
-    private readonly int[] _data;
-    private readonly int _hash;
+    private int[] _data;
+    private int _length;
+    private int _hash;
+    private bool _hasFontStyle;
+    private readonly bool _isProbe;
+
+    private CodeEditorLineColors(int[] data, int length, int hash, bool hasFontStyle, bool isProbe)
+    {
+        _data = data;
+        _length = length;
+        _hash = hash;
+        _hasFontStyle = hasFontStyle;
+        _isProbe = isProbe;
+    }
 
     private CodeEditorLineColors(int[] data)
     {
         _data = data;
-        var hash = new HashCode();
-        foreach (var value in data)
+        _length = data.Length;
+        _isProbe = false;
+        RecomputeMetadata();
+    }
+
+    /// <summary>Creates a mutable reusable probe instance for zero-allocation <see cref="CodeEditorTextCache"/> lookups.</summary>
+    internal static CodeEditorLineColors CreateProbe() => new(new int[64], 0, 0, hasFontStyle: false, isProbe: true);
+
+    internal bool IsProbe => _isProbe;
+
+    /// <summary>Returns an immutable copy safe to store as a dictionary key or on a <see cref="CodeEditorShapedLine"/>.</summary>
+    internal CodeEditorLineColors CloneImmutable()
+    {
+        if (!_isProbe)
         {
+            return this;
+        }
+
+        var copy = new int[_length];
+        Array.Copy(_data, 0, copy, 0, _length);
+        return new CodeEditorLineColors(copy, _length, _hash, _hasFontStyle, isProbe: false);
+    }
+
+    private void RecomputeMetadata()
+    {
+        var hash = new HashCode();
+        var hasStyle = false;
+        var data = _data;
+        var len = _length;
+        for (var i = 0; i < len; i++)
+        {
+            var value = data[i];
             hash.Add(value);
+            if ((i & 1) != 0 && (FontStyle)(value >> 16) != FontStyle.None)
+            {
+                hasStyle = true;
+            }
         }
 
         _hash = hash.ToHashCode();
-        for (var i = 0; i < Count; i++)
-        {
-            if (GetFontStyle(i) != FontStyle.None)
-            {
-                HasFontStyle = true;
-                break;
-            }
-        }
+        _hasFontStyle = hasStyle;
     }
 
-    public int Count => _data.Length / 2;
+    public int Count => _length / 2;
 
     /// <summary>Whether a token is bold, italic, underlined or struck through (the glyph-run fast path draws none of those).</summary>
-    public bool HasFontStyle { get; }
+    public bool HasFontStyle => _hasFontStyle;
 
     public int GetEndOffset(int index) => _data[index * 2];
 
@@ -68,6 +106,47 @@ internal sealed class CodeEditorLineColors : IEquatable<CodeEditorLineColors>
     /// view's foreground.
     /// </summary>
     public static CodeEditorLineColors? From(IViewLineTokens tokens, IReadOnlyList<ColorOverride>? overrides = null)
+    {
+        var data = FillScratch(tokens, overrides);
+        if (data is null)
+        {
+            return null;
+        }
+
+        return new CodeEditorLineColors([.. data]);
+    }
+
+    /// <summary>
+    /// Populates <paramref name="probe"/> in place for a zero-allocation cache lookup; returns null when the whole line
+    /// uses the default foreground with no font style.
+    /// </summary>
+    internal static CodeEditorLineColors? FillProbe(IViewLineTokens tokens, IReadOnlyList<ColorOverride>? overrides, CodeEditorLineColors probe)
+    {
+        var data = FillScratch(tokens, overrides);
+        if (data is null)
+        {
+            return null;
+        }
+
+        var len = data.Count;
+        if (probe._data.Length < len)
+        {
+            var newCap = probe._data.Length;
+            while (newCap < len)
+            {
+                newCap *= 2;
+            }
+
+            probe._data = new int[newCap];
+        }
+
+        data.CopyTo(probe._data, 0);
+        probe._length = len;
+        probe.RecomputeMetadata();
+        return probe;
+    }
+
+    private static List<int>? FillScratch(IViewLineTokens tokens, IReadOnlyList<ColorOverride>? overrides)
     {
         var count = tokens.GetCount();
         var data = t_scratch ??= new List<int>(64);
@@ -137,7 +216,7 @@ internal sealed class CodeEditorLineColors : IEquatable<CodeEditorLineColors>
             return null;
         }
 
-        return new CodeEditorLineColors([.. data]);
+        return data;
     }
 
     private static void Add(List<int> data, int endOffset, int value)
@@ -154,7 +233,9 @@ internal sealed class CodeEditorLineColors : IEquatable<CodeEditorLineColors>
     }
 
     public bool Equals(CodeEditorLineColors? other) =>
-        other is not null && (ReferenceEquals(this, other) || (_hash == other._hash && _data.AsSpan().SequenceEqual(other._data)));
+        other is not null
+        && (ReferenceEquals(this, other)
+            || (_hash == other._hash && _length == other._length && _data.AsSpan(0, _length).SequenceEqual(other._data.AsSpan(0, other._length))));
 
     public override bool Equals(object? obj) => Equals(obj as CodeEditorLineColors);
 

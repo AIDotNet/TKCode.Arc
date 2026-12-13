@@ -112,12 +112,12 @@ internal interface ICommandRegistry
 /// </summary>
 internal sealed class CommandsRegistry : ICommandRegistry
 {
-    private readonly Dictionary<string, LinkedList<ICommand>> _commands = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, object> _commands = new(128, StringComparer.Ordinal);
     private readonly Emitter<string> _onDidRegisterCommand = new();
 
     public CommandsRegistry()
     {
-        RegisterCommand("noop", static (_, _) => null);
+        RegisterCommandPermanent(new Command("noop", static (_, _) => null));
     }
 
     public event Action<string>? DidRegisterCommand
@@ -142,6 +142,38 @@ internal sealed class CommandsRegistry : ICommandRegistry
         return RegisterCommand(new Command(id, command));
     }
 
+    /// <summary>
+    /// Registers a command permanently (for an editor's own command registry), avoiding per-command
+    /// <see cref="LinkedList{T}"/> and <see cref="IDisposable"/> closure allocations.
+    /// </summary>
+    internal void RegisterCommandPermanent(ICommand command)
+    {
+        if (command is null || string.IsNullOrEmpty(command.Id))
+        {
+            throw new ArgumentException("invalid command");
+        }
+
+        command = WrapConstraints(command);
+        var id = command.Id;
+        if (!_commands.TryGetValue(id, out var existing))
+        {
+            _commands[id] = command;
+        }
+        else if (existing is ICommand single)
+        {
+            var list = new LinkedList<ICommand>();
+            list.AddFirst(single);
+            list.AddFirst(command);
+            _commands[id] = list;
+        }
+        else
+        {
+            ((LinkedList<ICommand>)existing).AddFirst(command);
+        }
+
+        _onDidRegisterCommand.Fire(id);
+    }
+
     public IDisposable RegisterCommand(ICommand command)
     {
         if (command is null || string.IsNullOrEmpty(command.Id))
@@ -149,7 +181,70 @@ internal sealed class CommandsRegistry : ICommandRegistry
             throw new ArgumentException("invalid command");
         }
 
-        // add argument validation if rich command metadata is provided
+        command = WrapConstraints(command);
+
+        // find a place to store the command
+        var id = command.Id;
+        IDisposable ret;
+        if (!_commands.TryGetValue(id, out var existing))
+        {
+            _commands[id] = command;
+            ret = RegistrationDisposable.ToDisposable(() =>
+            {
+                if (_commands.TryGetValue(id, out var cur))
+                {
+                    if (ReferenceEquals(cur, command))
+                    {
+                        _commands.Remove(id);
+                    }
+                    else if (cur is LinkedList<ICommand> list)
+                    {
+                        list.Remove(command);
+                        if (list.Count == 0)
+                        {
+                            _commands.Remove(id);
+                        }
+                    }
+                }
+            });
+        }
+        else
+        {
+            LinkedList<ICommand> commands;
+            if (existing is ICommand single)
+            {
+                commands = new LinkedList<ICommand>();
+                commands.AddFirst(single);
+                _commands[id] = commands;
+            }
+            else
+            {
+                commands = (LinkedList<ICommand>)existing;
+            }
+
+            var node = commands.AddFirst(command);
+            ret = RegistrationDisposable.ToDisposable(() =>
+            {
+                if (node.List is not null)
+                {
+                    node.List.Remove(node);
+                }
+
+                if (_commands.TryGetValue(id, out var cur) && cur is LinkedList<ICommand> list && list.Count == 0)
+                {
+                    _commands.Remove(id);
+                }
+            });
+        }
+
+        // tell the world about this command
+        _onDidRegisterCommand.Fire(id);
+
+        return ret;
+    }
+
+    private static ICommand WrapConstraints(ICommand command)
+    {
         if (command.Metadata?.Args is { } args)
         {
             var constraints = new Func<object?, bool>?[args.Count];
@@ -166,33 +261,7 @@ internal sealed class CommandsRegistry : ICommandRegistry
             }, command.Metadata);
         }
 
-        // find a place to store the command
-        var id = command.Id;
-        if (!_commands.TryGetValue(id, out var commands))
-        {
-            commands = new LinkedList<ICommand>();
-            _commands[id] = commands;
-        }
-
-        var node = commands.AddFirst(command);
-
-        var ret = RegistrationDisposable.ToDisposable(() =>
-        {
-            if (node.List is not null)
-            {
-                node.List.Remove(node);
-            }
-
-            if (_commands.TryGetValue(id, out var list) && list.Count == 0)
-            {
-                _commands.Remove(id);
-            }
-        });
-
-        // tell the world about this command
-        _onDidRegisterCommand.Fire(id);
-
-        return ret;
+        return command;
     }
 
     public IDisposable RegisterCommandAlias(string oldId, string newId)
@@ -202,23 +271,32 @@ internal sealed class CommandsRegistry : ICommandRegistry
 
     public ICommand? GetCommand(string id)
     {
-        if (!_commands.TryGetValue(id, out var list) || list.Count == 0)
+        if (!_commands.TryGetValue(id, out var existing))
         {
             return null;
         }
 
-        return list.First!.Value;
+        if (existing is ICommand single)
+        {
+            return single;
+        }
+
+        var list = (LinkedList<ICommand>)existing;
+        return list.Count == 0 ? null : list.First!.Value;
     }
 
     public IReadOnlyDictionary<string, ICommand> GetCommands()
     {
-        var result = new Dictionary<string, ICommand>(StringComparer.Ordinal);
-        foreach (var key in _commands.Keys)
+        var result = new Dictionary<string, ICommand>(_commands.Count, StringComparer.Ordinal);
+        foreach (var (key, value) in _commands)
         {
-            var command = GetCommand(key);
-            if (command is not null)
+            if (value is ICommand single)
             {
-                result[key] = command;
+                result[key] = single;
+            }
+            else if (value is LinkedList<ICommand> { Count: > 0 } list)
+            {
+                result[key] = list.First!.Value;
             }
         }
 

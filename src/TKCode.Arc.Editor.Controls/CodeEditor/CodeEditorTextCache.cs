@@ -205,13 +205,18 @@ internal sealed class CodeEditorTextCache
             return line;
         }
 
-        if (!_previous.Remove(key, out line))
+        if (_previous.Remove(key, out line))
         {
-            line = new CodeEditorShapedLine(this, content, tabSize, colors);
-            LinesCreated++;
+            // Promote using the line's already-immutable Colors so a mutable probe is never stored as a key.
+            var ownedKey = colors is { IsProbe: true } ? new LineKey(content, tabSize, line.Colors) : key;
+            _current[ownedKey] = line;
+            return line;
         }
 
-        _current[key] = line;
+        var ownedColors = colors?.CloneImmutable();
+        line = new CodeEditorShapedLine(this, content, tabSize, ownedColors);
+        LinesCreated++;
+        _current[new LineKey(content, tabSize, ownedColors)] = line;
         return line;
     }
 

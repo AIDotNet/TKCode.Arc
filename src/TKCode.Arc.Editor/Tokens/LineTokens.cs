@@ -59,7 +59,12 @@ internal sealed class LineTokens : IViewLineTokens
         | ((uint)ColorId.DefaultForeground << MetadataConsts.ForegroundOffset)
         | ((uint)ColorId.DefaultBackground << MetadataConsts.BackgroundOffset);
 
-    private readonly uint[] _tokens;
+    private readonly uint[]? _tokens;
+    private readonly byte[]? _compactSlab;
+    private readonly uint[]? _compactPalette;
+    private readonly int _compactOffset;
+    private readonly int _inlineEndOffset;
+    private readonly uint _inlineMetadata;
     private readonly int _tokensCount;
     private readonly string _text;
 
@@ -71,21 +76,47 @@ internal sealed class LineTokens : IViewLineTokens
             UnexpectedErrors.Report(new InvalidOperationException("Token length and text length do not match!"));
         }
         _tokens = tokens;
-        _tokensCount = _tokens.Length >> 1;
+        _tokensCount = tokens.Length >> 1;
+        _text = text;
+        LanguageIdCodec = decoder;
+    }
+
+    /// <summary>Zero-array-allocation single-token line (used for empty/default/single-color lines).</summary>
+    internal LineTokens(int endOffset, uint metadata, string text, ILanguageIdCodec decoder)
+    {
+        if (endOffset != text.Length)
+        {
+            UnexpectedErrors.Report(new InvalidOperationException("Token length and text length do not match!"));
+        }
+
+        _inlineEndOffset = endOffset;
+        _inlineMetadata = metadata;
+        _tokensCount = 1;
+        _text = text;
+        LanguageIdCodec = decoder;
+    }
+
+    /// <summary>Zero-array-allocation view over a packed 2-byte-per-token slab slice.</summary>
+    internal LineTokens(byte[] compactSlab, int compactOffset, int tokensCount, uint[] palette, string text, ILanguageIdCodec decoder)
+    {
+        var tokensLength = tokensCount > 0 ? compactSlab[compactOffset + ((tokensCount - 1) << 1)] : 0;
+        if (tokensLength != text.Length)
+        {
+            UnexpectedErrors.Report(new InvalidOperationException("Token length and text length do not match!"));
+        }
+
+        _compactSlab = compactSlab;
+        _compactOffset = compactOffset;
+        _compactPalette = palette;
+        _tokensCount = tokensCount;
         _text = text;
         LanguageIdCodec = decoder;
     }
 
     public ILanguageIdCodec LanguageIdCodec { get; }
 
-    public static LineTokens CreateEmpty(string lineContent, ILanguageIdCodec decoder)
-    {
-        var tokens = new uint[2];
-        tokens[0] = (uint)lineContent.Length;
-        tokens[1] = DefaultTokenMetadata;
-
-        return new LineTokens(tokens, lineContent, decoder);
-    }
+    public static LineTokens CreateEmpty(string lineContent, ILanguageIdCodec decoder) =>
+        new(lineContent.Length, DefaultTokenMetadata, lineContent, decoder);
 
     public static LineTokens CreateFromTextAndMetadata(IEnumerable<(string Text, uint Metadata)> data, ILanguageIdCodec decoder)
     {
@@ -152,7 +183,25 @@ internal sealed class LineTokens : IViewLineTokens
 
     private uint TokenAt(int index)
     {
-        return (uint)index < (uint)_tokens.Length ? _tokens[index] : 0;
+        if (_tokens is { } tokens)
+        {
+            return (uint)index < (uint)tokens.Length ? tokens[index] : 0;
+        }
+
+        var tokenIndex = index >> 1;
+        if ((uint)tokenIndex >= (uint)_tokensCount)
+        {
+            return 0;
+        }
+
+        var isMeta = (index & 1) != 0;
+        if (_compactSlab is { } slab)
+        {
+            var pos = _compactOffset + index;
+            return isMeta ? _compactPalette![slab[pos]] : slab[pos];
+        }
+
+        return isMeta ? _inlineMetadata : (uint)_inlineEndOffset;
     }
 
     public int GetTextLength()
@@ -205,63 +254,120 @@ internal sealed class LineTokens : IViewLineTokens
     {
         if (tokenIndex > 0)
         {
-            return (int)TokenAt((tokenIndex - 1) << 1);
+            return GetEndOffset(tokenIndex - 1);
         }
         return 0;
     }
 
     public uint GetMetadata(int tokenIndex)
     {
-        return TokenAt((tokenIndex << 1) + 1);
+        if ((uint)tokenIndex >= (uint)_tokensCount)
+        {
+            return 0;
+        }
+
+        if (_tokens is { } tokens)
+        {
+            return tokens[(tokenIndex << 1) + 1];
+        }
+
+        if (_compactSlab is { } slab)
+        {
+            return _compactPalette![slab[_compactOffset + (tokenIndex << 1) + 1]];
+        }
+
+        return _inlineMetadata;
     }
 
     public string GetLanguageId(int tokenIndex)
     {
-        var metadata = TokenAt((tokenIndex << 1) + 1);
+        var metadata = GetMetadata(tokenIndex);
         var languageId = TokenMetadata.GetLanguageId(metadata);
         return LanguageIdCodec.DecodeLanguageId(languageId);
     }
 
     public StandardTokenType GetStandardTokenType(int tokenIndex)
     {
-        var metadata = TokenAt((tokenIndex << 1) + 1);
-        return TokenMetadata.GetTokenType(metadata);
+        return TokenMetadata.GetTokenType(GetMetadata(tokenIndex));
     }
 
     public ColorId GetForeground(int tokenIndex)
     {
-        var metadata = TokenAt((tokenIndex << 1) + 1);
-        return TokenMetadata.GetForeground(metadata);
+        return TokenMetadata.GetForeground(GetMetadata(tokenIndex));
     }
 
     public string GetClassName(int tokenIndex)
     {
-        var metadata = TokenAt((tokenIndex << 1) + 1);
-        return TokenMetadata.GetClassNameFromMetadata(metadata);
+        return TokenMetadata.GetClassNameFromMetadata(GetMetadata(tokenIndex));
     }
 
     public string GetInlineStyle(int tokenIndex, IReadOnlyList<string> colorMap)
     {
-        var metadata = TokenAt((tokenIndex << 1) + 1);
-        return TokenMetadata.GetInlineStyleFromMetadata(metadata, colorMap);
+        return TokenMetadata.GetInlineStyleFromMetadata(GetMetadata(tokenIndex), colorMap);
     }
 
     public TokenPresentation GetPresentation(int tokenIndex)
     {
-        var metadata = TokenAt((tokenIndex << 1) + 1);
-        return TokenMetadata.GetPresentationFromMetadata(metadata);
+        return TokenMetadata.GetPresentationFromMetadata(GetMetadata(tokenIndex));
     }
 
     public int GetEndOffset(int tokenIndex)
     {
-        return (int)TokenAt(tokenIndex << 1);
+        if ((uint)tokenIndex >= (uint)_tokensCount)
+        {
+            return 0;
+        }
+
+        if (_tokens is { } tokens)
+        {
+            return (int)tokens[tokenIndex << 1];
+        }
+
+        if (_compactSlab is { } slab)
+        {
+            return slab[_compactOffset + (tokenIndex << 1)];
+        }
+
+        return _inlineEndOffset;
     }
 
     /// <summary>Find the token containing offset <paramref name="offset"/>.</summary>
     /// <returns>The index of the token containing the offset.</returns>
     public int FindTokenIndexAtOffset(int offset)
     {
-        return FindIndexInTokensArray(_tokens, offset);
+        if (_tokens is { } tokens)
+        {
+            return FindIndexInTokensArray(tokens, offset);
+        }
+
+        if (_tokensCount <= 1)
+        {
+            return 0;
+        }
+
+        var slab = _compactSlab!;
+        var baseOffset = _compactOffset;
+        var low = 0;
+        var high = _tokensCount - 1;
+        while (low < high)
+        {
+            var mid = low + ((high - low) >> 1);
+            var endOffset = slab[baseOffset + (mid << 1)];
+            if (endOffset == offset)
+            {
+                return mid + 1;
+            }
+            else if (endOffset < offset)
+            {
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid;
+            }
+        }
+
+        return low;
     }
 
     public IViewLineTokens Inflate()
@@ -291,14 +397,14 @@ internal sealed class LineTokens : IViewLineTokens
         var originalEndOffset = 0;
         while (true)
         {
-            var nextOriginalTokenEndOffset = nextOriginalTokenIdx < _tokensCount ? (int)_tokens[nextOriginalTokenIdx << 1] : -1;
+            var nextOriginalTokenEndOffset = nextOriginalTokenIdx < _tokensCount ? GetEndOffset(nextOriginalTokenIdx) : -1;
             InsertedToken? nextInsertToken = nextInsertTokenIdx < insertTokens.Count ? insertTokens[nextInsertTokenIdx] : null;
 
             if (nextOriginalTokenEndOffset != -1 && (nextInsertToken is null || nextOriginalTokenEndOffset <= nextInsertToken.Value.Offset))
             {
                 // original token ends before next insert token
                 text.Append(_text, originalEndOffset, nextOriginalTokenEndOffset - originalEndOffset);
-                var metadata = _tokens[(nextOriginalTokenIdx << 1) + 1];
+                var metadata = GetMetadata(nextOriginalTokenIdx);
                 newTokens.Add((uint)text.Length);
                 newTokens.Add(metadata);
                 nextOriginalTokenIdx++;
@@ -310,7 +416,7 @@ internal sealed class LineTokens : IViewLineTokens
                 {
                     // insert token is in the middle of the next token.
                     text.Append(_text, originalEndOffset, insertToken.Offset - originalEndOffset);
-                    var metadata = TokenAt((nextOriginalTokenIdx << 1) + 1);
+                    var metadata = GetMetadata(nextOriginalTokenIdx);
                     newTokens.Add((uint)text.Length);
                     newTokens.Add(metadata);
                     originalEndOffset = insertToken.Offset;

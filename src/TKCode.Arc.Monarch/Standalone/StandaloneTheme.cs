@@ -65,9 +65,10 @@ internal sealed class StandaloneTheme : IStandaloneTheme
     private IReadOnlyDictionary<string, RgbaColor>? _colors;
     private TokenTheme? _tokenTheme;
 
-    public StandaloneTheme(string name, StandaloneThemeData standaloneThemeData)
+    public StandaloneTheme(string name, StandaloneThemeData standaloneThemeData, TokenTheme? prebuiltTokenTheme = null)
     {
         _themeData = standaloneThemeData;
+        _tokenTheme = prebuiltTokenTheme;
         var @base = standaloneThemeData.Base;
         if (name.Length > 0)
         {
@@ -210,23 +211,32 @@ internal sealed class StandaloneTheme : IStandaloneTheme
 /// </summary>
 internal sealed class StandaloneThemeService : IStandaloneThemeService
 {
+    private static readonly StandaloneTheme s_vsLightTheme = new(StandaloneTheme.VsLightThemeName, Themes.Vs);
+    private static readonly StandaloneTheme s_vsDarkTheme = new(StandaloneTheme.VsDarkThemeName, Themes.VsDark);
+    private static readonly StandaloneTheme s_hcBlackTheme = new(StandaloneTheme.HcBlackThemeName, Themes.HcBlack);
+    private static readonly StandaloneTheme s_hcLightTheme = new(StandaloneTheme.HcLightThemeName, Themes.HcLight);
+
     private readonly SyncLock _gate = new();
     private readonly TokenizationRegistry<ITokenizationSupport>? _tokenizationRegistry;
-    private readonly Dictionary<string, StandaloneTheme> _knownThemes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StandaloneTheme> _knownThemes = new(5, StringComparer.Ordinal);
     private StandaloneTheme _theme;
     private RgbaColor[]? _colorMapOverride;
 
     /// <param name="tokenizationRegistry">The registry whose color map follows the current theme; null for none.</param>
-    public StandaloneThemeService(TokenizationRegistry<ITokenizationSupport>? tokenizationRegistry = null)
+    /// <param name="initializeDefaultTheme">When false, skips publishing the initial <c>vs</c> color map when the caller immediately sets a theme.</param>
+    public StandaloneThemeService(TokenizationRegistry<ITokenizationSupport>? tokenizationRegistry = null, bool initializeDefaultTheme = true)
     {
         _tokenizationRegistry = tokenizationRegistry;
-        foreach (var name in new[] { StandaloneTheme.VsLightThemeName, StandaloneTheme.VsDarkThemeName, StandaloneTheme.HcBlackThemeName, StandaloneTheme.HcLightThemeName })
-        {
-            _knownThemes[name] = new StandaloneTheme(name, StandaloneTheme.GetBuiltinRules(name));
-        }
+        _knownThemes[StandaloneTheme.VsLightThemeName] = s_vsLightTheme;
+        _knownThemes[StandaloneTheme.VsDarkThemeName] = s_vsDarkTheme;
+        _knownThemes[StandaloneTheme.HcBlackThemeName] = s_hcBlackTheme;
+        _knownThemes[StandaloneTheme.HcLightThemeName] = s_hcLightTheme;
 
-        _theme = _knownThemes[StandaloneTheme.VsLightThemeName];
-        UpdateThemeOrColorMap();
+        _theme = s_vsLightTheme;
+        if (initializeDefaultTheme)
+        {
+            UpdateThemeOrColorMap();
+        }
     }
 
     /// <summary>The current theme changed, or its color map was overridden.</summary>
@@ -241,7 +251,11 @@ internal sealed class StandaloneThemeService : IStandaloneThemeService
     }
 
     /// <summary>Defines a theme or replaces one; the name may be a built-in theme's, which redefines it.</summary>
-    public void DefineTheme(string themeName, StandaloneThemeData themeData)
+    public void DefineTheme(string themeName, StandaloneThemeData themeData) =>
+        DefineTheme(themeName, themeData, prebuiltTokenTheme: null);
+
+    /// <summary>Defines a theme with an optional pre-resolved immutable <see cref="TokenTheme"/>.</summary>
+    internal void DefineTheme(string themeName, StandaloneThemeData themeData, TokenTheme? prebuiltTokenTheme)
     {
         if (themeName.Length == 0 || !themeName.All(static c => char.IsAsciiLetterOrDigit(c) || c == '-'))
         {
@@ -257,13 +271,14 @@ internal sealed class StandaloneThemeService : IStandaloneThemeService
         lock (_gate)
         {
             // set or replace theme
-            _knownThemes[themeName] = new StandaloneTheme(themeName, themeData);
+            _knownThemes[themeName] = new StandaloneTheme(themeName, themeData, prebuiltTokenTheme);
 
             if (StandaloneTheme.IsBuiltinTheme(themeName))
             {
                 foreach (var theme in _knownThemes.Values)
                 {
-                    if (theme.Base == themeName)
+                    if (theme.Base == themeName && !ReferenceEquals(theme, s_vsLightTheme) && !ReferenceEquals(theme, s_vsDarkTheme)
+                        && !ReferenceEquals(theme, s_hcBlackTheme) && !ReferenceEquals(theme, s_hcLightTheme))
                     {
                         theme.NotifyBaseUpdated();
                     }

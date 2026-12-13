@@ -1,6 +1,8 @@
 // Ported from vscode (src/vs/editor/common/model/bracketPairsTextModelPart/bracketPairsTree/concat23Trees.ts, commit
 // b57d5c9e), MIT license.
 
+using System.Runtime.InteropServices;
+
 namespace TKCode.Arc.Editor.Model.BracketPairs;
 
 /// <summary>Concatenates (2,3) trees.</summary>
@@ -88,21 +90,39 @@ internal static class Concat23Trees
             return items[0];
         }
 
-        var length = items.Count;
-        // All trees have same height, just create parent nodes.
-        while (length > 3)
+        var span = CollectionsMarshal.AsSpan(items);
+        var length = span.Length;
+        // Pack up to 8 children per node (with 2-3 child nodes for tiny lists) to keep tree height shallow and memory minimal.
+        while (length > 8)
         {
-            var newLength = length >> 1;
-            for (var i = 0; i < newLength; i++)
+            var outIdx = 0;
+            var i = 0;
+            while (i < length)
             {
-                var j = i << 1;
-                items[i] = ListAstNode.Create23(items[j], items[j + 1], j + 3 == length ? items[j + 2] : null, createImmutableLists);
+                var remaining = length - i;
+                int groupSize;
+                if (remaining <= 8)
+                {
+                    groupSize = remaining;
+                }
+                else if (remaining == 9)
+                {
+                    // Avoid leaving a 1-child tail: split 9 into 5 + 4.
+                    groupSize = 5;
+                }
+                else
+                {
+                    groupSize = 8;
+                }
+
+                span[outIdx++] = ListAstNode.CreateN(span.Slice(i, groupSize), createImmutableLists);
+                i += groupSize;
             }
 
-            length = newLength;
+            length = outIdx;
         }
 
-        return ListAstNode.Create23(items[0], items[1], length >= 3 ? items[2] : null, createImmutableLists);
+        return ListAstNode.CreateN(span.Slice(0, length), createImmutableLists);
     }
 
     private static int HeightDiff(AstNode node1, AstNode node2) => Math.Abs(node1.ListHeight - node2.ListHeight);
@@ -159,10 +179,10 @@ internal static class Concat23Trees
             if (nodeToAppendOfCorrectHeight is not null)
             {
                 // Can we take the element?
-                if (parent.ChildrenLength >= 3)
+                if (parent.ChildrenLength >= parent.MaxChildrenLength)
                 {
-                    // we need to split to maintain (2,3)-tree property.
-                    // Send the third element + the new element to the parent.
+                    // we need to split to maintain balanced tree property.
+                    // Send the last element + the new element to the parent.
                     nodeToAppendOfCorrectHeight = ListAstNode.Create23(parent.UnappendChild()!, nodeToAppendOfCorrectHeight, null, false);
                 }
                 else
@@ -212,10 +232,10 @@ internal static class Concat23Trees
             if (nodeToPrependOfCorrectHeight is not null)
             {
                 // Can we take the element?
-                if (parent.ChildrenLength >= 3)
+                if (parent.ChildrenLength >= parent.MaxChildrenLength)
                 {
-                    // we need to split to maintain (2,3)-tree property.
-                    // Send the third element + the new element to the parent.
+                    // we need to split to maintain balanced tree property.
+                    // Send the new element + the first element to the parent.
                     nodeToPrependOfCorrectHeight = ListAstNode.Create23(nodeToPrependOfCorrectHeight, parent.UnprependChild()!, null, false);
                 }
                 else

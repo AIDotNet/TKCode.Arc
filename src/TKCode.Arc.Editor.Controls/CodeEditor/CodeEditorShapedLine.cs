@@ -72,6 +72,9 @@ internal sealed class CodeEditorShapedLine : IDisposable
     /// <summary>The text as drawn: tabs expanded to spaces.</summary>
     internal string Text { get; }
 
+    /// <summary>The immutable token colors used to shape this line (null for default single-color text).</summary>
+    internal CodeEditorLineColors? Colors => _colors;
+
     /// <summary>Whether the line takes the fast path (glyph runs on the column grid) rather than a text layout.</summary>
     internal bool IsFastPath { get; }
 

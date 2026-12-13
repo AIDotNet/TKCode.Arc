@@ -31,6 +31,7 @@ internal sealed class BracketPairsTree : IDisposable
     private readonly Emitter<bool> _didChangeEmitter = new();
     private readonly DenseKeyProvider<string> _denseKeyProvider;
     private readonly LanguageAgnosticBracketTokens _brackets;
+    private readonly Dictionary<string, int> _levelPerBracketTypeScratch = new(StringComparer.Ordinal);
 
     /*
         There are two trees:
@@ -171,7 +172,8 @@ internal sealed class BracketPairsTree : IDisposable
         return new CallbackIterable<BracketInfo>(cb =>
         {
             var node = _initialAstWithoutTokens ?? _astWithTokens!;
-            CollectBrackets(node, Length.Zero, node.Length, startOffset, endOffset, cb, 0, 0, new Dictionary<string, int>(StringComparer.Ordinal), onlyColorizedBrackets);
+            _levelPerBracketTypeScratch.Clear();
+            CollectBrackets(node, Length.Zero, node.Length, startOffset, endOffset, cb, 0, 0, _levelPerBracketTypeScratch, onlyColorizedBrackets);
         });
     }
 
@@ -186,7 +188,8 @@ internal sealed class BracketPairsTree : IDisposable
         {
             var node = _initialAstWithoutTokens ?? _astWithTokens!;
             var context = new CollectBracketPairsContext(cb, includeMinIndentation, _textModel);
-            CollectBracketPairs(node, Length.Zero, node.Length, startLength, endLength, context, 0, new Dictionary<string, int>(StringComparer.Ordinal));
+            _levelPerBracketTypeScratch.Clear();
+            CollectBracketPairs(node, Length.Zero, node.Length, startLength, endLength, context, 0, _levelPerBracketTypeScratch);
         });
     }
 
@@ -250,8 +253,15 @@ internal sealed class BracketPairsTree : IDisposable
             }
 
             var childOffset = offset;
-            foreach (var child in node.Children)
+            var childCount = node.ChildrenLength;
+            for (var i = 0; i < childCount; i++)
             {
+                var child = node.GetChild(i);
+                if (child is null)
+                {
+                    continue;
+                }
+
                 // child.length is the span of source text represented by that AST child—not its number of descendants
                 var childEndOffset = LengthAdd(childOffset, child.Length);
                 var childEndsAfterPosition = LengthGreaterThanEqual(childEndOffset, positionLength);
@@ -273,21 +283,28 @@ internal sealed class BracketPairsTree : IDisposable
     {
         if (node.Kind is AstNodeKind.List or AstNodeKind.Pair)
         {
-            var children = node.Children;
-            var lengths = new List<(Length Start, Length End)>();
-            foreach (var child in children)
+            var childCount = node.ChildrenLength;
+            Span<Length> starts = childCount <= 16 ? stackalloc Length[childCount] : new Length[childCount];
+            Span<Length> ends = childCount <= 16 ? stackalloc Length[childCount] : new Length[childCount];
+            var cur = nodeOffsetStart;
+            for (var i = 0; i < childCount; i++)
             {
-                nodeOffsetEnd = LengthAdd(nodeOffsetStart, child.Length);
-                lengths.Add((nodeOffsetStart, nodeOffsetEnd));
-                nodeOffsetStart = nodeOffsetEnd;
+                var child = node.GetChild(i);
+                starts[i] = cur;
+                if (child is not null)
+                {
+                    cur = LengthAdd(cur, child.Length);
+                }
+
+                ends[i] = cur;
             }
 
-            for (var i = lengths.Count - 1; i >= 0; i--)
+            for (var i = childCount - 1; i >= 0; i--)
             {
-                var (start, end) = lengths[i];
-                if (LengthLessThan(start, position))
+                var child = node.GetChild(i);
+                if (child is not null && LengthLessThan(starts[i], position))
                 {
-                    var result = GetFirstBracketBeforeCore(children[i], start, end, position);
+                    var result = GetFirstBracketBeforeCore(child, starts[i], ends[i], position);
                     if (result is not null)
                     {
                         return result;
@@ -310,8 +327,15 @@ internal sealed class BracketPairsTree : IDisposable
     {
         if (node.Kind is AstNodeKind.List or AstNodeKind.Pair)
         {
-            foreach (var child in node.Children)
+            var childCount = node.ChildrenLength;
+            for (var i = 0; i < childCount; i++)
             {
+                var child = node.GetChild(i);
+                if (child is null)
+                {
+                    continue;
+                }
+
                 nodeOffsetEnd = LengthAdd(nodeOffsetStart, child.Length);
                 if (LengthLessThan(position, nodeOffsetEnd))
                 {
@@ -569,8 +593,15 @@ internal sealed class BracketPairsTree : IDisposable
         else
         {
             var curOffset = nodeOffsetStart;
-            foreach (var child in node.Children)
+            var childCount = node.ChildrenLength;
+            for (var i = 0; i < childCount; i++)
             {
+                var child = node.GetChild(i);
+                if (child is null)
+                {
+                    continue;
+                }
+
                 var childOffset = curOffset;
                 curOffset = LengthAdd(curOffset, child.Length);
 

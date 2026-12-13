@@ -36,13 +36,16 @@ internal sealed class LanguageService : IMonarchLanguageService
 {
     private readonly SyncLock _gate = new();
     private readonly Dictionary<string, ResolvedLanguage> _languages = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _lowercaseNameMap = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _lowercaseNameMap = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _mimeTypesMap = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _filenames = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(string Extension, string LanguageId)> _extensions = new();
-    private readonly List<(Regex FirstLine, string LanguageId)> _firstLines = new();
+    private readonly List<(string Pattern, string LanguageId)> _firstLinePatterns = new();
+    private List<(Regex FirstLine, string LanguageId)>? _compiledFirstLines;
     private readonly Emitter<string> _onDidRequestBasicLanguageFeatures = new();
     private readonly HashSet<string> _requestedBasicLanguageFeatures = new(StringComparer.Ordinal);
+    private BuiltInLanguageCatalog? _builtInCatalog;
+    private bool _mapsDirty;
 
     public LanguageService(LanguageIdCodec? languageIdCodec = null)
     {
@@ -53,6 +56,16 @@ internal sealed class LanguageService : IMonarchLanguageService
             Aliases = ["Plain Text", "text"],
             Mimetypes = ["text/plain"],
         });
+    }
+
+    /// <summary>Attaches the shared immutable built-in language catalog without allocating per-language entries.</summary>
+    internal void AttachBuiltInCatalog(BuiltInLanguageCatalog catalog)
+    {
+        lock (_gate)
+        {
+            _builtInCatalog = catalog;
+            Codec.AttachBuiltInCatalog(catalog);
+        }
     }
 
     /// <summary>The codec that numbers the registered languages for token metadata.</summary>
@@ -73,13 +86,13 @@ internal sealed class LanguageService : IMonarchLanguageService
 
         public string? Name { get; set; }
 
-        public List<string> Mimetypes { get; } = new();
+        public List<string> Mimetypes { get; } = new(2);
 
-        public List<string> Aliases { get; } = new();
+        public List<string> Aliases { get; } = new(3);
 
-        public List<string> Extensions { get; } = new();
+        public List<string>? Extensions { get; set; }
 
-        public List<string> Filenames { get; } = new();
+        public List<string>? Filenames { get; set; }
     }
 
     /// <summary>Registers a language, or adds to one that is registered.</summary>
@@ -92,10 +105,14 @@ internal sealed class LanguageService : IMonarchLanguageService
                 Codec.Register(lang.Id);
                 resolvedLanguage = new ResolvedLanguage(lang.Id);
                 _languages[lang.Id] = resolvedLanguage;
+                if (_builtInCatalog is not null && _builtInCatalog.TryGetLanguage(lang.Id, out var builtIn))
+                {
+                    MergeLanguage(resolvedLanguage, builtIn.Registration);
+                }
             }
 
             MergeLanguage(resolvedLanguage, lang);
-            RebuildMaps();
+            _mapsDirty = true;
         }
 
         // Upstream unregisters by re-registering the remaining definitions; a registered id stays known to the codec.
@@ -119,90 +136,85 @@ internal sealed class LanguageService : IMonarchLanguageService
             resolvedLanguage.Mimetypes.Add(primaryMime);
         }
 
-        if (lang.Extensions is { } extensions)
+        if (lang.Extensions is { Count: > 0 } extensions)
         {
-            resolvedLanguage.Extensions.AddRange(extensions);
-            foreach (var extension in extensions)
+            var resolvedExts = resolvedLanguage.Extensions ??= new List<string>(extensions.Count);
+            resolvedExts.AddRange(extensions);
+            for (var i = 0; i < extensions.Count; i++)
             {
-                _extensions.Add((extension, langId));
+                _extensions.Add((extensions[i], langId));
             }
         }
 
-        if (lang.Filenames is { } filenames)
+        if (lang.Filenames is { Count: > 0 } filenames)
         {
-            foreach (var filename in filenames)
+            var resolvedFiles = resolvedLanguage.Filenames ??= new List<string>(filenames.Count);
+            for (var i = 0; i < filenames.Count; i++)
             {
+                var filename = filenames[i];
                 _filenames[filename] = langId;
-                resolvedLanguage.Filenames.Add(filename);
+                resolvedFiles.Add(filename);
             }
         }
 
         if (!string.IsNullOrEmpty(lang.FirstLine))
         {
-            var firstLineRegexStr = lang.FirstLine[0] == '^' ? lang.FirstLine : "^" + lang.FirstLine;
-            try
-            {
-                var regex = new Regex(
-                    Model.JsRegex.TranslateMonarch(firstLineRegexStr, unicode: false),
-                    RegexOptions.ECMAScript | RegexOptions.CultureInvariant,
-                    Model.JsRegex.MatchTimeout);
-                _firstLines.Add((regex, langId));
-            }
-            catch (ArgumentException)
-            {
-                // Most likely, the regex was bad
-            }
+            _firstLinePatterns.Add((lang.FirstLine, langId));
+            _compiledFirstLines = null;
         }
 
         resolvedLanguage.Aliases.Add(langId);
 
-        IReadOnlyList<string?>? langAliases = null;
         if (lang.Aliases is { } aliases)
         {
-            // an empty list signals that this language should not get a name
-            langAliases = aliases.Count == 0 ? new string?[] { null } : aliases.Cast<string?>().ToArray();
-        }
-
-        if (langAliases is not null)
-        {
-            foreach (var langAlias in langAliases)
+            if (aliases.Count == 0)
             {
-                if (!string.IsNullOrEmpty(langAlias))
+                // empty list signals that this language should not get a name
+            }
+            else
+            {
+                string? firstAlias = null;
+                for (var i = 0; i < aliases.Count; i++)
                 {
-                    resolvedLanguage.Aliases.Add(langAlias);
+                    var langAlias = aliases[i];
+                    if (!string.IsNullOrEmpty(langAlias))
+                    {
+                        resolvedLanguage.Aliases.Add(langAlias);
+                        firstAlias ??= langAlias;
+                    }
                 }
-            }
-        }
 
-        var containsAliases = langAliases is { Count: > 0 };
-        if (containsAliases && langAliases![0] is null)
-        {
-            // signal that this language should not get a name
-        }
-        else
-        {
-            var bestName = (containsAliases ? langAliases![0] : null) ?? langId;
-            if (containsAliases || resolvedLanguage.Name is null)
-            {
-                resolvedLanguage.Name = bestName;
+                resolvedLanguage.Name = firstAlias ?? langId;
             }
+        }
+        else if (resolvedLanguage.Name is null)
+        {
+            resolvedLanguage.Name = langId;
         }
     }
 
-    private void RebuildMaps()
+    private void EnsureMaps()
     {
+        if (!_mapsDirty)
+        {
+            return;
+        }
+
+        _mapsDirty = false;
         _lowercaseNameMap.Clear();
         _mimeTypesMap.Clear();
         foreach (var language in _languages.Values)
         {
-            foreach (var alias in language.Aliases)
+            var aliases = language.Aliases;
+            for (var i = 0; i < aliases.Count; i++)
             {
-                _lowercaseNameMap[alias.ToLowerInvariant()] = language.Identifier;
+                _lowercaseNameMap[aliases[i]] = language.Identifier;
             }
 
-            foreach (var mimetype in language.Mimetypes)
+            var mimetypes = language.Mimetypes;
+            for (var i = 0; i < mimetypes.Count; i++)
             {
-                _mimeTypesMap[mimetype] = language.Identifier;
+                _mimeTypesMap[mimetypes[i]] = language.Identifier;
             }
         }
     }
@@ -216,7 +228,8 @@ internal sealed class LanguageService : IMonarchLanguageService
 
         lock (_gate)
         {
-            return _languages.ContainsKey(languageId);
+            return _languages.ContainsKey(languageId)
+                || (_builtInCatalog is not null && _builtInCatalog.ContainsId(languageId));
         }
     }
 
@@ -224,7 +237,28 @@ internal sealed class LanguageService : IMonarchLanguageService
     {
         lock (_gate)
         {
-            return [.. _languages.Keys];
+            if (_builtInCatalog is null)
+            {
+                return [.. _languages.Keys];
+            }
+
+            var result = new List<string>(_languages.Count + _builtInCatalog.Count);
+            foreach (var key in _languages.Keys)
+            {
+                result.Add(key);
+            }
+
+            var builtInIds = _builtInCatalog.AllIds;
+            for (var i = 0; i < builtInIds.Count; i++)
+            {
+                var id = builtInIds[i];
+                if (!_languages.ContainsKey(id))
+                {
+                    result.Add(id);
+                }
+            }
+
+            return result;
         }
     }
 
@@ -233,7 +267,12 @@ internal sealed class LanguageService : IMonarchLanguageService
     {
         lock (_gate)
         {
-            return _languages.TryGetValue(languageId, out var language) ? language.Name : null;
+            if (_languages.TryGetValue(languageId, out var language))
+            {
+                return language.Name;
+            }
+
+            return _builtInCatalog?.GetLanguageName(languageId);
         }
     }
 
@@ -241,7 +280,12 @@ internal sealed class LanguageService : IMonarchLanguageService
     {
         lock (_gate)
         {
-            return _languages.TryGetValue(languageId, out var language) ? [.. language.Extensions] : [];
+            if (_languages.TryGetValue(languageId, out var language))
+            {
+                return language.Extensions is { Count: > 0 } exts ? [.. exts] : [];
+            }
+
+            return _builtInCatalog is not null ? _builtInCatalog.GetExtensions(languageId) : [];
         }
     }
 
@@ -249,7 +293,13 @@ internal sealed class LanguageService : IMonarchLanguageService
     {
         lock (_gate)
         {
-            return _lowercaseNameMap.GetValueOrDefault(languageName.ToLowerInvariant());
+            EnsureMaps();
+            if (_lowercaseNameMap.TryGetValue(languageName, out var found))
+            {
+                return found;
+            }
+
+            return _builtInCatalog?.GetLanguageIdByLanguageName(languageName);
         }
     }
 
@@ -262,7 +312,13 @@ internal sealed class LanguageService : IMonarchLanguageService
 
         lock (_gate)
         {
-            return _mimeTypesMap.GetValueOrDefault(mimeType);
+            EnsureMaps();
+            if (_mimeTypesMap.TryGetValue(mimeType, out var found))
+            {
+                return found;
+            }
+
+            return _builtInCatalog?.GetLanguageIdByMimeType(mimeType);
         }
     }
 
@@ -282,14 +338,29 @@ internal sealed class LanguageService : IMonarchLanguageService
                     return byName;
                 }
 
+                if (_builtInCatalog?.GuessByFilename(name) is { } builtInByName)
+                {
+                    return builtInByName;
+                }
+
                 string? best = null;
                 var bestLength = 0;
-                foreach (var (extension, languageId) in _extensions)
+                for (var i = 0; i < _extensions.Count; i++)
                 {
+                    var (extension, languageId) = _extensions[i];
                     if (extension.Length > bestLength && name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
                     {
                         best = languageId;
                         bestLength = extension.Length;
+                    }
+                }
+
+                if (_builtInCatalog is not null)
+                {
+                    var (builtInBest, builtInLen) = _builtInCatalog.GuessByExtension(name);
+                    if (builtInBest is not null && builtInLen > bestLength)
+                    {
+                        best = builtInBest;
                     }
                 }
 
@@ -301,17 +372,56 @@ internal sealed class LanguageService : IMonarchLanguageService
 
             if (!string.IsNullOrEmpty(firstLine))
             {
-                foreach (var (regex, languageId) in _firstLines)
+                if (_firstLinePatterns.Count > 0)
                 {
-                    if (regex.IsMatch(firstLine))
+                    var compiled = EnsureCompiledFirstLines();
+                    for (var i = 0; i < compiled.Count; i++)
                     {
-                        return languageId;
+                        if (compiled[i].FirstLine.IsMatch(firstLine))
+                        {
+                            return compiled[i].LanguageId;
+                        }
                     }
+                }
+
+                if (_builtInCatalog?.GuessByFirstLine(firstLine) is { } builtInFirstLine)
+                {
+                    return builtInFirstLine;
                 }
             }
 
             return null;
         }
+    }
+
+    private List<(Regex FirstLine, string LanguageId)> EnsureCompiledFirstLines()
+    {
+        if (_compiledFirstLines is not null)
+        {
+            return _compiledFirstLines;
+        }
+
+        var list = new List<(Regex, string)>(_firstLinePatterns.Count);
+        for (var i = 0; i < _firstLinePatterns.Count; i++)
+        {
+            var (pattern, langId) = _firstLinePatterns[i];
+            var firstLineRegexStr = pattern[0] == '^' ? pattern : "^" + pattern;
+            try
+            {
+                var regex = new Regex(
+                    Model.JsRegex.TranslateMonarch(firstLineRegexStr, unicode: false),
+                    RegexOptions.ECMAScript | RegexOptions.CultureInvariant,
+                    Model.JsRegex.MatchTimeout);
+                list.Add((regex, langId));
+            }
+            catch (ArgumentException)
+            {
+                // Most likely, the regex was bad
+            }
+        }
+
+        _compiledFirstLines = list;
+        return list;
     }
 
     public void RequestBasicLanguageFeatures(string languageId)

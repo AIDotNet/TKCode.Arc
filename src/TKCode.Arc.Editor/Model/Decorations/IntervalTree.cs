@@ -109,6 +109,11 @@ internal sealed partial class IntervalTree
 
     internal void AcceptReplace(int offset, int length, int textLength, bool forceMoveMarkers)
     {
+        if (ReferenceEquals(Root, Sentinel))
+        {
+            return;
+        }
+
         // Our strategy is to remove all directly impacted nodes, and then add them back to the tree.
 
         // (1) collect all nodes that are intersecting this edit as nodes of interest

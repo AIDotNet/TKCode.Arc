@@ -346,8 +346,11 @@ internal sealed class PieceTreeTextBuffer
             });
         }
 
-        // Sort operations ascending
-        operations.Sort(SortOpsAscending);
+        // Sort operations ascending (skip for single-operation edits)
+        if (operations.Count > 1)
+        {
+            operations.Sort(SortOpsAscending);
+        }
 
         var hasTouchingRanges = false;
         for (int i = 0, count = operations.Count - 1; i < count; i++)
@@ -372,16 +375,30 @@ internal sealed class PieceTreeTextBuffer
         }
 
         // Delta encode operations
-        var reverseRanges = computeUndoEdits || recordTrimAutoWhitespace
-            ? GetInverseEditRanges(operations)
-            : new List<TextRange>();
-        var newTrimAutoWhitespaceCandidates = new List<(int LineNumber, string OldContent, int Order)>();
+        var hasAutoWhitespaceEdit = false;
         if (recordTrimAutoWhitespace)
         {
             for (var i = 0; i < operations.Count; i++)
             {
+                if (operations[i].IsAutoWhitespaceEdit && operations[i].Range.IsEmpty)
+                {
+                    hasAutoWhitespaceEdit = true;
+                    break;
+                }
+            }
+        }
+
+        var reverseRanges = computeUndoEdits || hasAutoWhitespaceEdit
+            ? GetInverseEditRanges(operations)
+            : null;
+        List<(int LineNumber, string OldContent, int Order)>? newTrimAutoWhitespaceCandidates = null;
+        if (hasAutoWhitespaceEdit)
+        {
+            newTrimAutoWhitespaceCandidates = new List<(int LineNumber, string OldContent, int Order)>();
+            for (var i = 0; i < operations.Count; i++)
+            {
                 var op = operations[i];
-                var reverseRange = reverseRanges[i];
+                var reverseRange = reverseRanges![i];
 
                 if (op.IsAutoWhitespaceEdit && op.Range.IsEmpty)
                 {
@@ -403,30 +420,52 @@ internal sealed class PieceTreeTextBuffer
             }
         }
 
-        List<(int SortIndex, ValidEditOperation Operation)>? reverseOperations = null;
+        List<ValidEditOperation>? reverseEdits = null;
         if (computeUndoEdits)
         {
-            var reverseRangeDeltaOffset = 0;
-            reverseOperations = new List<(int, ValidEditOperation)>(operations.Count);
-            for (var i = 0; i < operations.Count; i++)
+            if (operations.Count == 1)
             {
-                var op = operations[i];
-                var reverseRange = reverseRanges[i];
-                var bufferText = GetValueInRange(op.Range);
-                var reverseRangeOffset = op.RangeOffset + reverseRangeDeltaOffset;
-                reverseRangeDeltaOffset += op.Text.Length - bufferText.Length;
-
-                reverseOperations.Add((op.SortIndex, new ValidEditOperation(
-                    op.Identifier,
-                    reverseRange,
-                    bufferText,
-                    new TextChange(op.RangeOffset, bufferText, reverseRangeOffset, op.Text))));
+                var op = operations[0];
+                var bufferText = op.Range.IsEmpty ? string.Empty : GetValueInRange(op.Range);
+                reverseEdits =
+                [
+                    new ValidEditOperation(
+                        op.Identifier,
+                        reverseRanges![0],
+                        bufferText,
+                        new TextChange(op.RangeOffset, bufferText, op.RangeOffset, op.Text)),
+                ];
             }
-
-            // Can only sort reverse operations when the order is not significant
-            if (!hasTouchingRanges)
+            else
             {
-                reverseOperations.Sort(static (a, b) => a.SortIndex.CompareTo(b.SortIndex));
+                var reverseRangeDeltaOffset = 0;
+                var reverseOperations = new List<(int SortIndex, ValidEditOperation Operation)>(operations.Count);
+                for (var i = 0; i < operations.Count; i++)
+                {
+                    var op = operations[i];
+                    var reverseRange = reverseRanges![i];
+                    var bufferText = op.Range.IsEmpty ? string.Empty : GetValueInRange(op.Range);
+                    var reverseRangeOffset = op.RangeOffset + reverseRangeDeltaOffset;
+                    reverseRangeDeltaOffset += op.Text.Length - bufferText.Length;
+
+                    reverseOperations.Add((op.SortIndex, new ValidEditOperation(
+                        op.Identifier,
+                        reverseRange,
+                        bufferText,
+                        new TextChange(op.RangeOffset, bufferText, reverseRangeOffset, op.Text))));
+                }
+
+                // Can only sort reverse operations when the order is not significant
+                if (!hasTouchingRanges)
+                {
+                    reverseOperations.Sort(static (a, b) => a.SortIndex.CompareTo(b.SortIndex));
+                }
+
+                reverseEdits = new List<ValidEditOperation>(reverseOperations.Count);
+                for (var i = 0; i < reverseOperations.Count; i++)
+                {
+                    reverseEdits.Add(reverseOperations[i].Operation);
+                }
             }
         }
 
@@ -438,7 +477,7 @@ internal sealed class PieceTreeTextBuffer
         var contentChanges = DoApplyEdits(operations);
 
         List<int>? trimAutoWhitespaceLineNumbers = null;
-        if (recordTrimAutoWhitespace && newTrimAutoWhitespaceCandidates.Count > 0)
+        if (newTrimAutoWhitespaceCandidates is { Count: > 0 })
         {
             // sort line numbers auto whitespace removal candidates for next edit descending
             // (upstream relies on a stable sort; the order they were found in breaks ties here)
@@ -468,16 +507,6 @@ internal sealed class PieceTreeTextBuffer
         }
 
         DidChangeContent?.Invoke();
-
-        List<ValidEditOperation>? reverseEdits = null;
-        if (reverseOperations is not null)
-        {
-            reverseEdits = new List<ValidEditOperation>(reverseOperations.Count);
-            foreach (var (_, operation) in reverseOperations)
-            {
-                reverseEdits.Add(operation);
-            }
-        }
 
         return new ApplyEditsResult(reverseEdits, contentChanges, trimAutoWhitespaceLineNumbers);
     }
@@ -553,7 +582,10 @@ internal sealed class PieceTreeTextBuffer
 
     private List<InternalModelContentChange> DoApplyEdits(List<ValidatedEditOperation> operations)
     {
-        operations.Sort(SortOpsDescending);
+        if (operations.Count > 1)
+        {
+            operations.Sort(SortOpsDescending);
+        }
 
         var contentChanges = new List<InternalModelContentChange>(operations.Count);
 

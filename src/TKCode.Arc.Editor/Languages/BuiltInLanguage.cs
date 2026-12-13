@@ -8,12 +8,12 @@ namespace TKCode.Arc.Editor.Languages;
 /// <summary>The services a language registers with; one set per host (an app, or one editor).</summary>
 internal sealed class LanguageServices : IDisposable
 {
-    public LanguageServices()
+    public LanguageServices(bool initializeDefaultTheme = true)
     {
         LanguageService = new LanguageService();
         LanguageConfigurationService = new LanguageConfigurationService();
         TokenizationRegistry = new TokenizationRegistry<ITokenizationSupport>();
-        ThemeService = new StandaloneThemeService(TokenizationRegistry);
+        ThemeService = new StandaloneThemeService(TokenizationRegistry, initializeDefaultTheme);
         LanguageFeatures = new LanguageFeatures();
     }
 
@@ -34,6 +34,38 @@ internal sealed class LanguageServices : IDisposable
 /// <summary>Registers <see cref="BuiltInLanguage"/> instances into a full editor <see cref="LanguageServices"/> host.</summary>
 internal static class BuiltInLanguageEditorExtensions
 {
+    /// <summary>
+    /// Attaches all built-in languages to <paramref name="services"/> via the shared immutable catalog and an on-demand
+    /// tokenizer factory resolver, avoiding eager per-language allocations on editor construction.
+    /// </summary>
+    public static void RegisterBuiltInsPermanent(LanguageServices services,
+                                                 int maxTokenizationLineLength = MonarchTokenizer.DefaultMaxTokenizationLineLength)
+    {
+        var catalog = BuiltInLanguageCatalog.Instance;
+        services.LanguageService.AttachBuiltInCatalog(catalog);
+        services.TokenizationRegistry.RegisterFallbackFactoryResolver(
+            catalog.ContainsId,
+            languageId =>
+            {
+                if (!catalog.TryGetLanguage(languageId, out var language))
+                {
+                    return null;
+                }
+
+                var registeredConfig = 0;
+                return new LazyTokenizationSupport<ITokenizationSupport>(() =>
+                {
+                    if (Interlocked.Exchange(ref registeredConfig, 1) == 0)
+                    {
+                        services.LanguageConfigurationService.Register(language.Id, language.CreateConfiguration());
+                    }
+
+                    ITokenizationSupport tokenizer = new MonarchTokenizer(
+                        services.LanguageService, services.ThemeService, services.TokenizationRegistry, language.Id, language.GetCompiledLexer(), maxTokenizationLineLength);
+                    return Task.FromResult<ITokenizationSupport?>(tokenizer);
+                });
+            });
+    }
     /// <summary>
     /// Registers the language permanently with <paramref name="services"/> (for an editor's own service set), without
     /// allocating per-language teardown lists or disposable wrappers.

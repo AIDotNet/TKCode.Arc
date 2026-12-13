@@ -16,6 +16,8 @@ namespace TKCode.Arc;
 /// <summary>A bar that stands for hidden unchanged lines and shows them when clicked.</summary>
 internal sealed class DiffEditorCollapsedRegionView : Control
 {
+    private static readonly Cursor s_handCursor = new(StandardCursorType.Hand);
+
     private readonly DiffEditor _owner;
 
     public DiffEditorCollapsedRegionView(DiffEditor owner, UnchangedRegion region, int hiddenLineCount, bool showLabel = true)
@@ -24,7 +26,7 @@ internal sealed class DiffEditorCollapsedRegionView : Control
         ShowLabel = showLabel;
         Region = region;
         HiddenLineCount = hiddenLineCount;
-        Cursor = new Cursor(StandardCursorType.Hand);
+        Cursor = s_handCursor;
         ClipToBounds = true;
     }
 

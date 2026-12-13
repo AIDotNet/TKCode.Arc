@@ -68,6 +68,11 @@ internal sealed class PairAstNode : AstNode
 {
     public static PairAstNode Create(BracketAstNode openingBracket, AstNode? child, BracketAstNode? closingBracket)
     {
+        if (child is null && closingBracket is not null)
+        {
+            return openingBracket.GetOrCreateEmptyPair(closingBracket);
+        }
+
         var length = openingBracket.Length;
         if (child is not null)
         {
@@ -81,6 +86,9 @@ internal sealed class PairAstNode : AstNode
 
         return new PairAstNode(length, openingBracket, child, closingBracket, child?.MissingOpeningBracketIds ?? SmallImmutableSet<int>.GetEmpty());
     }
+
+    internal static PairAstNode CreateDirect(Length length, BracketAstNode openingBracket, AstNode? child, BracketAstNode? closingBracket, SmallImmutableSet<int> missingOpeningBracketIds) =>
+        new(length, openingBracket, child, closingBracket, missingOpeningBracketIds);
 
     private readonly SmallImmutableSet<int> _missingOpeningBracketIds;
 
@@ -171,6 +179,56 @@ internal abstract class ListAstNode : AstNode
 {
     private SmallImmutableSet<int> _missingOpeningBracketIds;
     private int _cachedMinIndentation = -1;
+
+    public static ListAstNode CreateN(ReadOnlySpan<AstNode> items, bool immutable = false)
+    {
+        if (items.Length == 0)
+        {
+            return GetEmpty();
+        }
+
+        if (items.Length == 2)
+        {
+            return Create23(items[0], items[1], null, immutable);
+        }
+
+        if (items.Length == 3)
+        {
+            return Create23(items[0], items[1], items[2], immutable);
+        }
+
+        if (items.Length <= 8)
+        {
+            var height = items[0].ListHeight;
+            var length = items[0].Length;
+            var missing = items[0].MissingOpeningBracketIds;
+            for (var i = 1; i < items.Length; i++)
+            {
+                if (items[i].ListHeight != height)
+                {
+                    throw new InvalidOperationException("Invalid list heights");
+                }
+
+                length = LengthAdd(length, items[i].Length);
+                missing = missing.Merge(items[i].MissingOpeningBracketIds);
+            }
+
+            return immutable
+                ? new ImmutableEightWayListAstNode(length, height + 1, items, missing)
+                : new EightWayListAstNode(length, height + 1, items, missing);
+        }
+
+        var list = new List<AstNode>(items.Length);
+        for (var i = 0; i < items.Length; i++)
+        {
+            list.Add(items[i]);
+        }
+
+        return Create(list, immutable);
+    }
+
+    /// <summary>Maximum number of children this list node can hold before splitting.</summary>
+    public virtual int MaxChildrenLength => 3;
 
     /// <summary>This method uses more memory-efficient list nodes that can only store 2 or 3 children.</summary>
     public static ListAstNode Create23(AstNode item1, AstNode item2, AstNode? item3, bool immutable = false)
@@ -511,6 +569,203 @@ internal sealed class Immutable23ListAstNode(Length length, int listHeight, AstN
     protected override void ThrowIfImmutable() => throw new InvalidOperationException("this instance is immutable");
 }
 
+/// <summary>
+/// Compact inline 8-way B-tree list node (4..8 children with zero backing array allocation, ~13 bytes/child instead of
+/// 32-64 bytes/child for 2-3 nodes). Supports the same O(1) append/prepend/split operations as <see cref="TwoThreeListAstNode"/>.
+/// </summary>
+internal class EightWayListAstNode : ListAstNode
+{
+    private AstNode _item0;
+    private AstNode _item1;
+    private AstNode? _item2;
+    private AstNode? _item3;
+    private AstNode? _item4;
+    private AstNode? _item5;
+    private AstNode? _item6;
+    private AstNode? _item7;
+    private byte _count;
+
+    public EightWayListAstNode(Length length, int listHeight, ReadOnlySpan<AstNode> items, SmallImmutableSet<int> missingOpeningBracketIds)
+        : base(length, listHeight, missingOpeningBracketIds)
+    {
+        _count = (byte)items.Length;
+        _item0 = items[0];
+        _item1 = items[1];
+        if (items.Length > 2) { _item2 = items[2]; }
+        if (items.Length > 3) { _item3 = items[3]; }
+        if (items.Length > 4) { _item4 = items[4]; }
+        if (items.Length > 5) { _item5 = items[5]; }
+        if (items.Length > 6) { _item6 = items[6]; }
+        if (items.Length > 7) { _item7 = items[7]; }
+    }
+
+    protected EightWayListAstNode(EightWayListAstNode source)
+        : base(source.Length, source.ListHeight, source.MissingOpeningBracketIds)
+    {
+        _count = source._count;
+        _item0 = source._item0;
+        _item1 = source._item1;
+        _item2 = source._item2;
+        _item3 = source._item3;
+        _item4 = source._item4;
+        _item5 = source._item5;
+        _item6 = source._item6;
+        _item7 = source._item7;
+    }
+
+    public override int MaxChildrenLength => 8;
+
+    public override int ChildrenLength => _count;
+
+    public override AstNode? GetChild(int idx) => idx switch
+    {
+        0 => _item0,
+        1 => _item1,
+        2 => _item2,
+        3 => _item3,
+        4 => _item4,
+        5 => _item5,
+        6 => _item6,
+        7 => _item7,
+        _ => throw new ArgumentOutOfRangeException(nameof(idx), "Invalid child index"),
+    };
+
+    protected override void SetChild(int idx, AstNode child)
+    {
+        switch (idx)
+        {
+            case 0: _item0 = child; return;
+            case 1: _item1 = child; return;
+            case 2: _item2 = child; return;
+            case 3: _item3 = child; return;
+            case 4: _item4 = child; return;
+            case 5: _item5 = child; return;
+            case 6: _item6 = child; return;
+            case 7: _item7 = child; return;
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(idx), "Invalid child index");
+    }
+
+    public override IReadOnlyList<AstNode> Children
+    {
+        get
+        {
+            var result = new AstNode[_count];
+            for (var i = 0; i < _count; i++)
+            {
+                result[i] = GetChild(i)!;
+            }
+
+            return result;
+        }
+    }
+
+    public override AstNode DeepClone()
+    {
+        var cloned = new AstNode[_count];
+        for (var i = 0; i < _count; i++)
+        {
+            cloned[i] = GetChild(i)!.DeepClone();
+        }
+
+        return new EightWayListAstNode(Length, ListHeight, cloned, MissingOpeningBracketIds);
+    }
+
+    public override void AppendChildOfSameHeight(AstNode node)
+    {
+        if (_count >= 8)
+        {
+            throw new InvalidOperationException("Cannot append to a full 8-way tree node");
+        }
+
+        ThrowIfImmutable();
+        SetChild(_count, node);
+        _count++;
+        HandleChildrenChanged();
+    }
+
+    public override AstNode? UnappendChild()
+    {
+        if (_count <= 2)
+        {
+            throw new InvalidOperationException("Cannot remove from a minimum-size tree node");
+        }
+
+        ThrowIfImmutable();
+        var lastIdx = _count - 1;
+        var result = GetChild(lastIdx);
+        ClearSlot(lastIdx);
+        _count--;
+        HandleChildrenChanged();
+        return result;
+    }
+
+    public override void PrependChildOfSameHeight(AstNode node)
+    {
+        if (_count >= 8)
+        {
+            throw new InvalidOperationException("Cannot prepend to a full 8-way tree node");
+        }
+
+        ThrowIfImmutable();
+        for (var i = _count; i > 0; i--)
+        {
+            SetChild(i, GetChild(i - 1)!);
+        }
+
+        _item0 = node;
+        _count++;
+        HandleChildrenChanged();
+    }
+
+    public override AstNode? UnprependChild()
+    {
+        if (_count <= 2)
+        {
+            throw new InvalidOperationException("Cannot remove from a minimum-size tree node");
+        }
+
+        ThrowIfImmutable();
+        var result = _item0;
+        for (var i = 0; i < _count - 1; i++)
+        {
+            SetChild(i, GetChild(i + 1)!);
+        }
+
+        ClearSlot(_count - 1);
+        _count--;
+        HandleChildrenChanged();
+        return result;
+    }
+
+    private void ClearSlot(int idx)
+    {
+        switch (idx)
+        {
+            case 2: _item2 = null; break;
+            case 3: _item3 = null; break;
+            case 4: _item4 = null; break;
+            case 5: _item5 = null; break;
+            case 6: _item6 = null; break;
+            case 7: _item7 = null; break;
+        }
+    }
+
+    public override ListAstNode ToMutable() => this;
+}
+
+/// <summary>Immutable 8-way list node.</summary>
+internal sealed class ImmutableEightWayListAstNode(Length length, int listHeight, ReadOnlySpan<AstNode> items, SmallImmutableSet<int> missingOpeningBracketIds)
+    : EightWayListAstNode(length, listHeight, items, missingOpeningBracketIds)
+{
+    public override ListAstNode ToMutable() => new MutableCopy(this);
+
+    protected override void ThrowIfImmutable() => throw new InvalidOperationException("this instance is immutable");
+
+    private sealed class MutableCopy(EightWayListAstNode source) : EightWayListAstNode(source);
+}
+
 /// <summary>For debugging.</summary>
 internal class ArrayListAstNode(Length length, int listHeight, List<AstNode> children, SmallImmutableSet<int> missingOpeningBracketIds)
     : ListAstNode(length, listHeight, missingOpeningBracketIds)
@@ -642,6 +897,8 @@ internal sealed class TextAstNode(Length length) : ImmutableLeafAstNode(length)
 
 internal sealed class BracketAstNode : ImmutableLeafAstNode
 {
+    private PairAstNode? _cachedEmptyPair;
+
     public static BracketAstNode Create(Length length, BracketKindBase bracketInfo, SmallImmutableSet<int> bracketIds) =>
         new(length, bracketInfo, bracketIds);
 
@@ -650,6 +907,20 @@ internal sealed class BracketAstNode : ImmutableLeafAstNode
     {
         BracketInfo = bracketInfo;
         BracketIds = bracketIds;
+    }
+
+    /// <summary>Reuses a single immutable <see cref="PairAstNode"/> for empty bracket pairs like <c>()</c>, <c>[]</c>, <c>{}</c>.</summary>
+    internal PairAstNode GetOrCreateEmptyPair(BracketAstNode closingBracket)
+    {
+        var cached = _cachedEmptyPair;
+        if (cached is not null && ReferenceEquals(cached.ClosingBracket, closingBracket))
+        {
+            return cached;
+        }
+
+        var pair = PairAstNode.CreateDirect(LengthAdd(Length, closingBracket.Length), this, null, closingBracket, SmallImmutableSet<int>.GetEmpty());
+        _cachedEmptyPair ??= pair;
+        return pair;
     }
 
     public BracketKindBase BracketInfo { get; }

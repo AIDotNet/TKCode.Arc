@@ -23,6 +23,76 @@ internal sealed class NodeReader
         _idxs = [];
     }
 
+    /// <summary>Zero-closure overload for <see cref="Parser.TryReadChildFromCache"/>.</summary>
+    public AstNode? ReadLongestReusableNodeAt(Length offset, Length? maxCacheableLength, SmallImmutableSet<int> openedBracketIds)
+    {
+        if (LengthLessThan(offset, _lastOffset))
+        {
+            throw new InvalidOperationException("Invalid offset");
+        }
+
+        _lastOffset = offset;
+        var hasMax = maxCacheableLength.HasValue;
+        var max = maxCacheableLength.GetValueOrDefault();
+
+        while (true)
+        {
+            if (_nextNodes.Count == 0)
+            {
+                return null;
+            }
+
+            var curNode = _nextNodes[^1];
+            var curNodeOffset = _offsets[^1];
+
+            if (LengthLessThan(offset, curNodeOffset))
+            {
+                return null;
+            }
+
+            if (LengthLessThan(curNodeOffset, offset))
+            {
+                if (LengthAdd(curNodeOffset, curNode.Length) <= offset)
+                {
+                    NextNodeAfterCurrent();
+                }
+                else
+                {
+                    var nextChildIdx = GetNextChildIdx(curNode);
+                    if (nextChildIdx != -1)
+                    {
+                        _nextNodes.Add(curNode.GetChild(nextChildIdx)!);
+                        _offsets.Add(curNodeOffset);
+                        _idxs.Add(nextChildIdx);
+                    }
+                    else
+                    {
+                        NextNodeAfterCurrent();
+                    }
+                }
+            }
+            else
+            {
+                if ((!hasMax || LengthLessThan(curNode.Length, max)) && curNode.CanBeReused(openedBracketIds))
+                {
+                    NextNodeAfterCurrent();
+                    return curNode;
+                }
+
+                var nextChildIdx = GetNextChildIdx(curNode);
+                if (nextChildIdx == -1)
+                {
+                    NextNodeAfterCurrent();
+                    return null;
+                }
+
+                _nextNodes.Add(curNode.GetChild(nextChildIdx)!);
+                _offsets.Add(curNodeOffset);
+                _idxs.Add(nextChildIdx);
+            }
+        }
+    }
+
     /// <summary>Returns the longest node at <paramref name="offset"/> that satisfies the predicate.</summary>
     /// <param name="offset">Must be greater than or equal to the last offset this method has been called with!</param>
     /// <param name="predicate">Whether a node may be reused.</param>

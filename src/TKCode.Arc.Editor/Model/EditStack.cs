@@ -546,18 +546,32 @@ internal sealed class EditStack
         var afterCursorState = ComputeCursorState(cursorStateComputer, inverseEditOperations);
 
         // Sort by old position; the index keeps equal positions in their order (upstream sorts stably).
-        var textChanges = new List<(int Index, TextChange TextChange)>(inverseEditOperations.Count);
-        for (var i = 0; i < inverseEditOperations.Count; i++)
+        List<TextChange> sortedChanges;
+        if (inverseEditOperations.Count == 1)
         {
-            textChanges.Add((i, inverseEditOperations[i].TextChange));
+            sortedChanges = [inverseEditOperations[0].TextChange];
+        }
+        else
+        {
+            var textChanges = new List<(int Index, TextChange TextChange)>(inverseEditOperations.Count);
+            for (var i = 0; i < inverseEditOperations.Count; i++)
+            {
+                textChanges.Add((i, inverseEditOperations[i].TextChange));
+            }
+
+            textChanges.Sort(static (a, b) =>
+                a.TextChange.OldPosition == b.TextChange.OldPosition
+                    ? a.Index - b.Index
+                    : a.TextChange.OldPosition - b.TextChange.OldPosition);
+
+            sortedChanges = new List<TextChange>(textChanges.Count);
+            for (var i = 0; i < textChanges.Count; i++)
+            {
+                sortedChanges.Add(textChanges[i].TextChange);
+            }
         }
 
-        textChanges.Sort(static (a, b) =>
-            a.TextChange.OldPosition == b.TextChange.OldPosition
-                ? a.Index - b.Index
-                : a.TextChange.OldPosition - b.TextChange.OldPosition);
-
-        Append(editStackElement, textChanges.Select(op => op.TextChange).ToList(), afterCursorState);
+        Append(editStackElement, sortedChanges, afterCursorState);
         return afterCursorState;
     }
 

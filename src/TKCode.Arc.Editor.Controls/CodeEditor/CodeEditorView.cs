@@ -76,6 +76,7 @@ internal sealed partial class CodeEditorView : Control
     private double _fontSize;
     private double _lineHeight = 19;
     private double _charWidth = 8;
+    private bool _fontDirtyWhileDetached;
 
     static CodeEditorView()
     {
@@ -229,6 +230,18 @@ internal sealed partial class CodeEditorView : Control
     }
 
     /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_fontDirtyWhileDetached && _editor is not null)
+        {
+            _fontDirtyWhileDetached = false;
+            UpdateFont();
+            CreateViewModel();
+        }
+    }
+
+    /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
@@ -254,8 +267,17 @@ internal sealed partial class CodeEditorView : Control
         {
             if (_editor is not null)
             {
-                UpdateFont();
-                CreateViewModel();
+                // Avoid rebuilding the ViewModel when detaching from the visual tree resets inherited FontFamily/FontSize.
+                if (VisualRoot is null && _viewModel is not null)
+                {
+                    _fontDirtyWhileDetached = true;
+                }
+                else
+                {
+                    _fontDirtyWhileDetached = false;
+                    UpdateFont();
+                    CreateViewModel();
+                }
             }
         }
         else if (change.Property == TextElement.ForegroundProperty)

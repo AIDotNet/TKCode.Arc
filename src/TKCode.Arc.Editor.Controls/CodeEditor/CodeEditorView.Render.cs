@@ -222,15 +222,16 @@ internal sealed partial class CodeEditorView
         {
             for (var line = startLine; line <= endLine; line++)
             {
-                // One ViewModel query gives content, tokens and inline decorations together.
-                var data = _viewModel!.GetViewportViewLineRenderingData(visibleRange, line);
-                var content = data.Content;
+                // Lightweight query avoids allocating ViewLineData/ViewLineRenderingData on identity lines, and uses a
+                // reusable probe for CodeEditorLineColors so warm frames allocate zero color arrays on cache hits.
+                var info = _viewModel!.GetViewportLineRenderInfo(visibleRange, line);
+                var content = info.Content;
                 if (content.Length == 0)
                 {
                     continue;
                 }
 
-                var shaped = cache.Get(content, tabSize, GetLineColors(line, data));
+                var shaped = cache.Get(content, tabSize, GetLineColorsProbe(line, info.Tokens, info.MaxColumn, info.InlineDecorations));
                 shaped.Draw(context, foreground, gutterWidth - scrollLeft, GetY(line), scrollLeft, scrollLeft + textWidth);
                 maxLineWidth = Math.Max(maxLineWidth, shaped.Width);
             }

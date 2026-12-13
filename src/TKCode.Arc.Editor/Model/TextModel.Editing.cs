@@ -349,14 +349,17 @@ internal sealed partial class TextModel
         int resultingAlternativeVersionId,
         IReadOnlyList<TextSelection>? resultingSelection)
     {
-        var edits = changes.Select(change =>
+        var edits = new List<SingleEditOperation>(changes.Count);
+        for (var i = 0; i < changes.Count; i++)
         {
+            var change = changes[i];
             var rangeStart = GetPositionAt(change.NewPosition);
             var rangeEnd = GetPositionAt(change.NewEnd);
-            return new SingleEditOperation(
+            edits.Add(new SingleEditOperation(
                 new TextRange(rangeStart.LineNumber, rangeStart.Column, rangeEnd.LineNumber, rangeEnd.Column),
-                change.OldText);
-        }).ToList();
+                change.OldText));
+        }
+
         ApplyUndoRedoEdits(edits, eol, true, false, resultingAlternativeVersionId, resultingSelection);
     }
 
@@ -366,14 +369,17 @@ internal sealed partial class TextModel
         int resultingAlternativeVersionId,
         IReadOnlyList<TextSelection>? resultingSelection)
     {
-        var edits = changes.Select(change =>
+        var edits = new List<SingleEditOperation>(changes.Count);
+        for (var i = 0; i < changes.Count; i++)
         {
+            var change = changes[i];
             var rangeStart = GetPositionAt(change.OldPosition);
             var rangeEnd = GetPositionAt(change.OldEnd);
-            return new SingleEditOperation(
+            edits.Add(new SingleEditOperation(
                 new TextRange(rangeStart.LineNumber, rangeStart.Column, rangeEnd.LineNumber, rangeEnd.Column),
-                change.NewText);
-        }).ToList();
+                change.NewText));
+        }
+
         ApplyUndoRedoEdits(edits, eol, false, true, resultingAlternativeVersionId, resultingSelection);
     }
 
@@ -476,7 +482,7 @@ internal sealed partial class TextModel
                 _decorationsTree.AcceptReplace(change.RangeOffset, change.RangeLength, change.Text.Length, change.ForceMoveMarkers);
             }
 
-            var rawContentChanges = new List<ModelRawChange>();
+            var rawContentChanges = new List<ModelRawChange>(contentChanges.Count);
 
             IncreaseVersionId();
 

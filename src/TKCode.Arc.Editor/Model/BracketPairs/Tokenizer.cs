@@ -16,8 +16,9 @@ namespace TKCode.Arc.Editor.Model.BracketPairs;
 internal static class TextTokenCache
 {
     private static readonly Token[] s_line0 = CreateTable(0, 128);
-    private static readonly Token[] s_line1 = CreateTable(1, 64);
-    private static readonly Token[] s_line2 = CreateTable(2, 32);
+    private static readonly Token[] s_line1 = CreateTable(1, 128);
+    private static readonly Token[] s_line2 = CreateTable(2, 64);
+    private static readonly Token[] s_line3 = CreateTable(3, 32);
 
     private static Token[] CreateTable(int lineCount, int count)
     {
@@ -47,6 +48,11 @@ internal static class TextTokenCache
         if (lineCount == 2 && (uint)columnCount < (uint)s_line2.Length)
         {
             return s_line2[columnCount];
+        }
+
+        if (lineCount == 3 && (uint)columnCount < (uint)s_line3.Length)
+        {
+            return s_line3[columnCount];
         }
 
         var len = ToLength(lineCount, columnCount);

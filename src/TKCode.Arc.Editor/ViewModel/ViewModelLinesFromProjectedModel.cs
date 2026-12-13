@@ -10,6 +10,7 @@
 //    array is shorter then);
 //  - an index past the end of `needed` reads as false (upstream's undefined).
 
+using System.Runtime.InteropServices;
 using TKCode.Arc.Editor.Config;
 using TKCode.Arc.Editor.Model;
 
@@ -40,6 +41,13 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     /// <summary>Reflects the sum of the line counts of all projected model lines.</summary>
     private ConstantTimePrefixSumComputer _projectedModelLineLineCounts = new([]);
+
+    /// <summary>
+    /// Fast path when no wrapping, no hidden areas and no injected text exist: model lines map 1:1 to view lines
+    /// without allocating <see cref="_modelLineProjections"/> or <see cref="_projectedModelLineLineCounts"/>.
+    /// </summary>
+    private bool _isIdentity;
+    private int _identityLineCount;
 
     private string[] _hiddenAreasDecorationIds = [];
 
@@ -84,6 +92,24 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public ICoordinatesConverter CreateCoordinatesConverter() => new CoordinatesConverter(this);
 
+    private void MaterializeIdentity()
+    {
+        if (!_isIdentity)
+        {
+            return;
+        }
+
+        _isIdentity = false;
+        var lineCount = _identityLineCount;
+        _modelLineProjections = new List<IModelLineProjection>(lineCount);
+        CollectionsMarshal.SetCount(_modelLineProjections, lineCount);
+        CollectionsMarshal.AsSpan(_modelLineProjections).Fill(IdentityModelLineProjection.Instance);
+
+        var values = new int[lineCount];
+        Array.Fill(values, 1);
+        _projectedModelLineLineCounts = new ConstantTimePrefixSumComputer(values);
+    }
+
     private void ConstructLines(bool resetHiddenAreas, IReadOnlyList<ModelLineProjectionData?>? previousLineBreaks)
     {
         if (resetHiddenAreas)
@@ -92,21 +118,22 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
         }
 
         var lineCount = _model.GetLineCount();
-        _modelLineProjections = [with(capacity: lineCount)];
-
-        var values = new int[lineCount];
         var hiddenAreas = GetHiddenAreaRanges();
 
         if (_wrappingColumn <= 0 && !_model.HasInjectedTextDecorations() && hiddenAreas.Count == 0)
         {
-            System.Runtime.InteropServices.CollectionsMarshal.SetCount(_modelLineProjections, lineCount);
-            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_modelLineProjections).Fill(IdentityModelLineProjection.Instance);
-            Array.Fill(values, 1);
+            _isIdentity = true;
+            _identityLineCount = lineCount;
+            _modelLineProjections = new List<IModelLineProjection>();
+            _projectedModelLineLineCounts = new ConstantTimePrefixSumComputer([]);
             _validModelVersionId = _model.GetVersionId();
-            _projectedModelLineLineCounts = new ConstantTimePrefixSumComputer(values);
-            EnsureAtLeastOneVisibleLine();
             return;
         }
+
+        _isIdentity = false;
+        _identityLineCount = 0;
+        _modelLineProjections = new List<IModelLineProjection>(lineCount);
+        var values = new int[lineCount];
 
         ModelLineProjectionData?[]? linesBreaks = null;
         if (_wrappingColumn > 0 || _model.HasInjectedTextDecorations())
@@ -205,6 +232,20 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
         _hiddenAreasDecorationIds = _model.DeltaDecorations(_hiddenAreasDecorationIds, newDecorations);
 
+        if (newRanges.Count == 0 && _wrappingColumn <= 0 && !_model.HasInjectedTextDecorations())
+        {
+            _isIdentity = true;
+            _identityLineCount = _model.GetLineCount();
+            _modelLineProjections = new List<IModelLineProjection>();
+            _projectedModelLineLineCounts = new ConstantTimePrefixSumComputer([]);
+            return true;
+        }
+
+        if (_isIdentity)
+        {
+            MaterializeIdentity();
+        }
+
         var hiddenAreas = newRanges;
         int hiddenAreaStart = 1, hiddenAreaEnd = 0;
         var hiddenAreaIdx = -1;
@@ -262,6 +303,11 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public bool ModelPositionIsVisible(int modelLineNumber, int modelColumn)
     {
+        if (_isIdentity)
+        {
+            return modelLineNumber >= 1 && modelLineNumber <= _identityLineCount;
+        }
+
         if (modelLineNumber < 1 || modelLineNumber > _modelLineProjections.Count)
         {
             // invalid arguments
@@ -273,6 +319,11 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public int GetModelLineViewLineCount(int modelLineNumber)
     {
+        if (_isIdentity)
+        {
+            return 1;
+        }
+
         if (modelLineNumber < 1 || modelLineNumber > _modelLineProjections.Count)
         {
             // invalid arguments
@@ -357,6 +408,12 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
             return null;
         }
 
+        if (_isIdentity)
+        {
+            _identityLineCount = Math.Max(0, _identityLineCount - (toLineNumber - fromLineNumber + 1));
+            return new ViewLinesDeletedEvent(fromLineNumber, toLineNumber);
+        }
+
         var outputFromLineNumber = fromLineNumber == 1 ? 1 : _projectedModelLineLineCounts.GetPrefixSum(fromLineNumber - 1) + 1;
         var outputToLineNumber = _projectedModelLineLineCounts.GetPrefixSum(toLineNumber);
 
@@ -373,6 +430,27 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
             // Here we check for versionId in case the lines were reconstructed in the meantime.
             // We don't want to apply stale change events on top of a newer read model state.
             return null;
+        }
+
+        if (_isIdentity)
+        {
+            var allIdentity = true;
+            for (var i = 0; i < lineBreaks.Count; i++)
+            {
+                if (lineBreaks[i] is not null)
+                {
+                    allIdentity = false;
+                    break;
+                }
+            }
+
+            if (allIdentity)
+            {
+                _identityLineCount += lineBreaks.Count;
+                return new ViewLinesInsertedEvent(fromLineNumber, fromLineNumber + lineBreaks.Count - 1);
+            }
+
+            MaterializeIdentity();
         }
 
         // cannot use this.getHiddenAreas() because those decorations have already seen the effect of this model change
@@ -409,6 +487,16 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
             // Here we check for versionId in case the lines were reconstructed in the meantime.
             // We don't want to apply stale change events on top of a newer read model state.
             return new ModelLineChangedResult(false, null, null, null);
+        }
+
+        if (_isIdentity)
+        {
+            if (lineBreakData is null)
+            {
+                return new ModelLineChangedResult(false, new ViewLinesChangedEvent(lineNumber, 1), null, null);
+            }
+
+            MaterializeIdentity();
         }
 
         var lineIndex = lineNumber - 1;
@@ -461,11 +549,22 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
     public void AcceptVersionId(int versionId)
     {
         _validModelVersionId = versionId;
+        if (_isIdentity)
+        {
+            _identityLineCount = _model.GetLineCount();
+            return;
+        }
+
         EnsureAtLeastOneVisibleLine();
     }
 
     private void EnsureAtLeastOneVisibleLine()
     {
+        if (_isIdentity)
+        {
+            return;
+        }
+
         if (GetViewLineCount() == 0 && _modelLineProjections.Count > 0)
         {
             _modelLineProjections[0] = _modelLineProjections[0].SetVisible(true);
@@ -473,7 +572,10 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
         }
     }
 
-    public int GetViewLineCount() => _projectedModelLineLineCounts.GetTotalSum();
+    public int GetViewLineCount() => _isIdentity ? _identityLineCount : _projectedModelLineLineCounts.GetTotalSum();
+
+    private IModelLineProjection GetProjection(int modelLineIndex) =>
+        _isIdentity ? IdentityModelLineProjection.Instance : _modelLineProjections[modelLineIndex];
 
     private int ToValidViewLineNumber(int viewLineNumber)
     {
@@ -496,6 +598,11 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
     private ViewLineInfo GetViewLineInfo(int viewLineNumber)
     {
         viewLineNumber = ToValidViewLineNumber(viewLineNumber);
+        if (_isIdentity)
+        {
+            return new ViewLineInfo(viewLineNumber, 0);
+        }
+
         var r = _projectedModelLineLineCounts.GetIndexOf(viewLineNumber - 1);
         var lineIndex = r.Index;
         var remainder = r.Remainder;
@@ -503,19 +610,24 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
     }
 
     private int GetMinColumnOfViewLine(ViewLineInfo viewLineInfo) =>
-        _modelLineProjections[viewLineInfo.ModelLineNumber - 1].GetViewLineMinColumn(
+        GetProjection(viewLineInfo.ModelLineNumber - 1).GetViewLineMinColumn(
             _simpleModel,
             viewLineInfo.ModelLineNumber,
             viewLineInfo.ModelLineWrappedLineIdx);
 
     private int GetMaxColumnOfViewLine(ViewLineInfo viewLineInfo) =>
-        _modelLineProjections[viewLineInfo.ModelLineNumber - 1].GetViewLineMaxColumn(
+        GetProjection(viewLineInfo.ModelLineNumber - 1).GetViewLineMaxColumn(
             _simpleModel,
             viewLineInfo.ModelLineNumber,
             viewLineInfo.ModelLineWrappedLineIdx);
 
     private TextPosition GetModelStartPositionOfViewLine(ViewLineInfo viewLineInfo)
     {
+        if (_isIdentity)
+        {
+            return new TextPosition(viewLineInfo.ModelLineNumber, 1);
+        }
+
         var line = _modelLineProjections[viewLineInfo.ModelLineNumber - 1];
         var minViewColumn = line.GetViewLineMinColumn(
             _simpleModel,
@@ -529,6 +641,11 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     private TextPosition GetModelEndPositionOfViewLine(ViewLineInfo viewLineInfo)
     {
+        if (_isIdentity)
+        {
+            return new TextPosition(viewLineInfo.ModelLineNumber, _model.GetLineMaxColumn(viewLineInfo.ModelLineNumber));
+        }
+
         var line = _modelLineProjections[viewLineInfo.ModelLineNumber - 1];
         var maxViewColumn = line.GetViewLineMaxColumn(
             _simpleModel,
@@ -542,6 +659,19 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     private List<ViewLineInfoGroupedByModelRange> GetViewLineInfosGroupedByModelRanges(int viewStartLineNumber, int viewEndLineNumber)
     {
+        if (_isIdentity)
+        {
+            viewStartLineNumber = ToValidViewLineNumber(viewStartLineNumber);
+            viewEndLineNumber = ToValidViewLineNumber(viewEndLineNumber);
+            var list = new List<ViewLineInfo>(Math.Max(0, viewEndLineNumber - viewStartLineNumber + 1));
+            for (var line = viewStartLineNumber; line <= viewEndLineNumber; line++)
+            {
+                list.Add(new ViewLineInfo(line, 0));
+            }
+
+            var modelRange = new TextRange(viewStartLineNumber, 1, viewEndLineNumber, _model.GetLineMaxColumn(viewEndLineNumber));
+            return [new ViewLineInfoGroupedByModelRange(modelRange, list)];
+        }
         var startViewLine = GetViewLineInfo(viewStartLineNumber);
         var endViewLine = GetViewLineInfo(viewEndLineNumber);
 
@@ -598,36 +728,87 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public string GetViewLineContent(int viewLineNumber)
     {
+        if (_isIdentity)
+        {
+            return _model.GetLineContent(ToValidViewLineNumber(viewLineNumber));
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].GetViewLineContent(_simpleModel, info.ModelLineNumber, info.ModelLineWrappedLineIdx);
     }
 
     public int GetViewLineLength(int viewLineNumber)
     {
+        if (_isIdentity)
+        {
+            return _model.GetLineLength(ToValidViewLineNumber(viewLineNumber));
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].GetViewLineLength(_simpleModel, info.ModelLineNumber, info.ModelLineWrappedLineIdx);
     }
 
     public int GetViewLineMinColumn(int viewLineNumber)
     {
+        if (_isIdentity)
+        {
+            return 1;
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].GetViewLineMinColumn(_simpleModel, info.ModelLineNumber, info.ModelLineWrappedLineIdx);
     }
 
     public int GetViewLineMaxColumn(int viewLineNumber)
     {
+        if (_isIdentity)
+        {
+            return _model.GetLineMaxColumn(ToValidViewLineNumber(viewLineNumber));
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].GetViewLineMaxColumn(_simpleModel, info.ModelLineNumber, info.ModelLineWrappedLineIdx);
     }
 
     public bool GetViewLineContinuesWithWrappedLine(int viewLineNumber)
     {
+        if (_isIdentity)
+        {
+            return false;
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].GetViewLineContinuesWithWrappedLine(info.ModelLineWrappedLineIdx);
     }
 
+    /// <summary>
+    /// Zero-allocation fast path for rendering a line when in identity mode (no wrapping, no hidden areas, no injected text).
+    /// </summary>
+    internal bool TryGetIdentityLineRenderInfo(int viewLineNumber, out string content, out Tokens.IViewLineTokens tokens, out int maxColumn)
+    {
+        if (!_isIdentity)
+        {
+            content = string.Empty;
+            tokens = null!;
+            maxColumn = 1;
+            return false;
+        }
+
+        var valid = ToValidViewLineNumber(viewLineNumber);
+        content = _model.GetLineContent(valid);
+        tokens = _model.Tokenization.GetLineTokens(valid);
+        maxColumn = content.Length + 1;
+        return true;
+    }
+
     public ViewLineData GetViewLineData(int viewLineNumber)
     {
+        if (_isIdentity)
+        {
+            var valid = ToValidViewLineNumber(viewLineNumber);
+            return IdentityModelLineProjection.Instance.GetViewLineData(_simpleModel, valid, 0, valid);
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
         var baseViewLineNumber = _projectedModelLineLineCounts.GetPrefixSum(info.ModelLineNumber - 1) + 1;
         return _modelLineProjections[info.ModelLineNumber - 1].GetViewLineData(_simpleModel, info.ModelLineNumber, info.ModelLineWrappedLineIdx, baseViewLineNumber);
@@ -638,12 +819,27 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
         viewStartLineNumber = ToValidViewLineNumber(viewStartLineNumber);
         viewEndLineNumber = ToValidViewLineNumber(viewEndLineNumber);
 
+        var result = new ViewLineData?[Math.Max(0, viewEndLineNumber - viewStartLineNumber + 1)];
+        if (_isIdentity)
+        {
+            var identity = IdentityModelLineProjection.Instance;
+            for (var lineNumber = viewStartLineNumber; lineNumber <= viewEndLineNumber; lineNumber++)
+            {
+                var rel = lineNumber - viewStartLineNumber;
+                if (rel < needed.Count && needed[rel])
+                {
+                    result[rel] = identity.GetViewLineData(_simpleModel, lineNumber, 0, lineNumber);
+                }
+            }
+
+            return result;
+        }
+
         var start = _projectedModelLineLineCounts.GetIndexOf(viewStartLineNumber - 1);
         var viewLineNumber = viewStartLineNumber;
         var startModelLineIndex = start.Index;
         var startRemainder = start.Remainder;
 
-        var result = new ViewLineData?[Math.Max(0, viewEndLineNumber - viewStartLineNumber + 1)];
         for (int modelLineIndex = startModelLineIndex, len = _model.GetLineCount(); modelLineIndex < len; modelLineIndex++)
         {
             var line = _modelLineProjections[modelLineIndex];
@@ -679,6 +875,21 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
     public TextPosition ValidateViewPosition(int viewLineNumber, int viewColumn, TextPosition expectedModelPosition)
     {
         viewLineNumber = ToValidViewLineNumber(viewLineNumber);
+        if (_isIdentity)
+        {
+            var maxCol = _model.GetLineMaxColumn(viewLineNumber);
+            if (viewColumn < 1)
+            {
+                viewColumn = 1;
+            }
+            else if (viewColumn > maxCol)
+            {
+                viewColumn = maxCol;
+            }
+
+            var computed = _model.ValidatePosition(new TextPosition(viewLineNumber, viewColumn));
+            return computed.Equals(expectedModelPosition) ? new TextPosition(viewLineNumber, viewColumn) : _model.ValidatePosition(expectedModelPosition);
+        }
 
         var r = _projectedModelLineLineCounts.GetIndexOf(viewLineNumber - 1);
         var lineIndex = r.Index;
@@ -718,6 +929,11 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public TextPosition ConvertViewPositionToModelPosition(int viewLineNumber, int viewColumn)
     {
+        if (_isIdentity)
+        {
+            return _model.ValidatePosition(new TextPosition(ToValidViewLineNumber(viewLineNumber), viewColumn));
+        }
+
         var info = GetViewLineInfo(viewLineNumber);
 
         var inputColumn = _modelLineProjections[info.ModelLineNumber - 1].GetModelColumnOfViewPosition(info.ModelLineWrappedLineIdx, viewColumn);
@@ -739,6 +955,10 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
         bool belowHiddenRanges = false)
     {
         var validPosition = _model.ValidatePosition(new TextPosition(modelLineNumber, modelColumn));
+        if (_isIdentity)
+        {
+            return validPosition;
+        }
         var inputLineNumber = validPosition.LineNumber;
         var inputColumn = validPosition.Column;
 
@@ -809,6 +1029,10 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public int GetViewLineNumberOfModelPosition(int modelLineNumber, int modelColumn)
     {
+        if (_isIdentity)
+        {
+            return modelLineNumber;
+        }
         var lineIndex = modelLineNumber - 1;
         if (_modelLineProjections[lineIndex].IsVisible())
         {
@@ -912,12 +1136,22 @@ internal sealed partial class ViewModelLinesFromProjectedModel : IViewModelLines
 
     public InjectedText? GetInjectedTextAt(TextPosition viewPosition)
     {
+        if (_isIdentity)
+        {
+            return null;
+        }
+
         var info = GetViewLineInfo(viewPosition.LineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].GetInjectedTextAt(info.ModelLineWrappedLineIdx, viewPosition.Column);
     }
 
     public TextPosition NormalizePosition(TextPosition position, PositionAffinity affinity)
     {
+        if (_isIdentity)
+        {
+            return position;
+        }
+
         var info = GetViewLineInfo(position.LineNumber);
         return _modelLineProjections[info.ModelLineNumber - 1].NormalizePosition(info.ModelLineWrappedLineIdx, position, affinity);
     }
