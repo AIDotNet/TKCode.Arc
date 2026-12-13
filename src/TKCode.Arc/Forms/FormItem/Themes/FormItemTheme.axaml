@@ -14,15 +14,9 @@
                                           VerticalAlignment="Center">
                             <arc:FieldLabel Name="PART_Label"
                                             Text="{TemplateBinding Label}"
+                                            IsVisible="{TemplateBinding HasVisibleLabel}"
                                             TextWrapping="Wrap"
-                                            arc:ArcShrinkRow.IsShrinkable="True">
-                                <arc:FieldLabel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="IsLabelVisible" />
-                                        <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Label" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
-                                    </MultiBinding>
-                                </arc:FieldLabel.IsVisible>
-                            </arc:FieldLabel>
+                                            arc:ArcShrinkRow.IsShrinkable="True" />
                             <TextBlock Name="PART_Asterisk"
                                        Text="*"
                                        IsVisible="False"

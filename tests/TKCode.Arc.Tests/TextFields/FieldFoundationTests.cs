@@ -64,13 +64,12 @@ public class FieldFoundationTests
         var window = TestHelpers.Show(input);
         try
         {
-            var error = Message(input, "PART_Error");
-            error.IsOpen.ShouldBeFalse();
-            error.Bounds.Height.ShouldBe(0);
+            input.GetVisualDescendants().OfType<FieldMessage>().FirstOrDefault(m => m.Name == Field.ErrorPart).ShouldBeNull();
             input.IsInvalid.ShouldBeFalse();
 
             input.ErrorMessage = "Enter a valid URL.";
             Dispatcher.UIThread.RunJobs();
+            var error = Message(input, "PART_Error");
             input.IsInvalid.ShouldBeTrue();
             input.Classes.ShouldContain(":invalid");
             FrameOf(input).Classes.ShouldContain(":invalid");

@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using TKCode.Arc.DesignTokens;
 
@@ -47,14 +49,31 @@ internal sealed class FieldLayout : Panel
     /// <inheritdoc cref="SizeProperty"/>
     public ControlSize Size { get => GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
 
+    /// <summary>
+    /// When true, <see cref="FieldLayout"/> lazily creates <c>PART_Label</c>, <c>PART_Description</c>, and
+    /// <c>PART_Error</c> on first non-empty text rather than expecting them as eager XAML children.
+    /// </summary>
+    public bool ManageChrome { get; set; }
+
     private IDisposable? _gapBinding;
     private IDisposable? _maxBinding;
     private IDisposable? _rowBinding;
+    private IDisposable? _labelFontSizeBinding;
+    private IDisposable? _labelLineHeightBinding;
+    private FieldLabel? _managedLabel;
+    private FieldMessage? _managedDescription;
+    private FieldMessage? _managedError;
+    private FieldMessageSwap _messageSwap;
+    private bool _inheritLabelFont;
     private FieldLabelColumn? _column;
     private double _labelX;
     private double _columnWidth;
     private double _gap;
     private double _rowHeight;
+
+    internal FieldLabel? ManagedLabel => _managedLabel;
+
+    internal event Action<FieldLabel>? ManagedLabelCreated;
 
     static FieldLayout()
     {
@@ -110,9 +129,16 @@ internal sealed class FieldLayout : Panel
         {
             InvalidateMeasure();
         }
-        else if (change.Property == SizeProperty && _rowBinding is not null)
+        else if (change.Property == SizeProperty)
         {
-            BindRowHeight();
+            if (_rowBinding is not null)
+            {
+                BindRowHeight();
+            }
+            if (_managedLabel is not null)
+            {
+                BindManagedLabelSize();
+            }
         }
     }
 
@@ -129,6 +155,142 @@ internal sealed class FieldLayout : Panel
         InvalidateMeasure();
     }
 
+    internal void SyncChrome(string? label, bool hasVisibleLabel, string? description, string? error,
+                             FieldMessageSwap swap, bool inheritLabelFont)
+    {
+        _messageSwap = swap;
+        _inheritLabelFont = inheritLabelFont;
+        UpdateLabel(label, hasVisibleLabel);
+        UpdateDescription(description);
+        UpdateError(error);
+    }
+
+    internal void UpdateLabel(string? label, bool hasVisibleLabel)
+    {
+        if (!ManageChrome)
+        {
+            return;
+        }
+        if (_managedLabel is null)
+        {
+            if (!hasVisibleLabel)
+            {
+                return;
+            }
+            _managedLabel = CreateManagedLabel(label);
+            Children.Insert(0, _managedLabel);
+            ManagedLabelCreated?.Invoke(_managedLabel);
+            return;
+        }
+        _managedLabel.Text = label;
+        _managedLabel.IsVisible = hasVisibleLabel;
+    }
+
+    internal void UpdateDescription(string? description)
+    {
+        if (!ManageChrome)
+        {
+            return;
+        }
+        if (_managedDescription is null)
+        {
+            if (string.IsNullOrEmpty(description))
+            {
+                return;
+            }
+            _managedDescription = new FieldMessage
+            {
+                Name = Field.DescriptionPart,
+                Kind = FieldMessageKind.Description,
+                Swap = _messageSwap
+            };
+            var insertIndex = Math.Min((_managedLabel is not null ? 1 : 0) + 1, Children.Count);
+            Children.Insert(insertIndex, _managedDescription);
+            _managedDescription.Text = description;
+            return;
+        }
+        _managedDescription.Text = description;
+    }
+
+    internal void UpdateError(string? error)
+    {
+        if (!ManageChrome)
+        {
+            return;
+        }
+        if (_managedError is null)
+        {
+            if (string.IsNullOrEmpty(error))
+            {
+                return;
+            }
+            _managedError = new FieldMessage
+            {
+                Name = Field.ErrorPart,
+                Kind = FieldMessageKind.Error,
+                Swap = _messageSwap
+            };
+            var insertIndex = Math.Min((_managedLabel is not null ? 1 : 0) + 1 + (_managedDescription is not null ? 1 : 0), Children.Count);
+            Children.Insert(insertIndex, _managedError);
+            _managedError.Text = error;
+            return;
+        }
+        _managedError.Text = error;
+    }
+
+    internal void UpdateMessageSwap(FieldMessageSwap swap)
+    {
+        _messageSwap = swap;
+        if (_managedDescription is not null)
+        {
+            _managedDescription.Swap = swap;
+        }
+        if (_managedError is not null)
+        {
+            _managedError.Swap = swap;
+        }
+    }
+
+    private FieldLabel CreateManagedLabel(string? text)
+    {
+        var label = new FieldLabel
+        {
+            Name = Field.LabelPart,
+            Text = text,
+            TextWrapping = TextWrapping.Wrap,
+            Background = Brushes.Transparent
+        };
+        label.Bind(MarginProperty, label.GetResourceObservable(FieldTokens.Key(FieldTokenKind.LabelMargin)), BindingPriority.Style);
+        ArcTokens.Bind(label, TextBlock.FontWeightProperty, ArcDesignTokenKind.WeightMedium, BindingPriority.Style);
+        if (!_inheritLabelFont)
+        {
+            ArcTokens.Bind(label, TextBlock.ForegroundProperty, ArcDesignTokenKind.Foreground, BindingPriority.Style);
+            ArcTokens.Bind(label, TextBlock.FontFamilyProperty, ArcDesignTokenKind.BodyFontFamily, BindingPriority.Style);
+        }
+        BindManagedLabelSize(label);
+        return label;
+    }
+
+    private void BindManagedLabelSize()
+    {
+        if (_managedLabel is not null)
+        {
+            BindManagedLabelSize(_managedLabel);
+        }
+    }
+
+    private void BindManagedLabelSize(FieldLabel label)
+    {
+        _labelFontSizeBinding?.Dispose();
+        _labelLineHeightBinding?.Dispose();
+        var small = Size == ControlSize.Small;
+        _labelFontSizeBinding = ArcTokens.Bind(label, TextBlock.FontSizeProperty,
+            small ? ArcDesignTokenKind.TypeXS : ArcDesignTokenKind.TypeSM, BindingPriority.Style);
+        _labelLineHeightBinding = label.Bind(TextBlock.LineHeightProperty,
+            label.GetResourceObservable(FieldTokens.Key(small ? FieldTokenKind.LabelLineHeightSM : FieldTokenKind.LabelLineHeight)),
+            BindingPriority.Style);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var owner = Owner;
@@ -140,7 +302,19 @@ internal sealed class FieldLayout : Panel
             return MeasureStack(0, availableSize);
         }
 
-        var label = Children[0];
+        Control? label;
+        int bodyStart;
+        if (ManageChrome)
+        {
+            label = _managedLabel;
+            bodyStart = _managedLabel is not null ? 1 : 0;
+        }
+        else
+        {
+            label = Children[0];
+            bodyStart = 1;
+        }
+
         var width = LabelWidthOf(owner!);
         double column;
         if (!double.IsNaN(width) && width >= 0)
@@ -151,7 +325,7 @@ internal sealed class FieldLayout : Panel
         else
         {
             var own = 0.0;
-            if (label.IsVisible)
+            if (label is { IsVisible: true })
             {
                 var cap = Math.Min(GetValue(AutoLabelMaxWidthProperty), availableSize.Width);
                 label.Measure(new Size(cap, double.PositiveInfinity));
@@ -169,14 +343,14 @@ internal sealed class FieldLayout : Panel
         _rowHeight = GetValue(RowHeightProperty);
 
         var labelHeight = 0.0;
-        if (label.IsVisible)
+        if (label is { IsVisible: true })
         {
             var margin = label.Margin;
             label.Measure(new Size(column + margin.Left + margin.Right, double.PositiveInfinity));
             labelHeight = Math.Max(0, label.DesiredSize.Height - margin.Top - margin.Bottom);
         }
         var bodyWidth = Math.Max(0, availableSize.Width - column - _gap);
-        var body = MeasureStack(1, availableSize.WithWidth(bodyWidth));
+        var body = MeasureStack(bodyStart, availableSize.WithWidth(bodyWidth));
         return new Size(column + _gap + body.Width, Math.Max(Math.Max(labelHeight, _rowHeight), body.Height));
     }
 
@@ -187,8 +361,19 @@ internal sealed class FieldLayout : Panel
             ArrangeStack(0, 0, finalSize.Width);
             return finalSize;
         }
-        var label = Children[0];
-        if (label.IsVisible)
+        Control? label;
+        int bodyStart;
+        if (ManageChrome)
+        {
+            label = _managedLabel;
+            bodyStart = _managedLabel is not null ? 1 : 0;
+        }
+        else
+        {
+            label = Children[0];
+            bodyStart = 1;
+        }
+        if (label is { IsVisible: true })
         {
             // The label's margin (its gap to an editor below it) does not apply beside the editor: arrange it outside.
             var margin = label.Margin;
@@ -198,7 +383,7 @@ internal sealed class FieldLayout : Panel
             label.Arrange(new Rect(-margin.Left, y - margin.Top, width, height + margin.Top + margin.Bottom));
         }
         _labelX = _columnWidth + _gap;
-        ArrangeStack(1, _labelX, Math.Max(0, finalSize.Width - _labelX));
+        ArrangeStack(bodyStart, _labelX, Math.Max(0, finalSize.Width - _labelX));
         return finalSize;
     }
 

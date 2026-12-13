@@ -641,7 +641,8 @@ public class TagInput : TemplatedControl, IFormErrorSource
     private void OnFieldPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // <label for>: a press on the label focuses the editor.
-        if (e.Handled || _label is null || !ReferenceEquals(e.Source, _label) || _panel is null)
+        var label = _label ?? _field?.CurrentLabel;
+        if (e.Handled || label is null || !ReferenceEquals(e.Source, label) || _panel is null)
         {
             return;
         }

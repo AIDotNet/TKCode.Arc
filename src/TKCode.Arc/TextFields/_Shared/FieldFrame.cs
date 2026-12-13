@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Layout;
+using TKCode.Arc.DesignTokens;
 
 namespace TKCode.Arc;
 
@@ -90,8 +93,16 @@ public class FieldFrame : ContentControl
         set => SetValue(SuffixSpacingProperty, value);
     }
 
+    private static readonly StyledProperty<double> DefaultSpacingProperty =
+        AvaloniaProperty.Register<FieldFrame, double>("DefaultSpacing", 8);
+
+    private DockPanel? _panel;
     private ContentPresenter? _prefix;
     private ContentPresenter? _suffix;
+    private IDisposable? _spacingBinding;
+    private bool _managedAffixes;
+
+    private double EffectiveSpacing => IsSet(SpacingProperty) ? Spacing : GetValue(DefaultSpacingProperty);
 
     public FieldFrame()
     {
@@ -150,21 +161,110 @@ public class FieldFrame : ContentControl
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
-        _prefix = e.NameScope.Find<ContentPresenter>(PrefixPart);
-        _suffix = e.NameScope.Find<ContentPresenter>(SuffixPart);
-        UpdateSpacing();
+        _spacingBinding?.Dispose();
+        _spacingBinding = null;
+        _panel = e.NameScope.Find("PART_Panel") as DockPanel;
+        _prefix = e.NameScope.Find(PrefixPart) as ContentPresenter;
+        _suffix = e.NameScope.Find(SuffixPart) as ContentPresenter;
+        _managedAffixes = _panel is not null && _prefix is null && _suffix is null;
+        if (_managedAffixes)
+        {
+            SyncPrefix();
+            SyncSuffix();
+        }
+        else
+        {
+            if (_prefix is not null || _suffix is not null)
+            {
+                EnsureSpacingBinding();
+            }
+            UpdateSpacing();
+        }
+    }
+
+    private void EnsureSpacingBinding()
+    {
+        _spacingBinding ??= this.Bind(DefaultSpacingProperty,
+            this.GetResourceObservable(FieldFrameTokens.Key(FieldFrameTokenKind.AffixSpacing)));
+    }
+
+    private void SyncPrefix()
+    {
+        if (!_managedAffixes || _panel is null)
+        {
+            return;
+        }
+        var prefix = Prefix;
+        if (_prefix is null)
+        {
+            if (prefix is null)
+            {
+                return;
+            }
+            EnsureSpacingBinding();
+            _prefix = new ContentPresenter
+            {
+                Name = PrefixPart,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, EffectiveSpacing, 0),
+                Content = prefix
+            };
+            DockPanel.SetDock(_prefix, Dock.Left);
+            _panel.Children.Insert(0, _prefix);
+            return;
+        }
+        _prefix.Content = prefix;
+        _prefix.IsVisible = prefix is not null;
+    }
+
+    private void SyncSuffix()
+    {
+        if (!_managedAffixes || _panel is null)
+        {
+            return;
+        }
+        var suffix = Suffix;
+        if (_suffix is null)
+        {
+            if (suffix is null)
+            {
+                return;
+            }
+            EnsureSpacingBinding();
+            _suffix = new ContentPresenter
+            {
+                Name = SuffixPart,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(SuffixSpacing ?? EffectiveSpacing, 0, 0, 0),
+                Content = suffix
+            };
+            DockPanel.SetDock(_suffix, Dock.Right);
+            // Keep PART_ContentPresenter as the last child so DockPanel.LastChildFill fills it.
+            var insertIndex = Math.Max(0, _panel.Children.Count - 1);
+            _panel.Children.Insert(insertIndex, _suffix);
+            return;
+        }
+        _suffix.Content = suffix;
+        _suffix.IsVisible = suffix is not null;
     }
 
     private void UpdateSpacing()
     {
-        _prefix?.Margin = new Thickness(0, 0, Spacing, 0);
-        _suffix?.Margin = new Thickness(SuffixSpacing ?? Spacing, 0, 0, 0);
+        var spacing = EffectiveSpacing;
+        if (_prefix is not null)
+        {
+            _prefix.Margin = new Thickness(0, 0, spacing, 0);
+        }
+        if (_suffix is not null)
+        {
+            _suffix.Margin = new Thickness(SuffixSpacing ?? spacing, 0, 0, 0);
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == SpacingProperty || change.Property == SuffixSpacingProperty)
+        if (change.Property == SpacingProperty || change.Property == SuffixSpacingProperty || change.Property == DefaultSpacingProperty)
         {
             UpdateSpacing();
         }
@@ -179,6 +279,17 @@ public class FieldFrame : ContentControl
             if (change.NewValue is Control newChild && newChild.Parent is null)
             {
                 LogicalChildren.Add(newChild);
+            }
+            if (_managedAffixes)
+            {
+                if (change.Property == PrefixProperty)
+                {
+                    SyncPrefix();
+                }
+                else
+                {
+                    SyncSuffix();
+                }
             }
         }
         else if (change.Property == IsFocusActiveProperty || change.Property == IsKeyboardFocusWithinProperty)

@@ -9,6 +9,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Metadata;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.VisualTree;
 
 namespace TKCode.Arc;
 
@@ -165,12 +166,14 @@ public class FieldMessage : Control
 
     private double EffectiveLineHeight => double.IsNaN(LineHeight) || LineHeight <= 0 ? FontSize * 1.4 : LineHeight;
 
+    private bool IsEffectivelyLoaded => IsLoaded || (this.GetVisualParent() is Control parent && parent.IsLoaded);
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == TextProperty)
         {
-            ApplyText(Text ?? string.Empty, IsLoaded);
+            ApplyText(Text ?? string.Empty, IsEffectivelyLoaded);
             AutomationProperties.SetName(this, Text ?? string.Empty);
         }
         else if (change.Property == KindProperty)
@@ -845,7 +848,7 @@ public class FieldMessage : Control
             }
             if (Math.Abs(_height.Target - target) > 0.25)
             {
-                if (IsLoaded && ArcMotion.IsFull(this))
+                if (IsEffectivelyLoaded && ArcMotion.IsFull(this))
                 {
                     var task = _height.AnimateTo(target, MotionSpec.Spring(ArcSpring.Smooth));
                     if (target <= 0)

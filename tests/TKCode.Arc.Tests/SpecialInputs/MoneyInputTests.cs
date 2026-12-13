@@ -976,7 +976,9 @@ public class MoneyInputTests
         try
         {
             AutomationProperties.GetName(input).ShouldBe("Donation");
-            TestHelpers.Descendant<TextBlock>(input, "PART_Label").IsEffectivelyVisible.ShouldBeFalse();
+            input.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.Name == Field.LabelPart)
+                .ShouldAllBe(t => !t.IsEffectivelyVisible);
             var peer = ControlAutomationPeer.CreatePeerForElement(input);
             peer.GetAutomationControlType().ShouldBe(AutomationControlType.Spinner);
             var value = (IValueProvider)peer;

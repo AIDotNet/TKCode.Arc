@@ -6,41 +6,18 @@
     <ControlTheme x:Key="{x:Type arc:Field}" TargetType="arc:Field">
         <Setter Property="Template">
             <ControlTemplate TargetType="arc:Field">
-                <arc:FieldLayout Size="{TemplateBinding Size}">
-                    <arc:FieldLabel Name="PART_Label"
-                                    Text="{TemplateBinding Label}"
-                                    IsVisible="{TemplateBinding HasVisibleLabel}"
-                                    Margin="{arc:FieldTokenResource LabelMargin}"
-                                    TextWrapping="Wrap" />
+                <!-- FieldLayout creates PART_Label, PART_Description and PART_Error lazily on first non-empty text. -->
+                <arc:FieldLayout Name="PART_Layout" ManageChrome="True">
                     <ContentPresenter Name="PART_ContentPresenter"
                                       Content="{TemplateBinding Content}"
                                       ContentTemplate="{TemplateBinding ContentTemplate}"
                                       HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                       VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-                    <arc:FieldMessage Name="PART_Description"
-                                      Kind="Description"
-                                      Swap="{TemplateBinding MessageSwap}"
-                                      Text="{TemplateBinding Description}" />
-                    <arc:FieldMessage Name="PART_Error"
-                                      Kind="Error"
-                                      Swap="{TemplateBinding MessageSwap}"
-                                      Text="{TemplateBinding ErrorMessage}" />
                 </arc:FieldLayout>
             </ControlTemplate>
         </Setter>
         <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        <Style Selector="^ /template/ TextBlock#PART_Label">
-            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
-            <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource BodyFontFamily}" />
-            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
-            <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
-            <Setter Property="LineHeight" Value="{arc:FieldTokenResource LabelLineHeight}" />
-        </Style>
-        <Style Selector="^:small /template/ TextBlock#PART_Label">
-            <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
-            <Setter Property="LineHeight" Value="{arc:FieldTokenResource LabelLineHeightSM}" />
-        </Style>
     </ControlTheme>
 </ResourceDictionary>

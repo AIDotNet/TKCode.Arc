@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace TKCode.Arc.Tests.TextFields;
 
@@ -43,8 +44,9 @@ public class InputTests
         try
         {
             Avalonia.Automation.AutomationProperties.GetName(input).ShouldBe("Search");
-            var label = TestHelpers.Descendant<TextBlock>(input);
-            label.IsEffectivelyVisible.ShouldBeFalse();
+            input.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.Name == Field.LabelPart)
+                .ShouldAllBe(t => !t.IsEffectivelyVisible);
         }
         finally
         {

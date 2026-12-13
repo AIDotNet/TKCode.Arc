@@ -313,7 +313,8 @@ public class DatePickerTests
 
             var frame = TestHelpers.Descendant<FieldFrame>(hidden, FieldTextBox.FramePart);
             frame.Prefix.ShouldBeNull();
-            TestHelpers.Descendant<ContentPresenter>(frame, FieldFrame.PrefixPart).IsVisible.ShouldBeFalse();
+            frame.GetVisualDescendants().OfType<ContentPresenter>()
+                .FirstOrDefault(p => p.Name == FieldFrame.PrefixPart)?.IsVisible.ShouldNotBe(true);
             var withIcon = TestHelpers.Descendant<ScrollViewer>(first, "PART_ScrollViewer").TranslatePoint(default, first)!.Value.X;
             var without = TestHelpers.Descendant<ScrollViewer>(hidden, "PART_ScrollViewer").TranslatePoint(default, hidden)!.Value.X;
             (withIcon - without).ShouldBeGreaterThan(16);
