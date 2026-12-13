@@ -1,5 +1,6 @@
 using TKCode.Arc.DesignTokens;
 using TKCode.Arc.Motion;
+using TKCode.Arc.Primitives;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -29,9 +30,12 @@ internal static class ThemeSwitcherTransition
             // popup yet); one layout pass sizes it.
             topLevel.UpdateLayout();
         }
+        var modalStack = topLevel is not null ? ModalStack.Find(topLevel) : null;
         if (topLevel is null || layer is null || !ArcMotion.IsFull(trigger) || layer.Bounds.Width <= 0 || layer.Bounds.Height <= 0)
         {
+            var before = modalStack?.BackdropGeneration ?? 0;
             await apply();
+            modalStack?.EnsureBackdropRefreshedSince(before);
             return;
         }
         var offset = layer.TranslatePoint(default, topLevel) ?? default;
@@ -46,22 +50,27 @@ internal static class ThemeSwitcherTransition
         {
             // No snapshot (for example a platform without render targets): switch without the transition.
             snapshot?.Dispose();
+            var before = modalStack?.BackdropGeneration ?? 0;
             await apply();
+            modalStack?.EnsureBackdropRefreshedSince(before);
             return;
         }
         var overlay = new ThemeSwitcherSnapshot(snapshot, variant, origin, offset, topLevel.Bounds.Size, sourceRect)
         {
             Width = layer.Bounds.Width,
-            Height = layer.Bounds.Height
+            Height = layer.Bounds.Height,
+            ZIndex = int.MaxValue
         };
         // Before it can be drawn: the theme is applied beneath it from here on, and a frame may be painted at any point.
         overlay.CoverWindow();
         layer.Children.Add(overlay);
+        var backdropGeneration = modalStack?.BackdropGeneration ?? 0;
         try
         {
             await apply();
             // Let the new theme lay out and paint once under the snapshot before revealing it.
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            modalStack?.EnsureBackdropRefreshedSince(backdropGeneration);
             await overlay.PlayAsync(Duration);
         }
         finally

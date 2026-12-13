@@ -619,6 +619,9 @@ public sealed class ModalPresence : IDisposable
 
     private bool? _reduceTransparency;
 
+    /// <summary>Clears cached theme-dependent values (such as ReduceTransparency) so the next read reflects the new theme.</summary>
+    internal void InvalidateThemeCache() => _reduceTransparency = null;
+
     /// <summary>Current backdrop blur radius (blur × scrim progress; zero under ReduceTransparency).</summary>
     internal double CurrentBackdropBlur
     {
@@ -628,9 +631,10 @@ public sealed class ModalPresence : IDisposable
             {
                 return 0;
             }
-            // Read once per opening: this runs on every frame of the scrim tween.
-            _reduceTransparency ??= _anchorInUse is Control control
-                && control.TryFindResource(ArcDesignTokenKind.ReduceTransparency, out var reduce) && reduce is true;
+            // Read once per opening (invalidated on theme changes): this runs on every frame of the scrim tween.
+            _reduceTransparency ??= _anchorInUse is StyledElement styled
+                && styled.TryFindResource(ArcDesignTokens.Key(ArcDesignTokenKind.ReduceTransparency), styled.ActualThemeVariant, out var reduce)
+                && reduce is true;
             if (_reduceTransparency is true)
             {
                 return 0;

@@ -1,7 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
+using Avalonia.VisualTree;
+using TKCode.Arc.DesignTokens;
 
 namespace TKCode.Arc.Primitives;
 
@@ -15,7 +20,7 @@ namespace TKCode.Arc.Primitives;
 /// window each frame takes several window-sized scratch textures (3072x2048, about 24 MB each), and the driver keeps
 /// them after the modal closes. The snapshot costs one half-size render and one small blur when the modal opens,
 /// about 1.5 MB that is released when it closes, and nothing per frame. The content behind the modal is frozen while
-/// it is blurred; <see cref="ModalStack"/> takes a new snapshot when the content is resized.
+/// it is blurred; <see cref="ModalStack"/> takes a new snapshot when the content is resized or the theme changes.
 /// </remarks>
 internal sealed class ModalBackdrop : Control
 {
@@ -40,6 +45,15 @@ internal sealed class ModalBackdrop : Control
     /// <summary>The blur radius (content DIPs) the snapshot was blurred with.</summary>
     public double Radius { get; private init; }
 
+    /// <summary>The source rectangle drawn from <see cref="BlurredBitmap"/>.</summary>
+    internal Rect SourceRect => _sourceRect;
+
+    /// <summary>The 96-DPI blurred bitmap drawn over the content.</summary>
+    internal RenderTargetBitmap BlurredBitmap => _blurred;
+
+    /// <summary>Opaque/tinted background fills painted beneath the content snapshot (outermost to innermost).</summary>
+    internal IReadOnlyList<IBrush> BackdropFills { get; private init; } = Array.Empty<IBrush>();
+
     /// <summary>
     /// Snapshots <paramref name="content"/> and blurs it by <paramref name="radius"/> DIPs; null when the content has no
     /// size or the platform cannot render to a bitmap (the modal then opens without a blur).
@@ -57,11 +71,11 @@ internal sealed class ModalBackdrop : Control
         // Room for the blur kernel on every side, filled by stretching the edge pixels outward: a blur fades to
         // transparent past its input, which would let the sharp content show through along the window edges.
         var margin = (int)Math.Ceiling(blurRadius * 2) + 2;
+        var fills = ResolveBackdropFills(content);
         RenderTargetBitmap? blurred = null;
         try
         {
-            using var snapshot = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96 * SnapshotScale, 96 * SnapshotScale));
-            snapshot.Render(content);
+            using var snapshot = CaptureSnapshot(content, size, width, height, fills);
 
             var source = new EdgeExtendedImage(snapshot, width, height, margin) { Effect = ArcBlur.Get(blurRadius) };
             var full = new Size(width + 2 * margin, height + 2 * margin);
@@ -75,7 +89,146 @@ internal sealed class ModalBackdrop : Control
             blurred?.Dispose();
             return null;
         }
-        return new ModalBackdrop(blurred, new Rect(margin, margin, width, height)) { ContentSize = size, Radius = radius };
+        var scaledWidth = Math.Min(width, size.Width * SnapshotScale);
+        var scaledHeight = Math.Min(height, size.Height * SnapshotScale);
+        return new ModalBackdrop(blurred, new Rect(margin, margin, scaledWidth, scaledHeight))
+        {
+            ContentSize = size,
+            Radius = radius,
+            BackdropFills = fills
+        };
+    }
+
+    /// <summary>
+    /// Captures <paramref name="content"/> into a 96-DPI bitmap at <see cref="SnapshotScale"/> size.
+    /// Avalonia.Skia applies a hidden <c>_postTransform</c> whenever a <see cref="RenderTargetBitmap"/> has DPI != 96;
+    /// any <c>RestoreCanvas()</c> (after clips or <see cref="BoxShadows"/>) clears its cached transform so the next
+    /// <c>PushTransform</c> re-applies the DPI scale a second time, doubling/shifting child text and icons (#232, #265).
+    /// Keeping the target at 96 DPI avoids <c>_postTransform</c> completely while <see cref="VisualBrush"/> renders the
+    /// content at half scale over the resolved opaque background fills so sharp underlying text never bleeds through.
+    /// </summary>
+    internal static RenderTargetBitmap CaptureSnapshot(Visual content, Size size, int width, int height, IReadOnlyList<IBrush> backdropFills)
+    {
+        var snapshot = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96, 96));
+        try
+        {
+            using (var context = snapshot.CreateDrawingContext())
+            {
+                var fullRect = new Rect(0, 0, width, height);
+                for (var i = 0; i < backdropFills.Count; i++)
+                {
+                    context.FillRectangle(backdropFills[i], fullRect);
+                }
+                var brush = new VisualBrush(content)
+                {
+                    Stretch = Stretch.None,
+                    AlignmentX = AlignmentX.Left,
+                    AlignmentY = AlignmentY.Top,
+                    SourceRect = new RelativeRect(0, 0, size.Width, size.Height, RelativeUnit.Absolute),
+                    DestinationRect = new RelativeRect(0, 0, size.Width, size.Height, RelativeUnit.Absolute)
+                };
+                using (context.PushTransform(Matrix.CreateScale(SnapshotScale, SnapshotScale)))
+                {
+                    context.FillRectangle(brush, new Rect(size));
+                }
+            }
+            return snapshot;
+        }
+        catch
+        {
+            snapshot.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Resolves the background brush(es) behind <paramref name="content"/> from outermost to innermost so transparent
+    /// regions of <paramref name="content"/> (such as <c>PART_ContentPresenter</c>, whose window background sits on an
+    /// ancestor <c>Border</c>) are filled opaquely before blurring.
+    /// </summary>
+    internal static IReadOnlyList<IBrush> ResolveBackdropFills(Visual content)
+    {
+        List<IBrush>? fills = null;
+        var hasOpaque = false;
+        Visual? previousVisual = null;
+        IBrush? previousBrush = null;
+
+        foreach (var ancestor in content.GetVisualAncestors())
+        {
+            var brush = GetBackground(ancestor);
+            if (brush is null || IsFullyTransparent(brush))
+            {
+                continue;
+            }
+            // Skip a TemplatedControl's Background when its template child (e.g. Window's root Border) already
+            // contributed the same brush via TemplateBinding, avoiding double-painting a semi-transparent tint.
+            if (ancestor is TemplatedControl
+                && ReferenceEquals(previousBrush, brush)
+                && previousVisual is StyledElement styledPrevious
+                && ReferenceEquals(styledPrevious.TemplatedParent, ancestor))
+            {
+                continue;
+            }
+            fills ??= new List<IBrush>(2);
+            fills.Add(brush);
+            previousVisual = ancestor;
+            previousBrush = brush;
+            if (IsOpaque(brush))
+            {
+                hasOpaque = true;
+                break;
+            }
+        }
+
+        if (!hasOpaque && TryFindBackgroundToken(content) is { } tokenBrush)
+        {
+            fills ??= new List<IBrush>(1);
+            fills.Add(tokenBrush);
+        }
+
+        if (fills is null || fills.Count == 0)
+        {
+            return Array.Empty<IBrush>();
+        }
+
+        // Ancestors were collected innermost-first; reverse so we paint outermost-first.
+        if (fills.Count > 1)
+        {
+            fills.Reverse();
+        }
+        return fills;
+    }
+
+    private static IBrush? GetBackground(Visual visual) => visual switch
+    {
+        Border border => border.Background,
+        Panel panel => panel.Background,
+        ContentPresenter presenter => presenter.Background,
+        TemplatedControl templated => templated.Background,
+        _ => null
+    };
+
+    private static bool IsFullyTransparent(IBrush brush)
+        => brush.Opacity <= 0 || (brush is ISolidColorBrush solid && solid.Color.A == 0);
+
+    private static bool IsOpaque(IBrush brush)
+        => brush is ISolidColorBrush solid && solid.Color.A == 255 && solid.Opacity >= 1;
+
+    private static IBrush? TryFindBackgroundToken(Visual content)
+    {
+        if (content is StyledElement styled
+            && styled.TryFindResource(ArcDesignTokens.Key(ArcDesignTokenKind.Background), styled.ActualThemeVariant, out var value))
+        {
+            if (value is IBrush brush && !IsFullyTransparent(brush))
+            {
+                return brush;
+            }
+            if (value is Color color && color.A > 0)
+            {
+                return new ImmutableSolidColorBrush(color);
+            }
+        }
+        return null;
     }
 
     public override void Render(DrawingContext context)
@@ -97,8 +250,7 @@ internal sealed class ModalBackdrop : Control
     {
         public override void Render(DrawingContext context)
         {
-            // Source rectangles of DrawImage are in the bitmap's pixels (not its DIPs, which are larger by
-            // 1 / SnapshotScale); this control renders at 96 DPI, so its DIPs are the pixels of the blurred bitmap.
+            // Both snapshot and the blurred target are 96 DPI, so DIPs and pixels match 1:1.
             static Rect Src(double x, double y, double w, double h) => new(x, y, w, h);
             double m = margin, w = width, h = height;
 
