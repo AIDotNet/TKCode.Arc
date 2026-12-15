@@ -10,6 +10,20 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.5-preview.1 - 2026-12-15
+
+A patch preview adding multi-style streaming text reveal effects (`SoftEdge`, `Decode`, `PixelTrail`, `BlurIn`, `Rise`) and pacing granularity (`Character`, `Word`, `Phrase`) to `TKCode.Arc.StreamMark` and `TKCode.Arc.Markdown`, all rendered on the composition thread with full NativeAOT compatibility. No breaking API changes. Install it with `--version 1.3.5-preview.1` (or `--prerelease`).
+
+### Added
+
+- `StreamMark` pacing granularity (`TKCode.Arc.StreamMark`): added `RevealUnit` (`Character`, `Word`, `Phrase`) and `StreamPacerOptions.Unit` to align streamed releases to grapheme clusters, English/CJK word boundaries (preserving decimal/identifier dots like `3.14` and `foo.bar`), or clause/phrase punctuation with lag/length fallbacks and `Flush()` bypass.
+- `StreamMark` tail reveal effects (`TKCode.Arc.StreamMark`): added `StreamRevealEffect` (`None`, `Fade`, `SoftEdge`, `Decode`, `PixelTrail`, `BlurIn`, `Rise`), `StreamRevealOptions` (full tunable parameters for edge width, tint, hue span/base, decode tail/flicker/strength, pixel trail width/size/tone/particles, blur radius, rise distance, and per-effect default durations), `MarkdownStream(StreamPacerOptions?, bool, StreamRevealOptions?, MarkdownProfile?)`, `MarkdownStream.Reveal`, `MarkdownServices.CreateStream(StreamPacerOptions?, bool, StreamRevealOptions?)`, and `StreamingState(StreamRevealOptions)` / `StreamingState.Reveal` with live mid-stream switching.
+- `Markdown` reveal integration (`TKCode.Arc.Markdown`): added `Markdown.RevealEffect`, `Markdown.RevealOptions`, and `Markdown.RevealUnit` styled properties forwarding to owned streams, with automatic `ArcMotionLevel.Reduced` (short opacity fade or off) and `ArcMotionLevel.Off` (`None`) fallbacks.
+
+### Performance
+
+- `TailFade` & `StreamPacer` (`TKCode.Arc.StreamMark`): bounded per-character effect slots to the active trailing window (coalescing high-TPS burst prefixes into bounded fade pieces), eliminated per-character `HitTestTextRange` allocations via sequential `TextLine.GetDistanceFromCharacterHit` scans, pre-resolved slot foreground colors/luminance on the UI thread, introduced an atomic ref-counted `DecodeGlyphPool`, added adaptive 5-tap/9-tap Gaussian glyph blur with single-pass inline-code background drawing, quantized ephemeral tinted brush cache entries to curb 120 Hz churn, and added ASCII fast paths in `StreamPacer` word/phrase scanning.
+
 ## 1.3.4 - 2026-12-14
 
 Stable release of 1.3.4, consolidating `1.3.4-preview.1` through `1.3.4-preview.6` together with an engine-to-UI performance and memory optimization pass across the Monaco code editor (`TKCode.Arc.Monarch`, `TKCode.Arc.Editor`, `TKCode.Arc.Editor.Controls`). No breaking API changes.
