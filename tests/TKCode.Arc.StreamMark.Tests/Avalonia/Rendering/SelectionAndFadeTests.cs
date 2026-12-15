@@ -412,6 +412,156 @@ public sealed class SelectionAndFadeTests
         });
     }
 
+    [Fact]
+    public async Task RevealEffects_WrappedMultiLine_RenderDistinctFrames_LightAndDark()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var effects = new[]
+            {
+                StreamRevealEffect.Fade,
+                StreamRevealEffect.SoftEdge,
+                StreamRevealEffect.Decode,
+                StreamRevealEffect.PixelTrail,
+                StreamRevealEffect.BlurIn,
+                StreamRevealEffect.Rise,
+            };
+
+            // 窄容器强制折行到第 2–3 行：验证 DesiredSize 不变时折行增量仍刷新 TailFade，且各效果视觉差异清晰可辨
+            var lightBuffers = new Dictionary<StreamRevealEffect, byte[]>();
+            foreach (var effect in effects)
+            {
+                var options = new StreamRevealOptions
+                {
+                    Effect = effect,
+                    Duration = TimeSpan.FromMilliseconds(950),
+                };
+                var stream = new MarkdownStream(pacing: null, smooth: false, reveal: options) { ShowCaret = false };
+                var view = new MarkdownView { Stream = stream, Margin = new(24) };
+                var window = new Window
+                {
+                    Width = 420,
+                    Height = 160,
+                    Content = view,
+                    Background = Brushes.White,
+                    RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Light,
+                };
+                window.Show();
+
+                // 先把第 1 行铺满并折到第 2 行，使 DesiredSize 稳定在 (372, 2*lineHeight)
+                stream.Push("The lighthouse had not been lit in forty years, yet every night ");
+                await HeadlessApp.Settle(2);
+                await stream.Document.WhenIdle();
+                view.ApplyLatest();
+                await HeadlessApp.Settle(2);
+
+                // 在第 2 行内继续增量追加（DesiredSize 不变），验证 ArrangeOverride + RefreshFade 每次都执行
+                foreach (var chunk in new[] { "at ", "nine ", "the ", "keeper ", "climbed ", "the ", "stairs." })
+                {
+                    stream.Push(chunk);
+                    await HeadlessApp.Settle(1);
+                    await stream.Document.WhenIdle();
+                    view.ApplyLatest();
+                }
+                await HeadlessApp.Settle(1);
+
+                HeadlessApp.Save(window, $"v2-light-en-{effect.ToString().ToLowerInvariant()}");
+                using var frame = HeadlessApp.Capture(window);
+                lightBuffers[effect] = CopyPixels(frame);
+
+                if (effect is StreamRevealEffect.SoftEdge or StreamRevealEffect.Decode)
+                {
+                    var chroma = CountChromaticPixels(frame, new PixelRect(0, 0, frame.PixelSize.Width, frame.PixelSize.Height));
+                    Assert.True(chroma > 80, $"Expected rich chromatic pixels on wrapped line 2 for {effect}, got {chroma}");
+                }
+
+                window.Close();
+            }
+
+            // 每种新效果都必须与纯 Fade 产生明显像素差异（避免退化成肉眼雷同的普通淡入）
+            var fadePixels = lightBuffers[StreamRevealEffect.Fade];
+            foreach (var effect in effects.Skip(1))
+            {
+                var diff = CountDifferentPixels(fadePixels, lightBuffers[effect], threshold: 18);
+                Assert.True(diff > 150, $"Expected {effect} to be visually distinct from Fade on wrapped line 2, got only {diff} differing pixels");
+            }
+            // BlurIn 与 Rise 也必须明显不同（Rise 存在纵向浮升位移）
+            var blurVsRise = CountDifferentPixels(lightBuffers[StreamRevealEffect.BlurIn], lightBuffers[StreamRevealEffect.Rise], threshold: 18);
+            Assert.True(blurVsRise > 150, $"Expected Rise to differ visually from BlurIn, got only {blurVsRise} differing pixels");
+
+            // 深色主题中文折行快照校验
+            foreach (var effect in effects)
+            {
+                var options = new StreamRevealOptions
+                {
+                    Effect = effect,
+                    Duration = TimeSpan.FromMilliseconds(950),
+                };
+                var stream = new MarkdownStream(pacing: null, smooth: false, reveal: options) { ShowCaret = false };
+                var view = new MarkdownView { Stream = stream, Margin = new(24) };
+                var window = new Window
+                {
+                    Width = 420,
+                    Height = 160,
+                    Content = view,
+                    Background = new SolidColorBrush(Color.FromRgb(22, 23, 27)),
+                    RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Dark,
+                };
+                window.Show();
+
+                stream.Push("灯塔已经四十年没有点亮了，但每晚九点守塔人都会走上楼梯。他擦亮玻璃，");
+                await HeadlessApp.Settle(2);
+                await stream.Document.WhenIdle();
+                view.ApplyLatest();
+                await HeadlessApp.Settle(2);
+
+                foreach (var chunk in new[] { "检查", "铜器，", "凝望", "漆黑的", "大海，", "等待", "远方的光。" })
+                {
+                    stream.Push(chunk);
+                    await HeadlessApp.Settle(1);
+                    await stream.Document.WhenIdle();
+                    view.ApplyLatest();
+                }
+                await HeadlessApp.Settle(1);
+
+                HeadlessApp.Save(window, $"v2-dark-zh-{effect.ToString().ToLowerInvariant()}");
+                window.Close();
+            }
+        });
+    }
+
+    private static byte[] CopyPixels(Bitmap bitmap)
+    {
+        var size = bitmap.PixelSize;
+        var stride = size.Width * 4;
+        var buffer = new byte[stride * size.Height];
+        var handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), buffer.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+        return buffer;
+    }
+
+    private static int CountDifferentPixels(byte[] a, byte[] b, int threshold)
+    {
+        var len = Math.Min(a.Length, b.Length);
+        var count = 0;
+        for (var i = 0; i + 3 < len; i += 4)
+        {
+            var diff = Math.Abs(a[i] - b[i]) + Math.Abs(a[i + 1] - b[i + 1]) + Math.Abs(a[i + 2] - b[i + 2]);
+            if (diff >= threshold)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<(WeakReference View, WeakReference TailSegment)> ShowAndDetachCaretView(MarkdownStream stream)
     {

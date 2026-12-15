@@ -148,6 +148,7 @@ internal sealed class TailFade(TextSegmentView owner)
             BuildCharSlots(layout, text, charWindowStart, textLength, fontSize, _batches, _runs);
             if (isDecode)
             {
+                decodeTypeface ??= Typeface.Default.GlyphTypeface;
                 decodePool = AcquireDecodePool(decodeTypeface, decodeEmSize);
             }
         }
@@ -484,7 +485,7 @@ internal sealed class TailFade(TextSegmentView owner)
         {
             case StreamRevealEffect.BlurIn:
             {
-                var blurPad = Math.Ceiling(Math.Clamp(reveal.BlurRadius, 0, 8) * 3) + 2;
+                var blurPad = Math.Ceiling(Math.Clamp(reveal.BlurRadius, 0, 8) * 3.5) + 4;
                 padX = blurPad;
                 padTop = blurPad;
                 padBottom = blurPad;
@@ -492,8 +493,8 @@ internal sealed class TailFade(TextSegmentView owner)
             }
             case StreamRevealEffect.Rise:
             {
-                var blurPad = Math.Ceiling(Math.Clamp(reveal.BlurRadius, 0, 8) * 3) + 2;
-                var risePad = Math.Ceiling(Math.Clamp(reveal.RiseDistance, 0, 24));
+                var blurPad = Math.Ceiling(Math.Clamp(reveal.BlurRadius, 0, 8) * 3.5) + 4;
+                var risePad = Math.Ceiling(Math.Clamp(reveal.RiseDistance, 0, 24)) + 2;
                 padX = blurPad;
                 padTop = blurPad;
                 padBottom = blurPad + risePad;
@@ -501,8 +502,8 @@ internal sealed class TailFade(TextSegmentView owner)
             }
             case StreamRevealEffect.PixelTrail:
             {
-                var particlePad = Math.Ceiling(Math.Max(fontSize, 18) + Math.Clamp(reveal.PixelSize, 1, 12));
-                padX = Math.Ceiling(Math.Max(8, reveal.PixelSize * 3));
+                var particlePad = Math.Ceiling(Math.Max(fontSize * 1.6, 24) + Math.Clamp(reveal.PixelSize, 1, 12) * 2);
+                padX = Math.Ceiling(Math.Max(10, reveal.PixelSize * 3.5));
                 padTop = particlePad;
                 padBottom = Math.Ceiling(Math.Max(6, reveal.PixelSize * 2));
                 break;
@@ -750,27 +751,35 @@ internal sealed class TailFade(TextSegmentView owner)
     {
         public static readonly object ClearMessage = new();
 
-        // 5 点轻度柔焦核（blur < 1.0px，减少 ~44% 绘制调用）与 9 点二维高斯卷积核（blur >= 1.0px），权重和均为 1.0
-        private static readonly (double Dx, double Dy, double Weight)[] s_gaussianKernel5 =
-        [
-            (0.0, 0.0, 0.44),
-            (0.7071, 0.7071, 0.14),
-            (-0.7071, 0.7071, 0.14),
-            (0.7071, -0.7071, 0.14),
-            (-0.7071, -0.7071, 0.14),
-        ];
-
+        // 9 点轻度柔焦核（0.15 <= blur < 0.65）与 13 点双环二维高斯核（blur >= 0.65，覆盖 ±2.15σ 贴合 CSS filter: blur(σ)），权重和均为 1.0
         private static readonly (double Dx, double Dy, double Weight)[] s_gaussianKernel9 =
         [
-            (0.0, 0.0, 0.28),
-            (1.0, 0.0, 0.115),
-            (-1.0, 0.0, 0.115),
-            (0.0, 1.0, 0.115),
-            (0.0, -1.0, 0.115),
-            (0.7071, 0.7071, 0.065),
-            (-0.7071, 0.7071, 0.065),
-            (0.7071, -0.7071, 0.065),
-            (-0.7071, -0.7071, 0.065),
+            (0.0, 0.0, 0.16),
+            (1.35, 0.0, 0.105),
+            (-1.35, 0.0, 0.105),
+            (0.0, 1.35, 0.105),
+            (0.0, -1.35, 0.105),
+            (0.955, 0.955, 0.105),
+            (-0.955, 0.955, 0.105),
+            (0.955, -0.955, 0.105),
+            (-0.955, -0.955, 0.105),
+        ];
+
+        private static readonly (double Dx, double Dy, double Weight)[] s_gaussianKernel13 =
+        [
+            (0.0, 0.0, 0.10),
+            (1.05, 0.0, 0.095),
+            (-1.05, 0.0, 0.095),
+            (0.0, 1.05, 0.095),
+            (0.0, -1.05, 0.095),
+            (0.75, 0.75, 0.075),
+            (-0.75, 0.75, 0.075),
+            (0.75, -0.75, 0.075),
+            (-0.75, -0.75, 0.075),
+            (2.15, 0.0, 0.055),
+            (-2.15, 0.0, 0.055),
+            (0.0, 2.15, 0.055),
+            (0.0, -2.15, 0.055),
         ];
 
         private const double MaxBlurRadius = 8.0;
@@ -857,23 +866,25 @@ internal sealed class TailFade(TextSegmentView owner)
             foreach (var piece in frame.Pieces)
             {
                 var linear = duration <= 0 ? 1 : Math.Clamp((now - piece.Time).TotalMilliseconds / duration, 0, 1);
-                var eased = EaseOutCubic(linear);
-                if (eased <= 0.004)
+                var opacity = EaseOutQuad(linear);
+                if (opacity <= 0.004)
                 {
                     continue;
                 }
-                var blur = maxBlur * (1 - eased);
-                var dy = maxRise * (1 - eased);
-                if (dy > 0.01)
+                // 使用舒缓衰减曲线，让柔焦和微升在前半程清晰可见而非在首 100ms 内瞬间消失
+                var remain = 1.0 - linear;
+                var blur = (applyRise ? maxBlur * 0.72 : maxBlur) * Math.Pow(remain, 1.35);
+                var dy = maxRise * Math.Pow(remain, 1.8);
+                if (dy > 0.05)
                 {
                     using (context.PushPreTransform(Matrix.CreateTranslation(0, dy)))
                     {
-                        DrawClippedRunsBlurred(context, frame.Runs, piece.Line, piece.Clip, eased, blur);
+                        DrawClippedRunsBlurred(context, frame.Runs, piece.Line, piece.Clip, opacity, blur);
                     }
                 }
                 else
                 {
-                    DrawClippedRunsBlurred(context, frame.Runs, piece.Line, piece.Clip, eased, blur);
+                    DrawClippedRunsBlurred(context, frame.Runs, piece.Line, piece.Clip, opacity, blur);
                 }
             }
         }
@@ -893,18 +904,21 @@ internal sealed class TailFade(TextSegmentView owner)
             foreach (var slot in frame.CharSlots)
             {
                 var linear = duration <= 0 ? 1 : Math.Clamp((now - slot.Time).TotalMilliseconds / duration, 0, 1);
-                var eased = EaseOutCubic(linear);
-                if (eased <= 0.004)
+                var opacityBase = EaseOutQuad(linear);
+                if (opacityBase <= 0.004)
                 {
                     continue;
                 }
 
-                // 结合时间进度与前沿字符位置，使前沿呈现由正文色→柔彩→淡出的软边渐变
+                // 前沿色带由空间位置主导：中段保持高饱和度与清晰可读性，仅在最前端几个字符柔和淡出，停止后平滑回到正文色
                 var inEdge = slot.FromEnd <= edgeChars;
                 var posFactor = inEdge ? Math.Clamp(1.0 - (slot.FromEnd - 1) / (double)edgeChars, 0, 1) : 0;
-                var freshness = 1.0 - eased;
-                var opacity = Math.Clamp(eased * (1.0 - 0.35 * posFactor * freshness), 0, 1);
-                var weight = inEdge ? tintStrength * freshness * (0.30 + 0.70 * posFactor) : 0;
+                var decay = 1.0 - linear * linear;
+                var spatial = Math.Pow(posFactor, 0.55);
+                var entry = EaseOutQuad(Math.Min(1.0, linear * 2.8));
+                var edgeAlpha = 1.0 - 0.82 * posFactor * posFactor * decay;
+                var opacity = Math.Clamp(entry * edgeAlpha, 0, 1);
+                var weight = inEdge ? Math.Clamp(tintStrength * decay * (0.45 + 0.55 * spatial), 0, 1) : 0;
                 var hue = NormalizeHue(baseHue + hueSpan * posFactor);
 
                 DrawClippedRuns(context, frame.Runs, slot.Line, slot.Clip, opacity, tintWeight: weight, tintHue: hue);
@@ -933,14 +947,14 @@ internal sealed class TailFade(TextSegmentView owner)
                 }
 
                 // 落在解码尾窗内且尚未锁定的非空白字符：渲染闪烁的淡彩占位字形
-                if (!slot.IsWhitespace && slot.FromEnd <= tailChars && linear < 0.72 && decodeEntries is { Length: > 0 })
+                if (!slot.IsWhitespace && slot.FromEnd <= tailChars && linear < 0.74 && decodeEntries is { Length: > 0 })
                 {
                     var hash = Hash((uint)slot.CharIndex, step);
                     var glyph = decodeEntries[(int)(hash % (uint)decodeEntries.Length)];
-                    var hue = NormalizeHue(175 + ((hash >> 8) % 165)); // 青蓝到紫罗兰冷色系，贴合 Agent/代码质感
-                    var chroma = HslToColor(hue, slot.IsLightInk ? 0.72 : 0.65, slot.IsLightInk ? 0.72 : 0.50);
-                    var mixed = LerpColor(slot.BaseColor, chroma, Math.Clamp(0.25 + strength * 0.75, 0, 1));
-                    var alpha = Math.Clamp((0.28 + 0.44 * (linear / 0.72)) * (0.55 + 0.45 * strength), 0.12, 0.85);
+                    var hue = NormalizeHue(170 + ((hash >> 8) % 180)); // 青绿、蓝紫到玫红淡彩，贴合 Agent/代码质感
+                    var chroma = HslToColor(hue, slot.IsLightInk ? 0.78 : 0.74, slot.IsLightInk ? 0.74 : 0.52);
+                    var mixed = LerpColor(slot.BaseColor, chroma, Math.Clamp(0.35 + strength * 0.65, 0, 1));
+                    var alpha = Math.Clamp((0.38 + 0.44 * (linear / 0.74)) * (0.60 + 0.40 * strength), 0.18, 0.86);
                     var brush = GetBrush(mixed, alpha, quantizeTinted: true);
 
                     var offsetX = slot.Cell.X + (slot.Cell.Width - glyph.Width) * 0.5;
@@ -952,13 +966,13 @@ internal sealed class TailFade(TextSegmentView owner)
                     continue;
                 }
 
-                // 锁定阶段或尾窗之后的字符：平滑恢复真实字形
+                // 锁定阶段或尾窗之后的字符：干脆利落地恢复真实字形
                 var resolve = slot.FromEnd <= tailChars
-                    ? EaseOutCubic(Math.Clamp((linear - 0.65) / 0.35, 0, 1))
+                    ? EaseOutCubic(Math.Clamp((linear - 0.70) / 0.30, 0, 1))
                     : EaseOutCubic(linear);
-                var residualHue = NormalizeHue(195 + (Hash((uint)slot.CharIndex, 7u) % 120));
-                var residualWeight = slot.FromEnd <= tailChars ? (1 - resolve) * strength * 0.45 : 0;
-                DrawClippedRuns(context, frame.Runs, slot.Line, slot.Clip, Math.Max(0.2, resolve), tintWeight: residualWeight, tintHue: residualHue);
+                var residualHue = NormalizeHue(190 + (Hash((uint)slot.CharIndex, 7u) % 140));
+                var residualWeight = slot.FromEnd <= tailChars ? (1 - resolve) * strength * 0.42 : 0;
+                DrawClippedRuns(context, frame.Runs, slot.Line, slot.Clip, Math.Max(0.25, resolve), tintWeight: residualWeight, tintHue: residualHue);
             }
         }
 
@@ -989,29 +1003,30 @@ internal sealed class TailFade(TextSegmentView owner)
                 }
 
                 var baseColor = slot.BaseColor;
-                var inkTop = slot.BaselineY - frame.FontSize * 0.76;
-                var inkBottom = slot.BaselineY + frame.FontSize * 0.14;
+                var inkTop = slot.BaselineY - frame.FontSize * 0.78;
+                var inkBottom = slot.BaselineY + frame.FontSize * 0.08;
                 var inkHeight = Math.Max(pixelSize, inkBottom - inkTop);
                 var inkWidth = Math.Max(pixelSize, slot.Cell.Width);
 
-                // 阶段 1：字符以浅色像素方格显现，随着真实字形锐化而淡出
-                if (linear < 0.74)
+                // 阶段 1：前沿字符先呈现清晰的像素方格集群，随后随真字显现而消融
+                if (linear < 0.68)
                 {
-                    var blockFade = linear < 0.22
-                        ? linear / 0.22
-                        : 1.0 - SmoothStep((linear - 0.22) / 0.52);
-                    var blockAlpha = Math.Clamp(tone * blockFade, 0, 1);
-                    if (blockAlpha > 0.01)
+                    var blockFade = linear < 0.14
+                        ? linear / 0.14
+                        : linear < 0.42
+                            ? 1.0
+                            : 1.0 - SmoothStep((linear - 0.42) / 0.26);
+                    var blockAlpha = Math.Clamp(tone * 1.45 * blockFade, 0, 0.86);
+                    if (blockAlpha > 0.015)
                     {
                         var cols = Math.Max(1, (int)Math.Ceiling(inkWidth / pixelSize));
                         var rows = Math.Max(1, (int)Math.Ceiling(inkHeight / pixelSize));
-                        var gap = pixelSize >= 2.5 ? 0.35 : 0;
-                        var drawSize = Math.Max(1, pixelSize - gap);
+                        var gap = pixelSize >= 2.2 ? 0.55 : 0.25;
+                        var drawSize = Math.Max(1.2, pixelSize - gap);
                         for (var r = 0; r < rows; r++)
                         {
-                            // 字干中部行更密集，顶部/底部边缘更稀疏，贴合字母轮廓
                             var rowNorm = rows > 1 ? r / (double)(rows - 1) : 0.5;
-                            var threshold = rowNorm is > 0.18 and < 0.85 ? 58u : 35u;
+                            var threshold = rowNorm is > 0.15 and < 0.85 ? 64u : 32u;
                             for (var c = 0; c < cols; c++)
                             {
                                 var h = Hash((uint)(slot.CharIndex * 31 + r), (uint)(c * 17 + 3));
@@ -1019,7 +1034,7 @@ internal sealed class TailFade(TextSegmentView owner)
                                 {
                                     continue;
                                 }
-                                var shade = 0.65 + ((h >> 8) % 35) / 100.0;
+                                var shade = 0.62 + ((h >> 8) % 38) / 100.0;
                                 var cellBrush = GetBrush(baseColor, blockAlpha * shade, quantizeTinted: true);
                                 var x = slot.Cell.X + c * pixelSize;
                                 var y = inkTop + r * pixelSize;
@@ -1029,39 +1044,39 @@ internal sealed class TailFade(TextSegmentView owner)
                     }
                 }
 
-                // 阶段 2：飘散并衰减的小像素粒子
-                if (particleCount > 0 && linear < 0.90)
+                // 阶段 2：从字符上缘向上飘散的清晰像素粒子（避免压在已落定字形笔画上造成杂点）
+                if (particleCount > 0 && linear < 0.78)
                 {
                     for (var p = 0; p < particleCount; p++)
                     {
                         var h = Hash((uint)slot.CharIndex, (uint)(p * 97 + 13));
-                        var life = 0.62 + (h % 30) / 100.0;
+                        var life = 0.58 + (h % 20) / 100.0;
                         var pt = linear / life;
                         if (pt >= 1)
                         {
                             continue;
                         }
-                        var ease = EaseOutCubic(pt);
+                        var ease = EaseOutQuad(pt);
                         var startX = slot.Cell.X + (((h >> 6) % 100) / 100.0) * inkWidth;
-                        var startY = inkTop + (((h >> 13) % 60) / 100.0) * inkHeight;
-                        var vx = ((((h >> 19) % 100) / 100.0) - 0.5) * (pixelSize * 3.5);
-                        var vy = -(pixelSize * 2.4 + (((h >> 25) % 100) / 100.0) * (frame.FontSize * 0.72));
+                        var startY = inkTop + (((h >> 13) % 25) / 100.0) * inkHeight;
+                        var vx = ((((h >> 19) % 100) / 100.0) - 0.5) * (pixelSize * 3.0);
+                        var vy = -(frame.FontSize * 0.52 + (((h >> 25) % 100) / 100.0) * (frame.FontSize * 0.62));
                         var px = startX + vx * ease;
                         var py = startY + vy * ease;
-                        var sz = Math.Max(1.2, pixelSize * (1.0 - 0.35 * ease));
-                        var pAlpha = tone * 0.92 * Math.Sin(pt * Math.PI);
-                        if (pAlpha > 0.01)
+                        var sz = Math.Max(1.5, pixelSize * (1.0 - 0.35 * ease));
+                        var pAlpha = Math.Clamp(tone * 1.25 * Math.Sin(pt * Math.PI), 0, 0.78);
+                        if (pAlpha > 0.015)
                         {
                             context.FillRectangle(GetBrush(baseColor, pAlpha, quantizeTinted: true), new Rect(px, py, sz, sz));
                         }
                     }
                 }
 
-                // 阶段 3：真实字形从轻柔到锐利显现
-                if (linear > 0.12)
+                // 阶段 3：留出纯像素前沿窗口（0..0.36）后，真实字形柔和锐化落位
+                if (linear > 0.36)
                 {
-                    var sharp = EaseOutCubic(Math.Clamp((linear - 0.12) / 0.88, 0, 1));
-                    var blur = (1.0 - sharp) * 0.9;
+                    var sharp = SmoothStep((linear - 0.36) / 0.64);
+                    var blur = (1.0 - sharp) * 1.05;
                     DrawClippedRunsBlurred(context, frame.Runs, slot.Line, slot.Clip, sharp, blur);
                 }
             }
@@ -1106,7 +1121,7 @@ internal sealed class TailFade(TextSegmentView owner)
                 }
             }
 
-            var kernel = blur < 1.0 ? s_gaussianKernel5 : s_gaussianKernel9;
+            var kernel = blur < 0.65 ? s_gaussianKernel9 : s_gaussianKernel13;
             foreach (var (dx, dy, weight) in kernel)
             {
                 var tapOpacity = opacity * weight;
@@ -1194,7 +1209,7 @@ internal sealed class TailFade(TextSegmentView owner)
         private static Color ApplyTint(Color baseColor, double hue, double weight)
         {
             var isLightInk = RelativeLuminance(baseColor) >= 0.5;
-            var target = HslToColor(hue, isLightInk ? 0.84 : 0.80, isLightInk ? 0.74 : 0.50);
+            var target = HslToColor(hue, isLightInk ? 0.90 : 0.92, isLightInk ? 0.74 : 0.48);
             return LerpColor(baseColor, target, weight);
         }
 
@@ -1223,6 +1238,12 @@ internal sealed class TailFade(TextSegmentView owner)
                 _brushes[key] = brush;
             }
             return brush;
+        }
+
+        private static double EaseOutQuad(double t)
+        {
+            var inv = 1.0 - Math.Clamp(t, 0, 1);
+            return 1.0 - inv * inv;
         }
 
         private static double EaseOutCubic(double t)

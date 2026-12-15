@@ -43,7 +43,7 @@ public sealed record StreamRevealOptions
 
     /// <summary>
     /// 单批文字入场持续时间；为 null 时按 <see cref="Effect"/> 选用推荐默认值
-    /// （Fade 220ms、SoftEdge 320ms、Decode 340ms、PixelTrail 360ms、BlurIn 400ms、Rise 500ms）。
+    /// （Fade 220ms、SoftEdge 380ms、Decode 380ms、PixelTrail 420ms、BlurIn 420ms、Rise 500ms）。
     /// </summary>
     public TimeSpan? Duration { get; init; }
 
@@ -56,8 +56,8 @@ public sealed record StreamRevealOptions
     /// <summary>SoftEdge 渐变跨越的色相角度，0–360（默认 140）。</summary>
     public double SoftEdgeHueSpan { get; init; } = 140;
 
-    /// <summary>SoftEdge 起始色相角度，0–360（默认 260，靛紫到玫红过渡）。</summary>
-    public double SoftEdgeBaseHue { get; init; } = 260;
+    /// <summary>SoftEdge 起始色相角度，0–360（默认 248，靛紫→玫红→珊瑚粉过渡）。</summary>
+    public double SoftEdgeBaseHue { get; init; } = 248;
 
     /// <summary>Decode 末尾参与闪烁解码的字符数（默认 7）。</summary>
     public int DecodeTailChars { get; init; } = 7;
@@ -80,21 +80,21 @@ public sealed record StreamRevealOptions
     /// <summary>PixelTrail 每个尾部字符飘散的粒子数（默认 2）。</summary>
     public int ParticlesPerChar { get; init; } = 2;
 
-    /// <summary>BlurIn 与 Rise 的起始高斯模糊半径，单位逻辑像素（默认 1.5）。</summary>
-    public double BlurRadius { get; init; } = 1.5;
+    /// <summary>BlurIn 与 Rise 的起始高斯模糊半径，单位逻辑像素（默认 2.0）。</summary>
+    public double BlurRadius { get; init; } = 2.0;
 
-    /// <summary>Rise 的起始纵向位移，单位逻辑像素（默认 2）。</summary>
-    public double RiseDistance { get; init; } = 2;
+    /// <summary>Rise 的起始纵向位移，单位逻辑像素（默认 6）。</summary>
+    public double RiseDistance { get; init; } = 6;
 
     /// <summary>实际生效的动画持续时间。</summary>
     public TimeSpan EffectiveDuration => Effect switch
     {
         StreamRevealEffect.None => TimeSpan.Zero,
         _ when Duration is { } d => d < TimeSpan.Zero ? TimeSpan.Zero : d,
-        StreamRevealEffect.SoftEdge => TimeSpan.FromMilliseconds(320),
-        StreamRevealEffect.Decode => TimeSpan.FromMilliseconds(340),
-        StreamRevealEffect.PixelTrail => TimeSpan.FromMilliseconds(360),
-        StreamRevealEffect.BlurIn => TimeSpan.FromMilliseconds(400),
+        StreamRevealEffect.SoftEdge => TimeSpan.FromMilliseconds(380),
+        StreamRevealEffect.Decode => TimeSpan.FromMilliseconds(380),
+        StreamRevealEffect.PixelTrail => TimeSpan.FromMilliseconds(420),
+        StreamRevealEffect.BlurIn => TimeSpan.FromMilliseconds(420),
         StreamRevealEffect.Rise => TimeSpan.FromMilliseconds(500),
         _ => TimeSpan.FromMilliseconds(220),
     };

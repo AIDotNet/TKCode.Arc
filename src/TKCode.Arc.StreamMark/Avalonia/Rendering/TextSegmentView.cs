@@ -493,6 +493,12 @@ public sealed class TextSegmentView : Control, ISelectableSegment
     {
         _dirtyFrom = Math.Min(_dirtyFrom, Math.Max(0, from));
         InvalidateMeasure();
+        // 末尾片段折行到第 2+ 行后 DesiredSize 往往不再变化，Avalonia 会跳过 ArrangeOverride；
+        // 显式失效 Arrange 确保每次流式增量都会刷新 TailFade
+        if (IsDocumentTail)
+        {
+            InvalidateArrange();
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
