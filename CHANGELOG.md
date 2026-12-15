@@ -10,6 +10,19 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.5-preview.2 - 2026-12-15
+
+A patch preview fixing multi-line `TailFade` layout invalidation and significantly improving visual fidelity and distinctiveness across all five streaming text reveal effects (`SoftEdge`, `Decode`, `PixelTrail`, `BlurIn`, `Rise`) in `TKCode.Arc.StreamMark`. No breaking API changes. Install it with `--version 1.3.5-preview.2` (or `--prerelease`).
+
+### Fixed
+
+- `TextSegmentView` (`TKCode.Arc.StreamMark`): invalidated arrange alongside measure in `InvalidateLayout` when `IsDocumentTail` is true so incremental text appended onto wrapped lines 2+ (where `DesiredSize` no longer changes) still runs `ArrangeOverride` and refreshes `TailFade`.
+- `TailFade` & `StreamRevealOptions` (`TKCode.Arc.StreamMark`):
+  - **SoftEdge**: switched leading chromatic gradient from aggressive `1 - EaseOutCubic` attenuation to spatial-first quadratic decay (`SoftEdgeBaseHue = 248`, `EffectiveDuration = 380 ms`) with higher-saturation tinting and soft tip-only opacity falloff so the violet → magenta → coral wave stays vivid in both light and dark themes.
+  - **BlurIn** & **Rise**: upgraded Gaussian glyph convolution to a 9-tap / 13-tap two-ring isotropic kernel (spanning `±2.15σ`, 10% center weight) with gentler decay curves (`BlurRadius = 2.0`, `RiseDistance = 6`, `BlurIn = 420 ms`), eliminating near-sharp fallback that previously looked identical to plain `Fade`.
+  - **PixelTrail**: held real-glyph materialization until `linear > 0.36` so the leading edge renders crisp pixel mosaic blocks (`420 ms`), and launched shedding particles from the upper rim upward above the line rather than over settled strokes.
+  - **Decode**: added `Typeface.Default.GlyphTypeface` fallback when text runs lack `'a'` and tuned stand-in contrast (`380 ms`).
+
 ## 1.3.5-preview.1 - 2026-12-15
 
 A patch preview adding multi-style streaming text reveal effects (`SoftEdge`, `Decode`, `PixelTrail`, `BlurIn`, `Rise`) and pacing granularity (`Character`, `Word`, `Phrase`) to `TKCode.Arc.StreamMark` and `TKCode.Arc.Markdown`, all rendered on the composition thread with full NativeAOT compatibility. No breaking API changes. Install it with `--version 1.3.5-preview.1` (or `--prerelease`).
