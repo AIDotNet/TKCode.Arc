@@ -11,6 +11,7 @@ using StreamMark.Avalonia;
 using StreamMark.Avalonia.Extensions;
 using StreamMark.Avalonia.Rendering;
 using StreamMark.Avalonia.Selection;
+using StreamMark.Core.Pacing;
 using StreamMark.Core.Parsing;
 using StreamMark.Core.Streaming;
 
@@ -100,6 +101,29 @@ public class Markdown : TemplatedControl
     public static readonly StyledProperty<bool> IsPacedProperty =
         AvaloniaProperty.Register<Markdown, bool>(nameof(IsPaced), true);
 
+    /// <summary>
+    /// Visual entrance effect applied to newly revealed tail text when streaming with <see cref="Append"/> at full
+    /// motion (default <see cref="StreamRevealEffect.Fade"/>). Under reduced motion, non-None effects fall back to a
+    /// short opacity fade (when <see cref="RevealFadeInReducedMotion"/> is true) or show immediately.
+    /// </summary>
+    public static readonly StyledProperty<StreamRevealEffect> RevealEffectProperty =
+        AvaloniaProperty.Register<Markdown, StreamRevealEffect>(nameof(RevealEffect), StreamRevealEffect.Fade);
+
+    /// <summary>
+    /// Fine-grained parameters for the streaming tail entrance effect. When set, its <see cref="StreamRevealOptions.Effect"/>
+    /// and parameters override <see cref="RevealEffect"/>; null builds default parameters for <see cref="RevealEffect"/>.
+    /// </summary>
+    public static readonly StyledProperty<StreamRevealOptions?> RevealOptionsProperty =
+        AvaloniaProperty.Register<Markdown, StreamRevealOptions?>(nameof(RevealOptions));
+
+    /// <summary>
+    /// Granularity used by <see cref="Append"/> when <see cref="IsPaced"/> is true: release by grapheme cluster
+    /// (<see cref="RevealUnit.Character"/>), by word (<see cref="RevealUnit.Word"/>), or by phrase/clause
+    /// (<see cref="RevealUnit.Phrase"/>).
+    /// </summary>
+    public static readonly StyledProperty<RevealUnit> RevealUnitProperty =
+        AvaloniaProperty.Register<Markdown, RevealUnit>(nameof(RevealUnit), RevealUnit.Character);
+
     /// <summary>Whether a stream is attached and has not completed yet.</summary>
     public static readonly DirectProperty<Markdown, bool> IsStreamingProperty =
         AvaloniaProperty.RegisterDirect<Markdown, bool>(nameof(IsStreaming), o => o.IsStreaming);
@@ -141,6 +165,15 @@ public class Markdown : TemplatedControl
 
     /// <inheritdoc cref="IsPacedProperty"/>
     public bool IsPaced { get => GetValue(IsPacedProperty); set => SetValue(IsPacedProperty, value); }
+
+    /// <inheritdoc cref="RevealEffectProperty"/>
+    public StreamRevealEffect RevealEffect { get => GetValue(RevealEffectProperty); set => SetValue(RevealEffectProperty, value); }
+
+    /// <inheritdoc cref="RevealOptionsProperty"/>
+    public StreamRevealOptions? RevealOptions { get => GetValue(RevealOptionsProperty); set => SetValue(RevealOptionsProperty, value); }
+
+    /// <inheritdoc cref="RevealUnitProperty"/>
+    public RevealUnit RevealUnit { get => GetValue(RevealUnitProperty); set => SetValue(RevealUnitProperty, value); }
     public MarkdownStream? Stream { get => GetValue(StreamProperty); set => SetValue(StreamProperty, value); }
     public MarkdownServices? Services { get => GetValue(ServicesProperty); set => SetValue(ServicesProperty, value); }
     public double LineHeight { get => GetValue(LineHeightProperty); set => SetValue(LineHeightProperty, value); }
@@ -241,7 +274,10 @@ public class Markdown : TemplatedControl
         {
             // The reply replaces the static text (Text reads null while a reply is shown).
             SetCurrentValue(TextProperty, null);
-            _ownStream = new MarkdownStream(smooth: IsPaced, fadeDuration: FadeDuration(), profile: EffectiveServices().Profile);
+            var pacing = RevealUnit == RevealUnit.Character
+                ? StreamPacerOptions.Default
+                : StreamPacerOptions.Default with { Unit = RevealUnit };
+            _ownStream = new MarkdownStream(pacing, smooth: IsPaced, reveal: EffectiveReveal(), profile: EffectiveServices().Profile);
             SetCurrentValue(StreamProperty, _ownStream);
         }
         Stream!.Push(text);
@@ -476,6 +512,14 @@ public class Markdown : TemplatedControl
         {
             UpdateTypography();
         }
+        else if (change.Property == RevealEffectProperty || change.Property == RevealOptionsProperty
+                 || change.Property == RevealFadeDurationProperty || change.Property == RevealFadeInReducedMotionProperty)
+        {
+            if (_ownStream is not null && ReferenceEquals(Stream, _ownStream))
+            {
+                _ownStream.Reveal = EffectiveReveal();
+            }
+        }
     }
 
     private MarkdownServices EffectiveServices()
@@ -674,15 +718,32 @@ public class Markdown : TemplatedControl
     }
 
     /// <summary>
-    /// New text fades in over <see cref="RevealFadeDuration"/> (Arc's standard duration by default); Reduced keeps a
-    /// shorter fade (opacity only) unless <see cref="RevealFadeInReducedMotion"/> is off, Off none.
+    /// Resolves the active streaming reveal options for <see cref="Append"/> under the current <see cref="ArcMotionLevel"/>:
+    /// Full uses <see cref="RevealOptions"/> (or <see cref="RevealEffect"/>), Reduced falls back to a short opacity fade
+    /// unless <see cref="RevealFadeInReducedMotion"/> is off, Off disables reveal animation.
     /// </summary>
-    private TimeSpan FadeDuration() => ArcMotion.GetEffectiveLevel(this) switch
+    private StreamRevealOptions EffectiveReveal()
     {
-        ArcMotionLevel.Full => RevealFadeDuration ?? ArcMotionPresets.Standard,
-        ArcMotionLevel.Reduced => RevealFadeInReducedMotion ? ArcMotionPresets.Fast : TimeSpan.Zero,
-        _ => TimeSpan.Zero
-    };
+        var configured = RevealOptions ?? (StreamRevealOptions.Default with { Effect = RevealEffect });
+        if (configured.Effect == StreamRevealEffect.None)
+        {
+            return StreamRevealOptions.None;
+        }
+        return ArcMotion.GetEffectiveLevel(this) switch
+        {
+            ArcMotionLevel.Full => configured.Duration is not null
+                ? configured
+                : RevealFadeDuration is { } explicitDuration
+                    ? configured with { Duration = explicitDuration }
+                    : configured.Effect == StreamRevealEffect.Fade
+                        ? configured with { Duration = ArcMotionPresets.Standard }
+                        : configured,
+            ArcMotionLevel.Reduced => RevealFadeInReducedMotion
+                ? StreamRevealOptions.Default with { Effect = StreamRevealEffect.Fade, Duration = ArcMotionPresets.Fast }
+                : StreamRevealOptions.None,
+            _ => StreamRevealOptions.None
+        };
+    }
 
     /// <summary>
     /// Writes the typography StreamMark reads as <c>Md.*</c> resources. Changing them raises ResourcesChanged, which

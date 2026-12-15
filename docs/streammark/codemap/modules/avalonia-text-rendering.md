@@ -21,9 +21,10 @@ updated: 2026-10-16
 | `TextSegmentView`（`Render`） | `src/TKCode.Arc.StreamMark/Avalonia/Rendering/TextSegmentView.cs` | 片段自身只画：透明命中区域 → 查找高亮 / 选区矩形 → 流式光标；文字与删除线由各行的 `SegmentLineVisual`（`RenderLine`）绘制 |
 | `SegmentLayout` | `src/TKCode.Arc.StreamMark/Avalonia/Rendering/SegmentLayout.cs` | 逐行排版：`Format(source, …, from, cache)` 从差异点所在行的前一行起用 `TextFormatter.FormatLine` 重排，返回第一个被替换的行号；命中测试（`HitTestPoint` / `HitTestTextPosition` / `HitTestTextRange`）与 `TextLayout` 同名同义；两端对齐整段交给 `TextLayout` 后接管其行 |
 | `SegmentLineVisual` | `src/TKCode.Arc.StreamMark/Avalonia/Rendering/SegmentLineVisual.cs` | 一行一个非输入元素的 `Visual`，只在该行变化时重新录制；`ClipRight` 让渐显部分交给渐显层 |
-| `TailFade` | `src/TKCode.Arc.StreamMark/Avalonia/Rendering/TailFade.cs` | 末尾逐字渐显：排版变化时（`ArrangeOverride` / 末尾状态变化 / 结束定时器）计算渐显字形与各批矩形，经 `CompositionCustomVisual.SendHandlerMessage` 交给渲染线程的 `FadeHandler`，渲染线程逐帧按批次不透明度绘制 |
+| `TailFade` | `src/TKCode.Arc.StreamMark/Avalonia/Rendering/TailFade.cs` | 末尾流式入场效果：支持 `Fade` / `SoftEdge` / `Decode` / `PixelTrail` / `BlurIn` / `Rise`（与 `None`）；排版变化时（`ArrangeOverride` / 末尾状态或 `Reveal` 变化 / 结束定时器）计算尾部字形、各批或字符槽矩形，经 `CompositionCustomVisual.SendHandlerMessage` 交给渲染线程的 `FadeHandler`，渲染线程逐帧绘制 |
+| `StreamRevealOptions` | `src/TKCode.Arc.StreamMark/Avalonia/StreamRevealOptions.cs` | 流式末尾入场效果枚举（`StreamRevealEffect`）与参数配置（`SoftEdge` / `Decode` / `PixelTrail` / `BlurIn` / `Rise` 的全部可调参数及各效果默认时长） |
 | `MarkdownStyle.Resolve` | `src/TKCode.Arc.StreamMark/Avalonia/Rendering/MarkdownStyle.cs:66` | 从控件可见资源一次性解析不可变样式快照 |
-| `MarkdownStream` | `src/TKCode.Arc.StreamMark/Avalonia/MarkdownStream.cs:20` | 网络分片 → `StreamPacer` → `StreamingDocument`，并记录渐显时间；任意线程可 `Push` / `Complete`，`ShowCaret` 控制是否显示流式光标（默认 `true`，流式期间可切换） |
+| `MarkdownStream` | `src/TKCode.Arc.StreamMark/Avalonia/MarkdownStream.cs:20` | 网络分片 → `StreamPacer`（支持 `RevealUnit`：`Character` / `Word` / `Phrase`）→ `StreamingDocument`，并记录渐显时间；任意线程可 `Push` / `Complete`，`ShowCaret` 控制光标、`Reveal` 控制末尾入场效果（均可在流式期间切换） |
 | `MarkdownResourceKeys` | `src/TKCode.Arc.StreamMark/Avalonia/MarkdownResourceKeys.cs:7` | 全部 `Md.*` 资源键的声明处 |
 | `StreamMarkTheme` | `src/TKCode.Arc.StreamMark/Avalonia/Themes/StreamMarkTheme.axaml:1` | 默认主题字典（Light / Dark 两套画刷 + 等宽字体 / 间距 / 圆角） |
 

@@ -572,9 +572,34 @@ public sealed class TextSegmentView : Control, ISelectableSegment
         if (_subscribedStreaming is not null)
         {
             _subscribedStreaming.CaretVisibilityChanged -= OnCaretVisibilityChanged;
+            _subscribedStreaming.RevealChanged -= OnRevealChanged;
         }
         _subscribedStreaming = target;
-        target?.CaretVisibilityChanged += OnCaretVisibilityChanged;
+        if (target is not null)
+        {
+            target.CaretVisibilityChanged += OnCaretVisibilityChanged;
+            target.RevealChanged += OnRevealChanged;
+        }
+    }
+
+    private void OnRevealChanged()
+    {
+        if (global::Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            RefreshFade();
+        }
+        else
+        {
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(RefreshFadeOnUiThread, global::Avalonia.Threading.DispatcherPriority.Render);
+        }
+    }
+
+    private void RefreshFadeOnUiThread()
+    {
+        if (_attached && IsDocumentTail)
+        {
+            RefreshFade();
+        }
     }
 
     private void OnCaretVisibilityChanged()
@@ -822,7 +847,7 @@ public sealed class TextSegmentView : Control, ISelectableSegment
             _fade?.Clear();
             return;
         }
-        (_fade ??= new TailFade(this)).Update(_layout, _lines, streaming, _content.Text.Length, _fontSize, Bounds.Size);
+        (_fade ??= new TailFade(this)).Update(_layout, _lines, streaming, _content.Text, _fontSize, Bounds.Size);
     }
 
     // 已整形 run 缓存是否整体失效（下一次排版会对每个 run 调用 GetTextRun）

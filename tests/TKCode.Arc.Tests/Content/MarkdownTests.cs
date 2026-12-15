@@ -1,4 +1,5 @@
 using TKCode.Arc.DesignTokens;
+using TKCode.Arc.Motion;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -9,6 +10,7 @@ using StreamMark.Avalonia;
 using StreamMark.Avalonia.Extensions;
 using StreamMark.Avalonia.Rendering;
 using StreamMark.Core.Highlighting;
+using StreamMark.Core.Pacing;
 
 namespace TKCode.Arc.Tests.Content;
 
@@ -348,6 +350,64 @@ public class MarkdownTests
             markdown.Complete();
             await WaitUntil(() => !markdown.IsStreaming);
             markdown.Stream!.Document.GetText(0, markdown.Stream.Document.Length).ShouldBe("Again");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task RevealEffect_And_RevealUnit_Configure_Stream_And_Respect_Motion_Level()
+    {
+        var markdown = new Markdown
+        {
+            RevealEffect = StreamRevealEffect.SoftEdge,
+            RevealUnit = RevealUnit.Word,
+            IsPaced = true,
+        };
+        ArcMotion.SetLevel(markdown, ArcMotionLevel.Full);
+        var window = Show(markdown);
+        try
+        {
+            markdown.Append("The lighthouse had not been lit.");
+            var stream = markdown.Stream.ShouldNotBeNull();
+            stream.Reveal.Effect.ShouldBe(StreamRevealEffect.SoftEdge);
+
+            // Live switching RevealEffect updates the active owned stream immediately.
+            markdown.RevealEffect = StreamRevealEffect.BlurIn;
+            stream.Reveal.Effect.ShouldBe(StreamRevealEffect.BlurIn);
+            stream.Reveal.EffectiveDuration.ShouldBe(TimeSpan.FromMilliseconds(400));
+
+            // Custom RevealOptions override RevealEffect and parameters.
+            var custom = new StreamRevealOptions
+            {
+                Effect = StreamRevealEffect.Rise,
+                RiseDistance = 4,
+                Duration = TimeSpan.FromMilliseconds(550),
+            };
+            markdown.RevealOptions = custom;
+            stream.Reveal.ShouldBe(custom);
+
+            markdown.Complete();
+            await WaitUntil(() => !markdown.IsStreaming);
+
+            // Reduced motion falls back to a short opacity Fade (not BlurIn/Rise/Decode).
+            ArcMotion.SetLevel(markdown, ArcMotionLevel.Reduced);
+            markdown.Append("Reduced motion reply.");
+            var reducedStream = markdown.Stream.ShouldNotBeNull();
+            reducedStream.Reveal.Effect.ShouldBe(StreamRevealEffect.Fade);
+            reducedStream.Reveal.EffectiveDuration.ShouldBe(ArcMotionPresets.Fast);
+            markdown.Complete();
+            await WaitUntil(() => !markdown.IsStreaming);
+
+            // Motion Off disables reveal animation completely.
+            ArcMotion.SetLevel(markdown, ArcMotionLevel.Off);
+            markdown.Append("Instant reply.");
+            var offStream = markdown.Stream.ShouldNotBeNull();
+            offStream.Reveal.Effect.ShouldBe(StreamRevealEffect.None);
+            markdown.Complete();
+            await WaitUntil(() => !markdown.IsStreaming);
         }
         finally
         {

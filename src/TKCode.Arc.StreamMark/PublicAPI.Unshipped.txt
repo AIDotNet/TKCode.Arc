@@ -1,1 +1,63 @@
 #nullable enable
+StreamMark.Avalonia.Extensions.MarkdownServices.CreateStream(StreamMark.Core.Pacing.StreamPacerOptions? pacing, bool smooth, StreamMark.Avalonia.StreamRevealOptions? reveal) -> StreamMark.Avalonia.MarkdownStream!
+StreamMark.Avalonia.MarkdownStream.MarkdownStream(StreamMark.Core.Pacing.StreamPacerOptions? pacing, bool smooth, StreamMark.Avalonia.StreamRevealOptions? reveal, StreamMark.Core.Parsing.MarkdownProfile? profile = null) -> void
+StreamMark.Avalonia.MarkdownStream.Reveal.get -> StreamMark.Avalonia.StreamRevealOptions!
+StreamMark.Avalonia.MarkdownStream.Reveal.set -> void
+StreamMark.Avalonia.Rendering.StreamingState.Reveal.get -> StreamMark.Avalonia.StreamRevealOptions!
+StreamMark.Avalonia.Rendering.StreamingState.StreamingState(StreamMark.Avalonia.StreamRevealOptions! reveal) -> void
+StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.BlurIn = 5 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.Decode = 3 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.Fade = 1 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.None = 0 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.PixelTrail = 4 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.Rise = 6 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealEffect.SoftEdge = 2 -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealOptions
+StreamMark.Avalonia.StreamRevealOptions.<Clone>$() -> StreamMark.Avalonia.StreamRevealOptions!
+StreamMark.Avalonia.StreamRevealOptions.BlurRadius.get -> double
+StreamMark.Avalonia.StreamRevealOptions.BlurRadius.init -> void
+StreamMark.Avalonia.StreamRevealOptions.DecodeFlickerInterval.get -> System.TimeSpan
+StreamMark.Avalonia.StreamRevealOptions.DecodeFlickerInterval.init -> void
+StreamMark.Avalonia.StreamRevealOptions.DecodeStrength.get -> double
+StreamMark.Avalonia.StreamRevealOptions.DecodeStrength.init -> void
+StreamMark.Avalonia.StreamRevealOptions.DecodeTailChars.get -> int
+StreamMark.Avalonia.StreamRevealOptions.DecodeTailChars.init -> void
+StreamMark.Avalonia.StreamRevealOptions.Duration.get -> System.TimeSpan?
+StreamMark.Avalonia.StreamRevealOptions.Duration.init -> void
+StreamMark.Avalonia.StreamRevealOptions.Effect.get -> StreamMark.Avalonia.StreamRevealEffect
+StreamMark.Avalonia.StreamRevealOptions.Effect.init -> void
+StreamMark.Avalonia.StreamRevealOptions.EffectiveDuration.get -> System.TimeSpan
+StreamMark.Avalonia.StreamRevealOptions.Equals(StreamMark.Avalonia.StreamRevealOptions? other) -> bool
+StreamMark.Avalonia.StreamRevealOptions.ParticlesPerChar.get -> int
+StreamMark.Avalonia.StreamRevealOptions.ParticlesPerChar.init -> void
+StreamMark.Avalonia.StreamRevealOptions.PixelSize.get -> double
+StreamMark.Avalonia.StreamRevealOptions.PixelSize.init -> void
+StreamMark.Avalonia.StreamRevealOptions.PixelTone.get -> double
+StreamMark.Avalonia.StreamRevealOptions.PixelTone.init -> void
+StreamMark.Avalonia.StreamRevealOptions.PixelTrailChars.get -> int
+StreamMark.Avalonia.StreamRevealOptions.PixelTrailChars.init -> void
+StreamMark.Avalonia.StreamRevealOptions.RiseDistance.get -> double
+StreamMark.Avalonia.StreamRevealOptions.RiseDistance.init -> void
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeBaseHue.get -> double
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeBaseHue.init -> void
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeChars.get -> int
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeChars.init -> void
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeHueSpan.get -> double
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeHueSpan.init -> void
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeTint.get -> double
+StreamMark.Avalonia.StreamRevealOptions.SoftEdgeTint.init -> void
+StreamMark.Avalonia.StreamRevealOptions.StreamRevealOptions() -> void
+StreamMark.Core.Pacing.RevealUnit
+StreamMark.Core.Pacing.RevealUnit.Character = 0 -> StreamMark.Core.Pacing.RevealUnit
+StreamMark.Core.Pacing.RevealUnit.Phrase = 2 -> StreamMark.Core.Pacing.RevealUnit
+StreamMark.Core.Pacing.RevealUnit.Word = 1 -> StreamMark.Core.Pacing.RevealUnit
+StreamMark.Core.Pacing.StreamPacerOptions.Unit.get -> StreamMark.Core.Pacing.RevealUnit
+StreamMark.Core.Pacing.StreamPacerOptions.Unit.init -> void
+override StreamMark.Avalonia.StreamRevealOptions.Equals(object? obj) -> bool
+override StreamMark.Avalonia.StreamRevealOptions.GetHashCode() -> int
+override StreamMark.Avalonia.StreamRevealOptions.ToString() -> string!
+static StreamMark.Avalonia.StreamRevealOptions.Default.get -> StreamMark.Avalonia.StreamRevealOptions!
+static StreamMark.Avalonia.StreamRevealOptions.None.get -> StreamMark.Avalonia.StreamRevealOptions!
+static StreamMark.Avalonia.StreamRevealOptions.operator !=(StreamMark.Avalonia.StreamRevealOptions? left, StreamMark.Avalonia.StreamRevealOptions? right) -> bool
+static StreamMark.Avalonia.StreamRevealOptions.operator ==(StreamMark.Avalonia.StreamRevealOptions? left, StreamMark.Avalonia.StreamRevealOptions? right) -> bool

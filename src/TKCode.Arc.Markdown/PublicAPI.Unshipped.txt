@@ -1,1 +1,10 @@
 #nullable enable
+TKCode.Arc.Markdown.RevealEffect.get -> StreamMark.Avalonia.StreamRevealEffect
+TKCode.Arc.Markdown.RevealEffect.set -> void
+TKCode.Arc.Markdown.RevealOptions.get -> StreamMark.Avalonia.StreamRevealOptions?
+TKCode.Arc.Markdown.RevealOptions.set -> void
+TKCode.Arc.Markdown.RevealUnit.get -> StreamMark.Core.Pacing.RevealUnit
+TKCode.Arc.Markdown.RevealUnit.set -> void
+static readonly TKCode.Arc.Markdown.RevealEffectProperty -> Avalonia.StyledProperty<StreamMark.Avalonia.StreamRevealEffect>!
+static readonly TKCode.Arc.Markdown.RevealOptionsProperty -> Avalonia.StyledProperty<StreamMark.Avalonia.StreamRevealOptions?>!
+static readonly TKCode.Arc.Markdown.RevealUnitProperty -> Avalonia.StyledProperty<StreamMark.Core.Pacing.RevealUnit>!

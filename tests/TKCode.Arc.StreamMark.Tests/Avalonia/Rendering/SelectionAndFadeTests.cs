@@ -252,6 +252,166 @@ public sealed class SelectionAndFadeTests
         });
     }
 
+    [Theory]
+    [InlineData(StreamRevealEffect.None)]
+    [InlineData(StreamRevealEffect.Fade)]
+    [InlineData(StreamRevealEffect.SoftEdge)]
+    [InlineData(StreamRevealEffect.Decode)]
+    [InlineData(StreamRevealEffect.PixelTrail)]
+    [InlineData(StreamRevealEffect.BlurIn)]
+    [InlineData(StreamRevealEffect.Rise)]
+    public async Task RevealEffects_RenderMidStream_AndSettleCleanly(StreamRevealEffect effect)
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var options = new StreamRevealOptions
+            {
+                Effect = effect,
+                Duration = effect == StreamRevealEffect.None ? TimeSpan.Zero : TimeSpan.FromMilliseconds(900),
+            };
+            var stream = new MarkdownStream(pacing: null, smooth: false, reveal: options) { ShowCaret = false };
+            var view = new MarkdownView { Stream = stream, Margin = new(24) };
+            var window = new Window
+            {
+                Width = 640,
+                Height = 180,
+                Content = view,
+                Background = Brushes.White,
+                RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Light,
+            };
+            window.Show();
+
+            stream.Push("The lighthouse had not been lit in forty years, ");
+            await HeadlessApp.Settle(3);
+            await stream.Document.WhenIdle();
+            view.ApplyLatest();
+            await HeadlessApp.Settle(2);
+
+            // 分几小批推进，让 SoftEdge / Decode / PixelTrail / BlurIn / Rise 呈现出完整渐变梯度
+            foreach (var chunk in new[] { "yet ", "every ", "night ", "at ", "nine ", "the ", "keep" })
+            {
+                stream.Push(chunk);
+                await HeadlessApp.Settle(1);
+                await stream.Document.WhenIdle();
+                view.ApplyLatest();
+            }
+            await HeadlessApp.Settle(1);
+
+            HeadlessApp.Save(window, $"reveal-{effect.ToString().ToLowerInvariant()}");
+
+            using (var frame = HeadlessApp.Capture(window))
+            {
+                var nonWhite = CountNonWhitePixels(frame, new PixelRect(0, 0, frame.PixelSize.Width, frame.PixelSize.Height));
+                Assert.True(nonWhite > 100, $"Expected visible pixels for {effect}, got {nonWhite}");
+
+                if (effect is StreamRevealEffect.SoftEdge or StreamRevealEffect.Decode)
+                {
+                    var chroma = CountChromaticPixels(frame, new PixelRect(0, 0, frame.PixelSize.Width, frame.PixelSize.Height));
+                    Assert.True(chroma > 10, $"Expected tinted chromatic pixels for {effect}, got {chroma}");
+                }
+            }
+
+            if (effect == StreamRevealEffect.None)
+            {
+                var (count, _, _) = stream.State.GetFadingTail(StreamClock.Now);
+                Assert.Equal(0, count);
+            }
+            else
+            {
+                var (count, _, _) = stream.State.GetFadingTail(StreamClock.Now);
+                Assert.True(count > 0);
+            }
+
+            stream.Complete();
+            await HeadlessApp.Settle(2);
+            await stream.Document.WhenIdle();
+            Assert.False(stream.State.IsActive);
+            Assert.True(stream.Document.Latest.IsComplete);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task RevealOptions_CanSwitchMidStream_WithoutLeakingView()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var stream = new MarkdownStream(pacing: null, smooth: false, reveal: new StreamRevealOptions
+            {
+                Effect = StreamRevealEffect.SoftEdge,
+                Duration = TimeSpan.FromSeconds(5),
+            }) { ShowCaret = false };
+
+            var view = new MarkdownView { Stream = stream, Margin = new(16) };
+            var window = new Window { Width = 640, Height = 180, Content = view, Background = Brushes.Black };
+            window.Show();
+
+            stream.Push("Switching streaming reveal effects live");
+            await HeadlessApp.Settle(2);
+            await stream.Document.WhenIdle();
+            view.ApplyLatest();
+            await HeadlessApp.Settle(2);
+
+            stream.Reveal = new StreamRevealOptions { Effect = StreamRevealEffect.PixelTrail, Duration = TimeSpan.FromSeconds(5) };
+            await HeadlessApp.Settle(2);
+            Assert.Equal(StreamRevealEffect.PixelTrail, stream.Reveal.Effect);
+
+            stream.Reveal = StreamRevealOptions.None;
+            await HeadlessApp.Settle(2);
+            Assert.Equal(0, stream.State.GetFadingTail(StreamClock.Now).Count);
+
+            window.Close();
+        });
+    }
+
+    [Theory]
+    [InlineData(StreamRevealEffect.SoftEdge)]
+    [InlineData(StreamRevealEffect.Decode)]
+    [InlineData(StreamRevealEffect.PixelTrail)]
+    [InlineData(StreamRevealEffect.BlurIn)]
+    [InlineData(StreamRevealEffect.Rise)]
+    public async Task RevealEffects_HandleMultiLineBurstAndInlineCode(StreamRevealEffect effect)
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var options = new StreamRevealOptions
+            {
+                Effect = effect,
+                Duration = TimeSpan.FromMilliseconds(450),
+            };
+            var stream = new MarkdownStream(pacing: null, smooth: false, reveal: options) { ShowCaret = false };
+            var view = new MarkdownView { Stream = stream, Margin = new(16) };
+            var window = new Window
+            {
+                Width = 420,
+                Height = 260,
+                Content = view,
+                Background = Brushes.White,
+                RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Light,
+            };
+            window.Show();
+
+            // 一次性突发推进超过单字窗口（18 chars）的多行文本，并包含带背景色的行内代码
+            stream.Push("When streaming at 300 TPS with `inline_code()` tokens across multiple wrapped lines, the earlier prefix uses coalesced fade pieces while only the trailing active window renders per-character effects.");
+            await HeadlessApp.Settle(3);
+            await stream.Document.WhenIdle();
+            view.ApplyLatest();
+            await HeadlessApp.Settle(3);
+
+            using (var frame = HeadlessApp.Capture(window))
+            {
+                var nonWhite = CountNonWhitePixels(frame, new PixelRect(0, 0, frame.PixelSize.Width, frame.PixelSize.Height));
+                Assert.True(nonWhite > 200, $"Expected visible multi-line burst pixels for {effect}, got {nonWhite}");
+            }
+
+            stream.Complete();
+            await HeadlessApp.Settle(2);
+            await stream.Document.WhenIdle();
+            Assert.True(stream.Document.Latest.IsComplete);
+            window.Close();
+        });
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<(WeakReference View, WeakReference TailSegment)> ShowAndDetachCaretView(MarkdownStream stream)
     {
@@ -307,6 +467,78 @@ public sealed class SelectionAndFadeTests
             {
                 var i = y * stride + x * 4;
                 if (buffer[i] > 16 || buffer[i + 1] > 16 || buffer[i + 2] > 16)
+                {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private static int CountNonWhitePixels(Bitmap bitmap, PixelRect region)
+    {
+        var size = bitmap.PixelSize;
+        var stride = size.Width * 4;
+        var buffer = new byte[stride * size.Height];
+        var handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), buffer.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        var count = 0;
+        var left = Math.Clamp(region.X, 0, size.Width);
+        var right = Math.Clamp(region.Right, 0, size.Width);
+        var top = Math.Clamp(region.Y, 0, size.Height);
+        var bottom = Math.Clamp(region.Bottom, 0, size.Height);
+        for (var y = top; y < bottom; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                var i = y * stride + x * 4;
+                if (buffer[i] < 245 || buffer[i + 1] < 245 || buffer[i + 2] < 245)
+                {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private static int CountChromaticPixels(Bitmap bitmap, PixelRect region)
+    {
+        var size = bitmap.PixelSize;
+        var stride = size.Width * 4;
+        var buffer = new byte[stride * size.Height];
+        var handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), buffer.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        var count = 0;
+        var left = Math.Clamp(region.X, 0, size.Width);
+        var right = Math.Clamp(region.Right, 0, size.Width);
+        var top = Math.Clamp(region.Y, 0, size.Height);
+        var bottom = Math.Clamp(region.Bottom, 0, size.Height);
+        for (var y = top; y < bottom; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                var i = y * stride + x * 4;
+                var b = buffer[i];
+                var g = buffer[i + 1];
+                var r = buffer[i + 2];
+                var spread = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b));
+                if (spread >= 14)
                 {
                     count++;
                 }

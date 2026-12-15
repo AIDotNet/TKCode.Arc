@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace StreamMark.Core.Pacing;
 
@@ -13,11 +14,25 @@ public enum PacingPreset
     Smooth,
 }
 
+/// <summary>流式放出的文本粒度：决定每批释放对齐到字素、词还是短语边界。</summary>
+public enum RevealUnit
+{
+    /// <summary>按字素簇（逐字/逐字母，默认）。</summary>
+    Character,
+    /// <summary>按词边界（英文按空白与标点，中日韩按短词）。</summary>
+    Word,
+    /// <summary>按短语/分句边界（逗号、句号、分号、冒号、问号、感叹号或换行）。</summary>
+    Phrase,
+}
+
 public sealed record StreamPacerOptions
 {
     public static StreamPacerOptions Default { get; } = new();
 
     public PacingPreset Preset { get; init; } = PacingPreset.Balanced;
+
+    /// <summary>每批放出的文本粒度（默认 <see cref="RevealUnit.Character"/>）。</summary>
+    public RevealUnit Unit { get; init; } = RevealUnit.Character;
 
     /// <summary>任何字符从到达到显示的最长等待时间。</summary>
     public TimeSpan MaxLag { get; init; } = TimeSpan.FromMilliseconds(400);
@@ -173,7 +188,7 @@ public sealed class StreamPacer
     }
 
     /// <summary>放出全部积压（例如窗口不可见、用户点击"跳到结尾"）。</summary>
-    public string Flush(TimeSpan now) => Release((int)Backlog, now);
+    public string Flush(TimeSpan now) => Release((int)Backlog, now, bypassUnit: true, forceLag: true, forcePhraseLag: true);
 
     /// <summary>推进到 <paramref name="now"/>，返回本帧新显示的文本（可能为空）。</summary>
     public string Tick(TimeSpan now)
@@ -188,7 +203,7 @@ public sealed class StreamPacer
         }
         if (backlog > _options.BypassThreshold)
         {
-            return Release((int)backlog, now);
+            return Release((int)backlog, now, bypassUnit: true, forceLag: true, forcePhraseLag: true);
         }
 
         var rate = Math.Max(_rate, backlog / _options.TargetLag.TotalSeconds);
@@ -201,21 +216,35 @@ public sealed class StreamPacer
 
         // 最大等待：到达时间早于 now - MaxLag 的字符必须显示
         var deadline = now - _options.MaxLag;
+        var lagCount = 0;
         foreach (var (end, time) in _arrivals)
         {
             if (time > deadline)
             {
                 break;
             }
-            count = (int)Math.Max(count, end - _revealed);
+            lagCount = (int)Math.Max(lagCount, end - _revealed);
+        }
+        var forceLag = lagCount > 0;
+        count = Math.Max(count, lagCount);
+
+        var forcePhraseLag = false;
+        if (_options.Unit == RevealUnit.Phrase && forceLag && _arrivals.Count > 0)
+        {
+            var phraseMaxLag = _options.MaxLag > TimeSpan.FromMilliseconds(1200)
+                ? _options.MaxLag
+                : TimeSpan.FromMilliseconds(1200);
+            forcePhraseLag = _arrivals.Peek().Time <= now - phraseMaxLag;
         }
 
+        var bypassUnit = false;
         if (_options.SkipCompletedBlocks && backlog > count)
         {
             var boundary = _buffer.AsSpan(_head, PendingLength).LastIndexOf("\n\n");
             if (boundary >= 0)
             {
                 count = Math.Max(count, boundary + 2);
+                bypassUnit = true;
             }
         }
 
@@ -223,7 +252,7 @@ public sealed class StreamPacer
         {
             return "";
         }
-        var text = Release(count, now);
+        var text = Release(count, now, bypassUnit, forceLag, forcePhraseLag);
         _carry = Math.Max(_carry - text.Length, 0);
         return text;
     }
@@ -249,20 +278,20 @@ public sealed class StreamPacer
         return null;
     }
 
-    private string Release(int count, TimeSpan now)
+    private const int MaxWordUnitLength = 24;
+    private const int MaxPhraseUnitLength = 96;
+
+    private string Release(int count, TimeSpan now, bool bypassUnit, bool forceLag, bool forcePhraseLag)
     {
         count = (int)Math.Min(count, Backlog);
         if (count <= 0)
         {
             return "";
         }
-        // 对齐到字素簇边界，避免拆开代理对、组合字符或 emoji 序列（直接在 Span 上扫描，零中间字符串分配）
         var pending = _buffer.AsSpan(_head, PendingLength);
-        var cut = 0;
-        while (cut < count && cut < pending.Length)
-        {
-            cut += StringInfo.GetNextTextElementLength(pending[cut..]);
-        }
+        var cut = bypassUnit || _options.Unit == RevealUnit.Character
+            ? AlignGrapheme(pending, count)
+            : AlignUnit(pending, count, _options.Unit, forceLag, forcePhraseLag);
         if (cut > pending.Length)
         {
             cut = pending.Length;
@@ -299,5 +328,295 @@ public sealed class StreamPacer
             _arrivals.Dequeue();
         }
         return text;
+    }
+
+    private static int AlignGrapheme(ReadOnlySpan<char> pending, int count)
+    {
+        // 对齐到字素簇边界，避免拆开代理对、组合字符或 emoji 序列（直接在 Span 上扫描，零中间字符串分配）
+        var cut = 0;
+        while (cut < count && cut < pending.Length)
+        {
+            cut += StringInfo.GetNextTextElementLength(pending[cut..]);
+        }
+        return Math.Min(cut, pending.Length);
+    }
+
+    private int AlignUnit(ReadOnlySpan<char> pending, int budget, RevealUnit unit, bool forceLag, bool forcePhraseLag)
+    {
+        if (unit == RevealUnit.Word)
+        {
+            var cut = 0;
+            var firstWord = -1;
+            while (cut < pending.Length)
+            {
+                var next = FindNextWordEnd(pending, cut);
+                if (next < 0)
+                {
+                    break;
+                }
+                if (firstWord < 0)
+                {
+                    firstWord = next;
+                }
+                if (next <= budget)
+                {
+                    cut = next;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            if (cut > 0)
+            {
+                return cut;
+            }
+            if (firstWord > 0)
+            {
+                return forceLag ? firstWord : 0;
+            }
+            if (forceLag || pending.Length >= MaxWordUnitLength)
+            {
+                return AlignGrapheme(pending, budget);
+            }
+            return 0;
+        }
+
+        // RevealUnit.Phrase
+        var phraseCut = 0;
+        var firstPhrase = -1;
+        while (phraseCut < pending.Length)
+        {
+            var next = FindNextPhraseEnd(pending, phraseCut);
+            if (next < 0)
+            {
+                break;
+            }
+            if (firstPhrase < 0)
+            {
+                firstPhrase = next;
+            }
+            if (next <= budget)
+            {
+                phraseCut = next;
+            }
+            else
+            {
+                break;
+            }
+        }
+        if (phraseCut > 0)
+        {
+            return phraseCut;
+        }
+        if (firstPhrase > 0)
+        {
+            return forceLag ? firstPhrase : 0;
+        }
+        if (forcePhraseLag || pending.Length >= MaxPhraseUnitLength)
+        {
+            var wordFallback = AlignUnit(pending, budget, RevealUnit.Word, forceLag: true, forcePhraseLag: false);
+            return wordFallback > 0 ? wordFallback : AlignGrapheme(pending, budget);
+        }
+        return 0;
+    }
+
+    private int FindNextWordEnd(ReadOnlySpan<char> pending, int start)
+    {
+        if (start >= pending.Length)
+        {
+            return -1;
+        }
+        var i = start;
+        if (pending[i] == '\r')
+        {
+            return i + 1 < pending.Length && pending[i + 1] == '\n' ? i + 2 : i + 1;
+        }
+        if (pending[i] == '\n')
+        {
+            return i + 1;
+        }
+
+        while (i < pending.Length && IsHorizontalSpace(pending[i]))
+        {
+            i++;
+        }
+        if (i >= pending.Length)
+        {
+            return _finished ? pending.Length : -1;
+        }
+        if (pending[i] is '\r' or '\n')
+        {
+            return i;
+        }
+
+        if (IsCjkAt(pending, i))
+        {
+            var cjkCount = 0;
+            while (i < pending.Length && cjkCount < 2 && IsCjkAt(pending, i))
+            {
+                i += StringInfo.GetNextTextElementLength(pending[i..]);
+                cjkCount++;
+            }
+            if (!_finished && i == pending.Length && cjkCount < 2)
+            {
+                return -1;
+            }
+            i = ConsumeTrailingWordPunctuationAndSpace(pending, i);
+            return i;
+        }
+
+        while (i < pending.Length)
+        {
+            var ch = pending[i];
+            if (ch < 0x80)
+            {
+                if (ch is '\r' or '\n' || IsHorizontalSpace(ch) || IsWordBreakPunctuation(pending, i))
+                {
+                    break;
+                }
+                i += NextGraphemeLength(pending, i);
+                continue;
+            }
+            if (IsHorizontalSpace(ch) || IsCjkAt(pending, i) || IsWordBreakPunctuation(pending, i))
+            {
+                break;
+            }
+            i += NextGraphemeLength(pending, i);
+        }
+
+        if (i >= pending.Length)
+        {
+            return _finished ? pending.Length : -1;
+        }
+
+        // 若紧跟的是标点，把它及后面的水平空白并入当前词
+        i = ConsumeTrailingWordPunctuationAndSpace(pending, i);
+        return i > start ? i : -1;
+    }
+
+    private int FindNextPhraseEnd(ReadOnlySpan<char> pending, int start)
+    {
+        if (start >= pending.Length)
+        {
+            return -1;
+        }
+        var i = start;
+        while (i < pending.Length)
+        {
+            var ch = pending[i];
+            if (ch == '\r')
+            {
+                return i + 1 < pending.Length && pending[i + 1] == '\n' ? i + 2 : i + 1;
+            }
+            if (ch == '\n')
+            {
+                return i + 1;
+            }
+            if (IsCjkPhrasePunctuation(ch))
+            {
+                i += StringInfo.GetNextTextElementLength(pending[i..]);
+                i = ConsumePhraseTail(pending, i);
+                return i;
+            }
+            if (IsAsciiPhrasePunctuation(ch))
+            {
+                var nextIdx = i + 1;
+                if (nextIdx >= pending.Length)
+                {
+                    return _finished ? pending.Length : -1;
+                }
+                var nextCh = pending[nextIdx];
+                if (char.IsWhiteSpace(nextCh) || IsClosingWrapper(nextCh))
+                {
+                    i = ConsumePhraseTail(pending, nextIdx);
+                    return i;
+                }
+            }
+            i += NextGraphemeLength(pending, i);
+        }
+        return _finished ? pending.Length : -1;
+    }
+
+    private static int NextGraphemeLength(ReadOnlySpan<char> span, int index)
+    {
+        var ch = span[index];
+        if (ch < 0x80 && (index + 1 >= span.Length || span[index + 1] < 0x300 && !(ch == '\r' && span[index + 1] == '\n')))
+        {
+            return 1;
+        }
+        return StringInfo.GetNextTextElementLength(span[index..]);
+    }
+
+    private static int ConsumeTrailingWordPunctuationAndSpace(ReadOnlySpan<char> pending, int i)
+    {
+        while (i < pending.Length && (IsWordBreakPunctuation(pending, i) || IsClosingWrapper(pending[i])))
+        {
+            i += StringInfo.GetNextTextElementLength(pending[i..]);
+        }
+        while (i < pending.Length && IsHorizontalSpace(pending[i]))
+        {
+            i++;
+        }
+        return i;
+    }
+
+    private static int ConsumePhraseTail(ReadOnlySpan<char> pending, int i)
+    {
+        while (i < pending.Length && (IsCjkPhrasePunctuation(pending[i]) || IsAsciiPhrasePunctuation(pending[i]) || IsClosingWrapper(pending[i])))
+        {
+            i += StringInfo.GetNextTextElementLength(pending[i..]);
+        }
+        while (i < pending.Length && IsHorizontalSpace(pending[i]))
+        {
+            i++;
+        }
+        return i;
+    }
+
+    private static bool IsHorizontalSpace(char ch) => ch is ' ' or '\t' or '\u00A0' or '\u3000';
+
+    private static bool IsClosingWrapper(char ch) => ch is '"' or '\'' or ')' or ']' or '}' or '”' or '’' or '）' or '】' or '」' or '》';
+
+    private static bool IsCjkPhrasePunctuation(char ch) => ch is '，' or '。' or '、' or '；' or '：' or '！' or '？' or '…';
+
+    private static bool IsAsciiPhrasePunctuation(char ch) => ch is ',' or '.' or ';' or ':' or '!' or '?' or '—' or '–';
+
+    private static bool IsWordBreakPunctuation(ReadOnlySpan<char> pending, int i)
+    {
+        var ch = pending[i];
+        if (IsCjkPhrasePunctuation(ch))
+        {
+            return true;
+        }
+        if (ch is ',' or '.' or ';' or ':' or '!' or '?' or '—' or '–')
+        {
+            // 小数点 / 标识符内的 . : ,（如 3.14、foo.bar、1,000）不在此处拆词
+            if (ch is '.' or ',' or ':' && i + 1 < pending.Length && char.IsLetterOrDigit(pending[i + 1]))
+            {
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static bool IsCjkAt(ReadOnlySpan<char> span, int index)
+    {
+        if (span[index] < 0x3000)
+        {
+            return false;
+        }
+        if (Rune.DecodeFromUtf16(span[index..], out var rune, out _) != System.Buffers.OperationStatus.Done)
+        {
+            return false;
+        }
+        var v = rune.Value;
+        return v is (>= 0x3040 and <= 0x30FF)
+            or (>= 0x3400 and <= 0x4DBF)
+            or (>= 0x4E00 and <= 0x9FFF)
+            or (>= 0xAC00 and <= 0xD7AF)
+            or (>= 0xF900 and <= 0xFAFF)
+            or (>= 0x20000 and <= 0x2CEAF);
     }
 }

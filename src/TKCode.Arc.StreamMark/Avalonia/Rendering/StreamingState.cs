@@ -12,13 +12,25 @@ public sealed class StreamingState
     // 已移出队列的批次的终点：队列第一批的起点
     private long _trimmed;
     private volatile bool _showCaret = true;
+    private StreamRevealOptions _reveal;
 
     public StreamingState(TimeSpan fadeDuration)
     {
-        FadeDuration = fadeDuration;
+        var duration = fadeDuration < TimeSpan.Zero ? TimeSpan.Zero : fadeDuration;
+        _reveal = duration == TimeSpan.Zero
+            ? StreamRevealOptions.None
+            : StreamRevealOptions.Default with { Duration = duration };
     }
 
-    public TimeSpan FadeDuration { get; }
+    public StreamingState(StreamRevealOptions reveal)
+    {
+        _reveal = reveal ?? StreamRevealOptions.Default;
+    }
+
+    public TimeSpan FadeDuration => Volatile.Read(ref _reveal).EffectiveDuration;
+
+    /// <summary>流式末尾文字的入场渲染效果与参数。</summary>
+    public StreamRevealOptions Reveal => Volatile.Read(ref _reveal);
 
     /// <summary>仍在流式输出。</summary>
     public bool IsActive { get; internal set; }
@@ -35,6 +47,8 @@ public sealed class StreamingState
 
     internal event Action? CaretVisibilityChanged;
 
+    internal event Action? RevealChanged;
+
     internal void SetShowCaret(bool value)
     {
         bool changed;
@@ -49,6 +63,21 @@ public sealed class StreamingState
         }
     }
 
+    internal void SetReveal(StreamRevealOptions value)
+    {
+        var next = value ?? StreamRevealOptions.Default;
+        bool changed;
+        lock (_lock)
+        {
+            changed = !Equals(_reveal, next);
+            Volatile.Write(ref _reveal, next);
+        }
+        if (changed)
+        {
+            RevealChanged?.Invoke();
+        }
+    }
+
     internal void RecordReveal(int count, TimeSpan now)
     {
         if (count <= 0)
@@ -57,9 +86,10 @@ public sealed class StreamingState
         }
         lock (_lock)
         {
+            var fadeDuration = _reveal.EffectiveDuration;
             _revealed += count;
             _reveals.Enqueue((_revealed, now));
-            while (_reveals.Count > 0 && now - _reveals.Peek().Time > FadeDuration && _reveals.Count > 1)
+            while (_reveals.Count > 0 && now - _reveals.Peek().Time > fadeDuration && _reveals.Count > 1)
             {
                 _trimmed = _reveals.Dequeue().End;
             }
@@ -88,10 +118,15 @@ public sealed class StreamingState
         }
         lock (_lock)
         {
+            var fadeDuration = _reveal.EffectiveDuration;
+            if (_reveal.Effect == StreamRevealEffect.None || fadeDuration <= TimeSpan.Zero)
+            {
+                return;
+            }
             var previousEnd = _trimmed;
             foreach (var (end, time) in _reveals)
             {
-                if (now - time < FadeDuration)
+                if (now - time < fadeDuration)
                 {
                     result.Add((_revealed - previousEnd, (int)(end - previousEnd), time));
                 }
@@ -111,12 +146,17 @@ public sealed class StreamingState
         }
         lock (_lock)
         {
+            var fadeDuration = _reveal.EffectiveDuration;
+            if (_reveal.Effect == StreamRevealEffect.None || fadeDuration <= TimeSpan.Zero)
+            {
+                return (0, 1, 1);
+            }
             long fadingFrom = -1;
             TimeSpan oldest = default, newest = default;
             var previousEnd = _trimmed;
             foreach (var (end, time) in _reveals)
             {
-                if (now - time < FadeDuration)
+                if (now - time < fadeDuration)
                 {
                     if (fadingFrom < 0)
                     {
@@ -131,7 +171,7 @@ public sealed class StreamingState
             {
                 return (0, 1, 1);
             }
-            var d = FadeDuration.TotalMilliseconds;
+            var d = fadeDuration.TotalMilliseconds;
             return ((int)(_revealed - fadingFrom),
                 Math.Clamp((now - oldest).TotalMilliseconds / d, 0, 1),
                 Math.Clamp((now - newest).TotalMilliseconds / d, 0, 1));

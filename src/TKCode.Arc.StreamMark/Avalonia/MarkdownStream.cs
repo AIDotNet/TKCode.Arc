@@ -42,19 +42,42 @@ public sealed class MarkdownStream
     private static readonly TimeSpan FrameFallback = TimeSpan.FromMilliseconds(100);
 
     public MarkdownStream(StreamPacerOptions? pacing = null, bool smooth = true, TimeSpan? fadeDuration = null, MarkdownProfile? profile = null)
+        : this(pacing, smooth, ResolveReveal(fadeDuration), profile)
+    {
+    }
+
+    public MarkdownStream(StreamPacerOptions? pacing, bool smooth, StreamRevealOptions? reveal, MarkdownProfile? profile = null)
     {
         _pacer = new StreamPacer(pacing);
         _smooth = smooth;
         Document = new StreamingDocument(profile);
-        State = new StreamingState(fadeDuration ?? TimeSpan.FromMilliseconds(220));
+        State = new StreamingState(reveal ?? StreamRevealOptions.Default);
         _drainIngress = OnDrainPosted;
         _onFrame = OnAnimationFrame;
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, OnFallbackTimer);
     }
 
+    private static StreamRevealOptions ResolveReveal(TimeSpan? fadeDuration)
+    {
+        if (fadeDuration is not { } d)
+        {
+            return StreamRevealOptions.Default;
+        }
+        return d <= TimeSpan.Zero
+            ? StreamRevealOptions.None
+            : StreamRevealOptions.Default with { Duration = d };
+    }
+
     public StreamingDocument Document { get; }
 
     public StreamingState State { get; }
+
+    /// <summary>流式末尾文字的入场视觉效果与参数（可在流式期间动态切换）。</summary>
+    public StreamRevealOptions Reveal
+    {
+        get => State.Reveal;
+        set => State.SetReveal(value);
+    }
 
     /// <summary>是否在流式输出期间在末尾显示块状光标（默认 <c>true</c>）。</summary>
     public bool ShowCaret

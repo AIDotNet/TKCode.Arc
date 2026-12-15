@@ -115,4 +115,144 @@ public sealed class StreamPacerTests
         normal.Push(text, Ms(0));
         Assert.True(normal.Tick(Ms(16)).Length < first.Length);
     }
+
+    [Fact]
+    public void WordUnit_ReleasesWholeEnglishWordsAndPreservesCompleteText()
+    {
+        var pacer = new StreamPacer(new StreamPacerOptions { Unit = RevealUnit.Word, Preset = PacingPreset.Smooth });
+        const string text = "The lighthouse had not been lit in forty years, yet every night.";
+        pacer.Push(text, Ms(0));
+        var pieces = new List<string>();
+        for (var t = 16; t < 2000 && pacer.Backlog > 0; t += 16)
+        {
+            var piece = pacer.Tick(Ms(t));
+            if (piece.Length > 0)
+            {
+                pieces.Add(piece);
+            }
+        }
+        pacer.Finish(Ms(2000));
+        for (var t = 2016; t < 4000 && !pacer.IsDrained; t += 16)
+        {
+            var piece = pacer.Tick(Ms(t));
+            if (piece.Length > 0)
+            {
+                pieces.Add(piece);
+            }
+        }
+        Assert.Equal(text, string.Concat(pieces));
+        Assert.True(pieces.Count >= 3);
+        // 除最后一片外，每片都应在空白或标点处结束，不会把英文单词拦腰切断
+        for (var i = 0; i < pieces.Count - 1; i++)
+        {
+            var last = pieces[i][^1];
+            Assert.True(char.IsWhiteSpace(last) || char.IsPunctuation(last),
+                $"piece '{pieces[i]}' ended mid-word");
+        }
+    }
+
+    [Fact]
+    public void WordUnit_KeepsDecimalAndIdentifierDotsIntact()
+    {
+        var pacer = new StreamPacer(new StreamPacerOptions { Unit = RevealUnit.Word });
+        const string text = "Version 3.14 ships foo.bar today ";
+        pacer.Push(text, Ms(0));
+        var pieces = new List<string>();
+        for (var t = 16; t < 2000 && pacer.Backlog > 0; t += 16)
+        {
+            var piece = pacer.Tick(Ms(t));
+            if (piece.Length > 0)
+            {
+                pieces.Add(piece);
+            }
+        }
+        Assert.Equal(text, string.Concat(pieces));
+        Assert.DoesNotContain(pieces, p => p.EndsWith("3.", StringComparison.Ordinal) || p.EndsWith("foo.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void WordUnit_ReleasesCjkInShortChunks()
+    {
+        var pacer = new StreamPacer(new StreamPacerOptions { Unit = RevealUnit.Word, Preset = PacingPreset.Smooth });
+        const string text = "流式文字入场效果测试，看看中文分词表现。";
+        pacer.Push(text, Ms(0));
+        pacer.Finish(Ms(0));
+        var pieces = new List<string>();
+        for (var t = 16; t < 2000 && !pacer.IsDrained; t += 16)
+        {
+            var piece = pacer.Tick(Ms(t));
+            if (piece.Length > 0)
+            {
+                pieces.Add(piece);
+            }
+        }
+        Assert.Equal(text, string.Concat(pieces));
+        Assert.True(pieces.Count >= 4);
+    }
+
+    [Fact]
+    public void PhraseUnit_ReleasesByClausePunctuation()
+    {
+        var pacer = new StreamPacer(new StreamPacerOptions { Unit = RevealUnit.Phrase, Preset = PacingPreset.Smooth });
+        const string text = "The lighthouse had not been lit in forty years, yet every night at nine the keeper climbed the stairs. Tonight, far out, a light answered.";
+        pacer.Push(text, Ms(0));
+        pacer.Finish(Ms(0));
+        var pieces = new List<string>();
+        for (var t = 16; t < 4000 && !pacer.IsDrained; t += 16)
+        {
+            var piece = pacer.Tick(Ms(t));
+            if (piece.Length > 0)
+            {
+                pieces.Add(piece);
+            }
+        }
+        Assert.Equal(text, string.Concat(pieces));
+        Assert.True(pieces.Count >= 3);
+        foreach (var piece in pieces)
+        {
+            var trimmed = piece.TrimEnd();
+            Assert.True(trimmed.EndsWith(',') || trimmed.EndsWith('.'),
+                $"phrase piece '{piece}' did not end at clause punctuation");
+        }
+    }
+
+    [Fact]
+    public void PhraseUnit_ChinesePunctuation_ReleasesWholeClauses()
+    {
+        var pacer = new StreamPacer(new StreamPacerOptions { Unit = RevealUnit.Phrase, Preset = PacingPreset.Smooth });
+        const string text = "灯塔已经四十年没有点亮了，但每晚九点守塔人都会走上楼梯。今晚，在远处，一盏灯回应了。";
+        pacer.Push(text, Ms(0));
+        pacer.Finish(Ms(0));
+        var pieces = new List<string>();
+        for (var t = 16; t < 4000 && !pacer.IsDrained; t += 16)
+        {
+            var piece = pacer.Tick(Ms(t));
+            if (piece.Length > 0)
+            {
+                pieces.Add(piece);
+            }
+        }
+        Assert.Equal(text, string.Concat(pieces));
+        Assert.True(pieces.Count >= 3);
+        foreach (var piece in pieces)
+        {
+            Assert.True(piece.EndsWith('，') || piece.EndsWith('。'),
+                $"chinese phrase piece '{piece}' did not end at CJK clause punctuation");
+        }
+    }
+
+    [Fact]
+    public void PhraseUnit_LongPunctuationFreeRun_FallsBackWithoutStalling()
+    {
+        var pacer = new StreamPacer(new StreamPacerOptions { Unit = RevealUnit.Phrase });
+        var text = string.Join(' ', Enumerable.Repeat("word", 35)); // 174 chars, no punctuation
+        pacer.Push(text, Ms(0));
+        var revealed = "";
+        for (var t = 16; t <= 1600 && pacer.Backlog > 0; t += 16)
+        {
+            revealed += pacer.Tick(Ms(t));
+        }
+        Assert.True(revealed.Length > 0);
+        Assert.Equal(text, revealed + pacer.Flush(Ms(1616)));
+    }
 }

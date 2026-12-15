@@ -142,7 +142,7 @@ public sealed class MarkdownServices
     }
 
     /// <summary>
-    /// 与插件匹配的 Markdown 方言。文档最好用 <see cref="CreateDocument"/> / <see cref="CreateStream"/> / <see cref="CreateEntry"/> 创建；
+    /// 与插件匹配的 Markdown 方言。文档最好用 <see cref="CreateDocument"/> / <see cref="CreateStream(StreamPacerOptions?, bool, TimeSpan?)"/> / <see cref="CreateEntry"/> 创建；
     /// 自己 new 时要传入它，否则插件登记的组件标签不会被解析。插件都不改语法时它就是 <see cref="MarkdownProfile.Default"/>。
     /// </summary>
     public MarkdownProfile Profile => Registry.Profile;
@@ -153,6 +153,10 @@ public sealed class MarkdownServices
     /// <summary>用这组服务的方言创建流式回答（参数同 <see cref="MarkdownStream"/> 的构造函数）。</summary>
     public MarkdownStream CreateStream(StreamPacerOptions? pacing = null, bool smooth = true, TimeSpan? fadeDuration = null) =>
         new(pacing, smooth, fadeDuration, Profile);
+
+    /// <summary>用这组服务的方言与指定的末尾入场效果创建流式回答。</summary>
+    public MarkdownStream CreateStream(StreamPacerOptions? pacing, bool smooth, StreamRevealOptions? reveal) =>
+        new(pacing, smooth, reveal, Profile);
 
     /// <summary>用这组服务的方言创建静态会话消息（同 <see cref="MarkdownEntry.FromText"/>）。</summary>
     public MarkdownEntry CreateEntry(string markdown, object? tag = null) => MarkdownEntry.FromText(markdown, Profile, tag);
