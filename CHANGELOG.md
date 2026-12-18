@@ -10,7 +10,9 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
-## Unreleased
+## 1.3.5-preview.3 - 2026-12-18
+
+A patch preview adding `ArcWindow` F11 full-screen toggling and virtualized inline `Table` row details, and fixing `Avatar` / `AvatarGroup` concentric clipping and corner rings, `ChatThread` virtualized scroll extent stability, and `FieldFrame` smooth rounded border rendering. No breaking API changes. Install it with `--version 1.3.5-preview.3` (or `--prerelease`).
 
 ### Added
 
