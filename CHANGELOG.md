@@ -10,6 +10,12 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## Unreleased
+
+### Added
+
+- `ArcWindow` (`TKCode.Arc`): `IsFullScreenShortcutEnabled` (default `true`): pressing F11 toggles the window between `WindowState.FullScreen` (filling the whole display, over the taskbar) and its previous `Normal` or `Maximized` state ([#275](https://github.com/AIDotNet/TKCode.Arc/issues/275)). A control inside the window that handles F11 first keeps the key, and the shortcut can be turned off when the app assigns F11 itself.
+
 ## 1.3.5-preview.2 - 2026-12-15
 
 A patch preview fixing multi-line `TailFade` layout invalidation and significantly improving visual fidelity and distinctiveness across all five streaming text reveal effects (`SoftEdge`, `Decode`, `PixelTrail`, `BlurIn`, `Rise`) in `TKCode.Arc.StreamMark`. No breaking API changes. Install it with `--version 1.3.5-preview.2` (or `--prerelease`).
