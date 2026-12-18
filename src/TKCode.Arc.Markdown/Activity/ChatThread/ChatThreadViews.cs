@@ -417,6 +417,12 @@ internal sealed class ChatThreadMessageView : TemplatedControl
 
     internal Control? Receipts => _receipts;
 
+    /// <summary>True while a Markdown body has not applied and measured its parsed snapshot yet (its height is temporarily empty/stale).</summary>
+    internal bool IsBodyPending =>
+        Row?.Message.HasText == true &&
+        (_body.Child is null ||
+         (_body.Child is Markdown md && (!md.IsDocumentReady || md.DesiredSize.Height <= 0.5)));
+
     /// <summary>The status text once a row needed it (null before).</summary>
     internal TextBlock? StatusText => _statusText;
 
@@ -649,7 +655,21 @@ internal sealed class ChatThreadMessageView : TemplatedControl
             _lastLineHasFace = showFace;
             _lastLineHasText = hasText;
             _lastLineBody = bodyChild;
-            _line?.InvalidateMeasure();
+            // Invalidate the ancestor chain from _body up to this container so an immediate Measure() after
+            // container recycling never returns the previous message's cached DesiredSize (#272).
+            Visual? current = _body;
+            while (current is not null)
+            {
+                if (current is Avalonia.Layout.Layoutable layoutable)
+                {
+                    layoutable.InvalidateMeasure();
+                }
+                if (ReferenceEquals(current, this))
+                {
+                    break;
+                }
+                current = Avalonia.VisualTree.VisualExtensions.GetVisualParent(current);
+            }
         }
     }
 

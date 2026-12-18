@@ -614,4 +614,98 @@ public class ChatThreadTests
             window.Close();
         }
     }
+
+    // Issue #272: Scrolling up across a long mixed-height history must keep ScrollViewer.Extent stable
+    // without thumb jitter while preserving virtualization, initial pin-to-bottom, ScrollToBottom and streaming pin.
+    [AvaloniaFact]
+    public void Large_Up_Scroll_Over_Mixed_Height_History_Keeps_Extent_Stable()
+    {
+        static string BuildMarkdown(int lines, int index)
+        {
+            var parts = new string[lines];
+            for (var i = 0; i < lines; i++)
+            {
+                parts[i] = $"Line {i + 1} of **message {index}** with some content.";
+            }
+            return string.Join('\n', parts);
+        }
+
+        var authors = new[] { "sam", "you", "lee" };
+        var messages = Enumerable.Range(0, 120)
+            .Select(i => At($"m{i}", authors[i % 3], BuildMarkdown((i % 12) + 1, i), s_now.AddMinutes(-240 + i * 2)))
+            .ToList();
+
+        var thread = NewThread();
+        thread.IsComposerVisible = false;
+        thread.MessageFormat = ChatMessageFormat.Markdown;
+        thread.Height = 480;
+        thread.ItemsSource = new ObservableCollection<ChatMessage>(messages);
+        var window = TestHelpers.Show(thread);
+        window.Width = 700;
+        window.Height = 700;
+
+        void PumpFrames(int frames)
+        {
+            for (var f = 0; f < frames; f++)
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                thread.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+
+        try
+        {
+            PumpFrames(3);
+            var viewer = thread.Scroller.ShouldNotBeNull();
+            thread.IsPinned.ShouldBeTrue();
+            (viewer.Extent.Height - viewer.Offset.Y - viewer.Viewport.Height).ShouldBeLessThan(1.0);
+
+            var samples = new List<double> { viewer.Extent.Height };
+            for (var step = 1; step <= 10; step++)
+            {
+                var max = Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height);
+                var target = Math.Max(0, max - step * 1200);
+                viewer.Offset = viewer.Offset.WithY(target);
+                PumpFrames(2);
+                samples.Add(viewer.Extent.Height);
+            }
+
+            var span = samples.Max() - samples.Min();
+            // Issue #272 acceptance threshold: <= 30px (previously > 13,000px with VirtualizingStackPanel).
+            span.ShouldBeLessThanOrEqualTo(30.0, $"Extent samples: [{string.Join(", ", samples.Select(s => s.ToString("F1", CultureInfo.InvariantCulture)))}]");
+
+            // Virtualization remains bounded.
+            var realized = thread.List!.GetRealizedContainers().Count();
+            realized.ShouldBeGreaterThan(0);
+            realized.ShouldBeLessThan(40);
+            thread.IsPinned.ShouldBeFalse();
+
+            // Streaming while scrolled up must not yank the reader back to the bottom.
+            var scrolledOffset = viewer.Offset.Y;
+            var reply = At("stream1", "sam", "", s_now);
+            ((ObservableCollection<ChatMessage>)thread.ItemsSource!).Add(reply);
+            PumpFrames(2);
+            thread.AppendToMessage("stream1", "New streamed token while user is reading history.");
+            PumpFrames(2);
+            thread.IsPinned.ShouldBeFalse();
+            Math.Abs(viewer.Offset.Y - scrolledOffset).ShouldBeLessThan(1.0);
+
+            // ScrollToBottom(false) returns to bottom and resumes pinning.
+            thread.ScrollToBottom(smooth: false);
+            PumpFrames(2);
+            thread.IsPinned.ShouldBeTrue();
+            (viewer.Extent.Height - viewer.Offset.Y - viewer.Viewport.Height).ShouldBeLessThan(1.0);
+
+            // Streaming while pinned keeps the bottom pinned.
+            thread.AppendToMessage("stream1", "\nSecond line\nThird line\nFourth line");
+            PumpFrames(2);
+            thread.IsPinned.ShouldBeTrue();
+            (viewer.Extent.Height - viewer.Offset.Y - viewer.Viewport.Height).ShouldBeLessThan(1.0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

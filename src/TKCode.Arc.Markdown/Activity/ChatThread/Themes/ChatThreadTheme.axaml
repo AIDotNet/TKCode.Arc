@@ -77,7 +77,7 @@
         </Setter>
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
-                <VirtualizingStackPanel CacheLength="0.5" />
+                <arc:ChatThreadStackPanel CacheLength="0.5" />
             </ItemsPanelTemplate>
         </Setter>
         <Setter Property="Padding" Value="{arc:ChatThreadTokenResource ContentPadding}" />

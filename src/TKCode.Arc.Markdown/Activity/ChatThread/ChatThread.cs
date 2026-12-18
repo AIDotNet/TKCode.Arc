@@ -1394,6 +1394,7 @@ public class ChatThread : ItemsControl
         }
         _ownOffset = y;
         _scroller.Offset = new Vector(_scroller.Offset.X, y);
+        _ownOffset = _scroller.Offset.Y;
     }
 
     private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
@@ -1406,10 +1407,17 @@ public class ChatThread : ItemsControl
         // A scroll the thread did not make (wheel, scrollbar, keys, a clamp) decides pinning first, even when the extent
         // changed in the same pass: virtualized rows re-estimate their heights as they come into view, and treating that
         // as growth would snap the reader back to the bottom.
-        if (Math.Abs(e.OffsetDelta.Y) > 0.01 && !_smoothScrolling && Math.Abs(_scroller.Offset.Y - _ownOffset) > 0.5)
+        if (Math.Abs(e.OffsetDelta.Y) > 0.01 && !_smoothScrolling)
         {
-            _ownOffset = double.NaN;
-            SetPinned(Distance() < StickDistance);
+            if (double.IsNaN(_ownOffset) || Math.Abs(_scroller.Offset.Y - _ownOffset) > 0.5)
+            {
+                _ownOffset = double.NaN;
+                SetPinned(Distance() < StickDistance);
+            }
+            else
+            {
+                _ownOffset = double.NaN;
+            }
         }
         if (layoutChanged && IsPinned)
         {
