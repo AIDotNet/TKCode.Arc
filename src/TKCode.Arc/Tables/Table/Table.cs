@@ -719,6 +719,18 @@ public partial class Table : TemplatedControl
         {
             RebuildItems(animate: false);
         }
+        else if (property == RowDetailsTemplateProperty)
+        {
+            OnRowDetailsTemplateChanged();
+        }
+        else if (property == RowDetailsVisibilityModeProperty || property == CanExpandRowSelectorProperty)
+        {
+            RefreshRowDetailsLayout();
+        }
+        else if (property == ShowRowExpanderProperty)
+        {
+            OnRowExpanderLayoutChanged();
+        }
         else if (property == IsStripedProperty)
         {
             _presenter?.InvalidateStripes();

@@ -95,6 +95,20 @@ public partial class Table
             case Key.PageUp:
                 FocusRow(Math.Max(0, current - page));
                 return true;
+            case Key.Right:
+                if (RowDetailsTemplate is not null && row.Item is not null && !row.IsExpanded && CanItemExpand(row.Item))
+                {
+                    ExpandRow(row.Item);
+                    return true;
+                }
+                return false;
+            case Key.Left:
+                if (RowDetailsTemplate is not null && row.Item is not null && row.IsExpanded)
+                {
+                    CollapseRow(row.Item);
+                    return true;
+                }
+                return false;
             case Key.Space:
             case Key.Enter:
                 if (IsSelectable && row.Key is not null)

@@ -1,5 +1,35 @@
 #nullable enable
 override TKCode.Arc.ArcWindow.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 static readonly TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabledProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Table.CanExpandRowSelectorProperty -> Avalonia.StyledProperty<System.Func<object!, bool>?>!
+static readonly TKCode.Arc.Table.RowDetailsTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.Table.RowDetailsVisibilityChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.TableRowDetailsEventArgs!>!
+static readonly TKCode.Arc.Table.RowDetailsVisibilityModeProperty -> Avalonia.StyledProperty<TKCode.Arc.TableRowDetailsVisibilityMode>!
+static readonly TKCode.Arc.Table.ShowRowExpanderProperty -> Avalonia.StyledProperty<bool>!
 TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabled.get -> bool
 TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabled.set -> void
+TKCode.Arc.Table.CanExpandRowSelector.get -> System.Func<object!, bool>?
+TKCode.Arc.Table.CanExpandRowSelector.set -> void
+TKCode.Arc.Table.CollapseAllRows() -> void
+TKCode.Arc.Table.CollapseRow(object! item) -> bool
+TKCode.Arc.Table.ExpandAllRows() -> void
+TKCode.Arc.Table.ExpandedRowKeys.get -> System.Collections.Generic.IReadOnlyCollection<object!>!
+TKCode.Arc.Table.ExpandRow(object! item) -> bool
+TKCode.Arc.Table.IsRowExpanded(object! item) -> bool
+TKCode.Arc.Table.RowDetailsTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.Table.RowDetailsTemplate.set -> void
+TKCode.Arc.Table.RowDetailsVisibilityChanged -> System.EventHandler<TKCode.Arc.TableRowDetailsEventArgs!>?
+TKCode.Arc.Table.RowDetailsVisibilityMode.get -> TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.Table.RowDetailsVisibilityMode.set -> void
+TKCode.Arc.Table.ShowRowExpander.get -> bool
+TKCode.Arc.Table.ShowRowExpander.set -> void
+TKCode.Arc.Table.ToggleRowDetails(object! item) -> bool
+TKCode.Arc.TableRowDetailsEventArgs
+TKCode.Arc.TableRowDetailsEventArgs.IsExpanded.get -> bool
+TKCode.Arc.TableRowDetailsEventArgs.Item.get -> object!
+TKCode.Arc.TableRowDetailsEventArgs.Key.get -> object!
+TKCode.Arc.TableRowDetailsEventArgs.TableRowDetailsEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object! item, object! key, bool isExpanded) -> void
+TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.TableRowDetailsVisibilityMode.Collapsed = 0 -> TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.TableRowDetailsVisibilityMode.Visible = 2 -> TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.TableRowDetailsVisibilityMode.VisibleWhenExpanded = 1 -> TKCode.Arc.TableRowDetailsVisibilityMode

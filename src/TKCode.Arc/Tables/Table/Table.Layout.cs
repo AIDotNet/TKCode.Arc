@@ -169,7 +169,7 @@ public partial class Table
     internal double NaturalTableWidth()
     {
         EnsureNatural();
-        var sum = IsSelectable ? SelectColumnWidth : 0;
+        var sum = (IsSelectable ? SelectColumnWidth : 0) + (HasExpanderColumn ? ExpanderColumnWidth : 0);
         foreach (var state in _states)
         {
             sum += state.Column.Width.IsAbsolute ? state.Column.Width.Value : state.Natural;
@@ -182,10 +182,12 @@ public partial class Table
         EnsureNatural();
         var count = _states.Length;
         var select = IsSelectable && !layout.Compact ? SelectColumnWidth : 0;
+        var expander = HasExpanderColumn && !layout.Compact ? ExpanderColumnWidth : 0;
         layout.SelectWidth = select;
+        layout.ExpanderWidth = expander;
         var widths = new double[count];
         var xs = new double[count];
-        var available = Math.Max(0, layout.Width - select);
+        var available = Math.Max(0, layout.Width - select - expander);
         double fixedSum = 0, autoSum = 0, starSum = 0;
         for (var i = 0; i < count; i++)
         {
@@ -229,7 +231,7 @@ public partial class Table
                 }
             }
         }
-        var x = select;
+        var x = select + expander;
         for (var i = 0; i < count; i++)
         {
             xs[i] = x;
@@ -240,28 +242,35 @@ public partial class Table
 
     #endregion
 
-    #region Row heights (wrapping columns)
+    #region Row heights (wrapping columns and row details)
 
     private readonly record struct HeightKey(object? Columns, int Data, int Palette, bool Compact, double Width, double WrapWidths,
-                                             double RowHeight, double Padding, bool Selectable);
+                                             double RowHeight, double Padding, bool Selectable, bool HasDetails,
+                                             TableRowDetailsVisibilityMode DetailsMode, int ExpandedCount);
 
     /// <summary>True when some column wraps, so rows have their own heights.</summary>
     internal bool HasWrappingColumns => _wraps;
 
     /// <summary>
-    /// Brings the row heights and their offsets up to date for a layout pass. Tables without wrapping columns keep
-    /// the uniform row height (no per-row work). Heights are measured from the cell text for every row, again only
-    /// when the data, the fonts or a wrapping column's width change; a re-sort only re-adds them in the new order.
+    /// Brings the row heights and their offsets up to date for a layout pass. Tables without wrapping columns or
+    /// active row details keep the uniform row height (no per-row work). Heights are measured from the cell text for
+    /// wrapping rows and from cached/estimated heights for expanded row details, again only when data, fonts, widths
+    /// or expansion state change; a re-sort only re-adds them in the new order.
     /// </summary>
     internal void EnsureRowHeights(TableLayout layout)
     {
         var count = _items.Count;
-        if (!_wraps || count == 0 || _order.Length != count)
+        var hasDetails = HasActiveRowDetails;
+        if ((!_wraps && !hasDetails) || count == 0 || _order.Length != count)
         {
             layout.SetTops(null);
             _rowHeights = [];
             _topsOrder = null;
             return;
+        }
+        if (hasDetails)
+        {
+            SyncDetailsWidth(layout.Width);
         }
         var wrapWidths = 0.0;
         for (var c = 0; c < _states.Length; c++)
@@ -271,20 +280,27 @@ public partial class Table
                 wrapWidths += layout.ColumnWidth(c) * (c + 1);
             }
         }
-        var key = new HeightKey(_states, DataVersion, Palette.FontVersion, layout.Compact, layout.Compact ? layout.Width : 0,
+        var key = new HeightKey(_states, DataVersion, Palette.FontVersion, layout.Compact,
+            layout.Compact || hasDetails ? layout.Width : 0,
             layout.Compact ? 0 : wrapWidths, layout.RowHeight,
-            layout.Compact ? CompactCellBlockPadding : CellBlockPadding, IsSelectable);
+            layout.Compact ? CompactCellBlockPadding : CellBlockPadding, IsSelectable,
+            hasDetails, RowDetailsVisibilityMode, _expandedKeys.Count);
         if (key != _heightKey || _rowHeights.Length != count)
         {
             _heightKey = key;
             var heights = new double[count];
             for (var i = 0; i < count; i++)
             {
-                heights[i] = MeasureRowHeight(i, null, layout);
+                var baseHeight = _wraps ? MeasureRowHeight(i, null, layout) : layout.RowHeight;
+                var detailsHeight = hasDetails && IsSourceExpanded(i) ? EstimatedDetailsHeight(_keys[i]) : 0;
+                heights[i] = baseHeight + detailsHeight;
             }
-            foreach (var state in _states)
+            if (_wraps)
             {
-                state.ValueProbe?.Release();
+                foreach (var state in _states)
+                {
+                    state.ValueProbe?.Release();
+                }
             }
             _rowHeights = heights;
             _topsDirty = true;
@@ -303,17 +319,24 @@ public partial class Table
     }
 
     /// <summary>
-    /// Takes the height of a realized row whose wrapping columns host templates (their content is only known once
-    /// measured); true when it changed, after which <see cref="EnsureRowHeights"/> rebuilds the offsets.
+    /// Takes the height of a realized row whose wrapping columns or expanded row details host templates (their content
+    /// is only known once measured); true when it changed, after which <see cref="EnsureRowHeights"/> rebuilds the offsets.
     /// </summary>
     internal bool UpdateRowHeight(TableRow row, TableLayout layout)
     {
         var source = row.SourceIndex;
-        if (!_wrapsTemplated || source < 0 || source >= _rowHeights.Length)
+        var hasDetails = HasActiveRowDetails;
+        if ((!_wrapsTemplated && !hasDetails) || source < 0 || source >= _rowHeights.Length)
         {
             return false;
         }
-        var height = MeasureRowHeight(source, row, layout);
+        var baseHeight = _wraps ? MeasureRowHeight(source, row, layout) : layout.RowHeight;
+        var detailsHeight = hasDetails && row.IsExpanded ? row.DetailsHeight : 0;
+        if (hasDetails && row.IsExpanded && row.Key is { } key)
+        {
+            RecordDetailsHeight(key, detailsHeight);
+        }
+        var height = baseHeight + detailsHeight;
         if (Math.Abs(height - _rowHeights[source]) < 0.5)
         {
             return false;
@@ -322,6 +345,10 @@ public partial class Table
         _topsDirty = true;
         return true;
     }
+
+    /// <summary>Height of the main row band (above any expanded row details).</summary>
+    internal double MeasureBaseRowHeight(int source, TableRow? row, TableLayout layout) =>
+        _wraps && source >= 0 && source < _items.Count ? MeasureRowHeight(source, row, layout) : layout.RowHeight;
 
     /// <summary>Whether the compact layout has a details line (columns that neither lead nor wrap).</summary>
     internal bool HasCompactDetails()
@@ -336,7 +363,13 @@ public partial class Table
         return false;
     }
 
-    internal double CompactLeft => IsSelectable ? 44.0 : 16.0;
+    internal double CompactLeft => (IsSelectable, HasExpanderColumn) switch
+    {
+        (true, true) => 72.0,
+        (true, false) => 44.0,
+        (false, true) => 40.0,
+        _ => 16.0
+    };
 
     internal double CompactLine1 => Palette.FontSize * 1.43;
 

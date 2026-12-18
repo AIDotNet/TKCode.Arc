@@ -160,6 +160,20 @@ internal sealed class TablePresenter : Control
         InvalidateMeasure();
     }
 
+    /// <summary>Drops hosted row details controls (RowDetailsTemplate changed).</summary>
+    public void ResetDetails()
+    {
+        foreach (var row in _realized.Values)
+        {
+            row.ResetDetails();
+        }
+        foreach (var row in _pool)
+        {
+            row.ResetDetails();
+        }
+        InvalidateMeasure();
+    }
+
     /// <summary>Repaints the rows after <see cref="Table.IsStriped"/> changed.</summary>
     public void InvalidateStripes()
     {
@@ -342,7 +356,8 @@ internal sealed class TablePresenter : Control
             if (keep)
             {
                 var display = _table.DisplayIndexOf(source);
-                row.Configure(pair.Key, source, display, _table.ItemAt(source), _table.IsSourceSelected(source));
+                row.Configure(pair.Key, source, display, _table.ItemAt(source), _table.IsSourceSelected(source),
+                    _table.IsSourceExpanded(source), _table.CanSourceExpand(source));
                 row.IsLast = display == count - 1;
                 row.IsLeaving = !(row.IsFocused || row.IsKeyboardFocusWithin);
                 row.Stamp = generation;
@@ -368,7 +383,8 @@ internal sealed class TablePresenter : Control
             row = Rent();
             _realized[key] = row;
         }
-        row.Configure(key, source, display, _table.ItemAt(source), _table.IsSourceSelected(source));
+        row.Configure(key, source, display, _table.ItemAt(source), _table.IsSourceSelected(source),
+            _table.IsSourceExpanded(source), _table.CanSourceExpand(source));
         row.IsLast = display == _table.RowCount - 1;
         row.IsLeaving = leaving;
         row.Stamp = generation;

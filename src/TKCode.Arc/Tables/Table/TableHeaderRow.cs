@@ -16,6 +16,7 @@ internal sealed class TableLayout
     public double HeaderHeight { get; set; } = 44;
     public bool Compact { get; set; }
     public double SelectWidth { get; set; }
+    public double ExpanderWidth { get; set; }
 
     private double[]? _tops;
 

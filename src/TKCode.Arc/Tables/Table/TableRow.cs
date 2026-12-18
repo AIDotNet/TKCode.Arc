@@ -34,9 +34,17 @@ internal sealed class TableRow : Control
     private int _textVersion = -1;
     private bool _textCompact;
     private Control?[] _cells = [];
+    private Control? _details;
+    private double _mainHeight;
     private bool _pressed;
     private bool _pressInSelect;
+    private bool _pressedExpander;
     private bool _hoverSelect;
+    private bool _hoverExpander;
+    private IPen? _chevronPen;
+    private IBrush? _chevronBrush;
+    private IPen? _chevronHoverPen;
+    private IBrush? _chevronHoverBrush;
     private ImmutableSolidColorBrush? _fillA;
     private ImmutableSolidColorBrush? _fillB;
     private Task<bool>? _settle;
@@ -61,6 +69,10 @@ internal sealed class TableRow : Control
     public int DisplayIndex { get; set; } = -1;
     public object? Item { get; private set; }
     public bool IsSelected { get; private set; }
+    public bool IsExpanded { get; private set; }
+    public bool CanExpand { get; private set; }
+    public double DetailsHeight { get; private set; }
+    internal Control? DetailsControl => _details;
     public bool IsLast { get; set; }
 
     /// <summary>True for the odd rows (by shown order) of a table with <see cref="Table.IsStriped"/>.</summary>
@@ -85,7 +97,7 @@ internal sealed class TableRow : Control
     public bool IsSettling => _offset is { IsAnimating: true };
 
     /// <summary>Binds the row to a source item. Recycled rows snap all state; the same item keeps its motion.</summary>
-    public void Configure(object key, int sourceIndex, int displayIndex, object item, bool selected)
+    public void Configure(object key, int sourceIndex, int displayIndex, object item, bool selected, bool expanded = false, bool canExpand = false)
     {
         var newItem = !ReferenceEquals(item, Item);
         var stale = newItem || _dataVersion != _table.DataVersion;
@@ -111,6 +123,8 @@ internal sealed class TableRow : Control
             _selected?.Jump(selected ? 1 : 0);
             _hover?.Jump(0);
             _hoverSelect = false;
+            _hoverExpander = false;
+            _pressedExpander = false;
             for (var i = 0; i < _cells.Length; i++)
             {
                 if (_cells[i] is { } cell)
@@ -123,6 +137,7 @@ internal sealed class TableRow : Control
         {
             SetSelected(selected, true);
         }
+        SyncExpansion(expanded, canExpand);
         if (stale)
         {
             _textVersion = -1;
@@ -132,6 +147,66 @@ internal sealed class TableRow : Control
             {
                 InvalidateArrange();
             }
+        }
+    }
+
+    /// <summary>Updates expansion state and lazily builds or hides the inline row details control (#273).</summary>
+    public void SyncExpansion(bool expanded, bool canExpand)
+    {
+        var changed = IsExpanded != expanded || CanExpand != canExpand;
+        IsExpanded = expanded;
+        CanExpand = canExpand;
+        if (expanded && Item is not null && _table.RowDetailsTemplate is { } template)
+        {
+            if (_details is null)
+            {
+                if (template.Build(Item) is { } built)
+                {
+                    built.DataContext = Item;
+                    _details = built;
+                    LogicalChildren.Add(built);
+                    VisualChildren.Add(built);
+                }
+            }
+            else
+            {
+                if (!ReferenceEquals(_details.DataContext, Item))
+                {
+                    _details.DataContext = Item;
+                }
+                if (!_details.IsVisible)
+                {
+                    _details.IsVisible = true;
+                }
+            }
+        }
+        else if (_details is not null)
+        {
+            _details.IsVisible = false;
+            _details.DataContext = null;
+            DetailsHeight = 0;
+        }
+        if (changed)
+        {
+            InvalidateMeasure();
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>Removes any hosted row details control (called when <see cref="Table.RowDetailsTemplate"/> changes).</summary>
+    public void ResetDetails()
+    {
+        if (_details is not null)
+        {
+            _details.DataContext = null;
+            VisualChildren.Remove(_details);
+            LogicalChildren.Remove(_details);
+            _details = null;
+        }
+        DetailsHeight = 0;
+        if (IsExpanded && Item is not null)
+        {
+            SyncExpansion(IsExpanded, CanExpand);
         }
     }
 
@@ -160,6 +235,11 @@ internal sealed class TableRow : Control
         SourceIndex = -1;
         DisplayIndex = -1;
         IsLeaving = false;
+        IsExpanded = false;
+        CanExpand = false;
+        DetailsHeight = 0;
+        _pressedExpander = false;
+        _hoverExpander = false;
         HasLayout = false;
         _settle = null;
         _offset?.Jump(0);
@@ -170,6 +250,11 @@ internal sealed class TableRow : Control
             {
                 cell.DataContext = null;
             }
+        }
+        if (_details is not null)
+        {
+            _details.IsVisible = false;
+            _details.DataContext = null;
         }
     }
 
@@ -330,22 +415,41 @@ internal sealed class TableRow : Control
                 cell.Measure(new Size(width, wraps ? double.PositiveInfinity : layout.RowHeight));
             }
         }
-        return new Size(layout.Width, layout.RowHeight);
+        _mainHeight = _table.MeasureBaseRowHeight(SourceIndex, this, layout);
+        if (IsExpanded && _details is { IsVisible: true } details)
+        {
+            details.Measure(new Size(layout.Width, double.PositiveInfinity));
+            DetailsHeight = double.IsFinite(details.DesiredSize.Height) && details.DesiredSize.Height > 0
+                ? Math.Ceiling(details.DesiredSize.Height)
+                : 0;
+        }
+        else
+        {
+            DetailsHeight = 0;
+        }
+        return new Size(layout.Width, _mainHeight + DetailsHeight);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         var layout = _table.Layout;
+        var mainHeight = Math.Min(_mainHeight > 0 ? _mainHeight : layout.RowHeight, finalSize.Height);
+        var mainSize = new Size(finalSize.Width, mainHeight);
         if (layout.Compact && Item is not null)
         {
-            LayoutCompact(finalSize);
+            LayoutCompact(mainSize);
         }
         for (var i = 0; i < _cells.Length; i++)
         {
             if (_cells[i] is { } cell)
             {
-                cell.Arrange(CellContentRect(i, cell.DesiredSize, finalSize));
+                cell.Arrange(CellContentRect(i, cell.DesiredSize, mainSize));
             }
+        }
+        if (IsExpanded && _details is { IsVisible: true } details)
+        {
+            var detailsHeight = Math.Max(0, finalSize.Height - mainHeight);
+            details.Arrange(new Rect(0, mainHeight, finalSize.Width, detailsHeight));
         }
         return finalSize;
     }
@@ -384,15 +488,28 @@ internal sealed class TableRow : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (e.Pointer.Type == PointerType.Touch || !_table.IsSelectable)
+        if (e.Pointer.Type == PointerType.Touch)
         {
             return;
         }
-        var inSelect = InSelectCell(e.GetPosition(this));
-        if (inSelect != _hoverSelect)
+        var point = e.GetPosition(this);
+        if (_table.IsSelectable)
         {
-            _hoverSelect = inSelect;
-            _checkbox.SetHover(inSelect);
+            var inSelect = InSelectCell(point);
+            if (inSelect != _hoverSelect)
+            {
+                _hoverSelect = inSelect;
+                _checkbox.SetHover(inSelect);
+            }
+        }
+        if (_table.HasExpanderColumn && CanExpand)
+        {
+            var inExpander = InExpanderCell(point);
+            if (inExpander != _hoverExpander)
+            {
+                _hoverExpander = inExpander;
+                InvalidateVisual();
+            }
         }
     }
 
@@ -405,6 +522,12 @@ internal sealed class TableRow : Control
             _hoverSelect = false;
             _checkbox.SetHover(false);
         }
+        if (_hoverExpander)
+        {
+            _hoverExpander = false;
+            InvalidateVisual();
+        }
+        _pressedExpander = false;
         if (_pressed)
         {
             _pressed = false;
@@ -412,10 +535,35 @@ internal sealed class TableRow : Control
         }
     }
 
+    private double EffectiveMainHeight()
+    {
+        var height = _mainHeight > 0 ? _mainHeight : _table.Layout.RowHeight;
+        return Bounds.Height > 0 ? Math.Min(height, Bounds.Height) : height;
+    }
+
     private bool InSelectCell(Point point)
     {
+        if (!_table.IsSelectable || point.Y >= EffectiveMainHeight())
+        {
+            return false;
+        }
         var layout = _table.Layout;
-        return _table.IsSelectable && (layout.Compact ? point.X < 44 : point.X < layout.SelectWidth);
+        return layout.Compact ? point.X < 44 : point.X < layout.SelectWidth;
+    }
+
+    private bool InExpanderCell(Point point)
+    {
+        if (!_table.HasExpanderColumn || !CanExpand || point.Y >= EffectiveMainHeight())
+        {
+            return false;
+        }
+        var layout = _table.Layout;
+        if (layout.Compact)
+        {
+            var left = _table.IsSelectable ? 44.0 : 8.0;
+            return point.X >= left && point.X < left + 32.0;
+        }
+        return point.X >= layout.SelectWidth && point.X < layout.SelectWidth + layout.ExpanderWidth;
     }
 
     private void AnimateHover(bool hover)
@@ -436,11 +584,27 @@ internal sealed class TableRow : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (!_table.IsSelectable || e.Handled || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (e.Handled || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;
         }
-        var inSelect = InSelectCell(e.GetPosition(this));
+        var point = e.GetPosition(this);
+        if (InExpanderCell(point))
+        {
+            _pressedExpander = true;
+            e.Handled = true;
+            return;
+        }
+        // Clicks inside the expanded details area belong to the details template and never toggle selection.
+        if (IsExpanded && point.Y >= EffectiveMainHeight())
+        {
+            return;
+        }
+        if (!_table.IsSelectable)
+        {
+            return;
+        }
+        var inSelect = InSelectCell(point);
         if (!inSelect && !_table.SelectsOnRowClick)
         {
             // Only the checkbox cell selects: the press is left to the app (opening a detail view, for example).
@@ -458,6 +622,16 @@ internal sealed class TableRow : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_pressedExpander)
+        {
+            _pressedExpander = false;
+            if (InExpanderCell(e.GetPosition(this)) && Key is { } key && Item is { } item)
+            {
+                e.Handled = true;
+                _table.ToggleRowDetailsByKey(key, item);
+            }
+            return;
+        }
         if (!_pressed)
         {
             return;
@@ -467,7 +641,8 @@ internal sealed class TableRow : Control
         {
             _checkbox.SetPressed(false);
         }
-        if (new Rect(Bounds.Size).Contains(e.GetPosition(this)))
+        var point = e.GetPosition(this);
+        if (new Rect(0, 0, Bounds.Width, EffectiveMainHeight()).Contains(point))
         {
             e.Handled = true;
             _table.OnRowClicked(this, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
@@ -585,6 +760,8 @@ internal sealed class TableRow : Control
         var palette = _table.Palette;
         var layout = _table.Layout;
         var size = Bounds.Size;
+        var mainHeight = EffectiveMainHeight();
+        var mainSize = new Size(size.Width, mainHeight);
         EnsureTexts();
         var hover = _hover?.Value ?? 0;
         var selected = _selected?.Value ?? (IsSelected ? 1 : 0);
@@ -593,15 +770,20 @@ internal sealed class TableRow : Control
         var fill = Brush(ref _fillA, palette.RowFill(0, hover, selected, striped));
         if (sorted < 0)
         {
-            context.FillRectangle(fill, new Rect(size));
+            context.FillRectangle(fill, new Rect(mainSize));
         }
         else
         {
             var x = layout.ColumnX(sorted);
             var width = layout.ColumnWidth(sorted);
-            context.FillRectangle(fill, new Rect(0, 0, x, size.Height));
-            context.FillRectangle(fill, new Rect(x + width, 0, Math.Max(0, size.Width - x - width), size.Height));
-            context.FillRectangle(Brush(ref _fillB, palette.RowFill(1, hover, selected, striped)), new Rect(x, 0, width, size.Height));
+            context.FillRectangle(fill, new Rect(0, 0, x, mainHeight));
+            context.FillRectangle(fill, new Rect(x + width, 0, Math.Max(0, size.Width - x - width), mainHeight));
+            context.FillRectangle(Brush(ref _fillB, palette.RowFill(1, hover, selected, striped)), new Rect(x, 0, width, mainHeight));
+        }
+        if (IsExpanded && size.Height > mainHeight)
+        {
+            context.FillRectangle(palette.SurfaceBrush, new Rect(0, mainHeight, size.Width, size.Height - mainHeight));
+            context.DrawLine(palette.DividerPen, new Point(0, mainHeight - 0.5), new Point(size.Width, mainHeight - 0.5));
         }
         if (!IsLast)
         {
@@ -610,7 +792,7 @@ internal sealed class TableRow : Control
         var focusVisible = IsFocused && Classes.Contains(":focus-visible");
         if (layout.Compact)
         {
-            RenderCompact(context, palette, size);
+            RenderCompact(context, palette, mainSize);
         }
         else
         {
@@ -626,18 +808,63 @@ internal sealed class TableRow : Control
                 var x = _table.IsNumericColumn(i) && !_table.WrapsAt(i, compact: false)
                     ? layout.ColumnX(i) + layout.ColumnWidth(i) - _table.CellInlinePadding - Math.Min(text.WidthIncludingTrailingWhitespace, inner)
                     : layout.ColumnX(i) + lead;
-                text.Draw(context, new Point(x, Math.Round((size.Height - text.Height) / 2)));
+                text.Draw(context, new Point(x, Math.Round((mainHeight - text.Height) / 2)));
             }
         }
         if (_table.IsSelectable)
         {
             var boxX = layout.Compact ? 4 + (36 - TableCheckbox.Extent) / 2 : _table.CellInlinePadding;
-            var boxY = Math.Round((size.Height - TableCheckbox.Extent) / 2);
+            var boxY = Math.Round((mainHeight - TableCheckbox.Extent) / 2);
             _checkbox.Render(context, new Point(boxX, boxY), palette, focusVisible);
         }
         else if (focusVisible && palette.FocusPen is { } focus)
         {
-            context.DrawRectangle(null, focus, new Rect(size).Deflate(2), 4, 4);
+            context.DrawRectangle(null, focus, new Rect(mainSize).Deflate(2), 4, 4);
+        }
+        if (_table.HasExpanderColumn && CanExpand)
+        {
+            RenderExpander(context, palette, layout, mainHeight);
+        }
+    }
+
+    private void RenderExpander(DrawingContext context, TablePalette palette, TableLayout layout, double mainHeight)
+    {
+        var brush = _hoverExpander ? palette.ForegroundBrush : palette.TextMutedBrush;
+        IPen pen;
+        if (_hoverExpander)
+        {
+            if (!ReferenceEquals(brush, _chevronHoverBrush) || _chevronHoverPen is null)
+            {
+                _chevronHoverBrush = brush;
+                _chevronHoverPen = new Pen(brush, 1.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            }
+            pen = _chevronHoverPen;
+        }
+        else
+        {
+            if (!ReferenceEquals(brush, _chevronBrush) || _chevronPen is null)
+            {
+                _chevronBrush = brush;
+                _chevronPen = new Pen(brush, 1.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            }
+            pen = _chevronPen;
+        }
+        var cx = layout.Compact
+            ? (_table.IsSelectable ? 44.0 : 8.0) + 16.0
+            : layout.SelectWidth + layout.ExpanderWidth / 2.0;
+        var cy = mainHeight / 2.0;
+        const double half = 3.5;
+        if (IsExpanded)
+        {
+            // Down chevron (v).
+            context.DrawLine(pen, new Point(cx - half, cy - half * 0.5), new Point(cx, cy + half * 0.5));
+            context.DrawLine(pen, new Point(cx, cy + half * 0.5), new Point(cx + half, cy - half * 0.5));
+        }
+        else
+        {
+            // Right chevron (>).
+            context.DrawLine(pen, new Point(cx - half * 0.5, cy - half), new Point(cx + half * 0.5, cy));
+            context.DrawLine(pen, new Point(cx + half * 0.5, cy), new Point(cx - half * 0.5, cy + half));
         }
     }
 

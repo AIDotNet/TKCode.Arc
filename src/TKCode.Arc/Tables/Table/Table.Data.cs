@@ -69,7 +69,7 @@ public partial class Table
     }
 
     internal double LeadingPadding(int columnIndex) =>
-        columnIndex == 0 && IsSelectable ? PrimaryInsetSelectable : CellInlinePadding;
+        columnIndex == 0 && (IsSelectable || HasExpanderColumn) ? PrimaryInsetSelectable : CellInlinePadding;
 
     internal bool IsCompactLeadNumeric(int columnIndex) => columnIndex == _compactLead && columnIndex > 0;
 
