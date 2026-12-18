@@ -1,1 +1,5 @@
 #nullable enable
+override TKCode.Arc.ArcWindow.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
+static readonly TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabledProperty -> Avalonia.StyledProperty<bool>!
+TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabled.get -> bool
+TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabled.set -> void

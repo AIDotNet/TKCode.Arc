@@ -919,4 +919,100 @@ public class ArcWindowTests
             window.Close();
         }
     }
+
+    // Issue #275: F11 toggles the window between full screen and its previous normal or maximized state.
+    [AvaloniaFact]
+    public void F11_Toggles_FullScreen_And_Restores_The_Previous_State()
+    {
+        var focus = new Border { Focusable = true };
+        var window = Open(new ArcWindow { Content = focus });
+        try
+        {
+            window.IsFullScreenShortcutEnabled.ShouldBeTrue();
+            focus.Focus();
+
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.FullScreen);
+
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.Normal);
+
+            window.WindowState = WindowState.Maximized;
+            Dispatcher.UIThread.RunJobs();
+
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.FullScreen);
+
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.Maximized);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_F11_FullScreen_Shortcut_Can_Be_Disabled()
+    {
+        var focus = new Border { Focusable = true };
+        var window = Open(new ArcWindow { Content = focus, IsFullScreenShortcutEnabled = false });
+        try
+        {
+            focus.Focus();
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.Normal);
+
+            window.IsFullScreenShortcutEnabled = true;
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.FullScreen);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void F11_With_Modifiers_Or_Handled_Inside_Leaves_The_Window_Alone()
+    {
+        var focus = new Border { Focusable = true };
+        var window = Open(new ArcWindow { Content = focus });
+        try
+        {
+            focus.Focus();
+
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.Shift);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.Normal);
+
+            void HandleF11(object? sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.F11)
+                {
+                    e.Handled = true;
+                }
+            }
+
+            focus.KeyDown += HandleF11;
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.Normal);
+            focus.KeyDown -= HandleF11;
+
+            window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState.ShouldBe(WindowState.FullScreen);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

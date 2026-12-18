@@ -4,6 +4,7 @@ using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using TKCode.Arc.Primitives;
@@ -93,6 +94,14 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
         WindowCaptionButtons.CaptionButtonVariantProperty.AddOwner<ArcWindow>();
 
     /// <summary>
+    /// Whether pressing F11 while the window has focus toggles it between <see cref="WindowState.FullScreen"/> and its
+    /// previous <see cref="WindowState.Normal"/> or <see cref="WindowState.Maximized"/> state (#275). True by default; set
+    /// it to false when the app handles F11 itself. An inner control that handles the key first keeps it.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsFullScreenShortcutEnabledProperty =
+        AvaloniaProperty.Register<ArcWindow, bool>(nameof(IsFullScreenShortcutEnabled), true);
+
+    /// <summary>
     /// An empty theme for the decorations Avalonia draws where the system leaves them to the app (Windows, Linux): it draws
     /// no title bar of its own, so the Arc bar is the only one. The resize grips are not part of the theme and stay.
     /// </summary>
@@ -153,6 +162,13 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
         set => SetValue(CaptionButtonVariantProperty, value);
     }
 
+    /// <inheritdoc cref="IsFullScreenShortcutEnabledProperty"/>
+    public bool IsFullScreenShortcutEnabled
+    {
+        get => GetValue(IsFullScreenShortcutEnabledProperty);
+        set => SetValue(IsFullScreenShortcutEnabledProperty, value);
+    }
+
     /// <summary>Toggles the window between <see cref="WindowState.FullScreen"/> and its previous non-full-screen state.</summary>
     public void ToggleFullScreen() => WindowCaptionButtons.ToggleFullScreen(this);
 
@@ -176,6 +192,16 @@ public class ArcWindow : AvaloniaWindow, IArcContentOverlayWindow
         SyncLinuxDecorations();
         SyncEdges();
         SyncOffScreenMargin();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && IsFullScreenShortcutEnabled && e.Key == Key.F11 && e.KeyModifiers == KeyModifiers.None)
+        {
+            e.Handled = true;
+            ToggleFullScreen();
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
