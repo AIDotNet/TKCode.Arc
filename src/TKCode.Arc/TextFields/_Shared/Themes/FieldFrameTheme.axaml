@@ -10,12 +10,12 @@
         <Setter Property="arc:ArcMotion.Tracks" Value="True" />
         <Setter Property="Template">
             <ControlTemplate TargetType="arc:FieldFrame">
-                <Border Name="PART_Border"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        CornerRadius="{TemplateBinding CornerRadius}"
-                        Padding="{TemplateBinding Padding}">
+                <arc:FieldFrameBorder Name="PART_Border"
+                                      Background="{TemplateBinding Background}"
+                                      BorderBrush="{TemplateBinding BorderBrush}"
+                                      BorderThickness="{TemplateBinding BorderThickness}"
+                                      CornerRadius="{TemplateBinding CornerRadius}"
+                                      Padding="{TemplateBinding Padding}">
                     <!-- PART_Prefix and PART_Suffix are created lazily by FieldFrame only when Prefix or Suffix is non-null. -->
                     <DockPanel Name="PART_Panel">
                         <ContentPresenter Name="PART_ContentPresenter"
@@ -24,7 +24,7 @@
                                           HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </DockPanel>
-                </Border>
+                </arc:FieldFrameBorder>
             </ControlTemplate>
         </Setter>
 
@@ -53,6 +53,9 @@
         </Style>
         <Style Selector="^:focus-active">
             <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Foreground}" />
+        </Style>
+        <Style Selector="^:focus-active:not(:disabled) /template/ arc|FieldFrameBorder#PART_Border">
+            <Setter Property="IsFocusHaloActive" Value="True" />
         </Style>
         <Style Selector="^:invalid">
             <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Danger}" />

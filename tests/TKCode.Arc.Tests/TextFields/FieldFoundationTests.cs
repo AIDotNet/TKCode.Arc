@@ -255,6 +255,51 @@ public class FieldFoundationTests
         FieldDrawing.LeadingNumber("3:45").ShouldBe(3);
     }
 
+    // Issue #274: FieldFrame uses smooth analytic rounded-rect stroking and a soft focus halo on rounded frames,
+    // while falling back to stock Border rendering for square / pixel corners.
+    [Fact]
+    public void FieldFrameBorder_Smooth_Stroke_Geometry_And_Square_Fallback()
+    {
+        FieldFrameBorder.UsesSmoothStroke(new Thickness(1), new CornerRadius(18), default).ShouldBeTrue();
+        FieldFrameBorder.UsesSmoothStroke(new Thickness(2), new CornerRadius(0), default).ShouldBeFalse();
+        FieldFrameBorder.UsesSmoothStroke(new Thickness(1, 2, 1, 2), new CornerRadius(10), default).ShouldBeFalse();
+
+        var stroke = FieldFrameBorder.BuildStrokeRect(new Size(320, 44), 1, new CornerRadius(18));
+        stroke.Rect.ShouldBe(new Rect(0.5, 0.5, 319, 43));
+        stroke.RadiiTopLeft.X.ShouldBe(17.5);
+
+        var halo = FieldFrameBorder.BuildFocusHaloRect(new Size(320, 44), 2.5, new CornerRadius(18));
+        halo.Rect.ShouldBe(new Rect(-1.25, -1.25, 322.5, 46.5));
+        halo.RadiiTopLeft.X.ShouldBe(19.25);
+    }
+
+    [AvaloniaFact]
+    public void Focused_Input_Activates_Smooth_FieldFrameBorder_Focus_Halo()
+    {
+        var input = new Input { Label = "Email", Width = 320 };
+        var window = TestHelpers.Show(input);
+        try
+        {
+            var border = TestHelpers.Descendant<FieldFrameBorder>(input, "PART_Border");
+            border.IsFocusHaloActive.ShouldBeFalse();
+
+            input.Focus();
+            Dispatcher.UIThread.RunJobs();
+            border.IsFocusHaloActive.ShouldBeTrue();
+
+            using var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(340, 80));
+            rtb.Render(input);
+
+            input.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            border.IsFocusHaloActive.ShouldBeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private sealed class ValidatedModel
     {
         private string _age = string.Empty;

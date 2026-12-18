@@ -15,6 +15,13 @@ Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode
 ### Added
 
 - `ArcWindow` (`TKCode.Arc`): `IsFullScreenShortcutEnabled` (default `true`): pressing F11 toggles the window between `WindowState.FullScreen` (filling the whole display, over the taskbar) and its previous `Normal` or `Maximized` state ([#275](https://github.com/AIDotNet/TKCode.Arc/issues/275)). A control inside the window that handles F11 first keeps the key, and the shortcut can be turned off when the app assigns F11 itself.
+- `Table` (`TKCode.Arc`): virtualized inline row details via `RowDetailsTemplate`, `RowDetailsVisibilityMode` (`Collapsed`, `VisibleWhenExpanded`, `Visible`), `ShowRowExpander`, `CanExpandRowSelector`, `ExpandedRowKeys`, `IsRowExpanded` / `ExpandRow` / `CollapseRow` / `ToggleRowDetails` / `ExpandAllRows` / `CollapseAllRows`, and `RowDetailsVisibilityChanged` ([#273](https://github.com/AIDotNet/TKCode.Arc/issues/273)). Expansion state follows `RowKeySelector` across sorting and source updates, collapsed rows instantiate zero details templates, and clicking the chevron or details area never triggers row selection.
+
+### Fixed
+
+- `Avatar` & `AvatarGroup` (`TKCode.Arc`): separated an inner zero-border clipping container (`PART_Clip`) with concentric inner corner radius inside `AvatarTheme` so photos never paint over `BorderThickness` rings along diagonals, and updated `AvatarGroupSlot` to draw its 1px outer ring from the active corner radius so `ArcCornerStyle.Square` renders crisp square rings ([#271](https://github.com/AIDotNet/TKCode.Arc/issues/271)).
+- `ChatThread` (`TKCode.Arc.Markdown`): replaced `ChatThreadList`'s default `VirtualizingStackPanel` with `ChatThreadStackPanel`, which caches per-item measured heights keyed by row identity, uses font-calibrated estimates for unmeasured rows, and shares one exact prefix-sum table between `Extent` and offset-to-index mapping to eliminate scrollbar thumb jitter on long mixed-height up-scrolls ([#272](https://github.com/AIDotNet/TKCode.Arc/issues/272)). Also fixed NaN `_ownOffset` comparisons in `OnScrollChanged` and full ancestor measure invalidation on recycled message containers.
+- `FieldFrame` (`TKCode.Arc`): replaced `PART_Border` with `FieldFrameBorder` to render uniform rounded borders via centered analytic `RoundedRect` pen strokes with a subtle low-opacity outer focus halo on `:focus-active`, eliminating 1px rounded-arc aliasing while keeping square and pixel borders sharp ([#274](https://github.com/AIDotNet/TKCode.Arc/issues/274)).
 
 ## 1.3.5-preview.2 - 2026-12-15
 
