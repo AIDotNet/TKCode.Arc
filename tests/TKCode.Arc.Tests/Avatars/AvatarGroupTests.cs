@@ -142,4 +142,71 @@ public class AvatarGroupTests
             window.Close();
         }
     }
+
+    // Issue #271: AvatarGroupSlot outer ring follows the active corner radius instead of hardcoding an ellipse in Square mode.
+    [Fact]
+    public void Slot_Ring_Geometry_Follows_CornerRadius()
+    {
+        AvatarGroupSlot.IsCircularRing(new CornerRadius(9999), 36).ShouldBeTrue();
+        AvatarGroupSlot.IsCircularRing(new CornerRadius(0), 36).ShouldBeFalse();
+        AvatarGroupSlot.IsCircularRing(new CornerRadius(8), 36).ShouldBeFalse();
+        AvatarGroupSlot.OuterRingCornerRadius(new CornerRadius(0), 36).ShouldBe(new CornerRadius(0));
+        AvatarGroupSlot.OuterRingCornerRadius(new CornerRadius(8), 36).ShouldBe(new CornerRadius(8.5));
+    }
+
+    [AvaloniaFact]
+    public void Outer_Ring_Draws_Square_In_Square_Corner_Style()
+    {
+        var group = new AvatarGroup
+        {
+            ItemsSource = Team(),
+            Size = AvatarSize.Medium,
+            MaxVisibleCount = 2,
+            Margin = new Thickness(4)
+        };
+        var window = TestHelpers.Show(group);
+        try
+        {
+            // Default pill style: circular rings.
+            foreach (var slot in group.Slots)
+            {
+                AvatarGroupSlot.IsCircularRing(slot.SlotCornerRadius(), group.Diameter).ShouldBeTrue();
+            }
+
+            // Switch to Square corners (RadiusPill = 0, as ArcCornerPresets.Square does) and verify the 1px outer ring paints the sharp corner pixel.
+            group.RingBrush = Avalonia.Media.Brushes.Red;
+            group.SurfaceBrush = Avalonia.Media.Brushes.White;
+            try
+            {
+                ArcTheme.Apply(t => t.Token("RadiusPill", "0"));
+                Dispatcher.UIThread.RunJobs();
+
+                foreach (var slot in group.Slots)
+                {
+                    slot.SlotCornerRadius().ShouldBe(new CornerRadius(0));
+                    AvatarGroupSlot.IsCircularRing(slot.SlotCornerRadius(), group.Diameter).ShouldBeFalse();
+                    AvatarGroupSlot.OuterRingCornerRadius(slot.SlotCornerRadius(), group.Diameter).ShouldBe(new CornerRadius(0));
+                }
+
+                // Render smoke under square corners (both member avatars and the +N overflow chip).
+                using var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(160, 48));
+                rtb.Render(group);
+            }
+            finally
+            {
+                ArcTheme.Apply(t => t.Token("RadiusPill", "9999"));
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            // Switching back restores circular rings on every slot.
+            foreach (var slot in group.Slots)
+            {
+                AvatarGroupSlot.IsCircularRing(slot.SlotCornerRadius(), group.Diameter).ShouldBeTrue();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

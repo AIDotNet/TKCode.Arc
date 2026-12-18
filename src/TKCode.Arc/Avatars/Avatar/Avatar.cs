@@ -234,6 +234,7 @@ public class Avatar : TemplatedControl
     }
 
     private ArcImage? _image;
+    private Border? _clip;
     private ImageSource? _failedSource;
 
     public Avatar()
@@ -294,6 +295,8 @@ public class Avatar : TemplatedControl
         base.OnApplyTemplate(e);
         _image?.PropertyChanged -= OnImagePropertyChanged;
         _image = e.NameScope.Find<ArcImage>(ImagePart);
+        _clip = e.NameScope.Find<Border>("PART_Clip");
+        SyncClipCornerRadius();
         _image?.PropertyChanged += OnImagePropertyChanged;
         UpdateImageState(initial: true);
         // The old template's status dot went with it.
@@ -455,5 +458,24 @@ public class Avatar : TemplatedControl
             PseudoClasses.Set(ImageLoadingPseudoClass, Source is not null);
             UpdateImageState(initial: false);
         }
+        else if (change.Property == CornerRadiusProperty || change.Property == BorderThicknessProperty)
+        {
+            SyncClipCornerRadius();
+        }
     }
+
+    private void SyncClipCornerRadius()
+    {
+        if (_clip is not null)
+        {
+            _clip.CornerRadius = InnerCornerRadius(CornerRadius, BorderThickness);
+        }
+    }
+
+    /// <summary>Concentric inner corner radius after subtracting <paramref name="border"/> from <paramref name="outer"/> (#271).</summary>
+    internal static CornerRadius InnerCornerRadius(CornerRadius outer, Thickness border) => new(
+        Math.Max(0, outer.TopLeft - Math.Max(border.Left, border.Top)),
+        Math.Max(0, outer.TopRight - Math.Max(border.Right, border.Top)),
+        Math.Max(0, outer.BottomRight - Math.Max(border.Right, border.Bottom)),
+        Math.Max(0, outer.BottomLeft - Math.Max(border.Left, border.Bottom)));
 }

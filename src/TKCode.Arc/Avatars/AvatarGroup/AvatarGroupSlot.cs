@@ -245,20 +245,61 @@ internal sealed class AvatarGroupSlot : Control
             _ringHoverPen = ringHover is null ? null : new Pen(ringHover, 1);
         }
         var d = _group.Diameter;
-        var center = new Point(d / 2, d / 2);
-        var radius = d / 2 + 0.5;
         var emphasis = Math.Clamp(Emphasis, 0, 1);
+        var corner = SlotCornerRadius();
         if (_ringPen is not null && emphasis < 1)
         {
-            context.DrawEllipse(null, _ringPen, center, radius, radius);
+            DrawRing(context, _ringPen, d, corner);
         }
         if (_ringHoverPen is not null && emphasis > 0)
         {
             using (context.PushOpacity(emphasis))
             {
-                context.DrawEllipse(null, _ringHoverPen, center, radius, radius);
+                DrawRing(context, _ringHoverPen, d, corner);
             }
         }
+    }
+
+    internal CornerRadius SlotCornerRadius() => Content switch
+    {
+        Avatar avatar => avatar.CornerRadius,
+        Border chip => chip.CornerRadius,
+        _ => _group.CornerRadius
+    };
+
+    /// <summary>
+    /// Computes the outer 1px ring corner radii for a <paramref name="diameter"/>×<paramref name="diameter"/> slot:
+    /// full-pill corners draw an ellipse; square (0) stays 0; intermediate corners step out by 0.5px concentrically (#271).
+    /// </summary>
+    internal static bool IsCircularRing(CornerRadius corner, double diameter)
+    {
+        var half = diameter / 2;
+        return half > 0 && corner.TopLeft >= half && corner.TopRight >= half && corner.BottomRight >= half && corner.BottomLeft >= half;
+    }
+
+    internal static CornerRadius OuterRingCornerRadius(CornerRadius corner, double diameter)
+    {
+        var half = Math.Max(0, diameter / 2);
+        static double Expand(double r, double max) => r <= 0 ? 0 : Math.Min(r, max) + 0.5;
+        return new CornerRadius(
+            Expand(corner.TopLeft, half),
+            Expand(corner.TopRight, half),
+            Expand(corner.BottomRight, half),
+            Expand(corner.BottomLeft, half));
+    }
+
+    private static void DrawRing(DrawingContext context, IPen pen, double diameter, CornerRadius corner)
+    {
+        if (IsCircularRing(corner, diameter))
+        {
+            var center = new Point(diameter / 2, diameter / 2);
+            var radius = diameter / 2 + 0.5;
+            context.DrawEllipse(null, pen, center, radius, radius);
+            return;
+        }
+        var rect = new Rect(-0.5, -0.5, diameter + 1, diameter + 1);
+        var ringCorner = OuterRingCornerRadius(corner, diameter);
+        context.DrawRectangle(null, pen, new RoundedRect(rect, ringCorner.TopLeft, ringCorner.TopRight, ringCorner.BottomRight, ringCorner.BottomLeft));
     }
 }
 

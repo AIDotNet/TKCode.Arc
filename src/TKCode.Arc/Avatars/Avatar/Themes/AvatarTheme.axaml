@@ -14,16 +14,23 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
-                        <Panel>
-                            <TextBlock Name="PART_Initials"
-                                       Text="{TemplateBinding Initials}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
-                            <arc:ArcImage Name="PART_Image"
-                                          IsVisible="False"
-                                          Source="{TemplateBinding Source}"
-                                          Stretch="UniformToFill" />
-                        </Panel>
+                        <!-- Zero-border inner clipper: Avalonia clips a Border's children to its outer radius and paints
+                             them above the border stroke, so an image would paint over the diagonal border ring without this (#271). -->
+                        <Border Name="PART_Clip"
+                                BorderThickness="0"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                ClipToBounds="True">
+                            <Panel>
+                                <TextBlock Name="PART_Initials"
+                                           Text="{TemplateBinding Initials}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                                <arc:ArcImage Name="PART_Image"
+                                              IsVisible="False"
+                                              Source="{TemplateBinding Source}"
+                                              Stretch="UniformToFill" />
+                            </Panel>
+                        </Border>
                     </Border>
                     <!-- The presence dot (PART_StatusHost > PART_Status, an AvatarStatusDot) is built by the avatar the
                          first time it has a status; its theme is below. -->

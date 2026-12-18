@@ -207,4 +207,59 @@ public class AvatarTests
         host.Bounds.Right.ShouldBe(diameter - inset, 0.01);
         host.Bounds.Bottom.ShouldBe(diameter - inset, 0.01);
     }
+
+    // Issue #271: Avatar image must clip to the inner radius inside BorderThickness so it never paints over the border ring.
+    [Fact]
+    public void InnerCornerRadius_Subtracts_BorderThickness_Concentrically()
+    {
+        Avatar.InnerCornerRadius(new Avalonia.CornerRadius(9999), new Avalonia.Thickness(2))
+            .ShouldBe(new Avalonia.CornerRadius(9997));
+        Avatar.InnerCornerRadius(new Avalonia.CornerRadius(8), new Avalonia.Thickness(2))
+            .ShouldBe(new Avalonia.CornerRadius(6));
+        Avatar.InnerCornerRadius(new Avalonia.CornerRadius(0), new Avalonia.Thickness(2))
+            .ShouldBe(new Avalonia.CornerRadius(0));
+    }
+
+    [AvaloniaFact]
+    public void Small_Avatar_Image_Clips_Inside_Border_Ring_Container()
+    {
+        var avatar = new Avatar
+        {
+            DisplayName = "Ada Lovelace",
+            Size = AvatarSize.Small,
+            BorderThickness = new Avalonia.Thickness(2),
+            BorderBrush = Avalonia.Media.Brushes.Blue,
+            Background = Avalonia.Media.Brushes.White
+        };
+        var window = TestHelpers.Show(avatar);
+        try
+        {
+            var frame = TestHelpers.Descendant<Avalonia.Controls.Border>(avatar, "PART_Frame");
+            var clip = TestHelpers.Descendant<Avalonia.Controls.Border>(avatar, "PART_Clip");
+            var image = TestHelpers.Descendant<TKCode.Arc.Primitives.ArcImage>(avatar, Avatar.ImagePart);
+
+            // PART_Clip sits inside PART_Frame's 2px border with zero border of its own so PART_Image clips to the inner 24x24 circle.
+            frame.Bounds.Size.ShouldBe(new Avalonia.Size(28, 28));
+            clip.Parent.ShouldBeSameAs(frame);
+            clip.BorderThickness.ShouldBe(new Avalonia.Thickness(0));
+            clip.ClipToBounds.ShouldBeTrue();
+            clip.Bounds.ShouldBe(new Avalonia.Rect(2, 2, 24, 24));
+            clip.CornerRadius.ShouldBe(Avatar.InnerCornerRadius(avatar.CornerRadius, avatar.BorderThickness));
+            TestHelpers.Descendant<TKCode.Arc.Primitives.ArcImage>(clip, Avatar.ImagePart).ShouldBeSameAs(image);
+
+            // Updating CornerRadius or BorderThickness keeps PART_Clip concentric.
+            avatar.CornerRadius = new Avalonia.CornerRadius(8);
+            Dispatcher.UIThread.RunJobs();
+            clip.CornerRadius.ShouldBe(new Avalonia.CornerRadius(6));
+
+            avatar.BorderThickness = new Avalonia.Thickness(3);
+            Dispatcher.UIThread.RunJobs();
+            clip.CornerRadius.ShouldBe(new Avalonia.CornerRadius(5));
+            clip.Bounds.ShouldBe(new Avalonia.Rect(3, 3, 22, 22));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

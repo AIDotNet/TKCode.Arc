@@ -17,6 +17,7 @@
         <Setter Property="FontWeight" Value="{arc:ArcDesignTokenResource WeightMedium}" />
         <Setter Property="Diameter" Value="{arc:AvatarGroupTokenResource DiameterMD}" />
         <Setter Property="Overlap" Value="{arc:AvatarGroupTokenResource StackOverlap}" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
         <Setter Property="ChipFontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
         <Setter Property="TipPadding" Value="{arc:AvatarGroupTokenResource NamePadding}" />
         <Setter Property="RingBrush" Value="{arc:ArcDesignTokenResource Border}" />

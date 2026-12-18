@@ -210,7 +210,8 @@ public class AvatarGroup : TemplatedControl
             }
             _panel?.InvalidateMeasure();
         }
-        else if (change.Property == RingBrushProperty || change.Property == RingHoverBrushProperty)
+        else if (change.Property == RingBrushProperty || change.Property == RingHoverBrushProperty ||
+                 change.Property == CornerRadiusProperty)
         {
             foreach (var slot in _slots.Values)
             {
