@@ -234,6 +234,10 @@
     "ButtonGroupItem": {
       "SolidDividerColor": "#FF5B5D68"
     },
+    "Calendar": {
+      "DecoratedCornerRadius": "0",
+      "QuickPickCornerRadius": "0"
+    },
     "CancelFlow": {
       "LossesRadius": "0",
       "OfferTileRadius": "0"
@@ -391,6 +395,9 @@
       "PresetRadius": "0",
       "TriggerFocusRingRadius": "0",
       "TriggerRadius": "0"
+    },
+    "DateTimePicker": {
+      "OptionRadius": "0"
     },
     "DesignToCode": {
       "BoxCornerRadius": "0",
@@ -1346,6 +1353,10 @@
     "ButtonGroupItem": {
       "SolidDividerColor": "#FFB3B3B8"
     },
+    "Calendar": {
+      "DecoratedCornerRadius": "0",
+      "QuickPickCornerRadius": "0"
+    },
     "CancelFlow": {
       "LossesRadius": "0",
       "OfferTileRadius": "0"
@@ -1503,6 +1514,9 @@
       "PresetRadius": "0",
       "TriggerFocusRingRadius": "0",
       "TriggerRadius": "0"
+    },
+    "DateTimePicker": {
+      "OptionRadius": "0"
     },
     "DesignToCode": {
       "BoxCornerRadius": "0",

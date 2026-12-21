@@ -120,11 +120,7 @@ internal sealed class RaceBarStage : Control, IChartsBAccessible, Avalonia.Rende
 
     // ---- change notifications -----------------------------------------------------------------------------------------
 
-    internal void OnDataChanged()
-    {
-        OnTextChanged();
-        InvalidateMeasure();
-    }
+    internal void OnDataChanged() => OnTextChanged();
 
     internal void OnPaletteChanged() => OnTextChanged();
 
@@ -132,6 +128,7 @@ internal sealed class RaceBarStage : Control, IChartsBAccessible, Avalonia.Rende
     {
         ReleaseText();
         SyncTooltip(true);
+        InvalidateMeasure();
         InvalidateVisual();
     }
 

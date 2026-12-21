@@ -42,6 +42,7 @@ public class PackageReferenceTests
         ["TKCode.Arc.Blocks"] = ["TKCode.Arc.Blocks.Ai", "TKCode.Arc.Blocks.Analytics", "TKCode.Arc.Blocks.App", "TKCode.Arc.Blocks.Core", "TKCode.Arc.Blocks.Marketing", "TKCode.Arc.Blocks.Screens"],
         ["TKCode.Arc.Special"] = ["TKCode.Arc"],
         ["TKCode.Arc.Special.Ai"] = ["TKCode.Arc"],
+        ["TKCode.Arc.GradientMesh"] = ["TKCode.Arc"],
         ["TKCode.Arc.Dock"] = ["TKCode.Arc"],
         ["TKCode.Arc.Ribbon"] = ["TKCode.Arc"],
         ["TKCode.Arc.QrCode"] = ["TKCode.Arc.Core"],

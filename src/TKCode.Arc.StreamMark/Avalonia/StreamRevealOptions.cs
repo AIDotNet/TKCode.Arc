@@ -28,7 +28,7 @@ public enum StreamRevealEffect
 /// <summary>
 /// 流式末尾文字入场效果及其参数。默认值与交互式调参基线一致：
 /// SoftEdge（18 chars / 85% / 140°）、Decode（7 chars / 55ms / 55%）、
-/// PixelTrail（8 chars / 3px / 45% / 2 particles）、BlurIn（400ms / 1.5px）、Rise（500ms / 2px）。
+/// PixelTrail（8 chars / 3px / 45% / 2 particles）、BlurIn（420ms / 2.0px）、Rise（500ms / 6px）。
 /// </summary>
 public sealed record StreamRevealOptions
 {

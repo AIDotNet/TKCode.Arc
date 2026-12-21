@@ -377,7 +377,7 @@ public class MarkdownTests
             // Live switching RevealEffect updates the active owned stream immediately.
             markdown.RevealEffect = StreamRevealEffect.BlurIn;
             stream.Reveal.Effect.ShouldBe(StreamRevealEffect.BlurIn);
-            stream.Reveal.EffectiveDuration.ShouldBe(TimeSpan.FromMilliseconds(400));
+            stream.Reveal.EffectiveDuration.ShouldBe(TimeSpan.FromMilliseconds(420));
 
             // Custom RevealOptions override RevealEffect and parameters.
             var custom = new StreamRevealOptions

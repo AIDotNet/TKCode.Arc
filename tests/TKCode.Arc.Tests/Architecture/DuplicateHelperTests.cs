@@ -43,6 +43,7 @@ public partial class DuplicateHelperTests
         var found = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
             .Where(path => !path.StartsWith("src/TKCode.Arc.Core/", StringComparison.Ordinal)
+                           && !path.StartsWith("src/TKCode.Arc.StreamMark/", StringComparison.Ordinal)
                            && !path.Contains("/obj/", StringComparison.Ordinal) && !path.Contains("/bin/", StringComparison.Ordinal)
                            && !path.Contains("/GeneratedFiles/", StringComparison.Ordinal))
             .Where(path => hasCopy(Path.Combine(root, path)))

@@ -139,6 +139,10 @@
     "ButtonGroup": {
       "HighlightRadius": "0"
     },
+    "Calendar": {
+      "DecoratedCornerRadius": "0",
+      "QuickPickCornerRadius": "0"
+    },
     "CancelFlow": {
       "LossesRadius": "0",
       "OfferTileRadius": "0"
@@ -277,6 +281,9 @@
       "PresetRadius": "0",
       "TriggerFocusRingRadius": "0",
       "TriggerRadius": "0"
+    },
+    "DateTimePicker": {
+      "OptionRadius": "0"
     },
     "DesignToCode": {
       "BoxCornerRadius": "0",
@@ -1070,6 +1077,10 @@
     "ButtonGroup": {
       "HighlightRadius": "0"
     },
+    "Calendar": {
+      "DecoratedCornerRadius": "0",
+      "QuickPickCornerRadius": "0"
+    },
     "CancelFlow": {
       "LossesRadius": "0",
       "OfferTileRadius": "0"
@@ -1208,6 +1219,9 @@
       "PresetRadius": "0",
       "TriggerFocusRingRadius": "0",
       "TriggerRadius": "0"
+    },
+    "DateTimePicker": {
+      "OptionRadius": "0"
     },
     "DesignToCode": {
       "BoxCornerRadius": "0",
