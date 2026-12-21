@@ -339,10 +339,16 @@ TKCode.Arc.Markdown.Markdown() -> void
 TKCode.Arc.Markdown.MatchCount.get -> int
 TKCode.Arc.Markdown.OpensLinks.get -> bool
 TKCode.Arc.Markdown.OpensLinks.set -> void
+TKCode.Arc.Markdown.RevealEffect.get -> StreamMark.Avalonia.StreamRevealEffect
+TKCode.Arc.Markdown.RevealEffect.set -> void
 TKCode.Arc.Markdown.RevealFadeDuration.get -> System.TimeSpan?
 TKCode.Arc.Markdown.RevealFadeDuration.set -> void
 TKCode.Arc.Markdown.RevealFadeInReducedMotion.get -> bool
 TKCode.Arc.Markdown.RevealFadeInReducedMotion.set -> void
+TKCode.Arc.Markdown.RevealOptions.get -> StreamMark.Avalonia.StreamRevealOptions?
+TKCode.Arc.Markdown.RevealOptions.set -> void
+TKCode.Arc.Markdown.RevealUnit.get -> StreamMark.Core.Pacing.RevealUnit
+TKCode.Arc.Markdown.RevealUnit.set -> void
 TKCode.Arc.Markdown.ScrollToAnchor(string? anchor) -> bool
 TKCode.Arc.Markdown.ScrollToBlock(int blockKey) -> bool
 TKCode.Arc.Markdown.ScrollToPoint(StreamMark.Avalonia.Selection.TextPoint point) -> bool
@@ -455,8 +461,11 @@ static readonly TKCode.Arc.Markdown.LineHeightProperty -> Avalonia.StyledPropert
 static readonly TKCode.Arc.Markdown.LinkClickedEvent -> Avalonia.Interactivity.RoutedEvent<StreamMark.Avalonia.Rendering.LinkClickedEventArgs!>!
 static readonly TKCode.Arc.Markdown.MatchCountProperty -> Avalonia.DirectProperty<TKCode.Arc.Markdown!, int>!
 static readonly TKCode.Arc.Markdown.OpensLinksProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Markdown.RevealEffectProperty -> Avalonia.StyledProperty<StreamMark.Avalonia.StreamRevealEffect>!
 static readonly TKCode.Arc.Markdown.RevealFadeDurationProperty -> Avalonia.StyledProperty<System.TimeSpan?>!
 static readonly TKCode.Arc.Markdown.RevealFadeInReducedMotionProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Markdown.RevealOptionsProperty -> Avalonia.StyledProperty<StreamMark.Avalonia.StreamRevealOptions?>!
+static readonly TKCode.Arc.Markdown.RevealUnitProperty -> Avalonia.StyledProperty<StreamMark.Core.Pacing.RevealUnit>!
 static readonly TKCode.Arc.Markdown.ServicesProperty -> Avalonia.StyledProperty<StreamMark.Avalonia.Extensions.MarkdownServices?>!
 static readonly TKCode.Arc.Markdown.StreamProperty -> Avalonia.StyledProperty<StreamMark.Avalonia.MarkdownStream?>!
 static readonly TKCode.Arc.Markdown.TextProperty -> Avalonia.StyledProperty<string?>!

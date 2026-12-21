@@ -10,6 +10,28 @@ NuGet packages published with each release: `TKCode.Arc`, `TKCode.Arc.Core`, `TK
 Also, as previews that follow the main version: `TKCode.Arc.Graphics3D`, `TKCode.Arc.Graphics3D.WebGpu`, `TKCode.Arc.Graphics3D.Controls` and
 `TKCode.Arc.Graphics3D.Browser` (from 1.2.0-preview.3).
 
+## 1.3.5 - 2026-12-21
+
+Stable release of 1.3.5, consolidating `1.3.5-preview.1` through `1.3.5-preview.3`. (`1.3.5-preview.3` was tagged in git but not published to NuGet.org due to a transient CI fetch failure, so `1.3.5` is the first NuGet release carrying those changes.) No breaking API changes.
+
+### Added
+
+- **Streaming text reveal effects & pacing (`TKCode.Arc.StreamMark`, `TKCode.Arc.Markdown`)**: added `RevealUnit` (`Character`, `Word`, `Phrase`) and `StreamPacerOptions.Unit`, `StreamRevealEffect` (`None`, `Fade`, `SoftEdge`, `Decode`, `PixelTrail`, `BlurIn`, `Rise`), `StreamRevealOptions`, `MarkdownStream.Reveal`, `StreamingState.Reveal`, new `MarkdownStream` / `MarkdownServices.CreateStream` overloads, and `Markdown.RevealEffect` / `Markdown.RevealOptions` / `Markdown.RevealUnit` with automatic `ArcMotionLevel.Reduced` and `ArcMotionLevel.Off` fallbacks — all rendered on the composition thread with NativeAOT compatibility.
+- **`ArcWindow` F11 full screen (`TKCode.Arc`)**: added `IsFullScreenShortcutEnabled` (default `true`) so pressing F11 toggles between `WindowState.FullScreen` and the previous `Normal` or `Maximized` state unless a child control handles F11 first ([#275](https://github.com/AIDotNet/TKCode.Arc/issues/275), PR #276).
+- **`Table` virtualized inline row details (`TKCode.Arc`)**: added `RowDetailsTemplate`, `RowDetailsVisibilityMode` (`Collapsed`, `VisibleWhenExpanded`, `Visible`), `ShowRowExpander`, `CanExpandRowSelector`, `ExpandedRowKeys`, `IsRowExpanded` / `ExpandRow` / `CollapseRow` / `ToggleRowDetails` / `ExpandAllRows` / `CollapseAllRows`, and `RowDetailsVisibilityChanged`, preserving expansion across sorting and source updates via `RowKeySelector` ([#273](https://github.com/AIDotNet/TKCode.Arc/issues/273)).
+
+### Fixed
+
+- **`StreamMark` reveal rendering & layout (`TKCode.Arc.StreamMark`)**: invalidated arrange alongside measure in `TextSegmentView.InvalidateLayout` when `IsDocumentTail` is true so wrapped lines 2+ refresh `TailFade`, and refined `SoftEdge` chromatic decay, `BlurIn`/`Rise` two-ring Gaussian glyph blur (`BlurRadius = 2.0`, `RiseDistance = 6`, `BlurIn = 420 ms`), `PixelTrail` mosaic hold/upward particles, and `Decode` fallback glyph contrast.
+- **`Avatar` & `AvatarGroup` (`TKCode.Arc`)**: separated `PART_Clip` with a concentric inner corner radius inside `AvatarTheme` so photos never bleed over `BorderThickness` rings, and updated `AvatarGroupSlot` to match the active corner radius preset including `ArcCornerStyle.Square` ([#271](https://github.com/AIDotNet/TKCode.Arc/issues/271)).
+- **`ChatThread` (`TKCode.Arc.Markdown`)**: replaced the default `VirtualizingStackPanel` with `ChatThreadStackPanel` using per-item cached heights, font-calibrated estimates, and a shared prefix-sum table to eliminate scrollbar thumb jitter on long mixed-height up-scrolls; fixed NaN `_ownOffset` comparisons and recycled-container invalidation ([#272](https://github.com/AIDotNet/TKCode.Arc/issues/272)).
+- **`FieldFrame` (`TKCode.Arc`)**: replaced `PART_Border` with `FieldFrameBorder` using centered analytic `RoundedRect` strokes and a subtle outer focus halo on `:focus-active`, eliminating rounded-arc aliasing while keeping square and pixel borders crisp ([#274](https://github.com/AIDotNet/TKCode.Arc/issues/274)).
+- **`RaceBarChart` (`TKCode.Arc.AdvancedCharts`)**: invalidated measure in `RaceBarStage.OnTextChanged()` so deferred palette notifications (and text/formatter changes) re-measure and rebuild the legend instead of leaving `LegendCount` at `0` until the next render pass.
+
+### Performance
+
+- **`TailFade` & `StreamPacer` (`TKCode.Arc.StreamMark`)**: bounded per-character effect slots to the active trailing window, replaced per-character `HitTestTextRange` allocations with sequential `TextLine.GetDistanceFromCharacterHit` scans, added ref-counted `DecodeGlyphPool`, quantized ephemeral tinted brush cache entries, and added ASCII fast paths in word/phrase scanning.
+
 ## 1.3.5-preview.3 - 2026-12-18
 
 A patch preview adding `ArcWindow` F11 full-screen toggling and virtualized inline `Table` row details, and fixing `Avatar` / `AvatarGroup` concentric clipping and corner rings, `ChatThread` virtualized scroll extent stability, and `FieldFrame` smooth rounded border rendering. No breaking API changes. Install it with `--version 1.3.5-preview.3` (or `--prerelease`).

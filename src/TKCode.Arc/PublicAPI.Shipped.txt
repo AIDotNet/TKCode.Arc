@@ -424,6 +424,8 @@ TKCode.Arc.ArcWindow
 TKCode.Arc.ArcWindow.ArcWindow() -> void
 TKCode.Arc.ArcWindow.CaptionButtonVariant.get -> TKCode.Arc.CaptionButtonVariant
 TKCode.Arc.ArcWindow.CaptionButtonVariant.set -> void
+TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabled.get -> bool
+TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabled.set -> void
 TKCode.Arc.ArcWindow.IsTitleBarVisible.get -> bool
 TKCode.Arc.ArcWindow.IsTitleBarVisible.set -> void
 TKCode.Arc.ArcWindow.OverlayCoversTitleBar.get -> bool
@@ -9914,16 +9916,24 @@ TKCode.Arc.TabItem.IsSelected.get -> bool
 TKCode.Arc.TabItem.IsSelected.set -> void
 TKCode.Arc.TabItem.TabItem() -> void
 TKCode.Arc.Table
+TKCode.Arc.Table.CanExpandRowSelector.get -> System.Func<object!, bool>?
+TKCode.Arc.Table.CanExpandRowSelector.set -> void
 TKCode.Arc.Table.Caption.get -> string!
 TKCode.Arc.Table.Caption.set -> void
 TKCode.Arc.Table.ClearSelection() -> void
 TKCode.Arc.Table.ClearSelectionLabel.get -> string!
 TKCode.Arc.Table.ClearSelectionLabel.set -> void
+TKCode.Arc.Table.CollapseAllRows() -> void
+TKCode.Arc.Table.CollapseRow(object! item) -> bool
 TKCode.Arc.Table.Columns.get -> Avalonia.Collections.AvaloniaList<TKCode.Arc.DataTableColumn!>!
 TKCode.Arc.Table.EmptyMessage.get -> string!
 TKCode.Arc.Table.EmptyMessage.set -> void
+TKCode.Arc.Table.ExpandAllRows() -> void
+TKCode.Arc.Table.ExpandRow(object! item) -> bool
+TKCode.Arc.Table.ExpandedRowKeys.get -> System.Collections.Generic.IReadOnlyCollection<object!>!
 TKCode.Arc.Table.IsLoading.get -> bool
 TKCode.Arc.Table.IsLoading.set -> void
+TKCode.Arc.Table.IsRowExpanded(object! item) -> bool
 TKCode.Arc.Table.IsSelectable.get -> bool
 TKCode.Arc.Table.IsSelectable.set -> void
 TKCode.Arc.Table.IsSortClearable.get -> bool
@@ -9938,6 +9948,11 @@ TKCode.Arc.Table.ItemsSource.get -> System.Collections.IEnumerable?
 TKCode.Arc.Table.ItemsSource.set -> void
 TKCode.Arc.Table.LoadingMessage.get -> string!
 TKCode.Arc.Table.LoadingMessage.set -> void
+TKCode.Arc.Table.RowDetailsTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+TKCode.Arc.Table.RowDetailsTemplate.set -> void
+TKCode.Arc.Table.RowDetailsVisibilityChanged -> System.EventHandler<TKCode.Arc.TableRowDetailsEventArgs!>?
+TKCode.Arc.Table.RowDetailsVisibilityMode.get -> TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.Table.RowDetailsVisibilityMode.set -> void
 TKCode.Arc.Table.RowKeySelector.get -> System.Func<object!, object!>?
 TKCode.Arc.Table.RowKeySelector.set -> void
 TKCode.Arc.Table.ScrollIntoView(object! item) -> void
@@ -9951,6 +9966,8 @@ TKCode.Arc.Table.SelectedNoun.set -> void
 TKCode.Arc.Table.SelectionChanged -> System.EventHandler<TKCode.Arc.DataTableSelectionChangedEventArgs!>?
 TKCode.Arc.Table.SelectsOnRowClick.get -> bool
 TKCode.Arc.Table.SelectsOnRowClick.set -> void
+TKCode.Arc.Table.ShowRowExpander.get -> bool
+TKCode.Arc.Table.ShowRowExpander.set -> void
 TKCode.Arc.Table.Sort(TKCode.Arc.DataTableColumn? column, TKCode.Arc.DataTableSortDirection direction) -> void
 TKCode.Arc.Table.SortChanged -> System.EventHandler<TKCode.Arc.DataTableSortChangedEventArgs!>?
 TKCode.Arc.Table.SortColumn.get -> TKCode.Arc.DataTableColumn?
@@ -9960,6 +9977,16 @@ TKCode.Arc.Table.SortDirection.set -> void
 TKCode.Arc.Table.SortKey.get -> string?
 TKCode.Arc.Table.SortKey.set -> void
 TKCode.Arc.Table.Table() -> void
+TKCode.Arc.Table.ToggleRowDetails(object! item) -> bool
+TKCode.Arc.TableRowDetailsEventArgs
+TKCode.Arc.TableRowDetailsEventArgs.IsExpanded.get -> bool
+TKCode.Arc.TableRowDetailsEventArgs.Item.get -> object!
+TKCode.Arc.TableRowDetailsEventArgs.Key.get -> object!
+TKCode.Arc.TableRowDetailsEventArgs.TableRowDetailsEventArgs(Avalonia.Interactivity.RoutedEvent! routedEvent, object! item, object! key, bool isExpanded) -> void
+TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.TableRowDetailsVisibilityMode.Collapsed = 0 -> TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.TableRowDetailsVisibilityMode.Visible = 2 -> TKCode.Arc.TableRowDetailsVisibilityMode
+TKCode.Arc.TableRowDetailsVisibilityMode.VisibleWhenExpanded = 1 -> TKCode.Arc.TableRowDetailsVisibilityMode
 TKCode.Arc.Tabs
 TKCode.Arc.Tabs.ActivationMode.get -> TKCode.Arc.TabsActivationMode
 TKCode.Arc.Tabs.ActivationMode.set -> void
@@ -12726,6 +12753,7 @@ override TKCode.Arc.AnnouncementBar.OnPointerEntered(Avalonia.Input.PointerEvent
 override TKCode.Arc.AnnouncementBar.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
 override TKCode.Arc.AnnouncementBar.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.ArcWindow.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override TKCode.Arc.ArcWindow.OnKeyDown(Avalonia.Input.KeyEventArgs! e) -> void
 override TKCode.Arc.ArcWindow.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
 override TKCode.Arc.ArcWindow.StyleKeyOverride.get -> System.Type!
 override TKCode.Arc.Avatar.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
@@ -14627,6 +14655,7 @@ static readonly TKCode.Arc.AnnouncementBar.SelectedIndexProperty -> Avalonia.Sty
 static readonly TKCode.Arc.AnnouncementBar.StorageProperty -> Avalonia.StyledProperty<TKCode.Arc.IMessageStorage?>!
 static readonly TKCode.Arc.AnnouncementBar.ToneProperty -> Avalonia.StyledProperty<TKCode.Arc.AnnouncementBarTone>!
 static readonly TKCode.Arc.ArcWindow.CaptionButtonVariantProperty -> Avalonia.StyledProperty<TKCode.Arc.CaptionButtonVariant>!
+static readonly TKCode.Arc.ArcWindow.IsFullScreenShortcutEnabledProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.ArcWindow.IsTitleBarVisibleProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.ArcWindow.OverlayCoversTitleBarProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.ArcWindow.TitleBarProperty -> Avalonia.StyledProperty<TKCode.Arc.TitleBar?>!
@@ -16318,6 +16347,7 @@ static readonly TKCode.Arc.SwipeActionsRow.OpenSideProperty -> Avalonia.DirectPr
 static readonly TKCode.Arc.SwipeActionsRow.SeparatorInsetProperty -> Avalonia.StyledProperty<double>!
 static readonly TKCode.Arc.TabItem.IsClosableProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.TabItem.IsSelectedProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Table.CanExpandRowSelectorProperty -> Avalonia.StyledProperty<System.Func<object!, bool>?>!
 static readonly TKCode.Arc.Table.CaptionProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.Table.ClearSelectionLabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.Table.EmptyMessageProperty -> Avalonia.StyledProperty<string!>!
@@ -16329,12 +16359,16 @@ static readonly TKCode.Arc.Table.ItemNameOneProperty -> Avalonia.StyledProperty<
 static readonly TKCode.Arc.Table.ItemNameOtherProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.Table.ItemsSourceProperty -> Avalonia.StyledProperty<System.Collections.IEnumerable?>!
 static readonly TKCode.Arc.Table.LoadingMessageProperty -> Avalonia.StyledProperty<string!>!
+static readonly TKCode.Arc.Table.RowDetailsTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly TKCode.Arc.Table.RowDetailsVisibilityChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.TableRowDetailsEventArgs!>!
+static readonly TKCode.Arc.Table.RowDetailsVisibilityModeProperty -> Avalonia.StyledProperty<TKCode.Arc.TableRowDetailsVisibilityMode>!
 static readonly TKCode.Arc.Table.RowKeySelectorProperty -> Avalonia.StyledProperty<System.Func<object!, object!>?>!
 static readonly TKCode.Arc.Table.SelectAllLabelProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.Table.SelectedItemsProperty -> Avalonia.StyledProperty<System.Collections.IList?>!
 static readonly TKCode.Arc.Table.SelectedNounProperty -> Avalonia.StyledProperty<string!>!
 static readonly TKCode.Arc.Table.SelectionChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.DataTableSelectionChangedEventArgs!>!
 static readonly TKCode.Arc.Table.SelectsOnRowClickProperty -> Avalonia.StyledProperty<bool>!
+static readonly TKCode.Arc.Table.ShowRowExpanderProperty -> Avalonia.StyledProperty<bool>!
 static readonly TKCode.Arc.Table.SortChangedEvent -> Avalonia.Interactivity.RoutedEvent<TKCode.Arc.DataTableSortChangedEventArgs!>!
 static readonly TKCode.Arc.Table.SortColumnProperty -> Avalonia.StyledProperty<TKCode.Arc.DataTableColumn?>!
 static readonly TKCode.Arc.Table.SortDirectionProperty -> Avalonia.StyledProperty<TKCode.Arc.DataTableSortDirection>!
