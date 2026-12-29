@@ -1,1 +1,19 @@
 #nullable enable
+StreamMark.Avalonia.MarkdownView.ReadingAnchorChanged -> System.EventHandler<StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs!>?
+StreamMark.Avalonia.MarkdownView.ResolveSourceOffset(int offset) -> StreamMark.Avalonia.Selection.SourceTarget?
+StreamMark.Avalonia.Selection.ReadingAnchorChangeReason
+StreamMark.Avalonia.Selection.ReadingAnchorChangeReason.ContentRefresh = 2 -> StreamMark.Avalonia.Selection.ReadingAnchorChangeReason
+StreamMark.Avalonia.Selection.ReadingAnchorChangeReason.ProgrammaticScroll = 1 -> StreamMark.Avalonia.Selection.ReadingAnchorChangeReason
+StreamMark.Avalonia.Selection.ReadingAnchorChangeReason.User = 0 -> StreamMark.Avalonia.Selection.ReadingAnchorChangeReason
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.Anchor.get -> StreamMark.Avalonia.Selection.ReadingAnchor?
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.Anchor.init -> void
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.CorrelationId.get -> long?
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.CorrelationId.init -> void
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.ReadingAnchorChangedEventArgs() -> void
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.Reason.get -> StreamMark.Avalonia.Selection.ReadingAnchorChangeReason
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.Reason.init -> void
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.RequestedSourceOffset.get -> int?
+StreamMark.Avalonia.Selection.ReadingAnchorChangedEventArgs.RequestedSourceOffset.init -> void
+StreamMark.Avalonia.Selection.SourceNavigationResult.CorrelationId.get -> long?
+StreamMark.Avalonia.Selection.SourceNavigationResult.CorrelationId.init -> void

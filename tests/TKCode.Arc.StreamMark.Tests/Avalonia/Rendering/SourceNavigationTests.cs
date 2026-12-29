@@ -358,4 +358,208 @@ public sealed class SourceNavigationTests
             window.Close();
         });
     }
+
+    [Fact]
+    public async Task ResolveSourceOffset_ReturnsTargetBlockWithoutScrolling()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var text = LongDocument();
+            var unapplied = new MarkdownView { Markdown = text };
+            Assert.Null(unapplied.ResolveSourceOffset(0));
+
+            var (window, scroll, view) = await Show(text);
+            var inParagraph = text.IndexOf("Paragraph 30 with", StringComparison.Ordinal) + 20;
+            var target = view.ResolveSourceOffset(inParagraph);
+            Assert.NotNull(target);
+            Assert.Equal(SourcePrecision.Block, target!.Value.Precision);
+            Assert.Equal(0, scroll.Offset.Y);
+
+            var nav = view.ScrollToSourceOffset(inParagraph);
+            Assert.Equal(SourceNavigationStatus.Navigated, nav.Status);
+            Assert.Equal(target, nav.Target);
+            Assert.True(nav.CorrelationId > 0);
+
+            Assert.Null(view.ResolveSourceOffset(-1));
+            Assert.Null(view.ResolveSourceOffset(text.Length + 1));
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ReadingAnchorChanged_TagsProgrammaticScroll_ContentRefresh_AndUser()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var text = LongDocument();
+            var (window, scroll, view) = await Show(text);
+            var events = new List<ReadingAnchorChangedEventArgs>();
+            view.ReadingAnchorChanged += (_, e) => events.Add(e);
+
+            // 1. 编程滚动：带 CorrelationId 与 RequestedSourceOffset
+            var inParagraph = text.IndexOf("Paragraph 35 with", StringComparison.Ordinal) + 15;
+            var nav = view.ScrollToSourceOffset(inParagraph);
+            Assert.Equal(SourceNavigationStatus.Navigated, nav.Status);
+            Assert.NotNull(nav.CorrelationId);
+            await HeadlessApp.Settle();
+
+            var programmatic = events.Where(e => e.Reason == ReadingAnchorChangeReason.ProgrammaticScroll).ToList();
+            Assert.NotEmpty(programmatic);
+            Assert.All(programmatic, e =>
+            {
+                Assert.Equal(nav.CorrelationId, e.CorrelationId);
+                Assert.Equal(inParagraph, e.RequestedSourceOffset);
+                Assert.NotNull(e.Anchor);
+            });
+            Assert.Equal(events.Count, programmatic.Count);
+
+            // 2. RefreshMarkdown 上方插入内容：引起版面变化与锚点恢复，全部标记为 ContentRefresh
+            events.Clear();
+            var inserted = string.Concat(Enumerable.Repeat("Inserted lead paragraph long enough to wrap across multiple lines in the preview viewport. ", 10)) + "\n\n";
+            view.RefreshMarkdown(inserted + text);
+            await HeadlessApp.Settle(8);
+            view.ApplyLatest();
+            await HeadlessApp.Settle(8);
+
+            Assert.NotEmpty(events);
+            Assert.All(events, e =>
+            {
+                Assert.Equal(ReadingAnchorChangeReason.ContentRefresh, e.Reason);
+                Assert.Null(e.CorrelationId);
+                Assert.Null(e.RequestedSourceOffset);
+            });
+
+            // 3. 用户手动滚动：标记为 User，无 CorrelationId
+            events.Clear();
+            scroll.Offset = new Vector(0, Math.Max(0, scroll.Offset.Y - 120));
+            await HeadlessApp.Settle();
+
+            Assert.NotEmpty(events);
+            Assert.All(events, e =>
+            {
+                Assert.Equal(ReadingAnchorChangeReason.User, e.Reason);
+                Assert.Null(e.CorrelationId);
+                Assert.Null(e.RequestedSourceOffset);
+                Assert.NotNull(e.Anchor);
+            });
+
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ReadingAnchorChanged_UserInputCancelsPendingProgrammaticCorrelation()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var text = LongDocument();
+            var (window, scroll, view) = await Show(text);
+            var events = new List<ReadingAnchorChangedEventArgs>();
+            view.ReadingAnchorChanged += (_, e) => events.Add(e);
+
+            // 发起编程定位后，在布局落地前用户立刻输入滚轮手势，应撤销挂起的 CorrelationId 归因
+            var inParagraph = text.IndexOf("Paragraph 35 with", StringComparison.Ordinal);
+            var nav = view.ScrollToSourceOffset(inParagraph);
+            Assert.Equal(SourceNavigationStatus.Navigated, nav.Status);
+
+            scroll.RaiseEvent(new global::Avalonia.Input.KeyEventArgs
+            {
+                RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent,
+                Key = global::Avalonia.Input.Key.PageDown,
+                Source = scroll,
+            });
+            scroll.Offset = new Vector(0, 180);
+            await HeadlessApp.Settle();
+
+            Assert.NotEmpty(events);
+            Assert.Equal(ReadingAnchorChangeReason.User, events[^1].Reason);
+            Assert.Null(events[^1].CorrelationId);
+            Assert.Null(events[^1].RequestedSourceOffset);
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ReadingAnchorChanged_IsIsolatedPerInstance()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var text = LongDocument();
+            var viewA = new MarkdownView { Markdown = text, Margin = new(12) };
+            var viewB = new MarkdownView { Markdown = text, Margin = new(12) };
+            var scrollA = new ScrollViewer { Content = viewA };
+            var scrollB = new ScrollViewer { Content = viewB };
+            var grid = new Grid
+            {
+                ColumnDefinitions = ColumnDefinitions.Parse("*,*"),
+                Children = { scrollA, scrollB },
+            };
+            Grid.SetColumn(scrollB, 1);
+            var window = new Window { Width = 840, Height = 320, Content = grid, Background = Brushes.Black };
+            window.Show();
+            await HeadlessApp.Settle();
+            viewA.ApplyLatest();
+            viewB.ApplyLatest();
+            await HeadlessApp.Settle();
+
+            var eventsA = new List<ReadingAnchorChangedEventArgs>();
+            var eventsB = new List<ReadingAnchorChangedEventArgs>();
+            viewA.ReadingAnchorChanged += (_, e) => eventsA.Add(e);
+            viewB.ReadingAnchorChanged += (_, e) => eventsB.Add(e);
+
+            var offset = text.IndexOf("Paragraph 30 with", StringComparison.Ordinal);
+            var navA = viewA.ScrollToSourceOffset(offset);
+            scrollB.Offset = new Vector(0, 240);
+            await HeadlessApp.Settle();
+
+            Assert.NotEmpty(eventsA);
+            Assert.All(eventsA, e =>
+            {
+                Assert.Equal(ReadingAnchorChangeReason.ProgrammaticScroll, e.Reason);
+                Assert.Equal(navA.CorrelationId, e.CorrelationId);
+            });
+            Assert.NotEmpty(eventsB);
+            Assert.All(eventsB, e =>
+            {
+                Assert.Equal(ReadingAnchorChangeReason.User, e.Reason);
+                Assert.Null(e.CorrelationId);
+            });
+            window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ReadingAnchorChanged_DetachingFromScrollViewerAllowsCollection()
+    {
+        await HeadlessApp.Run(async () =>
+        {
+            var scroll = new ScrollViewer();
+            var window = new Window { Width = 420, Height = 320, Content = scroll, Background = Brushes.Black };
+            window.Show();
+            var weak = await AttachSubscribeAndDetach(scroll, LongDocument());
+            for (var i = 0; i < 6 && weak.IsAlive; i++)
+            {
+                await HeadlessApp.Settle(1);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+            Assert.False(weak.IsAlive);
+            window.Close();
+            GC.KeepAlive(scroll);
+        });
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> AttachSubscribeAndDetach(ScrollViewer scroll, string markdown)
+    {
+        var view = new MarkdownView { Markdown = markdown };
+        view.ReadingAnchorChanged += static (_, _) => { };
+        scroll.Content = view;
+        await HeadlessApp.Settle();
+        view.ApplyLatest();
+        await HeadlessApp.Settle();
+        scroll.Content = null;
+        await HeadlessApp.Settle(1);
+        return new WeakReference(view);
+    }
 }

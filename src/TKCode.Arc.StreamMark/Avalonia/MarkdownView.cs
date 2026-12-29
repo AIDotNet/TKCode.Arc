@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -44,6 +45,14 @@ public class MarkdownView : Control, ISelectionHost
     private long _refreshVersion;
     private ReadingAnchor? _pendingAnchor;
     private int _anchorAttempts;
+    private EventHandler<ReadingAnchorChangedEventArgs>? _readingAnchorChanged;
+    private ScrollViewer? _trackedScroll;
+    private ReadingAnchor? _lastNotifiedAnchor;
+    private long _nextCorrelationId;
+    private ReadingAnchorChangeReason? _pendingReason;
+    private long? _pendingCorrelationId;
+    private int? _pendingRequestedOffset;
+    private long _pendingAttributionToken;
 
     static MarkdownView()
     {
@@ -123,6 +132,24 @@ public class MarkdownView : Control, ISelectionHost
     /// <summary>用户请求切换某个任务复选框（需要 <see cref="IsTaskInteractionEnabled"/>）；宿主接受时自行修改原文。</summary>
     public event EventHandler<TaskToggleRequestedEventArgs>? TaskToggleRequested;
 
+    /// <summary>
+    /// 视口顶部的阅读锚点发生变化时触发，并标明变化来源（用户滚动、编程定位或内容刷新）。
+    /// 仅在有订阅者且视图挂到可视树上时按需监听外层 <see cref="ScrollViewer"/>；多个视图实例互不串扰。
+    /// </summary>
+    public event EventHandler<ReadingAnchorChangedEventArgs>? ReadingAnchorChanged
+    {
+        add
+        {
+            _readingAnchorChanged += value;
+            UpdateScrollTracking();
+        }
+        remove
+        {
+            _readingAnchorChanged -= value;
+            UpdateScrollTracking();
+        }
+    }
+
     /// <summary>请求是否仍然对应当前显示的文档：<see cref="DocumentId"/> 与快照版本都没有变。宿主异步处理请求时用它拒绝过期的请求。</summary>
     public bool IsCurrent(TaskToggleRequestedEventArgs request) =>
         request.DocumentId == DocumentId && _presenter.Applied is { } snapshot && snapshot.Version == request.Version;
@@ -178,7 +205,8 @@ public class MarkdownView : Control, ISelectionHost
             return;
         }
         _refreshVersion = 0;
-        _pendingAnchor = null;
+        CancelPendingAnchor();
+        MarkPendingReason(ReadingAnchorChangeReason.ContentRefresh);
         DocumentId++;
         if (Stream is null && Document is null)
         {
@@ -267,7 +295,14 @@ public class MarkdownView : Control, ISelectionHost
             ApplyEdited(snapshot, _context);
             return;
         }
-        _presenter.Apply(snapshot, _context);
+        if (!ReferenceEquals(_presenter.Applied, snapshot))
+        {
+            if (_pendingReason is null)
+            {
+                MarkPendingReason(ReadingAnchorChangeReason.ContentRefresh);
+            }
+            _presenter.Apply(snapshot, _context);
+        }
     }
 
     // 顺序要紧：视图更新时按新 key 读取块状态，所以先搬状态与选区，再应用差异，最后在版面稳定后恢复阅读位置
@@ -277,6 +312,7 @@ public class MarkdownView : Control, ISelectionHost
         var edit = SnapshotEdit.Compute(_presenter.Applied, snapshot);
         _state.Remap(edit.MapKey);
         RemapSelection(edit);
+        MarkPendingReason(ReadingAnchorChangeReason.ContentRefresh);
         _presenter.ApplyEdit(edit, context);
         if (anchor is not null && RemapAnchor(edit, anchor) is { } moved)
         {
@@ -331,13 +367,23 @@ public class MarkdownView : Control, ISelectionHost
     {
         if (_pendingAnchor is { } anchor)
         {
-            if (RestoreAnchor(anchor) == AnchorRestoreStatus.LayoutPending && ++_anchorAttempts < 5)
+            MarkPendingReason(ReadingAnchorChangeReason.ContentRefresh);
+            if (RestoreAnchorCore(anchor, ReadingAnchorChangeReason.ContentRefresh, correlationId: null) == AnchorRestoreStatus.LayoutPending && ++_anchorAttempts < 5)
             {
                 return;
             }
             _pendingAnchor = null;
         }
         LayoutUpdated -= OnLayoutUpdatedForAnchor;
+    }
+
+    private void CancelPendingAnchor()
+    {
+        if (_pendingAnchor is not null)
+        {
+            _pendingAnchor = null;
+            LayoutUpdated -= OnLayoutUpdatedForAnchor;
+        }
     }
 
     private RenderContext CreateContext()
@@ -399,6 +445,7 @@ public class MarkdownView : Control, ISelectionHost
             OnSourceChanged();
         }
         Subscribe();
+        UpdateScrollTracking();
         _context = null;
         RequestFrame();
     }
@@ -407,7 +454,10 @@ public class MarkdownView : Control, ISelectionHost
     {
         base.OnDetachedFromVisualTree(e);
         _attached = false;
+        CancelPendingAnchor();
+        ClearPendingReason();
         Subscribe();
+        UpdateScrollTracking();
     }
 
     private double Spacing => _context?.Style.BlockSpacing ?? 12;
@@ -425,7 +475,10 @@ public class MarkdownView : Control, ISelectionHost
     public List<OutlineItem> GetOutline() => _presenter.Applied is { } snapshot ? DocumentNavigation.Outline(snapshot, 0, MarkdownServices.GetServices(this).Registry) : [];
 
     /// <summary>让选区坐标所在位置进入可视区域（由外层滚动容器滚动，例如 <see cref="ScrollViewer"/>）。找不到目标时返回 false。</summary>
-    public bool ScrollToPoint(TextPoint point)
+    public bool ScrollToPoint(TextPoint point) =>
+        ScrollToPointCore(point, ++_nextCorrelationId, requestedSourceOffset: null);
+
+    private bool ScrollToPointCore(TextPoint point, long correlationId, int? requestedSourceOffset)
     {
         var key = new SegmentKey(point.Entry, point.BlockKey, point.Segment);
         foreach (var view in _presenter.Views)
@@ -434,6 +487,8 @@ public class MarkdownView : Control, ISelectionHost
             {
                 continue;
             }
+            CancelPendingAnchor();
+            MarkPendingReason(ReadingAnchorChangeReason.ProgrammaticScroll, correlationId, requestedSourceOffset);
             var segment = view.Segments().FirstOrDefault(s => s.Key == key);
             if (segment is null)
             {
@@ -453,18 +508,29 @@ public class MarkdownView : Control, ISelectionHost
     public bool ScrollToBlock(int blockKey) => ScrollToPoint(new TextPoint(0, blockKey, 0, 0));
 
     /// <summary>
+    /// 将源码偏移（UTF-16 下标，行 / 列换算见 <see cref="SourceText"/>）解析为当前已应用快照中的渲染目标与块区间（块级精度），
+    /// 不触发滚动。其中 <see cref="SourceTarget.Point"/> 的 <see cref="TextPoint.BlockKey"/> 与 <see cref="ReadingAnchor.BlockKey"/> 对齐。
+    /// 还没有应用快照，或偏移超出当前快照源码范围时返回 null。
+    /// </summary>
+    public SourceTarget? ResolveSourceOffset(int offset) =>
+        _presenter.Applied is { Count: > 0 } snapshot
+            ? DocumentNavigation.ResolveSourceOffset(snapshot, 0, offset, MarkdownServices.GetServices(this).Registry)
+            : null;
+
+    /// <summary>
     /// 滚动到源码偏移处（UTF-16 下标，行 / 列换算见 <see cref="SourceText"/>），块级精度：列表项、引用等容器里的段落也能命中，
     /// 但不会细分到块内的行。偏移是相对当前已应用快照的源码而言的，<see cref="DocumentId"/> 或文本变了以后请重新换算。
     /// 还没有应用快照（刚设置 <see cref="Markdown"/> 时）返回 <see cref="SourceNavigationStatus.NoDocument"/>，
     /// 目标块没有排版完成时返回 <see cref="SourceNavigationStatus.LayoutPending"/>，两种情况都没有滚动，等下一帧再试。
+    /// 导航成功时返回的 <see cref="SourceNavigationResult.CorrelationId"/> 与随后触发的 <see cref="ReadingAnchorChanged"/> 配对。
     /// </summary>
     public SourceNavigationResult ScrollToSourceOffset(int offset)
     {
-        if (_presenter.Applied is not { Count: > 0 } snapshot)
+        if (_presenter.Applied is not { Count: > 0 })
         {
             return new SourceNavigationResult(SourceNavigationStatus.NoDocument);
         }
-        if (DocumentNavigation.ResolveSourceOffset(snapshot, 0, offset, MarkdownServices.GetServices(this).Registry) is not { } target)
+        if (ResolveSourceOffset(offset) is not { } target)
         {
             return new SourceNavigationResult(SourceNavigationStatus.OutOfRange);
         }
@@ -472,8 +538,9 @@ public class MarkdownView : Control, ISelectionHost
         {
             return new SourceNavigationResult(SourceNavigationStatus.LayoutPending, target);
         }
-        ScrollToPoint(target.Point);
-        return new SourceNavigationResult(SourceNavigationStatus.Navigated, target);
+        var correlationId = ++_nextCorrelationId;
+        ScrollToPointCore(target.Point, correlationId, requestedSourceOffset: offset);
+        return new SourceNavigationResult(SourceNavigationStatus.Navigated, target) { CorrelationId = correlationId };
     }
 
     /// <summary>渲染位置 → 源码区间，块级精度：返回承载该文本片段的最深的块的完整区间。快照没有对应的块时返回 null。</summary>
@@ -529,7 +596,10 @@ public class MarkdownView : Control, ISelectionHost
     /// 锚点所在的块已不存在时滚动到它之后最近的块（<see cref="AnchorRestoreStatus.Approximate"/>）。
     /// 版面还没有稳定（刚改过宽度、字体或内容，需要等一次布局）时返回 <see cref="AnchorRestoreStatus.LayoutPending"/>。
     /// </summary>
-    public AnchorRestoreStatus RestoreAnchor(ReadingAnchor anchor)
+    public AnchorRestoreStatus RestoreAnchor(ReadingAnchor anchor) =>
+        RestoreAnchorCore(anchor, ReadingAnchorChangeReason.ProgrammaticScroll, ++_nextCorrelationId);
+
+    private AnchorRestoreStatus RestoreAnchorCore(ReadingAnchor anchor, ReadingAnchorChangeReason reason, long? correlationId)
     {
         if (anchor.DocumentId != DocumentId)
         {
@@ -562,8 +632,125 @@ public class MarkdownView : Control, ISelectionHost
             target = view.Bounds.Top + (exact is null ? 0 : anchor.Displacement);
         }
         var maxOffset = Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
-        scroll.Offset = new Vector(scroll.Offset.X, Math.Clamp(scroll.Offset.Y + target - viewport.Y, 0, maxOffset));
+        var nextY = Math.Clamp(scroll.Offset.Y + target - viewport.Y, 0, maxOffset);
+        if (reason == ReadingAnchorChangeReason.ProgrammaticScroll)
+        {
+            CancelPendingAnchor();
+        }
+        MarkPendingReason(reason, correlationId, requestedSourceOffset: null);
+        scroll.Offset = new Vector(scroll.Offset.X, nextY);
         return exact is null ? AnchorRestoreStatus.Approximate : AnchorRestoreStatus.Restored;
+    }
+
+    private void UpdateScrollTracking()
+    {
+        var scroll = _attached && _readingAnchorChanged is not null
+            ? this.FindAncestorOfType<ScrollViewer>()
+            : null;
+        if (ReferenceEquals(scroll, _trackedScroll))
+        {
+            return;
+        }
+        if (_trackedScroll is { } old)
+        {
+            old.ScrollChanged -= OnTrackedScrollChanged;
+            old.RemoveHandler(InputElement.PointerWheelChangedEvent, OnTrackedScrollUserInput);
+            old.RemoveHandler(InputElement.PointerPressedEvent, OnTrackedScrollUserInput);
+            old.RemoveHandler(InputElement.KeyDownEvent, OnTrackedScrollUserKeyDown);
+        }
+        _trackedScroll = scroll;
+        if (scroll is not null)
+        {
+            _lastNotifiedAnchor = CaptureAnchor();
+            scroll.ScrollChanged += OnTrackedScrollChanged;
+            scroll.AddHandler(InputElement.PointerWheelChangedEvent, OnTrackedScrollUserInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+            scroll.AddHandler(InputElement.PointerPressedEvent, OnTrackedScrollUserInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+            scroll.AddHandler(InputElement.KeyDownEvent, OnTrackedScrollUserKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
+        else
+        {
+            _lastNotifiedAnchor = null;
+        }
+    }
+
+    private void MarkPendingReason(ReadingAnchorChangeReason reason, long? correlationId = null, int? requestedSourceOffset = null)
+    {
+        _pendingReason = reason;
+        _pendingCorrelationId = reason == ReadingAnchorChangeReason.ProgrammaticScroll ? correlationId : null;
+        _pendingRequestedOffset = reason == ReadingAnchorChangeReason.ProgrammaticScroll ? requestedSourceOffset : null;
+        var token = ++_pendingAttributionToken;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_pendingAttributionToken == token && _pendingAnchor is null)
+            {
+                ClearPendingReason();
+            }
+        }, DispatcherPriority.Background);
+    }
+
+    private void ClearPendingReason()
+    {
+        _pendingReason = null;
+        _pendingCorrelationId = null;
+        _pendingRequestedOffset = null;
+    }
+
+    private void OnTrackedScrollUserInput(object? sender, RoutedEventArgs e)
+    {
+        // 用户手势或滚动条操作立即撤销挂起的编程定位 / 刷新归因，不吞掉紧随其后的手动滚动
+        CancelPendingAnchor();
+        ClearPendingReason();
+    }
+
+    private void OnTrackedScrollUserKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.PageUp or Key.PageDown or Key.Home or Key.End or Key.Space)
+        {
+            CancelPendingAnchor();
+            ClearPendingReason();
+        }
+    }
+
+    private void OnTrackedScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (_readingAnchorChanged is not { } handler)
+        {
+            return;
+        }
+        var reason = _pendingReason ?? ReadingAnchorChangeReason.User;
+        var correlationId = reason == ReadingAnchorChangeReason.ProgrammaticScroll ? _pendingCorrelationId : null;
+        var requestedOffset = reason == ReadingAnchorChangeReason.ProgrammaticScroll ? _pendingRequestedOffset : null;
+        var anchor = CaptureAnchor();
+        var moved = Math.Abs(e.OffsetDelta.Y) > 0.01;
+        if (!moved && AnchorsEquivalent(_lastNotifiedAnchor, anchor))
+        {
+            return;
+        }
+        _lastNotifiedAnchor = anchor;
+        handler(this, new ReadingAnchorChangedEventArgs
+        {
+            Anchor = anchor,
+            Reason = reason,
+            CorrelationId = correlationId,
+            RequestedSourceOffset = requestedOffset,
+        });
+    }
+
+    private static bool AnchorsEquivalent(ReadingAnchor? left, ReadingAnchor? right)
+    {
+        if (left is null && right is null)
+        {
+            return true;
+        }
+        if (left is null || right is null)
+        {
+            return false;
+        }
+        return left.DocumentId == right.DocumentId
+            && left.BlockKey == right.BlockKey
+            && left.Segment == right.Segment
+            && left.Offset == right.Offset
+            && Math.Abs(left.Displacement - right.Displacement) < 0.5;
     }
 
     private bool IsLayoutReady => IsMeasureValid && IsArrangeValid && Bounds.Height > 0;

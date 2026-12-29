@@ -33,7 +33,49 @@ public enum SourceNavigationStatus
     LayoutPending,
 }
 
-public readonly record struct SourceNavigationResult(SourceNavigationStatus Status, SourceTarget? Target = null);
+public readonly record struct SourceNavigationResult(SourceNavigationStatus Status, SourceTarget? Target = null)
+{
+    /// <summary>
+    /// 导航成功（<see cref="Status"/> 为 <see cref="SourceNavigationStatus.Navigated"/>）时本次编程定位的关联编号，
+    /// 可与随后触发的 <see cref="MarkdownView.ReadingAnchorChanged"/> 中的 <see cref="ReadingAnchorChangedEventArgs.CorrelationId"/> 精确配对；
+    /// 未触发滚动时为 null。
+    /// </summary>
+    public long? CorrelationId { get; init; }
+}
+
+/// <summary><see cref="MarkdownView.ReadingAnchorChanged"/> 的触发来源。</summary>
+public enum ReadingAnchorChangeReason
+{
+    /// <summary>用户滚轮、拖拽滚动条、触摸、键盘翻页或宿主直接修改滚动位置触发的阅读位置变化。</summary>
+    User,
+
+    /// <summary>由 <see cref="MarkdownView.ScrollToSourceOffset"/>、<see cref="MarkdownView.ScrollToPoint"/>、<see cref="MarkdownView.ScrollToBlock"/>、<see cref="MarkdownView.RestoreAnchor"/> 或文内锚点跳转等编程定位接口触发的滚动。</summary>
+    ProgrammaticScroll,
+
+    /// <summary>由 <see cref="MarkdownView.RefreshMarkdown"/>、文档切换或快照变更重排与阅读位置恢复导致的视口或锚点变化。</summary>
+    ContentRefresh,
+}
+
+/// <summary><see cref="MarkdownView.ReadingAnchorChanged"/> 的事件参数。</summary>
+public sealed class ReadingAnchorChangedEventArgs : EventArgs
+{
+    /// <summary>当前视口顶部捕获到的阅读锚点；视图被清空或尚无内容时为 null。</summary>
+    public ReadingAnchor? Anchor { get; init; }
+
+    /// <summary>导致本次阅读锚点变化的原因。</summary>
+    public ReadingAnchorChangeReason Reason { get; init; }
+
+    /// <summary>
+    /// 当 <see cref="Reason"/> 为 <see cref="ReadingAnchorChangeReason.ProgrammaticScroll"/> 时，
+    /// 携带本次编程定位的关联编号（与 <see cref="SourceNavigationResult.CorrelationId"/> 对应）；其他来源为 null。
+    /// </summary>
+    public long? CorrelationId { get; init; }
+
+    /// <summary>
+    /// 若由 <see cref="MarkdownView.ScrollToSourceOffset"/> 触发，携带调用时传入的原始 UTF-16 源码偏移；其他调用为 null。
+    /// </summary>
+    public int? RequestedSourceOffset { get; init; }
+}
 
 /// <summary>
 /// 阅读锚点：重新排版（宽度、字体、主题变化）后回到同一处阅读位置所需的信息。

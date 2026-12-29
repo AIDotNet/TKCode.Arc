@@ -19,8 +19,8 @@ updated: 2026-10-16
 | `ISelectableSegment` | src/TKCode.Arc.StreamMark/Avalonia/Selection/ISelectableSegment.cs:7 | 片段视图契约：`Key` / `Text` / `View` / `HitTest` / `GetCharacterBounds` |
 | `BlockText` | src/TKCode.Arc.StreamMark/Avalonia/Selection/BlockText.cs:11 | 唯一"块模型 → 片段列表/纯文本"的提取器，复制与视图编号共用 |
 | `DocumentNavigation.ResolveSourceOffset` / `.SourceRangeOf` | src/TKCode.Arc.StreamMark/Avalonia/Selection/DocumentNavigation.cs:71、:107 | 源码偏移 ↔ 渲染位置的块级换算（纯函数，输入是快照）。偏移 → `SourceTarget`（含 `TextPoint` 与块区间）；`TextPoint` → 承载该片段的最深块的源码区间 |
-| `MarkdownView.ScrollToSourceOffset` / `.GetSourceRange` / `.GetSelectionSourceRange` | src/TKCode.Arc.StreamMark/Avalonia/MarkdownView.cs:257、:276、:280 | 宿主入口：按源码偏移滚动（返回 `SourceNavigationResult`，状态说明为什么没动）、渲染点 / 选区反查源码区间 |
-| `MarkdownView.CaptureAnchor` / `.RestoreAnchor` / `.DocumentId` | src/TKCode.Arc.StreamMark/Avalonia/MarkdownView.cs:295、:328、:110 | 阅读锚点：外层 `ScrollViewer` 可视区顶部的字符 + 像素位移；绑定视图级 `DocumentId`，跨文档不恢复 |
+| `MarkdownView.ScrollToSourceOffset` / `.ResolveSourceOffset` / `.GetSourceRange` / `.GetSelectionSourceRange` | src/TKCode.Arc.StreamMark/Avalonia/MarkdownView.cs | 宿主入口：按源码偏移滚动（返回含 `CorrelationId` 的 `SourceNavigationResult`）、不滚动查询当前快照的目标块 `SourceTarget`、渲染点 / 选区反查源码区间 |
+| `MarkdownView.CaptureAnchor` / `.RestoreAnchor` / `.ReadingAnchorChanged` / `.DocumentId` | src/TKCode.Arc.StreamMark/Avalonia/MarkdownView.cs | 阅读锚点：外层 `ScrollViewer` 可视区顶部的字符 + 像素位移；`ReadingAnchorChanged` 按需监听外层 `ScrollViewer` 并标记来源（`User` / `ProgrammaticScroll` / `ContentRefresh`）；绑定视图级 `DocumentId`，跨文档不恢复 |
 
 ## Key types and functions
 | Symbol | File | Role |
