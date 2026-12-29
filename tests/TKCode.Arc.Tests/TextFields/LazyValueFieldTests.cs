@@ -597,4 +597,96 @@ public class LazyValueFieldTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task FocusRing_Radius_Stays_Concentric_With_Custom_RadiusControl_And_Zero_Radius()
+    {
+        var field = new LazyValueField { Value = "0", OriginalValue = "0", Size = ControlSize.Small };
+        var window = TestHelpers.Show(field);
+        try
+        {
+            field.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+
+            var ring = TestHelpers.Descendant<Border>(field, LazyFocusRing.PartName);
+            ring.IsVisible.ShouldBeTrue();
+            ring.CornerRadius.ShouldBe(new CornerRadius(22));
+
+            await TestHelpers.ApplyAsync(t => t.Token("RadiusControl", "6"));
+            Dispatcher.UIThread.RunJobs();
+            field.CornerRadius.ShouldBe(new CornerRadius(6));
+            ring.CornerRadius.ShouldBe(new CornerRadius(10));
+
+            await TestHelpers.ApplyAsync(t => t.Token("RadiusControl", "0"));
+            Dispatcher.UIThread.RunJobs();
+            field.CornerRadius.ShouldBe(new CornerRadius(0));
+            ring.CornerRadius.ShouldBe(new CornerRadius(0));
+
+            field.CornerRadius = new CornerRadius(4, 4, 0, 0);
+            Dispatcher.UIThread.RunJobs();
+            ring.CornerRadius.ShouldBe(new CornerRadius(8, 8, 0, 0));
+        }
+        finally
+        {
+            await TestHelpers.ApplyAsync(null);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Pointer_Initiated_Edit_Commit_Does_Not_Show_FocusRing_While_Keyboard_Edit_Does()
+    {
+        var field = new LazyValueField
+        {
+            Value = "0",
+            OriginalValue = "0",
+            CommitMode = LazyValueCommitMode.Immediate
+        };
+        var other = new Button { Content = "Other" };
+        var window = TestHelpers.Show(new StackPanel { Children = { field, other } });
+        try
+        {
+            // Pointer-initiated edit: pressing Enter commits and restores focus without showing :focus-visible ring.
+            var center = field.TranslatePoint(field.Bounds.Center, window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            field.IsEditing.ShouldBeTrue();
+
+            window.KeyTextInput("1");
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            field.IsEditing.ShouldBeFalse();
+            field.Value.ShouldBe("1");
+            field.IsFocused.ShouldBeTrue();
+            field.Classes.Contains(":focus-visible").ShouldBeFalse();
+            TestHelpers.IsFocusRingVisible(field).ShouldBeFalse();
+
+            // Keyboard-initiated edit: move focus away first, then Tab into field and edit via Enter.
+            other.Focus(NavigationMethod.Pointer);
+            Dispatcher.UIThread.RunJobs();
+            field.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+            TestHelpers.IsFocusRingVisible(field).ShouldBeTrue();
+
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            field.IsEditing.ShouldBeTrue();
+
+            window.KeyTextInput("2");
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            field.IsEditing.ShouldBeFalse();
+            field.Value.ShouldBe("2");
+            field.IsFocused.ShouldBeTrue();
+            field.Classes.Contains(":focus-visible").ShouldBeTrue();
+            TestHelpers.IsFocusRingVisible(field).ShouldBeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

@@ -194,13 +194,14 @@ public class LazyValueField : TemplatedControl
     private LazyValueFieldEditor? _editor;
     private ContentPresenter? _templateHost;
     private LazyValueFieldEditContext? _editContext;
-    private LazyFocusRing? _focusRing;
+    private ConcentricFocusRing? _focusRing;
     private MotionValue<double>? _updatePulse;
 
     private bool _isEditing;
     private bool _isDirty;
     private string? _draftValue;
     private string _displayText = string.Empty;
+    private NavigationMethod _editNavigationMethod = NavigationMethod.Tab;
     private bool _closingEditor;
     private bool _syncingValue;
     private bool _validatorInvalid;
@@ -513,10 +514,10 @@ public class LazyValueField : TemplatedControl
         _contentHost = e.NameScope.Find<DockPanel>(ContentHostPart);
         _valueText = e.NameScope.Find<TextBlock>(ValueTextPart);
 
-        _focusRing ??= new LazyFocusRing(
+        _focusRing ??= new ConcentricFocusRing(
             this,
             LazyValueFieldTokens.Key(LazyValueFieldTokenKind.FocusRingMargin),
-            ArcDesignTokens.Key(ArcDesignTokenKind.RadiusStep22));
+            () => CornerRadius);
         _focusRing.IsAllowed = !IsEditing;
         _focusRing.Attach(_host);
 
@@ -631,6 +632,10 @@ public class LazyValueField : TemplatedControl
             UpdateDirtyState();
             RefreshDisplayText();
         }
+        else if (change.Property == CornerRadiusProperty)
+        {
+            _focusRing?.SyncRadius();
+        }
         else if (change.Property == IsVisibleProperty)
         {
             if (!IsVisible && IsEditing)
@@ -672,6 +677,7 @@ public class LazyValueField : TemplatedControl
             }
         }
 
+        _editNavigationMethod = navigationMethod;
         var initialText = EffectiveRawValue() ?? string.Empty;
         if (_valueText is not null)
         {
@@ -778,7 +784,7 @@ public class LazyValueField : TemplatedControl
             IsEditing = false;
             if (restoreFocus && Focusable && IsEffectivelyVisible && IsEffectivelyEnabled)
             {
-                Focus(NavigationMethod.Tab);
+                Focus(_editNavigationMethod);
             }
         }
         finally

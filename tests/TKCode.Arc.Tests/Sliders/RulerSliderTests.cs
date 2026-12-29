@@ -489,4 +489,33 @@ public class RulerSliderTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task FocusRing_Radius_Stays_Concentric_With_Custom_RadiusControl()
+    {
+        var ruler = new RulerSlider { Label = "Height", Value = 50 };
+        var (_, window) = Show(ruler);
+        try
+        {
+            ruler.Focus(NavigationMethod.Tab);
+            Dispatcher.UIThread.RunJobs();
+
+            var ring = TestHelpers.Descendant<Border>(ruler, Primitives.LazyFocusRing.PartName);
+            ring.IsVisible.ShouldBeTrue();
+            ring.CornerRadius.ShouldBe(new CornerRadius(22));
+
+            await TestHelpers.ApplyAsync(t => t.Token("RadiusControl", "6"));
+            Dispatcher.UIThread.RunJobs();
+            ring.CornerRadius.ShouldBe(new CornerRadius(10));
+
+            await TestHelpers.ApplyAsync(t => t.Token("RadiusControl", "0"));
+            Dispatcher.UIThread.RunJobs();
+            ring.CornerRadius.ShouldBe(new CornerRadius(0));
+        }
+        finally
+        {
+            await TestHelpers.ApplyAsync(null);
+            window.Close();
+        }
+    }
 }

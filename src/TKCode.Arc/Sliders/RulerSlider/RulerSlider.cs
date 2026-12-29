@@ -135,8 +135,9 @@ public class RulerSlider : RangeBase
     private readonly Action<double> _onMoved;
     private RulerTape? _tape;
     private SliderNumberText? _readout;
+    private Border? _surface;
     private DragTracker? _drag;
-    private LazyFocusRing? _focusRing;
+    private ConcentricFocusRing? _focusRing;
     private DispatcherTimer? _wheelTimer;
     private double _latest;
     private double _dragFrom;
@@ -283,6 +284,15 @@ public class RulerSlider : RangeBase
         base.OnApplyTemplate(e);
         _drag?.Dispose();
         _drag = null;
+        if (_surface is not null)
+        {
+            _surface.PropertyChanged -= OnSurfacePropertyChanged;
+        }
+        _surface = e.NameScope.Find<Border>("PART_Surface");
+        if (_surface is not null)
+        {
+            _surface.PropertyChanged += OnSurfacePropertyChanged;
+        }
         _tape?.Owner = null;
         _tape = e.NameScope.Find<RulerTape>(TapePart);
         _readout = e.NameScope.Find<SliderNumberText>(ReadoutPart);
@@ -304,7 +314,10 @@ public class RulerSlider : RangeBase
             _drag.Cancelled += OnDragCancelled;
             _drag.Released += OnTapReleased;
         }
-        _focusRing ??= new LazyFocusRing(this, RulerSliderTokens.Key(RulerSliderTokenKind.FocusRingMargin), ArcDesignTokens.Key(ArcDesignTokenKind.RadiusStep22));
+        _focusRing ??= new ConcentricFocusRing(
+            this,
+            RulerSliderTokens.Key(RulerSliderTokenKind.FocusRingMargin),
+            () => _surface?.CornerRadius ?? default);
         _focusRing.Attach(e.NameScope.Find<Panel>(ViewportPart), below: true);
         Reset();
     }
@@ -358,6 +371,14 @@ public class RulerSlider : RangeBase
     {
         base.OnLostFocus(e);
         _focusRing?.Update();
+    }
+
+    private void OnSurfacePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Border.CornerRadiusProperty)
+        {
+            _focusRing?.SyncRadius();
+        }
     }
 
     #endregion
