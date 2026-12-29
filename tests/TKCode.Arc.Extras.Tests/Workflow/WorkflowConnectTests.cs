@@ -395,4 +395,39 @@ public class WorkflowConnectTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void HasDefaultOutput_False_Hides_Implicit_Output_And_Rejects_Connections()
+    {
+        var (canvas, window, s) = Show();
+        try
+        {
+            s.Approve.HasDefaultOutput = false;
+            Dispatcher.UIThread.RunJobs();
+
+            // Implicit output is gone; implicit input stays.
+            var ports = WorkflowCanvas.PortsOf(s.Approve).ToList();
+            ports.ShouldBe([(null, false)]);
+            s.Graph.CanConnect(s.Approve, null, s.Refund, null, out var reason).ShouldBeFalse();
+            reason.ShouldBe("Connect an output to an input");
+
+            // Dragging from where the bottom port would be does not connect, and C does not start key connect.
+            Drag(window, canvas.PortPoint(s.Approve, null, true), canvas.PortPoint(s.Refund, null, false));
+            s.Graph.Edges.Count.ShouldBe(1);
+
+            canvas.CardFor(s.Approve)!.Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.C);
+            canvas.IsConnecting.ShouldBeFalse();
+
+            // Named outputs still work even when HasDefaultOutput is false.
+            var named = new WorkflowPort(WorkflowPortDirection.Output, "Done");
+            s.Approve.Outputs.Add(named);
+            WorkflowCanvas.PortsOf(s.Approve).ShouldBe([(null, false), (named, true)]);
+            s.Graph.CanConnect(s.Approve, named, s.Refund, null, out _).ShouldBeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

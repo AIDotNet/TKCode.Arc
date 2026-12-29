@@ -88,6 +88,13 @@ public sealed class WorkflowNode : AvaloniaObject
     public static readonly StyledProperty<bool> HasDefaultInputProperty =
         AvaloniaProperty.Register<WorkflowNode, bool>(nameof(HasDefaultInput), true);
 
+    /// <summary>
+    /// Whether the step has an implicit output when <see cref="Outputs"/> is empty (default true). Turn it off for a step
+    /// nothing follows, such as an end step.
+    /// </summary>
+    public static readonly StyledProperty<bool> HasDefaultOutputProperty =
+        AvaloniaProperty.Register<WorkflowNode, bool>(nameof(HasDefaultOutput), true);
+
     /// <summary>Creates a step with a generated id and an empty title.</summary>
     public WorkflowNode()
         : this(null, string.Empty)
@@ -111,7 +118,10 @@ public sealed class WorkflowNode : AvaloniaObject
     /// </summary>
     public AvaloniaList<WorkflowPort> Inputs { get; } = new();
 
-    /// <summary>The step's named outputs, such as "Yes" and "No"; an empty list is one implicit output.</summary>
+    /// <summary>
+    /// The step's named outputs, such as "Yes" and "No"; an empty list is one implicit output, see
+    /// <see cref="HasDefaultOutput"/>.
+    /// </summary>
     public AvaloniaList<WorkflowPort> Outputs { get; } = new();
 
     /// <inheritdoc cref="HasDefaultInputProperty"/>
@@ -121,8 +131,18 @@ public sealed class WorkflowNode : AvaloniaObject
         set => SetValue(HasDefaultInputProperty, value);
     }
 
+    /// <inheritdoc cref="HasDefaultOutputProperty"/>
+    public bool HasDefaultOutput
+    {
+        get => GetValue(HasDefaultOutputProperty);
+        set => SetValue(HasDefaultOutputProperty, value);
+    }
+
     /// <summary>Whether the step takes data in: a named input, or the implicit one.</summary>
     internal bool AcceptsInput => Inputs.Count > 0 || HasDefaultInput;
+
+    /// <summary>Whether the step sends data out: a named output, or the implicit one.</summary>
+    internal bool EmitsOutput => Outputs.Count > 0 || HasDefaultOutput;
 
     private static void Check(NotifyCollectionChangedEventArgs e, WorkflowPortDirection direction)
     {

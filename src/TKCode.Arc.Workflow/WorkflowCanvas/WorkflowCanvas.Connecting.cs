@@ -110,7 +110,7 @@ public partial class WorkflowCanvas
             : new Point(output ? rect.Right : rect.X, rect.Y + rect.Height * share);
     }
 
-    /// <summary>The ports a step shows: its named ones, or the implicit input (unless it has none) and output.</summary>
+    /// <summary>The ports a step shows: its named ones, or the implicit input and output unless turned off.</summary>
     internal static IEnumerable<(WorkflowPort? Port, bool Output)> PortsOf(WorkflowNode node)
     {
         if (node.Inputs.Count > 0)
@@ -131,7 +131,7 @@ public partial class WorkflowCanvas
                 yield return (port, true);
             }
         }
-        else
+        else if (node.HasDefaultOutput)
         {
             yield return (null, true);
         }
@@ -457,6 +457,11 @@ public partial class WorkflowCanvas
     /// <summary>C: choose an output (when there are several), then a step to connect it to.</summary>
     private void BeginKeyConnect(WorkflowNode node)
     {
+        if (!node.EmitsOutput)
+        {
+            Announce(WorkflowText.Get(WorkflowLangResourceKind.AnnounceConnectNoTarget));
+            return;
+        }
         _keyConnect = true;
         _connectFrom = node;
         _keyPorts = node.Outputs.Count > 0 ? node.Outputs.Cast<WorkflowPort?>().ToList() : [null];

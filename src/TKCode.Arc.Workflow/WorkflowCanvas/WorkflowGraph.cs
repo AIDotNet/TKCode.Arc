@@ -69,6 +69,7 @@ public sealed class WorkflowGraph : AvaloniaObject
         else if (!Nodes.Contains(source) || !Nodes.Contains(target) ||
                  (sourcePort is not null && !source.Outputs.Contains(sourcePort)) ||
                  (targetPort is not null && !target.Inputs.Contains(targetPort)) ||
+                 (sourcePort is null && !source.HasDefaultOutput) ||
                  (targetPort is null && !target.HasDefaultInput))
         {
             problem = WorkflowLangResourceKind.ConnectDirection;

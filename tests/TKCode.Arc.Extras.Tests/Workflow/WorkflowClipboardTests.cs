@@ -249,4 +249,22 @@ public class WorkflowClipboardTests
         window.KeyReleaseQwerty(key, modifiers);
         Dispatcher.UIThread.RunJobs();
     }
+
+    [Fact]
+    public void Clipboard_Preserves_HasDefaultOutput()
+    {
+        var end = new WorkflowNode("end", "Finish") { HasDefaultOutput = false };
+        var normal = new WorkflowNode("step", "Step");
+        var fragment = WorkflowFragment.Copy([end, normal], []);
+
+        var (instantiated, _) = fragment.Instantiate(new HashSet<string>());
+        instantiated[0].HasDefaultOutput.ShouldBeFalse();
+        instantiated[1].HasDefaultOutput.ShouldBeTrue();
+
+        var json = fragment.ToJson();
+        json.ShouldContain("\"hasDefaultOutput\":false");
+        var back = WorkflowFragment.FromJson(json).ShouldNotBeNull();
+        back.Nodes[0].HasDefaultOutput.ShouldBeFalse();
+        back.Nodes[1].HasDefaultOutput.ShouldBeTrue();
+    }
 }

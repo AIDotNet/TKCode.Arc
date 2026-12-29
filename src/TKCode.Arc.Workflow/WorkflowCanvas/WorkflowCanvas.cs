@@ -571,6 +571,10 @@ public partial class WorkflowCanvas : TemplatedControl
         {
             UpdateEdges();
         }
+        else if (e.Property == WorkflowNode.HasDefaultInputProperty || e.Property == WorkflowNode.HasDefaultOutputProperty)
+        {
+            UpdatePorts();
+        }
         else if (e.Property == WorkflowNode.KindProperty && sender is WorkflowNode node && _cards.TryGetValue(node, out var card))
         {
             card.ContentTemplate = TemplateFor(node);

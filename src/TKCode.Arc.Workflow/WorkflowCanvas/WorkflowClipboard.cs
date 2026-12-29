@@ -93,6 +93,7 @@ internal sealed class WorkflowFragment
             Appearance = node.Appearance,
             PortLayout = node.PortLayout,
             HasDefaultInput = node.HasDefaultInput,
+            HasDefaultOutput = node.HasDefaultOutput,
             IsLocked = node.IsLocked
         };
         foreach (var port in node.Inputs)
@@ -147,6 +148,7 @@ internal sealed class WorkflowFragment
                 Appearance = node.Appearance,
                 PortLayout = node.PortLayout,
                 HasDefaultInput = node.HasDefaultInput ? null : false,
+                HasDefaultOutput = node.HasDefaultOutput ? null : false,
                 IsLocked = node.IsLocked ? true : null,
                 Inputs = Ports(node.Inputs),
                 Outputs = Ports(node.Outputs)
@@ -197,6 +199,7 @@ internal sealed class WorkflowFragment
                 Appearance = item.Appearance,
                 PortLayout = item.PortLayout,
                 HasDefaultInput = item.HasDefaultInput ?? true,
+                HasDefaultOutput = item.HasDefaultOutput ?? true,
                 IsLocked = item.IsLocked ?? false
             };
             foreach (var port in item.Inputs ?? [])
@@ -282,6 +285,8 @@ internal sealed class WorkflowClipboardNode
     public WorkflowLayoutDirection? PortLayout { get; set; }
 
     public bool? HasDefaultInput { get; set; }
+
+    public bool? HasDefaultOutput { get; set; }
 
     public bool? IsLocked { get; set; }
 

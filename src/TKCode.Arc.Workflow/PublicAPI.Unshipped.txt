@@ -1,1 +1,4 @@
 #nullable enable
+TKCode.Arc.WorkflowNode.HasDefaultOutput.get -> bool
+TKCode.Arc.WorkflowNode.HasDefaultOutput.set -> void
+static readonly TKCode.Arc.WorkflowNode.HasDefaultOutputProperty -> Avalonia.StyledProperty<bool>!
